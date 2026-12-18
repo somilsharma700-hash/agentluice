@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { mkdirSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
+import { PLAN_SEED, TEMPLATE_SEED } from "../src/lib/catalog";
 
 // Louis Agent seed. Security rules:
 // - The admin password is NEVER hardcoded. It comes from ADMIN_SEED_PASSWORD,
@@ -104,6 +105,28 @@ async function main() {
       meta: JSON.stringify({ askedSlot: "problem", fallback: true }),
     },
   });
+  // PDF Phase 1 catalogue: plans + templates (prices = editable assumptions).
+  for (const plan of PLAN_SEED) {
+    const { monthlyPaise, ...rest } = plan;
+    await db.plan.upsert({ where: { slug: plan.slug }, update: {}, create: { ...rest, monthlyPaise, yearlyPaise: monthlyPaise * 10 } });
+  }
+  for (const [i, t] of TEMPLATE_SEED.entries()) {
+    const { sections, suggestions, ...rest } = t;
+    await db.template.upsert({ where: { slug: t.slug }, update: {}, create: { ...rest, sortOrder: i + 1, sections: JSON.stringify(sections), suggestions: JSON.stringify(suggestions) } });
+  }
+  // Demo client state: Website plan Active, subdomain, draft site, order+invoice.
+  const websitePlan = await db.plan.findUnique({ where: { slug: "website" } });
+  const salon = await db.template.findUnique({ where: { slug: "salon-classic" } });
+  if (websitePlan && salon && !(await db.subscription.findUnique({ where: { userId_planId: { userId: demo.id, planId: websitePlan.id } } }))) {
+    const order = await db.order.create({ data: { userId: demo.id, kind: "PLAN", itemSlug: "website", itemName: "Website plan", billing: "MONTHLY", amountPaise: websitePlan.monthlyPaise, status: "PAID_TEST", testMode: true } });
+    await db.invoice.create({ data: { orderId: order.id, number: "LA-TEST-DEMO", amountPaise: websitePlan.monthlyPaise, status: "ISSUED_TEST" } });
+    const end = new Date(); end.setMonth(end.getMonth() + 1);
+    await db.subscription.create({ data: { userId: demo.id, planId: websitePlan.id, orderId: order.id, billing: "MONTHLY", status: "ACTIVE", currentPeriodEnd: end } });
+    await db.serviceTask.create({ data: { userId: demo.id, orderId: order.id, service: "website", status: "LIVE", note: "Demo: website service is live in this preview." } });
+    await db.domain.create({ data: { userId: demo.id, host: "demo-salon.louisagent.site", kind: "SUBDOMAIN", status: "ACTIVE" } });
+    await db.site.create({ data: { userId: demo.id, templateId: salon.id, name: "Demo Salon (sample)", category: "Salon & Spa", city: "Jaipur", phone: "", whatsapp: "", services: "Haircut\nHair colour\nFacial", content: JSON.stringify({ headline: "Demo Salon — Salon & Spa in Jaipur", about: "Sample demo website. Replace this with your own business details in the builder.", servicesIntro: "Our services", offers: "", faq: [], cta: "Call to book", generatedNote: "Demo data." }), status: "PUBLISHED", subdomain: "demo-salon" } });
+    await db.lead.create({ data: { name: "Demo inquiry", email: "demo-inquiry@example.com", business: "Demo Salon", interest: "Website", message: "Sample inquiry so the admin CRM is not empty (demo data).", status: "NEW" } });
+  }
   console.log("Seeded admin:", admin.email, "| demo:", demo.email, "| demo workspace:", ws.id);
 }
 main().finally(() => db.$disconnect());

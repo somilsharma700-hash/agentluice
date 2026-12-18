@@ -7,9 +7,8 @@ const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Louis Agent — Turn a business idea or growth plan into a clear, decision-ready brief.",
-  description:
-    "Turn a business idea or growth plan into a clear, decision-ready brief. A consultant conversation, kept in memory, with recorded facts labelled Stated by you, Inferred, or Unknown.",
+  title: "Louis Agent — Website, WhatsApp, Social Media and Ads for local businesses",
+  description: "Choose a monthly or yearly plan, build your website from a template with AI help, connect your domain, and manage Website, WhatsApp, Social Media and Ads from one dashboard.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

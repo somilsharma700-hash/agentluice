@@ -28,6 +28,13 @@ model User {
   tickets      SupportTicket[]
   aiCalls      AiCallLog[]
   feedback     Feedback[]
+  leads        Lead[]
+  orders       Order[]
+  subscriptions Subscription[]
+  domains      Domain[]
+  sites        Site[]
+  templatePurchases TemplatePurchase[]
+  serviceTasks ServiceTask[]
 }
 
 model Session {
@@ -234,4 +241,152 @@ model AdminAccessGrant {
   expiresAt   DateTime
   createdAt   DateTime @default(now())
   @@index([adminId, workspaceId, expiresAt])
+}
+
+
+// ---- PDF Phase 1: plans, orders, domains, templates, builder ----
+model Plan {
+  id String @id @default(cuid())
+  slug String @unique
+  name String
+  tagline String @default("")
+  description String @default("")
+  monthlyPaise Int
+  yearlyPaise Int
+  sortOrder Int @default(0)
+  active Boolean @default(true)
+  priceNote String @default("Editable seed assumption — PDF gives no prices.")
+  subscriptions Subscription[]
+}
+model Template {
+  id String @id @default(cuid())
+  slug String @unique
+  name String
+  category String
+  tier String @default("BASIC") // BASIC | PAID
+  pricePaise Int @default(0)
+  description String @default("")
+  palette String @default("#0e5f52") // accent colour
+  surface String @default("#fffdf8")
+  styleName String @default("Clean")
+  sections String @default("[]") // JSON string[]
+  suggestions String @default("[]") // JSON [{id,label,changes,effect}]
+  sortOrder Int @default(0)
+  active Boolean @default(true)
+  sites Site[]
+  purchases TemplatePurchase[]
+}
+model Lead {
+  id String @id @default(cuid())
+  userId String?
+  name String
+  email String
+  phone String @default("")
+  business String @default("")
+  interest String @default("General")
+  message String @default("")
+  status String @default("NEW") // NEW | CONTACTED | CONVERTED | LOST
+  assignee String @default("")
+  notes String @default("")
+  createdAt DateTime @default(now())
+  user User? @relation(fields:[userId], references:[id], onDelete:SetNull)
+  @@index([status, createdAt])
+}
+model Order {
+  id String @id @default(cuid())
+  userId String
+  kind String // PLAN | TEMPLATE | DOMAIN
+  itemSlug String
+  itemName String
+  billing String @default("MONTHLY") // MONTHLY | YEARLY | ONE_TIME
+  amountPaise Int
+  status String @default("PAID_TEST") // PAID_TEST | PENDING | CANCELLED
+  testMode Boolean @default(true)
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  invoice Invoice?
+  subscription Subscription?
+  templatePurchase TemplatePurchase?
+  serviceTasks ServiceTask[]
+  @@index([userId, createdAt])
+}
+model Invoice {
+  id String @id @default(cuid())
+  orderId String @unique
+  number String @unique
+  amountPaise Int
+  status String @default("ISSUED_TEST")
+  createdAt DateTime @default(now())
+  order Order @relation(fields:[orderId], references:[id], onDelete:Cascade)
+}
+model Subscription {
+  id String @id @default(cuid())
+  userId String
+  planId String
+  orderId String? @unique
+  billing String @default("MONTHLY")
+  status String @default("ACTIVE")
+  currentPeriodEnd DateTime
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  plan Plan @relation(fields:[planId], references:[id])
+  order Order? @relation(fields:[orderId], references:[id])
+  @@unique([userId, planId])
+}
+model Domain {
+  id String @id @default(cuid())
+  userId String
+  host String @unique
+  kind String // SUBDOMAIN | BUY_TEST | OWN
+  provider String @default("")
+  status String @default("ACTIVE") // ACTIVE | PENDING_DNS | FAILED
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@index([userId])
+}
+model Site {
+  id String @id @default(cuid())
+  userId String
+  templateId String
+  name String
+  category String @default("")
+  city String @default("")
+  phone String @default("")
+  whatsapp String @default("")
+  services String @default("") // one per line, optional "Name — price" only if client supplied
+  content String @default("{}") // JSON generated fields
+  appliedSuggestions String @default("[]")
+  status String @default("DRAFT") // DRAFT | PUBLISHED
+  subdomain String? @unique
+  generationMs Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  template Template @relation(fields:[templateId], references:[id])
+  @@index([userId, updatedAt])
+}
+model TemplatePurchase {
+  id String @id @default(cuid())
+  userId String
+  templateId String
+  orderId String? @unique
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  template Template @relation(fields:[templateId], references:[id])
+  order Order? @relation(fields:[orderId], references:[id])
+  @@unique([userId, templateId])
+}
+model ServiceTask {
+  id String @id @default(cuid())
+  userId String
+  orderId String?
+  service String
+  status String @default("SETUP") // SETUP | IN_PROGRESS | LIVE | WAITING_CLIENT
+  assignee String @default("")
+  note String @default("Our team is setting this up. We will update the status here.")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  order Order? @relation(fields:[orderId], references:[id])
+  @@index([status, createdAt])
 }

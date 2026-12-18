@@ -65,7 +65,7 @@ async function main() {
     && !home.headers.get("x-powered-by"));
   const loginHtml = await (await req(null, "/login")).text();
   ok("login page has no admin credentials", !loginHtml.includes("admin@louisagent.in") && !/Admin@/.test(loginHtml)
-    && loginHtml.includes("Demo login"));
+    && loginHtml.includes("Welcome back"));
   ok("old pricing route gone", (await req(null, "/pricing")).status === 404);
   ok("unauth dashboard redirects login", loc(await req(jar(), "/dashboard")).includes("/login"));
 

@@ -1,40 +1,13 @@
-import { Badge } from "@/components/ui";
-
-const SECTIONS: [string, string][] = [
-  ["Advice, not a guarantee",
-   "Louis Agent gives decision support. It does not guarantee that a business will succeed, and no brief replaces talking to real customers before spending serious money."],
-  ["Evidence labels are part of the deal",
-   "Recorded facts in memory and briefs are labelled Stated by you (you said it; not externally verified), Inferred, or Unknown. Acting on an Unknown as if it were a fact is at your own risk — the label was there to warn you."],
-  ["Recommendations are gated",
-   "Recommendations appear only when enough core information is known with usable detail. Each states its reason, evidence label, and next test — no invented confidence figures. In test mode they are structured templates built from your recorded facts. You may accept them as next tests, mark them done, or dismiss them; the record stays in your workspace."],
-  ["Phase 1 preview terms",
-   "This is a Phase 1 test version. No payment is taken, pricing is not yet decided, and preview data may be reset. Website building, ads, and payments are not part of Phase 1."],
-  ["Draft status",
-   "These Terms are a draft and will go through legal review before any public launch. Material changes will be stated plainly."],
-];
-
-export default function Terms() {
-  return (
-    <div className="mx-auto max-w-2xl py-14">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-4xl font-medium tracking-tight">Terms</h1>
-        <Badge tone="inferred">Draft</Badge>
-      </div>
-      <p className="mt-3 leading-relaxed text-ink-soft">
-        The short version: we label what we know, we refuse to guess on your behalf, and
-        the final decision is always yours.
-      </p>
-      <div className="mt-8 divide-y divide-line border-y border-line">
-        {SECTIONS.map(([title, body], i) => (
-          <section key={title} className="grid gap-1 py-5 sm:grid-cols-[3rem_1fr]">
-            <p className="font-mono text-xs font-semibold tracking-widest text-accent">{String(i + 1).padStart(2, "0")}</p>
-            <div>
-              <h2 className="font-display text-xl font-semibold">{title}</h2>
-              <p className="mt-1.5 leading-relaxed text-ink-soft">{body}</p>
-            </div>
-          </section>
-        ))}
-      </div>
-    </div>
-  );
+import { Card } from "@/components/ui";
+export default function Page(){
+  const rows=[
+    ["Plans","Website, WhatsApp, Social Media and Ads plans are offered monthly and yearly. Prices shown are starting prices; taxes, ad spend and message charges, where they apply, are shown separately before any real payment."],
+    ["Templates","Basic templates are included with the Website plan. Paid templates are previewed before purchase and licensed for one business website."],
+    ["Your content","You are responsible for the business details, services and prices you publish. We do not invent reviews or results for your website."],
+    ["Test mode","In this Phase 1 preview, checkout, domain purchase and AI generation are simulated. No real payment is taken and no real domain is registered."],
+    ["Draft notice","This is a plain-language draft for the preview, not final legal terms. Final terms will be published before real payments."],
+  ];
+  return (<div className="mx-auto max-w-3xl py-12"><p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Terms</p>
+    <h1 className="mt-3 font-display text-4xl font-medium tracking-tight">Terms, in plain words</h1>
+    <div className="mt-8 space-y-4">{rows.map(([t,b])=>(<Card key={t} className="p-6"><h2 className="font-semibold">{t}</h2><p className="mt-2 leading-relaxed text-ink-soft">{b}</p></Card>))}</div></div>);
 }

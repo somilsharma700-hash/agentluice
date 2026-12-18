@@ -1,87 +1,44 @@
+
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
-import { createOrderAction } from "@/lib/actions";
-import { inr, parseJson, serviceName } from "@/lib/core";
-import { TestModeBadge } from "@/components/ui";
-
+import { currentUser } from "@/lib/auth";
+import { rupees } from "@/lib/catalog";
+import { checkoutPlanAction } from "@/lib/pdf-actions";
+import { Badge, Card, Notice, buttonVariants } from "@/components/ui";
 export const dynamic = "force-dynamic";
-
-export default async function Checkout({
-  searchParams,
-}: { searchParams: Promise<{ plan?: string; template?: string; period?: string }> }) {
-  const user = await requireUser();
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string,string>> }) {
   const sp = await searchParams;
-  const period = sp.period === "yearly" ? "yearly" : "monthly";
-
-  if (sp.template) {
-    const t = await db.template.findUnique({ where: { slug: sp.template } });
-    if (!t) redirect("/templates");
-    return (
-      <div className="mx-auto max-w-xl py-10">
-        <h1 className="font-display text-4xl font-black">Design khareedo</h1>
-        <div className="receipt mt-6 rounded-xl p-6">
-          <p className="font-display text-xl font-black">{t!.name}</p>
-          <p className="text-sm text-ink-soft">Ek baar ki keemat, ek website ke liye, hamesha tumhara.</p>
-          <div className="mt-4 space-y-1 border-t border-dashed border-line pt-4 text-sm">
-            <p className="flex justify-between"><span>Design</span><b>{inr(t!.pricePaise)}</b></p>
-            <p className="flex justify-between text-lg"><span>Total (GST ke saath)</span><b>{inr(t!.pricePaise)}</b></p>
-          </div>
-          <form action={createOrderAction} className="mt-6">
-            <input type="hidden" name="template" value={t!.slug} />
-            <button className="w-full rounded-full bg-brick px-6 py-3 font-bold text-white">
-              Aage badho — payment karo
-            </button>
-          </form>
-          <p className="mt-3 text-center"><TestModeBadge /></p>
-        </div>
+  const plan = await db.plan.findUnique({ where: { slug: sp.plan || "website" } });
+  if (!plan) redirect("/plans");
+  const billing = sp.billing === "YEARLY" ? "YEARLY" : "MONTHLY";
+  const user = await currentUser();
+  const amount = billing === "YEARLY" ? plan!.yearlyPaise : plan!.monthlyPaise;
+  return (<div className="mx-auto max-w-2xl py-12">
+    <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Checkout</p>
+    <h1 className="mt-3 font-display text-4xl font-medium tracking-tight">{plan!.name} plan</h1>
+    <div className="mt-5"><Notice tone="warn">Test mode: this checkout is simulated. No real payment will be taken and no card is asked for.</Notice></div>
+    <Card className="mt-5 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="font-display text-xl font-semibold">{plan!.name} · {billing === "YEARLY" ? "Yearly" : "Monthly"}</h2><p className="mt-1 text-sm text-ink-soft">{plan!.tagline}</p></div>
+        <p className="font-display text-3xl font-semibold">{rupees(amount)}</p>
       </div>
-    );
-  }
-
-  const plan = await db.plan.findUnique({ where: { slug: sp.plan ?? "" } });
-  if (!plan) redirect("/pricing");
-  const planPaise = period === "yearly"
-    ? plan!.monthlyPaise * plan!.yearlyMultiplier
-    : plan!.monthlyPaise;
-  const setupPaise = period === "yearly" ? 0 : plan!.setupFeePaise;
-  const services = parseJson<string[]>(plan!.includedServices, []);
-  const exclusions = parseJson<string[]>(plan!.exclusions, []);
-
-  return (
-    <div className="mx-auto max-w-xl py-10">
-      <h1 className="font-display text-4xl font-black">Order pakka karo</h1>
-      <p className="mt-2 text-ink-soft">Namaste {user.name} — ye raha poora hisaab, kuch chhupa nahi.</p>
-      <div className="receipt mt-6 rounded-xl p-6">
-        <p className="font-display text-2xl font-black">{plan!.name}</p>
-        <p className="text-sm font-semibold text-teal-deep">
-          {services.map(serviceName).join(" + ")} chalu hoga
-        </p>
-        <div className="mt-4 space-y-1 border-t border-dashed border-line pt-4 text-sm">
-          <p className="flex justify-between">
-            <span>{plan!.name} ({period === "yearly" ? "saal wala" : "mahina wala"})</span>
-            <b>{inr(planPaise)}</b>
-          </p>
-          <p className="flex justify-between">
-            <span>Setup fee {period === "yearly" ? "(saal wale par maaf)" : "(sirf pehli baar)"}</span>
-            <b>{setupPaise ? inr(setupPaise) : "₹0"}</b>
-          </p>
-          <p className="flex justify-between border-t border-dashed border-line pt-2 text-lg">
-            <span>Total (GST ke saath)</span><b>{inr(planPaise + setupPaise)}</b>
-          </p>
-        </div>
-        {exclusions.length > 0 && (
-          <p className="mt-3 text-xs text-ink-soft">Alag se lagega: {exclusions.join(" · ")}</p>
-        )}
-        <form action={createOrderAction} className="mt-6">
-          <input type="hidden" name="plan" value={plan!.slug} />
-          <input type="hidden" name="period" value={period} />
-          <button className="w-full rounded-full bg-brick px-6 py-3 font-bold text-white">
-            Aage badho — payment karo
-          </button>
+      <div className="mt-4 flex gap-2">
+        <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY`} className={buttonVariants({variant:billing==="MONTHLY"?"primary":"outline",size:"sm"})}>Monthly · {rupees(plan!.monthlyPaise)}</Link>
+        <Link href={`/checkout?plan=${plan!.slug}&billing=YEARLY`} className={buttonVariants({variant:billing==="YEARLY"?"primary":"outline",size:"sm"})}>Yearly · {rupees(plan!.yearlyPaise)}</Link>
+      </div>
+      {user ? (
+        <form action={checkoutPlanAction} className="mt-6">
+          <input type="hidden" name="plan" value={plan!.slug} /><input type="hidden" name="billing" value={billing} />
+          <button className={`${buttonVariants({size:"lg"})} w-full`}>Confirm order (test mode)</button>
+          <p className="mt-3 text-sm text-ink-soft">After confirming, {plan!.name} shows as <strong>Active</strong> in your dashboard and an invoice appears in your orders.</p>
         </form>
-        <p className="mt-3 text-center"><TestModeBadge>Test mode — asli paisa nahi katega</TestModeBadge></p>
-      </div>
-    </div>
-  );
+      ) : (
+        <div className="mt-6 space-y-3">
+          <Link href="/signup" className={`${buttonVariants({size:"lg"})} w-full`}>Create account to continue</Link>
+          <p className="text-center text-sm text-ink-soft">Already have an account? <Link href="/login" className="font-semibold text-accent-deep underline">Log in</Link>, then choose this plan again.</p>
+        </div>
+      )}
+      <p className="mt-4 flex items-center gap-2 text-xs text-ink-soft"><Badge tone="inferred">Test mode</Badge> Real payments start after payment-provider verification. Taxes and pass-through charges will be shown before any real charge.</p>
+    </Card></div>);
 }

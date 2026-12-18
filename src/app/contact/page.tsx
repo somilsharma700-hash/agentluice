@@ -1,32 +1,23 @@
-import { inquiryAction } from "@/lib/actions";
-import { Notice, inputCls, labelCls } from "@/components/ui";
-export default async function Contact({ searchParams }: { searchParams: Promise<{ done?: string; error?: string; interest?: string }> }) {
+
+import { inquiryAction } from "@/lib/pdf-actions";
+import { Card, Notice, inputCls, btnCls } from "@/components/ui";
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string,string>> }) {
   const sp = await searchParams;
-  return (
-    <div className="mx-auto max-w-xl py-10">
-      <h1 className="font-display text-4xl font-black">Baat karo</h1>
-      <p className="mt-2 text-ink-soft">Sawaal likho, team jawab degi. Koi zabardasti wala sales call nahi.</p>
-      {sp.done && <div className="mt-4"><Notice>Mil gaya. Team jald jawab degi.</Notice></div>}
-      {sp.error && <div className="mt-4"><Notice tone="err">Kuch adhoora hai — naam, sahi phone aur message zaroor likho.</Notice></div>}
-      <form action={inquiryAction} className="receipt mt-6 space-y-4 rounded-xl p-6">
-        <input type="text" name="website" className="hidden" tabIndex={-1} autoComplete="off" />
-        <div><label className={labelCls}>Tumhara naam</label><input name="name" required className={inputCls} /></div>
-        <div><label className={labelCls}>Phone / WhatsApp number</label><input name="phone" required className={inputCls} /></div>
-        <div><label className={labelCls}>Email (chaaho to)</label><input name="email" type="email" className={inputCls} /></div>
-        <div><label className={labelCls}>Dukaan ka naam</label><input name="business" className={inputCls} /></div>
-        <div><label className={labelCls}>Kisme interest hai?</label>
-          <select name="interest" className={inputCls} defaultValue={sp.interest ?? "general"}>
-            <option value="general">Bas jaanna hai</option>
-            <option value="bundle">Bundle</option>
-            <option value="website">Website</option>
-            <option value="whatsapp">WhatsApp</option>
-            <option value="social">Social Media</option>
-            <option value="ads">Ads</option>
-            <option value="geo">GEO / AI (aane wala hai)</option>
-          </select></div>
-        <div><label className={labelCls}>Message</label><textarea name="message" required rows={4} className={inputCls} /></div>
-        <button className="w-full rounded-full bg-brick px-6 py-3 font-bold text-white">Bhejo</button>
-      </form>
-    </div>
-  );
+  return (<div className="mx-auto max-w-2xl py-12">
+    <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Contact</p>
+    <h1 className="mt-3 font-display text-4xl font-medium tracking-tight">Send an inquiry</h1>
+    <p className="mt-3 leading-relaxed text-ink-soft">Tell us about your business and the service you are interested in. Your inquiry reaches our team dashboard and we reply from there.</p>
+    <div className="mt-5 space-y-3">{sp.error && <Notice tone="err">{sp.error}</Notice>}{sp.sent && <Notice>Thank you — your inquiry has reached our team.</Notice>}</div>
+    <Card className="mt-5"><form action={inquiryAction} className="space-y-4 p-6">
+      <div><label htmlFor="c-name" className="block text-sm font-semibold">Your name</label><input id="c-name" name="name" required className={`${inputCls} mt-1.5`} /></div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div><label htmlFor="c-email" className="block text-sm font-semibold">Email</label><input id="c-email" name="email" type="email" required className={`${inputCls} mt-1.5`} /></div>
+        <div><label htmlFor="c-phone" className="block text-sm font-semibold">Phone / WhatsApp</label><input id="c-phone" name="phone" className={`${inputCls} mt-1.5`} /></div>
+      </div>
+      <div><label htmlFor="c-business" className="block text-sm font-semibold">Business name</label><input id="c-business" name="business" className={`${inputCls} mt-1.5`} /></div>
+      <div><label htmlFor="c-interest" className="block text-sm font-semibold">I am interested in</label>
+        <select id="c-interest" name="interest" className={`${inputCls} mt-1.5`}><option>Website</option><option>WhatsApp</option><option>Social Media</option><option>Ads</option><option>GEO / AI</option><option>General</option></select></div>
+      <div><label htmlFor="c-message" className="block text-sm font-semibold">Message</label><textarea id="c-message" name="message" rows={4} className={`${inputCls} mt-1.5`} placeholder="What does your business do, and what do you need?" /></div>
+      <button className={btnCls}>Send inquiry</button>
+    </form></Card></div>);
 }

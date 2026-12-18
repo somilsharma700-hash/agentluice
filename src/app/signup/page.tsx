@@ -9,18 +9,17 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
   return (
     <div className="mx-auto max-w-md py-14">
       <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Louis Agent · Phase 1</p>
-      <h1 className="mt-3 font-display text-3xl font-medium tracking-tight">Start with your idea</h1>
+      <h1 className="mt-3 font-display text-3xl font-medium tracking-tight">Get started</h1>
       <p className="mt-2 leading-relaxed text-ink-soft">
-        Create an account, describe the idea or growth plan in a line or two, and the
-        consultant takes it from there. No payment in Phase 1.
+        Create an account, choose a plan, set up your domain and build your website
+        from a template. Checkout is in test mode in this preview.
       </p>
       {!aiConfigured() && (
         <p className="mt-4 flex gap-2.5 rounded-md border border-marigold/40 bg-[#f6ecd4] px-4 py-3 text-sm leading-relaxed text-marigold">
           <FlaskConical size={17} className="mt-0.5 shrink-0" aria-hidden />
           <span>
-            <strong>Test mode.</strong> No live AI is connected yet — replies come from a
-            labelled fallback, and briefs are template-generated from your facts.
-            Preview data may be reset.
+            <strong>Test mode.</strong> Payments, domain purchase and AI generation are
+            simulated and labelled. No real payment is taken. Preview data may be reset.
           </span>
         </p>
       )}

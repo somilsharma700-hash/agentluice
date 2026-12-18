@@ -1,26 +1,16 @@
+
 import Link from "next/link";
-const STEPS = [
-  ["1. Plan ya Bundle chuno", "Mahina wala ya saal wala. Keemat GST ke saath pehle se saaf."],
-  ["2. Account banao aur payment karo", "Payment hote hi service chalu, bill khate me aa jayega."],
-  ["3. Website ka naam tay karo", "Free subdomain lo, naya domain khareedne ki request karo, ya apna purana domain jodo."],
-  ["4. Design chuno, taiyaar jawab do", "6 sawaal — dukaan ka naam, type, area, WhatsApp, services, bhasha. Kareeb 9 minute ka target."],
-  ["5. Website dekho aur sudhaaro", "Phone aur computer dono par preview. Headline, jaankari, samay badlo."],
-  ["6. Live karo", "Subdomain par website live, QR aur WhatsApp par share karo."],
-  ["7. Baaki service ka kaam dekho", "WhatsApp, Social aur Ads ka kaam dashboard me progress ke saath dikhega."],
-];
-export default function HowItWorks() {
-  return (
-    <div className="py-10">
-      <h1 className="font-display text-4xl font-black">Kaise kaam karta hai</h1>
-      <ol className="mt-8 max-w-2xl space-y-4">
-        {STEPS.map(([t, d]) => (
-          <li key={t} className="receipt rounded-xl p-5">
-            <p className="font-display text-xl font-black">{t}</p>
-            <p className="mt-1 text-ink-soft">{d}</p>
-          </li>
-        ))}
-      </ol>
-      <Link href="/pricing" className="mt-8 inline-block rounded-full bg-brick px-6 py-3 font-bold text-white">Keemat dekho</Link>
-    </div>
-  );
+import { Card, buttonVariants } from "@/components/ui";
+export default function Page(){
+  const steps=[
+    ["1. Choose a plan","Website, WhatsApp, Social Media or Ads — monthly or yearly. You can start with one service and upgrade the rest later."],
+    ["2. Inquiry and order","Your inquiry and order reach the Louis Agent admin dashboard. Our team delivers the service and raises the invoice from there."],
+    ["3. Set up your domain","In your client dashboard: use a Louis Agent subdomain, buy a domain, or connect a domain you already own — manual DNS, Namecheap or Cloudflare guidance is included."],
+    ["4. Build your website","Pick a template first. Then use fixed prompt suggestions made for that template, generate the site, review and refine it. Our target is a working website in about 9 minutes; domain connection can take longer and we say so plainly."],
+    ["5. Go live","The service you bought shows as Active in your dashboard sidebar. Services you have not bought stay visible with an Upgrade button."],
+  ];
+  return (<div className="py-12"><p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">How it works</p>
+    <h1 className="mt-3 font-display text-4xl font-medium tracking-tight">From plan to live website.</h1>
+    <div className="mt-8 space-y-4">{steps.map(([t,b])=>(<Card key={t} className="p-6"><h2 className="font-display text-xl font-semibold">{t}</h2><p className="mt-2 max-w-2xl leading-relaxed text-ink-soft">{b}</p></Card>))}</div>
+    <Link href="/plans" className={`${buttonVariants({size:"lg"})} mt-8`}>See plans</Link></div>);
 }

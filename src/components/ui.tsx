@@ -144,6 +144,17 @@ export async function Header() {
         <Link href="/" className="font-display text-[22px] font-semibold tracking-tight" aria-label="Louis Agent home">
           Louis<span className="text-accent"> Agent</span>
         </Link>
+        <nav aria-label="Main" className="hidden items-center gap-4 text-sm font-medium lg:flex">
+          <Link href="/builder" className="hover:text-accent-deep">Website Builder</Link>
+          <Link href="/templates" className="hover:text-accent-deep">Templates</Link>
+          <Link href="/plans" className="hover:text-accent-deep">Plans</Link>
+          <Link href="/whatsapp" className="hover:text-accent-deep">WhatsApp</Link>
+          <Link href="/social-media" className="hover:text-accent-deep">Social Media</Link>
+          <Link href="/ads" className="hover:text-accent-deep">Ads</Link>
+          <Link href="/how-it-works" className="hover:text-accent-deep">How it works</Link>
+          <Link href="/faq" className="hover:text-accent-deep">FAQ</Link>
+          <Link href="/contact" className="hover:text-accent-deep">Contact</Link>
+        </nav>
         <div className="flex items-center gap-2">
           {!aiConfigured() && (
             <Badge tone="inferred" className="hidden sm:inline-flex">
@@ -153,7 +164,7 @@ export async function Header() {
           {user ? (
             <>
               <Link href={user.role === "ADMIN" ? "/admin" : "/dashboard"} className={buttonVariants({ variant: "ink", size: "sm" })}>
-                {user.role === "ADMIN" ? "Admin" : "Your ideas"}
+                {user.role === "ADMIN" ? "Admin" : "Dashboard"}
               </Link>
               <form action={logoutAction}>
                 <button className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -164,7 +175,7 @@ export async function Header() {
           ) : (
             <>
               <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>Log in</Link>
-              <Link href="/signup" className={buttonVariants({ variant: "primary", size: "sm" })}>Start with your idea</Link>
+              <Link href="/signup" className={buttonVariants({ variant: "primary", size: "sm" })}>Get started</Link>
             </>
           )}
         </div>
@@ -182,22 +193,26 @@ export function Footer() {
             Louis<span className="text-accent"> Agent</span>
           </p>
           <p className="mt-2 max-w-md leading-relaxed">
-            Turn a business idea or growth plan into a clear, decision-ready brief.
-            The facts recorded in memory and carried into the brief are labelled
-            Stated by you, Inferred, or Unknown.
+            Websites, WhatsApp, social media and ads for local businesses —
+            choose a plan, set up your domain, and manage every service from
+            one dashboard.
           </p>
           {!aiConfigured() && (
             <p className="mt-3 max-w-md text-xs leading-relaxed">
-              Preview note: this is a Phase 1 test version. No live AI is connected yet —
-              replies come from a labelled fallback, and preview data may be reset.
+              Preview note: Phase 1 test version. Payments, domain purchase and AI
+              generation are in labelled test mode, and preview data may be reset.
             </p>
           )}
         </div>
         <nav aria-label="Footer" className="flex flex-col gap-2 font-medium">
+          <Link href="/plans" className="hover:text-accent-deep">Plans</Link>
+          <Link href="/templates" className="hover:text-accent-deep">Templates</Link>
+          <Link href="/builder" className="hover:text-accent-deep">Website Builder</Link>
+          <Link href="/contact" className="hover:text-accent-deep">Contact</Link>
           <Link href="/privacy" className="hover:text-accent-deep">Privacy</Link>
           <Link href="/terms" className="hover:text-accent-deep">Terms</Link>
           <Link href="/login" className="hover:text-accent-deep">Log in</Link>
-          <Link href="/signup" className="hover:text-accent-deep">Start with your idea</Link>
+          <Link href="/signup" className="hover:text-accent-deep">Get started</Link>
         </nav>
       </div>
       <div className="border-t border-line">
