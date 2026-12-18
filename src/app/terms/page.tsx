@@ -1,8 +1,13 @@
-export default function Page() {
+export default function Terms() {
   return (
-    <div className="mx-auto max-w-2xl py-10">
-      <h1 className="font-display text-4xl font-black">Terms (niyam)</h1>
-      <p className="mt-4 leading-relaxed text-ink-soft">Ye draft hai, CA/vakeel se final hoga. Service mahina/saal ke plan par milti hai. Domain, WhatsApp number aur ad account client ke naam par rahenge. Ad ka paisa aur WhatsApp message kharcha plan se alag hai. Galat jaankari dene par service roki ja sakti hai.</p>
+    <div className="mx-auto max-w-2xl py-12">
+      <h1 className="font-display text-3xl font-black">Terms (draft)</h1>
+      <ul className="mt-4 list-disc space-y-2 pl-5 text-ink-soft">
+        <li>AgentLuice salah deta hai, business safalta ki guarantee nahi.</li>
+        <li>AI ke jawab Verified / Inferred / Unknown label ke saath aate hain; Unknown par faisla apne risk par.</li>
+        <li>Phase 1 test version hai; koi payment nahi liya jata.</li>
+        <li>Ye draft hai; launch se pehle legal review hoga.</li>
+      </ul>
     </div>
   );
 }

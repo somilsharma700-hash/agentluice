@@ -7,9 +7,8 @@ const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
 export const metadata: Metadata = {
-  title: "Louis Agent — Dukaan ki website, WhatsApp, Social aur Ads ek khate me",
-  description:
-    "Website, WhatsApp, Social Media aur Ads ke monthly/yearly plan aur bundle. Saaf keemat GST ke saath, domain aur account aapke naam par.",
+  title: "AgentLuice — AI consultant ke saath business idea saaf karo",
+  description: "Apna business idea lao, AI consultant se baat karo, structured editable business brief banao. Bina saboot ke koi number nahi.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

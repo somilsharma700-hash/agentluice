@@ -1,23 +1,39 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { copyFileSync, existsSync, mkdirSync } from "fs";
+import { dirname, join } from "path";
 
-// Local dev: SQLite file. Production: swap adapter to @prisma/adapter-pg
-// and point DATABASE_URL at Neon/Postgres — schema is Postgres-compatible.
-const adapter = new PrismaBetterSqlite3({
-  url: process.env.DATABASE_URL ?? "file:./dev.db",
-});
+// Local dev: SQLite file ./dev.db (unchanged flow).
+// Preview (e.g. Vercel): set DATABASE_URL=file:/tmp/agentluice.db - on first
+// use the seeded template DB (prisma/preview-seed.db) is copied to /tmp so
+// demo login works on a fresh deployment. Preview data MAY RESET on cold
+// start/redeploy. Real launch needs PostgreSQL (+RLS) - see DELIVERY_NOTES.
+function resolveUrl(): string {
+  const url = process.env.DATABASE_URL ?? "file:./dev.db";
+  if (url.startsWith("file:/tmp/")) {
+    const target = url.slice("file:".length);
+    if (!existsSync(target)) {
+      const candidates = [
+        join(process.cwd(), "prisma", "preview-seed.db"),
+        join(process.cwd(), ".next", "server", "prisma", "preview-seed.db"),
+      ];
+      const seed = candidates.find((c) => existsSync(c));
+      if (seed) {
+        mkdirSync(dirname(target), { recursive: true });
+        copyFileSync(seed, target);
+      }
+    }
+  }
+  return url;
+}
 
+const adapter = new PrismaBetterSqlite3({ url: resolveUrl() });
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
-
-export const db =
-  globalForPrisma.prisma ?? new PrismaClient({ adapter });
-
+export const db = globalForPrisma.prisma ?? new PrismaClient({ adapter });
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
 
-export async function audit(actor: string, action: string, detail = "") {
+export async function audit(actor: string, action: string, detail = "", actorId?: string) {
   try {
-    await db.auditLog.create({ data: { actor, action, detail } });
-  } catch {
-    // audit must never break the main flow
-  }
+    await db.auditLog.create({ data: { actor, action, detail: detail.slice(0, 500), actorId } });
+  } catch { /* audit must never break the main flow */ }
 }

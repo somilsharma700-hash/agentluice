@@ -8,3 +8,5 @@ prisma/*.db
 .DS_Store
 src/generated/
 tsconfig.tsbuildinfo
+
+!prisma/preview-seed.db

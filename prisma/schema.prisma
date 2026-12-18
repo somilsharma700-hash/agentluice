@@ -1,7 +1,7 @@
-// Louis Agent Phase 1 schema.
-// Local dev uses SQLite (no Neon account yet); models avoid SQLite-only
-// features so the same schema runs on PostgreSQL by changing the
-// datasource provider + DATABASE_URL. Money is integer paise, GST-inclusive.
+// AgentLuice Phase 1 — AI idea & business intelligence platform.
+// Local dev: SQLite. NOTE (governance): SQLite has no Row Level Security;
+// real customer data is No-Go until PostgreSQL + RLS policies are implemented
+// and tested. Schema avoids SQLite-only features for that migration.
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -16,19 +16,15 @@ model User {
   name         String
   email        String   @unique
   phone        String?
-  businessName String?
   passwordHash String
-  role         String   @default("CLIENT") // CLIENT | ADMIN
-  walletPaise  Int      @default(0)
+  role         String   @default("CLIENT") // CLIENT | ADMIN — never self-registered
+  disabled     Boolean  @default(false)
   createdAt    DateTime @default(now())
   sessions     Session[]
-  orders       Order[]
-  subscriptions Subscription[]
-  invoices     Invoice[]
-  templatePurchases TemplatePurchase[]
-  domains      Domain[]
-  projects     BuilderProject[]
-  tasks        DeliveryTask[]
+  resets       PasswordReset[]
+  workspaces   Workspace[]
+  tickets      SupportTicket[]
+  aiCalls      AiCallLog[]
 }
 
 model Session {
@@ -40,176 +36,169 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-model Plan {
-  id               String  @id @default(cuid())
-  slug             String  @unique
-  name             String
-  kind             String  @default("SINGLE") // SINGLE | BUNDLE
-  service          String? // website|whatsapp|social|ads for SINGLE
-  includedServices String  @default("[]") // JSON array of service keys
-  tagline          String
-  monthlyPaise     Int // GST-inclusive
-  yearlyMultiplier Int     @default(11)
-  setupFeePaise    Int     @default(199900)
-  features         String  @default("[]") // JSON array of strings
-  exclusions       String  @default("[]")
-  sortOrder        Int     @default(0)
-  active           Boolean @default(true)
-  orders           Order[]
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-model Template {
-  id           String  @id @default(cuid())
-  slug         String  @unique
-  name         String
-  businessType String
-  description  String
-  pricePaise   Int     @default(0)
-  isPaid       Boolean @default(false)
-  palette      String  @default("{}") // JSON {bg,ink,accent}
-  layout       String  @default("classic")
-  chips        String  @default("[]") // JSON fixed suggestions
-  headline     String  @default("")
-  about        String  @default("")
-  active       Boolean @default(true)
-  purchases    TemplatePurchase[]
-  projects     BuilderProject[]
-  orders       Order[]
-}
-
-model Order {
-  id             String   @id @default(cuid())
-  userId         String
-  kind           String // PLAN | BUNDLE | TEMPLATE
-  planId         String?
-  templateId     String?
-  period         String? // monthly | yearly
-  label          String
-  includedServices String @default("[]")
-  planPaise      Int
-  setupPaise     Int      @default(0)
-  totalPaise     Int // GST-inclusive
-  status         String   @default("PENDING") // PENDING|PAID|FAILED
-  idempotencyKey String   @unique
-  paymentRef     String?
-  createdAt      DateTime @default(now())
-  paidAt         DateTime?
-  user           User     @relation(fields: [userId], references: [id])
-  plan           Plan?    @relation(fields: [planId], references: [id])
-  template       Template? @relation(fields: [templateId], references: [id])
-  invoice        Invoice?
-}
-
-model Subscription {
-  id               String   @id @default(cuid())
-  userId           String
-  service          String // website|whatsapp|social|ads
-  sourceLabel      String // plan/bundle name it came from
-  sourceOrderId    String?
-  status           String   @default("ACTIVE") // ACTIVE|CANCELLED|EXPIRED
-  currentPeriodEnd DateTime
-  cancelAtPeriodEnd Boolean @default(false)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  user             User     @relation(fields: [userId], references: [id])
-  @@unique([userId, service])
-}
-
-model Invoice {
-  id          String   @id @default(cuid())
-  number      String   @unique
-  userId      String
-  orderId     String   @unique
-  label       String
-  includedServices String @default("[]")
-  basePaise   Int
-  cgstPaise   Int
-  sgstPaise   Int
-  totalPaise  Int
-  createdAt   DateTime @default(now())
-  user        User     @relation(fields: [userId], references: [id])
-  order       Order    @relation(fields: [orderId], references: [id])
-}
-
-model TemplatePurchase {
-  id         String   @id @default(cuid())
-  userId     String
-  templateId String
-  orderId    String?
-  createdAt  DateTime @default(now())
-  user       User     @relation(fields: [userId], references: [id])
-  template   Template @relation(fields: [templateId], references: [id])
-  @@unique([userId, templateId])
-}
-
-model Inquiry {
+model AuthAttempt {
   id        String   @id @default(cuid())
-  name      String
-  phone     String
-  email     String?
-  business  String?
-  interest  String   @default("general") // general|website|whatsapp|social|ads|bundle|geo
-  message   String
-  status    String   @default("NEW") // NEW|CONTACTED|DONE
+  email     String
+  kind      String // LOGIN | SIGNUP | RESET
+  success   Boolean  @default(false)
   createdAt DateTime @default(now())
+  @@index([email, kind, createdAt])
 }
 
-model Domain {
+model Workspace {
+  id          String   @id @default(cuid())
+  ownerId     String
+  title       String
+  ideaSummary String   @default("")
+  status      String   @default("ACTIVE") // ACTIVE | ARCHIVED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  messages    Message[]
+  facts       MemoryFact[]
+  brief       Brief?
+  recommendations Recommendation[]
+  tickets     SupportTicket[]
+  aiCalls     AiCallLog[]
+  @@index([ownerId, status])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  workspaceId    String
+  role           String // USER | ASSISTANT
+  content        String
+  meta           String   @default("{}") // JSON: {askedSlot, fallback, sufficiency}
+  idempotencyKey String?  @unique
+  createdAt      DateTime @default(now())
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@index([workspaceId, createdAt])
+}
+
+model MemoryFact {
+  id          String   @id @default(cuid())
+  workspaceId String
+  key         String // idea|customer|problem|offer|location|budget|revenue|timeline|competitors
+  label       String
+  value       String
+  evidence    String   @default("UNKNOWN") // VERIFIED | INFERRED | UNKNOWN
+  confidence  Int      @default(50) // 0-100
+  source      String   @default("conversation") // conversation|user-edit|correction
+  updatedAt   DateTime @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@unique([workspaceId, key])
+}
+
+model Brief {
+  id          String   @id @default(cuid())
+  workspaceId String   @unique
+  sections    String   @default("{}") // JSON sectionKey -> text
+  version     Int      @default(1)
+  updatedAt   DateTime @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  versions    BriefVersion[]
+}
+
+model BriefVersion {
+  id        String   @id @default(cuid())
+  briefId   String
+  version   Int
+  sections  String
+  note      String   @default("")
+  createdAt DateTime @default(now())
+  brief     Brief    @relation(fields: [briefId], references: [id], onDelete: Cascade)
+  @@unique([briefId, version])
+}
+
+model Recommendation {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  title        String
+  reason       String
+  evidence     String   @default("INFERRED") // VERIFIED | INFERRED | UNKNOWN
+  confidence   Int      @default(50)
+  priority     String   @default("MEDIUM") // HIGH | MEDIUM | LOW
+  status       String   @default("PENDING") // PENDING | ACCEPTED | DISMISSED
+  briefVersion Int?
+  createdAt    DateTime @default(now())
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model AiCallLog {
+  id            String   @id @default(cuid())
+  userId        String
+  workspaceId   String?
+  provider      String // fallback | openai-compatible
+  model         String
+  promptVersion Int      @default(1)
+  kind          String // CONSULT | BRIEF | RECOMMEND
+  tokensIn      Int      @default(0)
+  tokensOut     Int      @default(0)
+  costMicroPaise Int     @default(0) // estimated; fallback = 0
+  latencyMs     Int      @default(0)
+  status        String   @default("SUCCESS") // SUCCESS | FAILED | BLOCKED_CAP | DUPLICATE
+  error         String?
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id])
+  workspace     Workspace? @relation(fields: [workspaceId], references: [id])
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model PromptConfig {
   id                String   @id @default(cuid())
-  userId            String
-  hostname          String   @unique
-  type              String // SUBDOMAIN|PURCHASE|OWN
-  status            String   @default("PENDING") // ACTIVE|PENDING|VERIFIED|FAILED
-  verificationToken String?
-  note              String?
+  version           Int      @unique
+  systemPrompt      String
+  model             String   @default("fallback-deterministic")
+  temperature       Float    @default(0.4)
+  maxTokens         Int      @default(700)
+  dailyUserCap      Int      @default(50)
+  dailyWorkspaceCap Int      @default(30)
+  active            Boolean  @default(false)
+  createdBy         String
   createdAt         DateTime @default(now())
-  user              User     @relation(fields: [userId], references: [id])
 }
 
-model BuilderProject {
+model SupportTicket {
   id          String   @id @default(cuid())
   userId      String
-  templateId  String
-  name        String
-  answers     String   @default("{}") // JSON 6 answers + extras
-  content     String   @default("{}") // JSON structured site, never raw HTML
-  status      String   @default("DRAFT") // DRAFT|PUBLISHED
-  subdomain   String?  @unique
-  version     Int      @default(1)
-  startedAt   DateTime @default(now())
-  publishedAt DateTime?
+  workspaceId String?
+  subject     String
+  body        String
+  status      String   @default("OPEN") // OPEN | REPLIED | RESOLVED
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   user        User     @relation(fields: [userId], references: [id])
-  template    Template @relation(fields: [templateId], references: [id])
-  versions    ProjectVersion[]
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id])
+  replies     SupportReply[]
 }
 
-model ProjectVersion {
-  id        String   @id @default(cuid())
-  projectId String
-  version   Int
-  content   String
-  createdAt DateTime @default(now())
-  project   BuilderProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-}
-
-model DeliveryTask {
-  id        String   @id @default(cuid())
-  userId    String
-  service   String
-  title     String
-  detail    String   @default("")
-  status    String   @default("TODO") // TODO|IN_PROGRESS|WAITING_ON_CLIENT|DONE
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id])
+model SupportReply {
+  id         String   @id @default(cuid())
+  ticketId   String
+  authorId   String
+  authorRole String // CLIENT | ADMIN
+  body       String
+  createdAt  DateTime @default(now())
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 }
 
 model AuditLog {
   id        String   @id @default(cuid())
+  actorId   String?
   actor     String
   action    String
   detail    String   @default("")
   createdAt DateTime @default(now())
+  @@index([createdAt])
 }

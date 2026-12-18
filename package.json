@@ -1,15 +1,17 @@
 {
-  "name": "louis-agent",
+  "name": "agentluice",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "PRISMA_SCHEMA_ENGINE_BINARY=$PWD/node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x prisma generate && next build",
+    "build": "node scripts/ensure-preview-seed.mjs && prisma generate && next build",
     "start": "next start",
     "db:push": "PRISMA_SCHEMA_ENGINE_BINARY=$PWD/node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "db:setup": "PRISMA_SCHEMA_ENGINE_BINARY=$PWD/node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x prisma db push && tsx prisma/seed.ts",
-    "test:smoke": "node scripts/smoke.mjs"
+    "test:smoke": "node scripts/smoke.mjs",
+    "test:flow": "node scripts/flow-test.mjs",
+    "db:preview-seed": "cp dev.db prisma/preview-seed.db"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "7.10.1",
