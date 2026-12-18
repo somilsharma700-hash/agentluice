@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #faf6ee;
+  --color-paper-deep: #f3ecdc;
+  --color-ink: #221c15;
+  --color-ink-soft: #5b5245;
+  --color-marigold: #d97706;
+  --color-brick: #b23a2e;
+  --color-teal-deep: #0f766e;
+  --color-line: #ddd2bd;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-body: var(--font-jakarta), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+.ledger {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    rgba(34, 28, 21, 0.06) 31px,
+    rgba(34, 28, 21, 0.06) 32px
+  );
+}
+
+.stamp {
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  padding: 1px 8px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  transform: rotate(-2deg);
+}
+
+.receipt {
+  background: #fffdf7;
+  border: 1px solid var(--color-line);
+  box-shadow: 0 1px 0 var(--color-line), 0 10px 24px rgba(34, 28, 21, 0.07);
+}
+
+input, select, textarea {
+  outline: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--color-teal-deep) !important;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+}
