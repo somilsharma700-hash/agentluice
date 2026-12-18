@@ -209,6 +209,7 @@ export function Footer() {
           <Link href="/templates" className="hover:text-accent-deep">Templates</Link>
           <Link href="/builder" className="hover:text-accent-deep">Website Builder</Link>
           <Link href="/contact" className="hover:text-accent-deep">Contact</Link>
+          <Link href="/trust" className="hover:text-accent-deep">Trust & support</Link>
           <Link href="/privacy" className="hover:text-accent-deep">Privacy</Link>
           <Link href="/terms" className="hover:text-accent-deep">Terms</Link>
           <Link href="/login" className="hover:text-accent-deep">Log in</Link>

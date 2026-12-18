@@ -45,7 +45,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {tasks.map(t=>(<tr key={t.id}><Td><span className="font-medium">{t.user.name}</span><br/><span className="text-ink-soft">{t.user.email}</span></Td><Td>{t.service}</Td>
         <Td><form action={adminTaskStatusAction} className="flex flex-wrap items-center gap-2"><input type="hidden" name="id" value={t.id} />
           <select name="status" defaultValue={t.status} className={sel}><option>SETUP</option><option>IN_PROGRESS</option><option>WAITING_CLIENT</option><option>LIVE</option></select>
-          <input name="assignee" defaultValue={t.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5`} />
+          <input name="assignee" defaultValue={t.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5`} /><select name="deliveryMode" defaultValue={t.deliveryMode} className={sel} aria-label="Who delivers this service"><option value="TEAM">Our team delivers</option><option value="OWNER">Owner delivers</option><option value="PARTNER">Partner delivers</option><option value="SELF_SERVE">Client self-serve</option></select>
           <input name="note" defaultValue={t.note} className={`${inputCls} w-64 py-1.5`} />
           <button className={btnGhost}>Save</button></form></Td></tr>))}
       </tbody></Table> : <p className="mt-2 text-sm text-ink-soft">No service tasks yet.</p>}

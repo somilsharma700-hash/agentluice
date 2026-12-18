@@ -233,7 +233,7 @@ export async function adminLeadStatusAction(fd: FormData) {
 }
 export async function adminTaskStatusAction(fd: FormData) {
   const admin = await requireAdmin();
-  await db.serviceTask.update({ where: { id: str(fd, "id") }, data: { status: str(fd, "status"), assignee: str(fd, "assignee").slice(0, 60), note: str(fd, "note").slice(0, 500) } });
+  await db.serviceTask.update({ where: { id: str(fd, "id") }, data: { status: str(fd, "status"), assignee: str(fd, "assignee").slice(0, 60), deliveryMode: str(fd, "deliveryMode") || "TEAM", note: str(fd, "note").slice(0, 500) } });
   await audit(admin.email, "service-task-update", str(fd, "id"), admin.id);
   redirect("/admin/crm?notice=Service+status+updated");
 }

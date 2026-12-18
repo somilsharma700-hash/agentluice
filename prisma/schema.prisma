@@ -383,6 +383,7 @@ model ServiceTask {
   service String
   status String @default("SETUP") // SETUP | IN_PROGRESS | LIVE | WAITING_CLIENT
   assignee String @default("")
+  deliveryMode String @default("TEAM") // TEAM | OWNER | PARTNER | SELF_SERVE — decision can change later
   note String @default("Our team is setting this up. We will update the status here.")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

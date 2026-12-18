@@ -9,6 +9,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 export const metadata: Metadata = {
   title: "Louis Agent — Website, WhatsApp, Social Media and Ads for local businesses",
   description: "Choose a monthly or yearly plan, build your website from a template with AI help, connect your domain, and manage Website, WhatsApp, Social Media and Ads from one dashboard.",
+  openGraph: { title: "Louis Agent", description: "Website, WhatsApp, Social Media and Ads for local businesses — one dashboard.", type: "website" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

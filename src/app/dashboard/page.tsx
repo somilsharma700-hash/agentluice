@@ -57,6 +57,21 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Card>
       </div>
 
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="font-display text-xl font-semibold">Getting started</h2>
+          <ol className="mt-3 space-y-2 text-sm text-ink-soft">
+            <li>{active.size ? "✓" : "1."} Choose a plan (monthly or yearly)</li>
+            <li>{domains.length ? "✓" : "2."} Set up your domain</li>
+            <li>{sites.length ? "✓" : "3."} Choose a template and build your website</li>
+            <li>{sites.some(s=>s.status==="PUBLISHED") ? "✓" : "4."} Publish and go live</li>
+          </ol>
+        </Card>
+        <Card className="p-5">
+          <h2 className="font-display text-xl font-semibold">Monthly report</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">Placeholder for Phase 1: once your services are live, a simple monthly summary will appear here — what was delivered, what it cost, and what is next. No invented numbers.</p>
+        </Card>
+      </div>
       <Card className="mt-4 p-5">
         <div className="flex items-center justify-between"><h2 className="font-display text-xl font-semibold">Recent orders</h2><Link href="/dashboard/orders" className="text-sm font-semibold text-accent-deep underline">All orders & invoices</Link></div>
         {orders.length ? <ul className="mt-3 space-y-2 text-sm">{orders.map(o=>(<li key={o.id} className="flex flex-wrap gap-2"><span className="font-medium">{o.itemName}</span><span>{rupees(o.amountPaise)}</span><Badge tone="inferred">Test mode</Badge>{o.invoice && <span className="text-ink-soft">Invoice {o.invoice.number}</span>}</li>))}</ul>
