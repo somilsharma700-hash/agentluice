@@ -11,17 +11,21 @@
     "db:setup": "PRISMA_SCHEMA_ENGINE_BINARY=$PWD/node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x prisma db push && tsx prisma/seed.ts",
     "test:smoke": "node scripts/smoke.mjs",
     "test:flow": "node scripts/flow-test.mjs",
-    "db:preview-seed": "cp dev.db prisma/preview-seed.db"
+    "db:preview-seed": "node scripts/make-preview-seed.mjs"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "7.10.1",
     "@prisma/client": "7.10.1",
     "bcryptjs": "3.0.3",
     "better-sqlite3": "^12.4.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

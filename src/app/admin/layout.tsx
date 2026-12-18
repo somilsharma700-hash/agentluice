@@ -1,14 +1,14 @@
-import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
+import { AdminNav } from "@/components/admin-nav";
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
   return (
     <div className="py-8">
-      <nav className="flex gap-2 overflow-x-auto text-sm font-bold">
-        {[["/admin", "Overview"], ["/admin/users", "Users"], ["/admin/workspaces", "Workspaces"], ["/admin/config", "AI Config"], ["/admin/support", "Support"], ["/admin/audit", "Audit Log"]].map(([h, t]) => (
-          <Link key={h} href={h} className="whitespace-nowrap rounded-full border border-line px-3 py-1.5">{t}</Link>
-        ))}
-      </nav>
+      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Louis Agent · Admin</p>
+      <div className="mt-3">
+        <AdminNav />
+      </div>
       {children}
     </div>
   );

@@ -1,4 +1,5 @@
-// AgentLuice Phase 1 — AI idea & business intelligence platform.
+// Louis Agent Phase 1 — AI idea & business intelligence platform.
+// (Repository/Vercel slug remains "agentluice"; product name is Louis Agent.)
 // Local dev: SQLite. NOTE (governance): SQLite has no Row Level Security;
 // real customer data is No-Go until PostgreSQL + RLS policies are implemented
 // and tested. Schema avoids SQLite-only features for that migration.
@@ -18,6 +19,7 @@ model User {
   phone        String?
   passwordHash String
   role         String   @default("CLIENT") // CLIENT | ADMIN — never self-registered
+  language     String   @default("en") // legacy column, unused: UI is English; consultant mirrors the user's language
   disabled     Boolean  @default(false)
   createdAt    DateTime @default(now())
   sessions     Session[]
@@ -25,6 +27,7 @@ model User {
   workspaces   Workspace[]
   tickets      SupportTicket[]
   aiCalls      AiCallLog[]
+  feedback     Feedback[]
 }
 
 model Session {
@@ -70,6 +73,7 @@ model Workspace {
   recommendations Recommendation[]
   tickets     SupportTicket[]
   aiCalls     AiCallLog[]
+  feedback    Feedback[]
   @@index([ownerId, status])
 }
 
@@ -79,10 +83,11 @@ model Message {
   role           String // USER | ASSISTANT
   content        String
   meta           String   @default("{}") // JSON: {askedSlot, fallback, sufficiency}
-  idempotencyKey String?  @unique
+  idempotencyKey String?
   createdAt      DateTime @default(now())
   workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   @@index([workspaceId, createdAt])
+  @@unique([workspaceId, idempotencyKey]) // scoped per workspace, not global
 }
 
 model MemoryFact {
@@ -91,8 +96,8 @@ model MemoryFact {
   key         String // idea|customer|problem|offer|location|budget|revenue|timeline|competitors
   label       String
   value       String
-  evidence    String   @default("UNKNOWN") // VERIFIED | INFERRED | UNKNOWN
-  confidence  Int      @default(50) // 0-100
+  evidence    String   @default("UNKNOWN") // VERIFIED (= "Stated by you", not externally verified) | INFERRED | UNKNOWN
+  confidence  Int      @default(0) // legacy column; no invented confidence figures are shown
   source      String   @default("conversation") // conversation|user-edit|correction
   updatedAt   DateTime @updatedAt
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -125,10 +130,10 @@ model Recommendation {
   workspaceId  String
   title        String
   reason       String
-  evidence     String   @default("INFERRED") // VERIFIED | INFERRED | UNKNOWN
-  confidence   Int      @default(50)
+  evidence     String   @default("INFERRED") // VERIFIED (= "Stated by you") | INFERRED | UNKNOWN
+  confidence   Int      @default(0) // legacy column; not displayed
   priority     String   @default("MEDIUM") // HIGH | MEDIUM | LOW
-  status       String   @default("PENDING") // PENDING | ACCEPTED | DISMISSED
+  status       String   @default("PENDING") // PENDING | ACCEPTED (next test) | DONE | DISMISSED
   briefVersion Int?
   createdAt    DateTime @default(now())
   workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -201,4 +206,32 @@ model AuditLog {
   detail    String   @default("")
   createdAt DateTime @default(now())
   @@index([createdAt])
+}
+
+model Feedback {
+  id          String   @id @default(cuid())
+  userId      String
+  workspaceId String?
+  targetType  String // consultant | brief
+  rating      String // helpful | not
+  note        String   @default("")
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+// Short-lived, purpose-bound grant for admin viewing of one workspace's
+// content. Created only by adminViewWorkspaceAction together with the audit
+// log row (same transaction, fail-closed). Purpose lives here, never in a URL.
+model AdminAccessGrant {
+  id          String   @id @default(cuid())
+  adminId     String
+  workspaceId String
+  purpose     String
+  tokenHash   String   @unique
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  @@index([adminId, workspaceId, expiresAt])
 }

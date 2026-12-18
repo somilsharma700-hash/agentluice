@@ -1,22 +1,23 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 import { Header, Footer } from "@/components/ui";
 
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "AgentLuice — AI consultant ke saath business idea saaf karo",
-  description: "Apna business idea lao, AI consultant se baat karo, structured editable business brief banao. Bina saboot ke koi number nahi.",
+  title: "Louis Agent — Turn a business idea or growth plan into a clear, decision-ready brief.",
+  description:
+    "Turn a business idea or growth plan into a clear, decision-ready brief. A consultant conversation, kept in memory, with recorded facts labelled Stated by you, Inferred, or Unknown.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="hi" className={`${fraunces.variable} ${jakarta.variable}`}>
-      <body className="min-h-screen">
+    <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
+      <body className="flex min-h-screen flex-col">
         <Header />
-        <main className="mx-auto max-w-6xl px-4">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">{children}</main>
         <Footer />
       </body>
     </html>

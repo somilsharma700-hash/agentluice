@@ -9,6 +9,12 @@ export const hashToken = (t: string) => createHash("sha256").update(t).digest("h
 export const hashPassword = (p: string) => bcrypt.hash(p, 10);
 export const verifyPassword = (p: string, h: string) => bcrypt.compare(p, h);
 
+// Compared against when the email does not exist, so login timing does not
+// reveal whether an account exists. Not a real credential.
+export const DUMMY_PASSWORD_HASH = "$2b$10$1NTb/jlCuoZ/3ILj8/F8POrOJLx4Lg95mX1KDjmoxHtAJo7cQMu7q";
+
+export const cookieSecure = () => process.env.NODE_ENV === "production";
+
 export async function createSession(userId: string, role: string) {
   const token = randomBytes(32).toString("hex");
   const hours = role === "ADMIN" ? 12 : 24 * 7; // admin sessions short-lived
@@ -18,7 +24,7 @@ export async function createSession(userId: string, role: string) {
   const jar = await cookies();
   jar.set(COOKIE, token, {
     httpOnly: true, sameSite: "lax", path: "/",
-    maxAge: hours * 3600, secure: process.env.NODE_ENV === "production",
+    maxAge: hours * 3600, secure: cookieSecure(),
   });
 }
 
@@ -29,12 +35,22 @@ export async function destroySession() {
   jar.delete(COOKIE);
 }
 
+/** Current user, with passwordHash never loaded. */
 export async function currentUser() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
   if (!token) return null;
   const session = await db.session.findUnique({
-    where: { tokenHash: hashToken(token) }, include: { user: true },
+    where: { tokenHash: hashToken(token) },
+    select: {
+      expiresAt: true,
+      user: {
+        select: {
+          id: true, name: true, email: true, phone: true, role: true,
+          disabled: true, createdAt: true,
+        },
+      },
+    },
   });
   if (!session || session.expiresAt < new Date() || session.user.disabled) return null;
   return session.user;
@@ -64,3 +80,7 @@ export async function rateLimited(email: string, kind: string, max: number, wind
 export async function recordAttempt(email: string, kind: string, success: boolean) {
   await db.authAttempt.create({ data: { email: email.toLowerCase(), kind, success } }).catch(() => {});
 }
+
+// Purpose-bound admin content-access grant (see adminViewWorkspaceAction).
+export const ADMIN_GRANT_COOKIE = "la_admin_grant";
+export const ADMIN_GRANT_MINUTES = 15;
