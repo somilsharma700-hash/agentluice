@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/ensure-preview-seed.mjs && prisma generate && next build",
+    "build": "prisma generate && node scripts/ensure-preview-seed.mjs && next build",
     "start": "next start",
     "db:push": "PRISMA_SCHEMA_ENGINE_BINARY=$PWD/node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x prisma db push",
     "db:seed": "tsx prisma/seed.ts",
