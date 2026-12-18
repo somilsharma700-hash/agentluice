@@ -2,11 +2,12 @@
 import { Card } from "@/components/ui";
 export default function Page(){
   const faqs=[
-    ["How long does the website take?","Our target is about 9 minutes from choosing a template to a finished draft website. Connecting your own domain can take longer because DNS changes need time to spread — your site can stay live on a subdomain meanwhile."],
-    ["What is included in the Website plan?","The builder, basic templates, publishing on a subdomain, and help connecting your domain. Premium templates are bought separately, after previewing them with your own details."],
-    ["Who owns my domain?","You do. Domains are set up in your name, and you can take your domain with you."],
-    ["Are prices final?","Prices on this preview are starting prices. Anything extra — taxes, ad spend, message charges — is shown separately before any real payment."],
-    ["What does test mode mean?","In this Phase 1 preview, checkout, domain purchase and AI generation are simulated and labelled. No real payment is taken and no real domain is registered yet."],
+    ["How long does the website take?","Choose a template, add your business details, review and refine the draft, then publish. Connecting your own domain can take longer because DNS changes need time to spread — your site can stay live on a Louis Agent address meanwhile."],
+    ["What is included in the Website plan?","The builder, included templates, publishing, hosting while the plan is active, and help connecting your domain. Premium templates are bought separately, after building with your own details."],
+    ["Who owns my domain?","You do. Domains we register for you are set up in your name, and you can take your domain with you."],
+    ["Are prices final?","Prices shown are starting prices. Anything extra — taxes, ad spend, message charges — is shown separately before payment."],
+    ["How do renewal and cancellation work?","Your plan stays active until the end of the paid period. Renew from your dashboard at the price shown there; nothing is charged automatically. Cancel any time from your dashboard and the plan ends when the paid period ends."],
+    ["What is your refund rule?","If we cannot deliver a service you paid for, we refund it in full. Contact support to ask."],
     ["Can I start with one service?","Yes. Buy one plan, see it marked Active in your dashboard, and upgrade WhatsApp, Social Media, Ads or GEO / AI whenever you are ready."],
   ];
   return (<div className="py-12"><p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">FAQ</p>

@@ -1,257 +1,164 @@
 import Link from "next/link";
-import { Activity, Database, FlaskConical, ShieldCheck } from "lucide-react";
-import { db } from "@/lib/db";
-import { aiConfigured, activeConfig, COST_ESTIMATE_NOTE } from "@/lib/ai";
 import { requireAdmin } from "@/lib/auth";
-import { overviewMetrics, userRows, rupees } from "@/lib/admin-metrics";
-import { Card, Badge, Table, Th, Td } from "@/components/ui";
+import { db } from "@/lib/db";
+import { rupees } from "@/lib/catalog";
+import { isActive, label, ORDER_LABEL, fmtDate } from "@/lib/status";
+import {
+  razorpayConfigured, emailConfigured, aiCopyConfigured, registrarConfigured, whatsappConfigured,
+} from "@/lib/integrations";
+import { Badge, Card, Table, Th, Td, buttonVariants } from "@/components/ui";
+export const dynamic = "force-dynamic";
 
-function Stat({ value, label, sub }: { value: React.ReactNode; label: string; sub?: React.ReactNode }) {
-  return (
-    <Card className="p-4">
-      <p className="font-display text-3xl font-medium">{value}</p>
-      <p className="mt-0.5 text-sm font-medium">{label}</p>
-      {sub && <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{sub}</p>}
-    </Card>
-  );
-}
-
-export default async function AdminHome() {
+export default async function AdminOverview() {
   await requireAdmin();
-  let m: Awaited<ReturnType<typeof overviewMetrics>> | null = null;
-  try {
-    m = await overviewMetrics();
-  } catch {
-    m = null;
-  }
-  const live = aiConfigured();
-  const previewDb = (process.env.DATABASE_URL ?? "").startsWith("file:/tmp/");
-  const cfg = m ? await activeConfig().catch(() => null) : null;
-  const [failed, latestCalls, recentUsers] = m
-    ? await Promise.all([
-        db.aiCallLog.findMany({
-          where: { status: { in: ["FAILED", "BLOCKED_CAP"] } },
-          orderBy: { createdAt: "desc" }, take: 20,
-          include: { user: { select: { email: true } }, workspace: { select: { title: true } } },
-        }),
-        db.aiCallLog.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
-        db.user.findMany({
-          orderBy: { createdAt: "desc" }, take: 10,
-          select: { id: true, name: true, email: true, role: true, disabled: true, createdAt: true },
-        }),
-      ])
-    : [[], [], []];
-  const rows = m ? await userRows(recentUsers) : [];
-  const pct = (n: number) => (m && m.users > 0 ? `${Math.round((n / m.users) * 100)}% of users` : "no users yet");
-
+  const now = new Date();
+  const d7 = new Date(now.getTime() - 7 * 86400000);
+  const d30 = new Date(now.getTime() - 30 * 86400000);
+  const in7 = new Date(now.getTime() + 7 * 86400000);
+  const [
+    leads7, leads30, newLeads, orders30, paidOrders, pendingOrders,
+    subs, sitesPublished, sitesTotal, clients, openTickets, recentOrders,
+    recentLeads, events30, domainsPending,
+  ] = await Promise.all([
+    db.lead.count({ where: { createdAt: { gte: d7 } } }),
+    db.lead.count({ where: { createdAt: { gte: d30 } } }),
+    db.lead.count({ where: { status: "NEW" } }),
+    db.order.count({ where: { createdAt: { gte: d30 } } }),
+    db.order.findMany({ where: { status: "PAID", createdAt: { gte: d30 } }, select: { amountPaise: true } }),
+    db.order.count({ where: { status: "PENDING_PAYMENT" } }),
+    db.subscription.findMany({ include: { plan: { select: { name: true, slug: true, monthlyPaise: true, yearlyPaise: true } }, user: { select: { name: true, email: true } } } }),
+    db.site.count({ where: { status: "PUBLISHED" } }),
+    db.site.count(),
+    db.user.count({ where: { role: "CLIENT" } }),
+    db.supportTicket.count({ where: { status: { not: "RESOLVED" } } }),
+    db.order.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { user: { select: { name: true, email: true } } } }),
+    db.lead.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
+    db.event.groupBy({ by: ["type"], where: { createdAt: { gte: d30 } }, _count: { type: true } }),
+    db.domain.count({ where: { status: { in: ["PENDING_DNS", "PENDING_REGISTRATION"] } } }),
+  ]);
+  const activeSubs = subs.filter((s) => isActive(s, now));
+  const mrr = activeSubs.reduce(
+    (sum, s) => sum + (s.billing === "YEARLY" ? Math.round(s.plan.yearlyPaise / 12) : s.plan.monthlyPaise), 0
+  );
+  const byPlan = new Map<string, number>();
+  for (const s of activeSubs) byPlan.set(s.plan.name, (byPlan.get(s.plan.name) ?? 0) + 1);
+  const expiring = activeSubs.filter((s) => s.currentPeriodEnd <= in7);
+  const revenue30 = paidOrders.reduce((sum, o) => sum + o.amountPaise, 0);
+  const temporaryDb = (process.env.DATABASE_URL ?? "").startsWith("file:/tmp/");
+  const integrations: [string, boolean, string][] = [
+    ["Payments (Razorpay)", razorpayConfigured(), "Checkout completes as a test payment until keys are connected."],
+    ["Email (Resend)", emailConfigured(), "Password reset and notifications wait for the email provider."],
+    ["AI copy", aiCopyConfigured(), "Builder drafts use template copy until an AI key is connected."],
+    ["Domain registrar", registrarConfigured(), "Domain choices are saved; the team registers them in the client's name."],
+    ["WhatsApp BSP", whatsappConfigured(), "WhatsApp service is delivered by the team until a WABA number is connected."],
+  ];
+  const stats: [string, string, string][] = [
+    ["Leads (7 days)", String(leads7), `${leads30} in 30 days · ${newLeads} new`],
+    ["Orders (30 days)", String(orders30), `${pendingOrders} pending payment`],
+    ["Revenue (30 days)", rupees(revenue30), `${paidOrders.length} paid orders`],
+    ["MRR (active plans)", rupees(mrr), `${activeSubs.length} active subscriptions`],
+    ["Clients", String(clients), `${sitesPublished} published of ${sitesTotal} websites`],
+    ["Needs attention", String(newLeads + openTickets + domainsPending), `${openTickets} open tickets · ${domainsPending} domains pending`],
+  ];
   return (
     <div>
       <h1 className="mt-6 font-display text-3xl font-medium tracking-tight">Overview</h1>
-      <p className="mt-1.5 flex flex-wrap items-center gap-2 text-ink-soft">
-        {live ? (
-          <>Live AI is connected. Every number below is computed from records in this database — nothing is estimated except the stored per-call cost.</>
-        ) : (
-          <>
-            <Badge tone="inferred"><FlaskConical size={12} aria-hidden /> Test mode</Badge>
-            No live AI is connected — the labelled fallback is running, so estimated AI cost is ₹0.
-            Metrics still count real records (signups, workspaces, briefs, tickets).
-          </>
-        )}
+      <p className="mt-1.5 max-w-2xl text-ink-soft">
+        Leads, orders, active services and delivery for Louis Agent. Work the queues in the CRM.
       </p>
+      {temporaryDb && (
+        <p className="mt-4 rounded-md border border-marigold/40 bg-[#f6ecd4] px-4 py-3 text-sm font-medium text-marigold">
+          Warning: this deployment uses a temporary database. Data may be reset.
+          Move to the production database before onboarding customers.
+        </p>
+      )}
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {stats.map(([title, value, sub]) => (
+          <Card key={title} className="p-5">
+            <p className="text-xs font-semibold tracking-wide text-ink-soft uppercase">{title}</p>
+            <p className="mt-1 font-display text-3xl font-semibold">{value}</p>
+            <p className="mt-1 text-sm text-ink-soft">{sub}</p>
+          </Card>
+        ))}
+      </div>
 
-      {!m ? (
-        <Card className="mt-6 p-5">
-          <h2 className="font-display text-xl font-semibold">Database unreachable</h2>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="font-display text-xl font-semibold">Active services by plan</h2>
+          {byPlan.size ? (
+            <ul className="mt-3 space-y-2 text-sm">
+              {[...byPlan.entries()].map(([name, count]) => (
+                <li key={name} className="flex justify-between"><span>{name}</span><strong>{count}</strong></li>
+              ))}
+            </ul>
+          ) : <p className="mt-2 text-sm text-ink-soft">No active subscriptions yet.</p>}
+          <h3 className="mt-5 font-semibold">Expiring in the next 7 days</h3>
+          {expiring.length ? (
+            <ul className="mt-2 space-y-1.5 text-sm text-ink-soft">
+              {expiring.map((s) => (
+                <li key={s.id}>{s.user.name} ({s.user.email}) — {s.plan.name} until {fmtDate(s.currentPeriodEnd)}{s.cancelAtPeriodEnd ? " · cancelled" : ""}</li>
+              ))}
+            </ul>
+          ) : <p className="mt-2 text-sm text-ink-soft">None.</p>}
+          <h3 className="mt-5 font-semibold">Activity (30 days)</h3>
           <p className="mt-2 text-sm text-ink-soft">
-            Metrics could not be read. Check the database connection before trusting any number here.
+            {events30.length
+              ? events30.map((e) => `${e.type}: ${e._count.type}`).join(" · ")
+              : "No events recorded yet."}
           </p>
         </Card>
-      ) : (
-        <>
-          <h2 className="mt-8 font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Activity counts</h2>
-          <div className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-4">
-            <Stat value={m.users} label="Signups (users)" sub={`${m.signups7d} in the last 7 days`} />
-            <Stat value={m.activated} label="Activated — ≥1 workspace" sub={pct(m.activated)} />
-            <Stat value={m.withBrief} label="Reached a brief — ≥1 brief" sub={pct(m.withBrief)} />
-            <Stat value={m.returning} label="Returning users" sub="Definition in the footnote below" />
-            <Stat value={m.briefs} label="Briefs generated" sub={`${m.briefVersions} saved versions in total`} />
-            <Stat
-              value={m.avgInformation === null ? "—" : `${m.avgInformation}%`}
-              label="Avg. brief information"
-              sub={m.avgInformation === null ? "No briefs yet" : "Core facts known, averaged over workspaces with a brief"}
-            />
-            <Stat value={`${m.ticketsOpen} / ${m.ticketsTotal}`} label="Support tickets open / total" />
-            <Stat
-              value={`${m.feedbackHelpful} / ${m.feedbackTotal}`}
-              label="Feedback helpful / total"
-              sub={<Link href="/admin/feedback" className="font-medium text-accent-deep underline">Read feedback</Link>}
-            />
+
+        <Card className="p-5">
+          <h2 className="font-display text-xl font-semibold">Connections</h2>
+          <ul className="mt-3 space-y-3 text-sm">
+            {integrations.map(([name, on, noteText]) => (
+              <li key={name} className="flex flex-wrap items-start gap-2">
+                <Badge tone={on ? "verified" : "inferred"}>{on ? "Connected" : "Not connected"}</Badge>
+                <span><strong>{name}.</strong> <span className="text-ink-soft">{on ? "Live." : noteText}</span></span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/admin/crm" className={buttonVariants({ size: "sm" })}>Open CRM</Link>
+            <Link href="/admin/catalog" className={buttonVariants({ variant: "outline", size: "sm" })}>Plans & templates</Link>
+            <Link href="/admin/support" className={buttonVariants({ variant: "outline", size: "sm" })}>Support queue</Link>
           </div>
-          <p className="mt-3 max-w-3xl text-xs leading-relaxed text-ink-soft">
-            How these are counted, honestly: activation = users who own at least one workspace;
-            “reached a brief” = users owning at least one workspace with a generated brief;
-            returning = users with conversation messages on more than one calendar day (UTC)
-            — owning several workspaces in one sitting does not count. Brief information is the same core-facts percentage
-            users see — it measures how much is known, not idea quality.
-          </p>
+        </Card>
+      </div>
 
-          <Card className="mt-6 p-5">
-            <h2 className="font-display text-xl font-semibold">AI usage and estimated cost</h2>
-            <p className="mt-2.5 text-sm">
-              AI calls: <strong className="font-mono">{m.aiCalls}</strong> · Tokens in:{" "}
-              <strong className="font-mono">{m.tokensIn}</strong> · Tokens out:{" "}
-              <strong className="font-mono">{m.tokensOut}</strong> · Estimated cost:{" "}
-              <strong className="font-mono">≈{rupees(m.costMicroPaise)}</strong> · Estimated cost per brief:{" "}
-              <strong className="font-mono">{m.costPerBriefMicroPaise === null ? "— (no briefs yet)" : `≈${rupees(m.costPerBriefMicroPaise)}`}</strong>
-            </p>
-            {m.byKindStatus.length > 0 && (
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {m.byKindStatus.map((g) => (
-                  <li key={g.label}><Badge>{g.label}: {g.count}</Badge></li>
-                ))}
-              </ul>
-            )}
-            <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-              Totals aggregate the whole AiCallLog. {COST_ESTIMATE_NOTE}
-              Estimated cost per brief divides total estimated cost by briefs generated —
-              it includes users who never made a brief, so read it as a rough operator
-              figure, not a unit price.
-            </p>
-          </Card>
-
-          <Card className="mt-6 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-xl font-semibold">Users — latest signups</h2>
-              <Link href="/admin/users" className="text-sm font-medium text-accent-deep underline">All users, searchable</Link>
-            </div>
-            <div className="mt-3">
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>User</Th><Th>Workspaces</Th><Th>Briefs</Th><Th>AI calls</Th>
-                    <Th>Tokens</Th><Th>Est. cost</Th><Th>Last active</Th>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="font-display text-xl font-semibold">Recent orders</h2>
+          {recentOrders.length ? (
+            <Table className="mt-3">
+              <thead><tr><Th>Client</Th><Th>Item</Th><Th>Amount</Th><Th>Status</Th></tr></thead>
+              <tbody>
+                {recentOrders.map((o) => (
+                  <tr key={o.id}>
+                    <Td>{o.user.name}<br /><span className="text-ink-soft">{o.user.email}</span></Td>
+                    <Td>{o.itemName}</Td><Td>{rupees(o.amountPaise)}</Td>
+                    <Td><Badge tone={o.status === "PAID" ? "verified" : "inferred"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
                   </tr>
-                </thead>
-                <tbody>
-                  {rows.map((u) => (
-                    <tr key={u.id}>
-                      <Td>
-                        <p className="font-semibold">{u.name} {u.role === "ADMIN" && <Badge tone="ink">ADMIN</Badge>}</p>
-                        <p className="text-xs text-ink-soft">{u.email}</p>
-                      </Td>
-                      <Td className="font-mono text-xs">{u.workspaces}</Td>
-                      <Td className="font-mono text-xs">{u.briefs}</Td>
-                      <Td className="font-mono text-xs">{u.aiCalls}</Td>
-                      <Td className="font-mono text-xs">{u.tokens}</Td>
-                      <Td className="font-mono text-xs">≈{rupees(u.costMicroPaise)}</Td>
-                      <Td className="whitespace-nowrap">{u.lastActive.toLocaleDateString("en-IN")}</Td>
-                    </tr>
-                  ))}
-                  {rows.length === 0 && (
-                    <tr><Td colSpan={7} className="text-ink-soft">No users yet.</Td></tr>
-                  )}
-                </tbody>
-              </Table>
-            </div>
-            <p className="mt-3 text-xs text-ink-soft">
-              Last active = the latest of signup, workspace update, conversation message, or AI call.
-            </p>
-          </Card>
-
-          <Card className="mt-6 p-5">
-            <h2 className="font-display text-xl font-semibold">
-              Failed AI requests <span className="text-base font-normal text-ink-soft">({m.failedCount} failed or cap-blocked in total)</span>
-            </h2>
-            {failed.length === 0 ? (
-              <p className="mt-2 text-sm text-ink-soft">No failed or blocked calls in the log.</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-line text-sm">
-                {failed.map((c) => (
-                  <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                    <span className="font-mono text-xs text-ink-soft">{c.createdAt.toLocaleString("en-IN")}</span>
-                    <span className="font-medium">{c.kind}</span>
-                    <Badge tone="unknown">{c.status}</Badge>
-                    <span className="text-ink-soft">{c.user.email}{c.workspace ? ` · ${c.workspace.title}` : ""}</span>
-                    {c.error && <span className="text-ink-soft">{c.error}</span>}
-                  </li>
                 ))}
-              </ul>
-            )}
-            <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-              From AiCallLog records with status FAILED or BLOCKED_CAP, newest first (latest 20).
-              A failed live call falls back to a labelled reply for the user — it is never silent.
-            </p>
-          </Card>
-
-          <Card className="mt-6 p-5">
-            <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
-              <Activity size={18} className="text-accent" aria-hidden /> System health
-            </h2>
-            <ul className="mt-3 space-y-2.5 text-sm leading-relaxed">
-              <li className="flex flex-wrap items-center gap-2">
-                <Database size={15} className="text-accent" aria-hidden />
-                Database: <Badge tone="verified">Reachable</Badge>
-                <span className="text-ink-soft">
-                  {m.users} users · {m.workspaces} workspaces · {m.messages} messages · {m.briefs} briefs ·{" "}
-                  {m.ticketsTotal} tickets · {m.feedbackTotal} feedback · {m.auditEntries} audit entries
-                </span>
-              </li>
-              <li className="flex flex-wrap items-center gap-2">
-                <FlaskConical size={15} className="text-accent" aria-hidden />
-                AI: {live
-                  ? <Badge tone="verified">Live provider configured</Badge>
-                  : <Badge tone="inferred">Test mode — labelled fallback, no live AI</Badge>}
-                {cfg && (
-                  <span className="text-ink-soft">
-                    Prompt v{cfg.version} · model {cfg.model} · caps {cfg.dailyUserCap}/user/day, {cfg.dailyWorkspaceCap}/workspace/day
-                  </span>
-                )}
-              </li>
-              <li className="flex flex-wrap items-center gap-2">
-                <ShieldCheck size={15} className="text-accent" aria-hidden />
-                Private content: <span className="text-ink-soft">
-                  admin views show metadata only; reading a conversation needs a
-                  short-lived purpose-bound grant, audit-logged before content opens.
-                  Nothing here broadens that.
-                </span>
-              </li>
-              {previewDb && (
-                <li className="rounded-md border border-marigold/40 bg-[#f6ecd4] px-3.5 py-2.5 font-medium text-marigold">
-                  Preview data warning: this deployment runs on a copied preview database.
-                  Records here may reset on redeploy or cold start — do not treat these numbers
-                  as production figures.
+              </tbody>
+            </Table>
+          ) : <p className="mt-2 text-sm text-ink-soft">No orders yet.</p>}
+        </Card>
+        <Card className="p-5">
+          <h2 className="font-display text-xl font-semibold">Recent leads</h2>
+          {recentLeads.length ? (
+            <ul className="mt-3 space-y-2.5 text-sm">
+              {recentLeads.map((l) => (
+                <li key={l.id} className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{l.name}</span>
+                  <Badge>{l.interest}</Badge>
+                  <span className="text-ink-soft">{l.business} · {l.email} · {fmtDate(l.createdAt)}</span>
                 </li>
-              )}
+              ))}
             </ul>
-          </Card>
-
-          <Card className="mt-6 p-5">
-            <h2 className="font-display text-xl font-semibold">Latest AI calls</h2>
-            <div className="mt-3">
-              <Table>
-                <thead>
-                  <tr><Th>Time</Th><Th>Kind</Th><Th>Model</Th><Th>Tokens</Th><Th>Est. cost ₹</Th><Th>Status</Th></tr>
-                </thead>
-                <tbody>
-                  {latestCalls.map((c) => (
-                    <tr key={c.id}>
-                      <Td className="font-mono text-xs whitespace-nowrap">{c.createdAt.toLocaleString("en-IN")}</Td>
-                      <Td>{c.kind}</Td>
-                      <Td>{c.model} <span className="text-ink-soft">(prompt v{c.promptVersion})</span></Td>
-                      <Td className="font-mono text-xs">{c.tokensIn}+{c.tokensOut}</Td>
-                      <Td className="font-mono text-xs">{(c.costMicroPaise / 100000).toFixed(3)}</Td>
-                      <Td><Badge tone={c.status === "SUCCESS" ? "verified" : "unknown"}>{c.status}</Badge></Td>
-                    </tr>
-                  ))}
-                  {latestCalls.length === 0 && (
-                    <tr><Td colSpan={6} className="text-ink-soft">No AI calls logged yet.</Td></tr>
-                  )}
-                </tbody>
-              </Table>
-            </div>
-          </Card>
-        </>
-      )}
+          ) : <p className="mt-2 text-sm text-ink-soft">No leads yet.</p>}
+        </Card>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// Louis Agent Phase 1 — AI idea & business intelligence platform.
+// Louis Agent — plans, template builder, client dashboard, admin CRM.
 // (Repository/Vercel slug remains "agentluice"; product name is Louis Agent.)
 // Local dev: SQLite. NOTE (governance): SQLite has no Row Level Security;
 // real customer data is No-Go until PostgreSQL + RLS policies are implemented
@@ -35,6 +35,7 @@ model User {
   sites        Site[]
   templatePurchases TemplatePurchase[]
   serviceTasks ServiceTask[]
+  deliverables ServiceDeliverable[]
 }
 
 model Session {
@@ -59,6 +60,7 @@ model PasswordReset {
 model AuthAttempt {
   id        String   @id @default(cuid())
   email     String
+  ip        String   @default("")
   kind      String // LOGIN | SIGNUP | RESET
   success   Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -182,6 +184,7 @@ model PromptConfig {
 }
 
 model SupportTicket {
+  idemKey String? @unique
   id          String   @id @default(cuid())
   userId      String
   workspaceId String?
@@ -255,7 +258,8 @@ model Plan {
   yearlyPaise Int
   sortOrder Int @default(0)
   active Boolean @default(true)
-  priceNote String @default("Editable seed assumption — PDF gives no prices.")
+  deliverables String @default("") // one deliverable per line, editable in admin catalog
+  priceNote String @default("")
   subscriptions Subscription[]
 }
 model Template {
@@ -269,6 +273,7 @@ model Template {
   palette String @default("#0e5f52") // accent colour
   surface String @default("#fffdf8")
   styleName String @default("Clean")
+  layout String @default("classic") // classic | editorial | collection | bold | menu | grid
   sections String @default("[]") // JSON string[]
   suggestions String @default("[]") // JSON [{id,label,changes,effect}]
   sortOrder Int @default(0)
@@ -277,6 +282,7 @@ model Template {
   purchases TemplatePurchase[]
 }
 model Lead {
+  idemKey String? @unique
   id String @id @default(cuid())
   userId String?
   name String
@@ -293,6 +299,8 @@ model Lead {
   @@index([status, createdAt])
 }
 model Order {
+  idemKey String? @unique
+  paymentRef String @default("") // gateway payment id once paid
   id String @id @default(cuid())
   userId String
   kind String // PLAN | TEMPLATE | DOMAIN
@@ -300,8 +308,8 @@ model Order {
   itemName String
   billing String @default("MONTHLY") // MONTHLY | YEARLY | ONE_TIME
   amountPaise Int
-  status String @default("PAID_TEST") // PAID_TEST | PENDING | CANCELLED
-  testMode Boolean @default(true)
+  status String @default("PENDING_PAYMENT") // PENDING_PAYMENT | PAID | CANCELLED | REFUNDED
+  testMode Boolean @default(false) // legacy column, always false
   createdAt DateTime @default(now())
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   invoice Invoice?
@@ -315,7 +323,7 @@ model Invoice {
   orderId String @unique
   number String @unique
   amountPaise Int
-  status String @default("ISSUED_TEST")
+  status String @default("ISSUED") // ISSUED | PAID | VOID
   createdAt DateTime @default(now())
   order Order @relation(fields:[orderId], references:[id], onDelete:Cascade)
 }
@@ -325,7 +333,8 @@ model Subscription {
   planId String
   orderId String? @unique
   billing String @default("MONTHLY")
-  status String @default("ACTIVE")
+  status String @default("PENDING_PAYMENT") // PENDING_PAYMENT | ACTIVE | CANCELLED | EXPIRED
+  cancelAtPeriodEnd Boolean @default(false)
   currentPeriodEnd DateTime
   createdAt DateTime @default(now())
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
@@ -337,9 +346,13 @@ model Domain {
   id String @id @default(cuid())
   userId String
   host String @unique
-  kind String // SUBDOMAIN | BUY_TEST | OWN
+  kind String // SUBDOMAIN | BUY | OWN
   provider String @default("")
-  status String @default("ACTIVE") // ACTIVE | PENDING_DNS | FAILED
+  status String @default("PENDING_DNS") // ACTIVE | PENDING_DNS | PENDING_REGISTRATION | FAILED | RELEASED
+  siteId String?
+  verificationToken String @default("")
+  checkNote String @default("")
+  lastCheckedAt DateTime?
   createdAt DateTime @default(now())
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   @@index([userId])
@@ -354,7 +367,10 @@ model Site {
   phone String @default("")
   whatsapp String @default("")
   services String @default("") // one per line, optional "Name — price" only if client supplied
-  content String @default("{}") // JSON generated fields
+  content String @default("{}") // JSON draft fields (edits stay draft until publish)
+  publishedContent String @default("") // JSON snapshot served publicly
+  publishedServices String @default("")
+  idemKey String? @unique
   appliedSuggestions String @default("[]")
   status String @default("DRAFT") // DRAFT | PUBLISHED
   subdomain String? @unique
@@ -390,4 +406,33 @@ model ServiceTask {
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   order Order? @relation(fields:[orderId], references:[id])
   @@index([status, createdAt])
+}
+
+// Internal product events (no third party): signup, inquiry, order, payment,
+// publish, domain, support. Powers the admin overview metrics.
+model Event {
+  id String @id @default(cuid())
+  type String
+  userId String?
+  detail String @default("")
+  createdAt DateTime @default(now())
+  @@index([type, createdAt])
+}
+// Monotonic counters (invoice numbers) updated inside transactions.
+model Counter {
+  id String @id
+  value Int @default(0)
+}
+// Work delivered to a client for a service; client can approve or ask for changes.
+model ServiceDeliverable {
+  id String @id @default(cuid())
+  userId String
+  service String // plan slug
+  title String
+  note String @default("")
+  status String @default("QUEUED") // QUEUED | IN_PROGRESS | WAITING_APPROVAL | APPROVED | CHANGES_REQUESTED | DELIVERED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@index([userId, service, createdAt])
 }

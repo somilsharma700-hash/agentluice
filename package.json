@@ -10,9 +10,10 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:setup": "PRISMA_SCHEMA_ENGINE_BINARY=$PWD/node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x prisma db push && tsx prisma/seed.ts",
     "test:smoke": "node scripts/smoke.mjs",
-    "test:flow": "node scripts/flow-test.mjs",
     "db:preview-seed": "node scripts/make-preview-seed.mjs",
-    "test:pdf-flow": "node scripts/pdf-flow-test.mjs"
+    "test:pdf-flow": "node scripts/pdf-flow-test.mjs",
+    "test:edge": "node scripts/edge-test.mjs",
+    "db:cleanup": "tsx scripts/production-cleanup.ts"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "7.10.1",

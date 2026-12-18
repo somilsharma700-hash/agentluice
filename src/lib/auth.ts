@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
@@ -15,9 +15,30 @@ export const DUMMY_PASSWORD_HASH = "$2b$10$1NTb/jlCuoZ/3ILj8/F8POrOJLx4Lg95mX1KD
 
 export const cookieSecure = () => process.env.NODE_ENV === "production";
 
+/**
+ * Return-to allowlist: only same-site paths, never auth pages (loop) and
+ * never protocol-relative or backslash tricks. Preserves the plan/template
+ * a guest chose before login/signup.
+ */
+export function safeNext(raw: string | null | undefined): string {
+  const v = String(raw ?? "").trim();
+  if (!v.startsWith("/") || v.startsWith("//") || v.includes("\\") || v.length > 300) return "";
+  if (/^\/(login|signup|forgot|reset)(\/|$|\?)/.test(v)) return "";
+  return v;
+}
+
+export async function clientIp(): Promise<string> {
+  try {
+    const h = await headers();
+    return (h.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64);
+  } catch { return ""; }
+}
+
 export async function createSession(userId: string, role: string) {
   const token = randomBytes(32).toString("hex");
   const hours = role === "ADMIN" ? 12 : 24 * 7; // admin sessions short-lived
+  // Clean expired sessions for this user on each login.
+  await db.session.deleteMany({ where: { userId, expiresAt: { lt: new Date() } } }).catch(() => {});
   await db.session.create({
     data: { userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + hours * 3600000) },
   });
@@ -58,7 +79,13 @@ export async function currentUser() {
 
 export async function requireUser() {
   const user = await currentUser();
-  if (!user) redirect("/login");
+  if (!user) {
+    // Preserve intent: middleware stamps the requested path so login/signup
+    // can return the user to the plan/template they chose.
+    let next = "";
+    try { next = safeNext((await headers()).get("x-pathname")); } catch { /* no header */ }
+    redirect(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
+  }
   return user;
 }
 
@@ -68,17 +95,30 @@ export async function requireAdmin() {
   return user;
 }
 
-/** Rate limit: too many failed attempts for this email+kind in window. */
+/** Rate limit by email AND by IP (rotating emails does not defeat it). */
 export async function rateLimited(email: string, kind: string, max: number, windowMin: number) {
   const since = new Date(Date.now() - windowMin * 60000);
-  const count = await db.authAttempt.count({
-    where: { email: email.toLowerCase(), kind, success: false, createdAt: { gte: since } },
-  });
-  return count >= max;
+  const ip = await clientIp();
+  const [byEmail, byIp] = await Promise.all([
+    db.authAttempt.count({
+      where: { email: email.toLowerCase(), kind, success: false, createdAt: { gte: since } },
+    }),
+    ip
+      ? db.authAttempt.count({ where: { ip, kind, success: false, createdAt: { gte: since } } })
+      : Promise.resolve(0),
+  ]);
+  return byEmail >= max || byIp >= max * 4;
 }
 
 export async function recordAttempt(email: string, kind: string, success: boolean) {
-  await db.authAttempt.create({ data: { email: email.toLowerCase(), kind, success } }).catch(() => {});
+  const ip = await clientIp();
+  await db.authAttempt
+    .create({ data: { email: email.toLowerCase(), kind, success, ip } })
+    .catch(() => {});
+  // Prune old attempts so the table cannot grow without bound.
+  await db.authAttempt
+    .deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 7 * 86400000) } } })
+    .catch(() => {});
 }
 
 // Purpose-bound admin content-access grant (see adminViewWorkspaceAction).

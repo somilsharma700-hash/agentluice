@@ -23,8 +23,8 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
     <div>
       <h1 className="mt-6 font-display text-3xl font-medium tracking-tight">Audit log</h1>
       <p className="mt-1.5 max-w-2xl leading-relaxed text-ink-soft">
-        Config changes, content access, and other operator actions — newest first. If an
-        admin viewed customer content, the purpose is recorded here.
+        Orders, payments, catalog changes, domain actions, sign-ins and other team
+        actions — newest first.
       </p>
       <div className="mt-5">
         <AdminSearch action="/admin/audit" q={q} placeholder="Actor, action, or detail…" />

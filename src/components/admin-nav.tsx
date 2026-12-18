@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, FolderOpen, SlidersHorizontal, LifeBuoy, ScrollText, MessageSquare, Briefcase, LayoutTemplate } from "lucide-react";
+import { LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate } from "lucide-react";
 import { cn } from "@/components/cn";
 
 const ITEMS = [
@@ -10,10 +10,7 @@ const ITEMS = [
   ["/admin/crm", "CRM", Briefcase],
   ["/admin/catalog", "Plans & Templates", LayoutTemplate],
   ["/admin/users", "Users", Users],
-  ["/admin/workspaces", "Workspaces", FolderOpen],
-  ["/admin/config", "AI Config", SlidersHorizontal],
   ["/admin/support", "Support", LifeBuoy],
-  ["/admin/feedback", "Feedback", MessageSquare],
   ["/admin/audit", "Audit Log", ScrollText],
 ] as const;
 

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { cva, type VariantProps } from "class-variance-authority";
-import { FlaskConical, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { currentUser } from "@/lib/auth";
 import { logoutAction } from "@/lib/actions";
-import { aiConfigured } from "@/lib/ai";
+import { MobileNav } from "@/components/client-bits";
 import { cn } from "@/components/cn";
 
 export { cn };
@@ -21,8 +21,8 @@ export const buttonVariants = cva(
         ghost: "text-ink-soft hover:bg-paper-deep hover:text-ink",
       },
       size: {
-        sm: "px-3 py-1.5",
-        md: "px-4 py-2",
+        sm: "min-h-10 px-3 py-2",
+        md: "min-h-11 px-4 py-2",
         lg: "px-6 py-3 text-base",
       },
     },
@@ -140,6 +140,7 @@ export async function Header() {
   const user = await currentUser();
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">Skip to content</a>
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link href="/" className="font-display text-[22px] font-semibold tracking-tight" aria-label="Louis Agent home">
           Louis<span className="text-accent"> Agent</span>
@@ -151,16 +152,13 @@ export async function Header() {
           <Link href="/whatsapp" className="hover:text-accent-deep">WhatsApp</Link>
           <Link href="/social-media" className="hover:text-accent-deep">Social Media</Link>
           <Link href="/ads" className="hover:text-accent-deep">Ads</Link>
+          <Link href="/geo" className="hover:text-accent-deep">GEO / AI</Link>
           <Link href="/how-it-works" className="hover:text-accent-deep">How it works</Link>
           <Link href="/faq" className="hover:text-accent-deep">FAQ</Link>
           <Link href="/contact" className="hover:text-accent-deep">Contact</Link>
         </nav>
-        <div className="flex items-center gap-2">
-          {!aiConfigured() && (
-            <Badge tone="inferred" className="hidden sm:inline-flex">
-              <FlaskConical size={12} aria-hidden /> Test mode
-            </Badge>
-          )}
+        <div className="relative flex items-center gap-2">
+          <MobileNav />
           {user ? (
             <>
               <Link href={user.role === "ADMIN" ? "/admin" : "/dashboard"} className={buttonVariants({ variant: "ink", size: "sm" })}>
@@ -186,7 +184,7 @@ export async function Header() {
 
 export function Footer() {
   return (
-    <footer className="mt-20 border-t border-line bg-paper-deep/60">
+    <footer className="mt-16 border-t border-line bg-paper-deep/60">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-ink-soft sm:px-6 md:grid-cols-[2fr_1fr]">
         <div>
           <p className="font-display text-lg font-semibold text-ink">
@@ -197,17 +195,17 @@ export function Footer() {
             choose a plan, set up your domain, and manage every service from
             one dashboard.
           </p>
-          {!aiConfigured() && (
-            <p className="mt-3 max-w-md text-xs leading-relaxed">
-              Preview note: Phase 1 test version. Payments, domain purchase and AI
-              generation are in labelled test mode, and preview data may be reset.
-            </p>
-          )}
         </div>
         <nav aria-label="Footer" className="flex flex-col gap-2 font-medium">
           <Link href="/plans" className="hover:text-accent-deep">Plans</Link>
           <Link href="/templates" className="hover:text-accent-deep">Templates</Link>
           <Link href="/builder" className="hover:text-accent-deep">Website Builder</Link>
+          <Link href="/whatsapp" className="hover:text-accent-deep">WhatsApp</Link>
+          <Link href="/social-media" className="hover:text-accent-deep">Social Media</Link>
+          <Link href="/ads" className="hover:text-accent-deep">Ads</Link>
+          <Link href="/geo" className="hover:text-accent-deep">GEO / AI</Link>
+          <Link href="/how-it-works" className="hover:text-accent-deep">How it works</Link>
+          <Link href="/faq" className="hover:text-accent-deep">FAQ</Link>
           <Link href="/contact" className="hover:text-accent-deep">Contact</Link>
           <Link href="/trust" className="hover:text-accent-deep">Trust & support</Link>
           <Link href="/privacy" className="hover:text-accent-deep">Privacy</Link>
@@ -218,7 +216,7 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-6xl px-4 py-4 font-mono text-[11px] tracking-wider text-ink-soft uppercase sm:px-6">
-          Louis Agent · Phase 1
+          © Louis Agent
         </p>
       </div>
     </footer>

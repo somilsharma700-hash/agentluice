@@ -3,13 +3,12 @@ import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { copyFileSync, existsSync, mkdirSync } from "fs";
 import { dirname, join } from "path";
 
-// Local dev: SQLite file ./dev.db (unchanged flow).
-// Preview (e.g. Vercel): set DATABASE_URL=file:/tmp/agentluice.db (the
-// repository/Vercel slug remains "agentluice"; the product is Louis Agent).
-// On first
-// use the seeded template DB (prisma/preview-seed.db) is copied to /tmp so
-// demo login works on a fresh deployment. Preview data MAY RESET on cold
-// start/redeploy. Real launch needs PostgreSQL (+RLS) - see DELIVERY_NOTES.
+// Database: SQLite file today (local ./dev.db; on Vercel a seeded copy in
+// /tmp). The /tmp copy is per-instance and can reset on cold start, so real
+// customer data needs the production PostgreSQL database — see
+// docs/41-production-fix-delivery.md for the one-step switch (DATABASE_URL
+// + provider change). The seed DB ships catalogue data only: no demo
+// account, no client data.
 function resolveUrl(): string {
   const url = process.env.DATABASE_URL ?? "file:./dev.db";
   if (url.startsWith("file:/tmp/")) {
@@ -41,4 +40,15 @@ export async function audit(actor: string, action: string, detail = "", actorId?
   try {
     await db.auditLog.create({ data: { actor, action, detail: detail.slice(0, 500), actorId } });
   } catch { /* best-effort only; never used to gate private content */ }
+}
+
+// Internal product event for admin metrics. Best-effort, no third party.
+export async function emitEvent(type: string, userId?: string, detail = "") {
+  try {
+    await db.event.create({ data: { type, userId, detail: detail.slice(0, 200) } });
+  } catch { /* metrics only */ }
+}
+
+export function safeJson<T>(raw: string | null | undefined, fallback: T): T {
+  try { return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
 }

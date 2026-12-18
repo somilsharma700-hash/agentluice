@@ -14,7 +14,7 @@ export default async function AdminSupport() {
   return (
     <div>
       <h1 className="mt-6 font-display text-3xl font-medium tracking-tight">Support queue</h1>
-      <p className="mt-1.5 text-ink-soft">Open tickets first (latest 100 shown). Tickets are operator-visible so support can reply; replies appear in the customer&apos;s workspace.</p>
+      <p className="mt-1.5 text-ink-soft">Open tickets first (latest 100 shown). Tickets are visible to the support team so we can reply; replies appear in the customer&apos;s dashboard.</p>
       <div className="mt-5 space-y-4">
         {tickets.map((t) => (
           <Card key={t.id} className="p-5">

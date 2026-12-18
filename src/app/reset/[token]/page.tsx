@@ -6,7 +6,7 @@ export default async function Reset({ params, searchParams }: { params: Promise<
   const sp = await searchParams;
   return (
     <div className="mx-auto max-w-md py-14">
-      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Louis Agent · Phase 1</p>
+      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Louis Agent</p>
       <h1 className="mt-3 font-display text-3xl font-medium tracking-tight">Set a new password</h1>
       <p className="mt-2 text-ink-soft">Choose a password you have not used here before.</p>
       {sp.error && <div className="mt-5"><Notice tone="err">{sp.error}</Notice></div>}

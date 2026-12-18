@@ -1,92 +1,156 @@
-// Louis Agent PDF Phase 1 journey test. BASE_URL=http://localhost:3100
-import { readFileSync } from "node:fs";
-const BASE=(process.env.BASE_URL||"http://localhost:3100").replace(/\/+$/,"");
-let p=0,f=0; const ok=(n,c,e="")=>{c?(p++,console.log("PASS",n)):(f++,console.log("FAIL",n,e));};
-const jar=()=>({cookie:""});
-async function req(j,path,opts={}){const r=await fetch(BASE+path,{redirect:"manual",...opts,headers:{...(j?.cookie?{cookie:j.cookie}:{}),...(opts.headers||{})}});
- const set=r.headers.getSetCookie?.()??[]; if(j&&set.length){const m=new Map(j.cookie.split("; ").filter(Boolean).map(c=>[c.split("=")[0],c]));for(const c of set){const pair=c.split(";")[0];m.set(pair.split("=")[0],pair);}j.cookie=[...m.values()].join("; ");} return r;}
-const ids=h=>[...new Set([...h.matchAll(/\$ACTION_ID_([a-f0-9]+)/g)].map(m=>m[1]))];
-async function act(j,path,id,fields){const fd=new FormData();fd.set(`$ACTION_ID_${id}`,"");for(const[k,v]of Object.entries(fields)){if(Array.isArray(v))v.forEach(x=>fd.append(k,x));else fd.set(k,v);}return req(j,path,{method:"POST",body:fd});}
-const loc=r=>r.headers.get("location")||"";
-const stamp=Date.now();
-function adminCreds(){ if(process.env.FLOW_ADMIN_PASSWORD)return{email:process.env.FLOW_ADMIN_EMAIL||"admin@louisagent.in",password:process.env.FLOW_ADMIN_PASSWORD};
- const t=readFileSync(new URL("../../your_files/louis-agent-admin-credentials.txt",import.meta.url),"utf8");
- return{email:t.match(/Admin email:\s*(\S+)/)[1],password:t.match(/Admin password:\s*(\S+)/)[1]};}
-async function main(){
- for(const[path,marker]of[["/","one dashboard"],["/plans","Monthly or yearly"],["/templates","Template library"],["/builder","Website"],["/whatsapp","WhatsApp"],["/social-media","Social"],["/ads","Ads"],["/how-it-works","How it works"],["/faq","Common questions"],["/contact","Send an inquiry"]]){
-   const r=await req(null,path); ok(`page ${path}`,r.status===200&&(await r.text()).includes(marker));}
- // inquiry -> lead
- let html=await(await req(null,"/contact")).text();
- let r=await act(jar(),"/contact",ids(html)[0],{name:"Flow Owner",email:`lead-${stamp}@test.in`,phone:"9999999999",business:"Flow Salon",interest:"Website",message:"Website chahiye"});
- ok("inquiry sent",loc(r).includes("sent=1"),loc(r));
- // signup client
- const A=jar(); html=await(await req(A,"/signup")).text();
- r=await act(A,"/signup",ids(html)[0],{name:"Flow Owner",email:`client-${stamp}@test.in`,password:"FlowTest@123"});
- ok("signup -> dashboard",loc(r).includes("/dashboard"),loc(r));
- html=await(await req(A,"/dashboard")).text();
- ok("sidebar Active/Upgrade states",html.includes("Website Builder")&&html.includes("Upgrade")&&html.includes("Inactive"));
- // checkout website plan (test mode)
- html=await(await req(A,"/checkout?plan=website&billing=MONTHLY")).text();
- ok("checkout test-mode labelled",html.includes("Test mode")&&html.includes("₹999"));
- r=await act(A,"/checkout?plan=website&billing=MONTHLY",ids(html).at(-1),{plan:"website",billing:"MONTHLY"});
- ok("order -> dashboard Active notice",decodeURIComponent(loc(r)).includes("Active"),loc(r));
- html=await(await req(A,"/dashboard")).text();
- ok("website Active in dashboard",html.includes("Active")&&html.includes("Website Builder"));
- html=await(await req(A,"/dashboard/orders")).text();
- ok("invoice in orders",html.includes("LA-TEST-")&&html.includes("test mode"));
- // domain subdomain + own + buy test
- html=await(await req(A,"/dashboard/domain")).text();
- ok("domain 3 options + providers",html.includes("subdomain")&&html.includes("Buy a domain")&&html.includes("Own domain")&&html.includes("Namecheap")&&html.includes("Cloudflare"));
- const sub=`flow-salon-${stamp%100000}`;
- r=await act(A,"/dashboard/domain",ids(html)[1],{kind:"SUBDOMAIN",subdomain:sub});
- ok("subdomain ready",decodeURIComponent(loc(r)).includes("ready"),loc(r));
- html=await(await req(A,"/dashboard/domain")).text();
- // actions order: subdomain, buy, own, (check buttons may precede) - find by posting own with last id
- r=await act(A,"/dashboard/domain",ids(html).at(-1),{kind:"OWN",domain:`flow-${stamp%100000}.com`,provider:"Cloudflare"});
- ok("own domain pending",decodeURIComponent(loc(r)).includes("Cloudflare"),loc(r));
- // builder: paid template preview -> create -> suggestions -> publish blocked -> buy -> publish
- html=await(await req(A,"/dashboard/builder?template=salon-signature")).text();
- ok("builder templates basic+paid",html.includes("Salon Classic")&&html.includes("Salon Signature")&&html.includes("Paid"));
- const formIds=ids(html);
- r=await act(A,"/dashboard/builder?template=salon-signature",formIds.at(-1),{template:"salon-signature",name:"Flow Salon",category:"Salon & Spa",city:"Jaipur",phone:"9999999999",whatsapp:"9999999999",services:"Haircut\nFacial"});
- const sitePath=loc(r).split("?")[0];
- ok("site draft created",/\/dashboard\/builder\/.+/.test(sitePath),loc(r));
- html=await(await req(A,sitePath)).text();
- ok("fixed suggestions with changes",html.includes("Fixed prompt suggestions")&&html.includes("Make it sound premium")&&html.includes("stays unchanged")||html.includes("stay unchanged"));
- let aIds=ids(html);
- r=await act(A,sitePath,aIds[1],{siteId:sitePath.split("/").pop(),suggestion:["premium-tone","whatsapp-cta","faq"]});
- ok("suggestions applied",decodeURIComponent(loc(r)).includes("Suggestions applied"),loc(r));
- html=await(await req(A,sitePath)).text();
- ok("preview shows business + faq",html.includes("Flow Salon")&&html.includes("Common questions"));
- aIds=ids(html);
- // publish is last action; paid gate should block
- r=await act(A,sitePath,aIds.at(-1),{siteId:sitePath.split("/").pop()});
- ok("paid template publish gate",decodeURIComponent(loc(r)).includes("paid template"),loc(r));
- html=await(await req(A,sitePath)).text(); aIds=ids(html);
- // buy template action is second-last (before publish)
- r=await act(A,sitePath,aIds.at(-2),{template:"salon-signature",back:sitePath});
- ok("paid template bought test-mode",decodeURIComponent(loc(r)).includes("unlocked"),loc(r));
- html=await(await req(A,sitePath)).text(); aIds=ids(html);
- r=await act(A,sitePath,aIds.at(-1),{siteId:sitePath.split("/").pop()});
- ok("publish after purchase",decodeURIComponent(loc(r)).includes("Published"),loc(r));
- html=await(await req(A,sitePath)).text();
- const live=html.match(/\/site\/([a-z0-9-]+)/)?.[1];
- ok("live subdomain link present",!!live,live||"none");
- if(live){const pub=await req(null,`/site/${live}`);const pt=await pub.text();ok("published site public",pub.status===200&&pt.includes("Flow Salon"));}
- // isolation: other user cannot open site
- const B=jar(); html=await(await req(B,"/signup")).text();
- await act(B,"/signup",ids(html)[0],{name:"Other",email:`other-${stamp}@test.in`,password:"FlowTest@123"});
- const other=await req(B,sitePath);
- ok("other user blocked from site",other.status===404||loc(other).includes("/dashboard"),String(other.status));
- // admin sees lead/order/invoice/catalog
- const adm=jar(); const creds=adminCreds();
- html=await(await req(adm,"/login")).text();
- r=await act(adm,"/login",ids(html)[0],{email:creds.email,password:creds.password});
- ok("admin login",loc(r).includes("/admin"),loc(r));
- html=await(await req(adm,"/admin/crm")).text();
- ok("admin CRM lead+order+invoice+client",html.includes("Flow Salon")&&html.includes("Website plan")&&html.includes("LA-TEST-")&&html.includes("Clients"));
- html=await(await req(adm,"/admin/catalog")).text();
- ok("admin catalog plans+templates editable",html.includes("editable seed assumptions")&&html.includes("Salon Signature"));
- console.log(`${p} passed, ${f} failed`); process.exit(f?1:0);
+// Louis Agent full journey: inquiry -> signup (return-to) -> one-click test
+// payment -> Active + invoice -> domain -> builder -> premium template ->
+// publish -> public site -> support reply -> admin CRM/catalog/overview.
+import { ok, summary, jar, req, formId, act, loc, dec, adminCreds, signup } from "./test-helpers.mjs";
+const stamp = Date.now();
+const idem = () => `test-${stamp}-${Math.random().toString(36).slice(2, 10)}`;
+
+async function main() {
+  for (const [path, marker] of [["/", "one dashboard"], ["/plans", "Monthly or yearly"],
+    ["/templates", "Template library"], ["/builder", "Website"], ["/whatsapp", "WhatsApp"],
+    ["/social-media", "Social"], ["/ads", "Ads"], ["/geo", "GEO"],
+    ["/how-it-works", "How it works"], ["/faq", "Common questions"], ["/contact", "Send an inquiry"]]) {
+    const r = await req(null, path);
+    ok(`page ${path}`, r.status === 200 && (await r.text()).includes(marker));
+  }
+  // Yearly maths: yearly/12 equivalent, not monthly price repeated.
+  let html = await (await req(null, "/plans?billing=YEARLY")).text();
+  ok("yearly equivalent maths correct", html.includes("₹833") && !html.includes("₹999 / month, billed yearly"));
+  ok("plans show deliverable quantities", html.includes("12 posts a month") || html.includes("posts a month"));
+
+  // Inquiry -> lead (idempotent double submit)
+  html = await (await req(null, "/contact")).text();
+  const inqId = formId(html, 'name="interest"');
+  const inqKey = idem();
+  const inq = { name: "Flow Owner", email: `lead-${stamp}@test.in`, phone: "9999999999", business: "Flow Salon", interest: "Website", message: "Website chahiye", consent: "on", idem: inqKey };
+  let r = await act(jar(), "/contact", inqId, inq);
+  ok("inquiry sent", loc(r).includes("sent=1"), loc(r));
+  r = await act(jar(), "/contact", inqId, inq);
+  ok("inquiry double-submit safe", loc(r).includes("sent=1"), loc(r));
+
+  // Signup with return-to checkout (intent preserved)
+  const A = jar();
+  r = await signup(A, `client-${stamp}@test.in`, "/checkout?plan=website&billing=MONTHLY");
+  ok("signup returns to chosen checkout", dec(r).includes("/checkout?plan=website"), loc(r));
+  html = await (await req(A, "/dashboard")).text();
+  ok("dashboard Active/Upgrade states", html.includes("Website Builder") && html.includes("Upgrade") && html.includes("Inactive"));
+  ok("dashboard has no test wording", !/test mode|phase 1|preview data/i.test(html));
+
+  // Checkout: one honest line, Pay button, one click -> Active + invoice
+  html = await (await req(A, "/checkout?plan=website&billing=MONTHLY")).text();
+  ok("checkout honest payment line + Pay button",
+    html.includes("test payment") && html.includes("Pay ₹999") && !html.includes("Test mode"));
+  const payId = formId(html, 'name="plan"');
+  const payKey = idem();
+  r = await act(A, "/checkout?plan=website&billing=MONTHLY", payId, { plan: "website", billing: "MONTHLY", idem: payKey });
+  ok("payment complete -> Active notice", dec(r).includes("Payment complete") && dec(r).includes("Active"), loc(r));
+  r = await act(A, "/checkout?plan=website&billing=MONTHLY", payId, { plan: "website", billing: "MONTHLY", idem: payKey });
+  ok("checkout double-click safe (no duplicate)", dec(r).includes("already received"), loc(r));
+  html = await (await req(A, "/dashboard")).text();
+  ok("website Active in dashboard", html.includes("Active") && html.includes("active until"));
+  html = await (await req(A, "/dashboard/orders")).text();
+  ok("paid invoice in orders", /LA-\d{4}-\d{4}/.test(html) && html.includes("Paid") && html.includes("Download PDF"));
+  const invId = html.match(/\/dashboard\/orders\/invoice\/([a-z0-9]+)/)?.[1];
+  if (invId) {
+    const pdf = await req(A, `/dashboard/orders/invoice/${invId}`);
+    const buf = Buffer.from(await pdf.arrayBuffer());
+    ok("invoice PDF downloads", pdf.status === 200 && buf.subarray(0, 4).toString() === "%PDF");
+    ok("invoice PDF no-store", (pdf.headers.get("cache-control") || "").includes("no-store"));
+  } else ok("invoice PDF downloads", false, "no invoice link");
+
+  // Domain: subdomain + own (DNS records) + buy choice
+  html = await (await req(A, "/dashboard/domain")).text();
+  ok("domain 3 options + providers", html.includes("Louis Agent address") && html.includes("Buy a domain") && html.includes("Own domain") && html.includes("Namecheap") && html.includes("Cloudflare"));
+  ok("domain buy honest line", html.includes("register it in your name"));
+  const sub = `flow-salon-${stamp % 100000}`;
+  r = await act(A, "/dashboard/domain", formId(html, 'name="subdomain"'), { kind: "SUBDOMAIN", subdomain: sub });
+  ok("subdomain reserved", dec(r).includes("Reserved"), loc(r));
+  html = await (await req(A, "/dashboard/domain")).text();
+  r = await act(A, "/dashboard/domain", formId(html, 'name="provider"'),
+    { kind: "OWN", domain: `flow-${stamp % 100000}.com`, provider: "Cloudflare" });
+  ok("own domain saved with DNS step", dec(r).includes("DNS records"), loc(r));
+  html = await (await req(A, "/dashboard/domain")).text();
+  ok("DNS record values + MX warning shown",
+    html.includes("louisagent-verify=") && html.includes("sites.louisagent.site") && html.includes("Do not change MX"));
+  const checkId = formId(html, "Check connection");
+  r = await act(A, "/dashboard/domain", checkId, { id: html.match(/name="id" value="([^"]+)"/)?.[1] ?? "" });
+  ok("DNS check runs for real (not verified yet)", dec(r).includes("Verification requested") || dec(r).includes("verified"), loc(r));
+
+  // Builder: premium template, suggestions, manual-edit preservation, gates
+  html = await (await req(A, "/dashboard/builder?template=salon-signature")).text();
+  ok("builder templates included+premium", html.includes("Salon Classic") && html.includes("Salon Signature") && html.includes("Premium"));
+  ok("premium sections claimed in preview", html.includes("Memberships") && html.includes("Packages"));
+  r = await act(A, "/dashboard/builder?template=salon-signature", formId(html, 'name="services"'),
+    { template: "salon-signature", name: "Flow Salon", category: "Salon & Spa", city: "Jaipur", phone: "9999999999", whatsapp: "9999999999", services: "Haircut\nFacial", idem: idem() });
+  const sitePath = loc(r).split("?")[0];
+  const siteId = sitePath.split("/").pop();
+  ok("site draft created", /\/dashboard\/builder\/.+/.test(sitePath), loc(r));
+  html = await (await req(A, sitePath)).text();
+  ok("per-template suggestion cards", html.includes("Add memberships") && html.includes("Make it sound premium"));
+  // manual edit first, then regenerate: edit must survive
+  r = await act(A, sitePath, formId(html, 'name="headline"'),
+    { siteId, headline: "My Own Headline XYZ", about: "My own about text.", offers: "" });
+  ok("manual edits saved", dec(r).includes("edits are saved"), loc(r));
+  html = await (await req(A, sitePath)).text();
+  r = await act(A, sitePath, formId(html, 'name="suggestion"'),
+    { siteId, suggestion: ["premium-tone", "whatsapp-cta", "faq", "memberships"] });
+  ok("suggestions applied, edits kept notice", dec(r).includes("kept exactly"), loc(r));
+  html = await (await req(A, sitePath)).text();
+  ok("manual headline survived regenerate", html.includes("My Own Headline XYZ"));
+  ok("faq + memberships section in preview", html.includes("Common questions") && html.includes("Memberships"));
+  // publish blocked by premium gate
+  r = await act(A, sitePath, formId(html, "Publish website"), { siteId });
+  ok("premium publish gate", dec(r).includes("premium template"), loc(r));
+  // buy template one click -> unlocked
+  html = await (await req(A, sitePath)).text();
+  r = await act(A, sitePath, formId(html, 'name="template"'),
+    { template: "salon-signature", back: sitePath, idem: idem() });
+  ok("premium template bought + unlocked", dec(r).includes("Payment complete") && dec(r).includes("unlocked"), loc(r));
+  html = await (await req(A, sitePath)).text();
+  r = await act(A, sitePath, formId(html, "Publish website"), { siteId });
+  ok("publish after purchase", dec(r).includes("Published"), loc(r));
+  html = await (await req(A, sitePath)).text();
+  const live = html.match(/\/site\/([a-z0-9-]+)/)?.[1];
+  ok("live address present", !!live, live || "none");
+  if (live) {
+    const pub = await req(null, `/site/${live}`);
+    const pt = await pub.text();
+    ok("published site public, no test note", pub.status === 200 && pt.includes("Flow Salon") && pt.includes("My Own Headline XYZ") && !/test mode|phase 1/i.test(pt));
+  }
+
+  // Support two-way
+  html = await (await req(A, "/dashboard/support")).text();
+  r = await act(A, "/dashboard/support", formId(html, 'name="subject"'),
+    { subject: "Flow question", body: "How do I change my timings?", idem: idem() });
+  ok("support ticket sent", dec(r).includes("reached our team"), loc(r));
+  html = await (await req(A, "/dashboard/support")).text();
+  ok("client reply form present", html.includes("Send reply"));
+
+  // Isolation
+  const B = jar();
+  await signup(B, `other-${stamp}@test.in`);
+  const other = await req(B, sitePath);
+  ok("other user blocked from site", other.status === 404 || loc(other).includes("/dashboard"), String(other.status));
+
+  // Admin: overview metrics, CRM, catalog, no retired screens
+  const adm = jar(); const creds = adminCreds();
+  html = await (await req(adm, "/login")).text();
+  r = await act(adm, "/login", formId(html, 'name="password"'), { email: creds.email, password: creds.password });
+  ok("admin login", loc(r).includes("/admin"), loc(r));
+  html = await (await req(adm, "/admin")).text();
+  ok("admin overview business metrics", html.includes("MRR") && html.includes("Leads") && html.includes("Connections"));
+  ok("admin nav has no retired screens", !html.includes("Workspaces") && !html.includes("AI Config") && !html.includes("Feedback"));
+  for (const p of ["/admin/workspaces", "/admin/config", "/admin/feedback"]) {
+    const rr = await req(adm, p);
+    ok(`retired admin screen gone ${p}`, rr.status === 404, String(rr.status));
+  }
+  html = await (await req(adm, "/admin/crm")).text();
+  ok("admin CRM lead+order+invoice+domains+clients",
+    html.includes("Flow Salon") && html.includes("Website plan") && /LA-\d{4}-/.test(html) && html.includes("Domains") && html.includes("Clients"));
+  html = await (await req(adm, "/admin/catalog")).text();
+  ok("admin catalog prices+deliverables editable", html.includes("Deliverables") && html.includes("Salon Signature"));
+  html = await (await req(adm, "/admin/users")).text();
+  ok("admin users reset password action", html.includes("Reset password"));
+  summary();
 }
-main().catch(e=>{console.error(e);process.exit(1);});
+main().catch((e) => { console.error(e); process.exit(1); });

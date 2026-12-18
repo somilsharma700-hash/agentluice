@@ -5,14 +5,15 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { randomBytes } from "crypto";
 import { z } from "zod";
-import { db, audit } from "./db";
+import { db, audit, emitEvent } from "./db";
 import {
   createSession, destroySession, hashPassword, verifyPassword, requireUser,
   requireAdmin, hashToken, rateLimited, recordAttempt, DUMMY_PASSWORD_HASH,
-  cookieSecure, ADMIN_GRANT_COOKIE, ADMIN_GRANT_MINUTES,
+  cookieSecure, ADMIN_GRANT_COOKIE, ADMIN_GRANT_MINUTES, safeNext, currentUser,
 } from "./auth";
 import { SLOTS, extractFacts, isCorrection, sufficiency, buildBriefSections, buildRecommendations, BRIEF_SECTIONS } from "./consultant";
 import { activeConfig, aiConfigured, capBlocked, consultReply, logAiCall } from "./ai";
+import { appUrl, emailConfigured, sendEmail, notifyTeam } from "./integrations";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 // Passwords are never trimmed: the password set is the password checked.
@@ -37,21 +38,31 @@ export async function signupAction(fd: FormData) {
     email: z.string().email().max(160),
     password: z.string().min(8).max(128),
   }).safeParse({ name: str(fd, "name"), email: str(fd, "email").toLowerCase(), password: raw(fd, "password") });
-  if (!parsed.success) redirect(err("/signup", "Please enter your name, a valid email, and a password of at least 8 characters."));
+  const next = safeNext(str(fd, "next"));
+  const signupErr = (m: string) => err("/signup", m) + (next ? `&next=${encodeURIComponent(next)}` : "");
+  if (!parsed.success) redirect(signupErr("Please enter your name, a valid email, and a password of at least 8 characters."));
   const { name, email, password } = parsed.data;
-  if (await rateLimited(email, "SIGNUP", 5, 60)) redirect(err("/signup", "Too many attempts. Please try again in an hour."));
+  if (await rateLimited(email, "SIGNUP", 5, 60)) redirect(signupErr("Too many attempts. Please try again in an hour."));
   const exists = await db.user.findUnique({ where: { email }, select: { id: true } });
   if (exists) {
     await recordAttempt(email, "SIGNUP", false);
     // Generic wording: do not confirm whether the email is registered.
-    redirect(err("/signup", "We could not create an account with those details. If you already have an account, log in instead."));
+    redirect(signupErr("We could not create an account with those details. If you already have an account, log in instead."));
   }
   const user = await db.user.create({
     data: { name, email, passwordHash: await hashPassword(password), role: "CLIENT" }, // never ADMIN
-  });
+  }).catch(() => null);
+  if (!user) {
+    await recordAttempt(email, "SIGNUP", false);
+    redirect(signupErr("We could not create an account with those details. If you already have an account, log in instead."));
+  }
   await recordAttempt(email, "SIGNUP", true);
-  await audit(email, "signup", "", user.id);
-  await createSession(user.id, user.role);
+  // Link any earlier inquiries from this email to the new account.
+  await db.lead.updateMany({ where: { email, userId: null }, data: { userId: user!.id } }).catch(() => {});
+  await audit(email, "signup", "", user!.id);
+  await emitEvent("signup", user!.id);
+  await createSession(user!.id, user!.role);
+  if (next) redirect(next);
   // Carry a chosen example starting point through to the dashboard prefill.
   const title = str(fd, "title").slice(0, 120);
   const idea = str(fd, "idea").slice(0, 1000);
@@ -63,9 +74,10 @@ export async function signupAction(fd: FormData) {
 }
 
 export async function loginAction(fd: FormData) {
+  const next = safeNext(str(fd, "next"));
   const email = str(fd, "email").toLowerCase();
   const password = raw(fd, "password");
-  if (await rateLimited(email, "LOGIN", 8, 15)) redirect(err("/login", "Too many failed attempts. Please try again in 15 minutes."));
+  if (await rateLimited(email, "LOGIN", 8, 15)) redirect(err("/login", "Too many failed attempts. Please try again in 15 minutes.") + (next ? `&next=${encodeURIComponent(next)}` : ""));
   const user = await db.user.findUnique({
     where: { email },
     select: { id: true, email: true, role: true, disabled: true, passwordHash: true },
@@ -75,14 +87,19 @@ export async function loginAction(fd: FormData) {
   const passwordOk = await verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
   if (!user || user.disabled || !passwordOk) {
     await recordAttempt(email, "LOGIN", false);
-    redirect(err("/login", "Email or password is incorrect."));
+    redirect(err("/login", "Email or password is incorrect.") + (next ? `&next=${encodeURIComponent(next)}` : ""));
   }
   await recordAttempt(email, "LOGIN", true);
+  await audit(email, "login", "", user!.id);
   await createSession(user!.id, user!.role);
-  redirect(user!.role === "ADMIN" ? "/admin" : "/dashboard");
+  redirect(next || (user!.role === "ADMIN" ? "/admin" : "/dashboard"));
 }
 
 export async function logoutAction() {
+  const user = await currentUser();
+  if (user) await audit(user.email, "logout", "", user.id);
+  const jar = await cookies();
+  jar.delete(ADMIN_GRANT_COOKIE);
   await destroySession();
   redirect("/");
 }
@@ -109,8 +126,17 @@ export async function forgotAction(fd: FormData) {
       data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 3600000) },
     });
     await audit(email, "password-reset-requested", "", user.id);
-    // No email provider yet. Local-only labelled link; never on Vercel.
-    if (devResetLinkAllowed()) devLink = `/reset/${token}`;
+    if (emailConfigured()) {
+      await sendEmail(email, "Reset your Louis Agent password",
+        `Use this link within one hour to set a new password:\n${appUrl()}/reset/${token}\n\nIf you did not ask for this, ignore this email.`).catch(() => false);
+    } else {
+      // No email provider yet: alert the team so support can reset manually.
+      await notifyTeam("Password reset requested", `${email} requested a password reset. Email delivery is not connected; reset it from Admin → Users.`).catch(() => false);
+      if (devResetLinkAllowed()) {
+      // Local development only; never on a deployed site.
+        devLink = `/reset/${token}`;
+      }
+    }
   }
   redirect("/forgot?sent=1" + (devLink ? `&dev=${encodeURIComponent(devLink)}` : ""));
 }
@@ -268,9 +294,7 @@ export async function generateBriefAction(fd: FormData) {
   const sections = buildBriefSections(facts);
   const existing = await db.brief.findUnique({ where: { workspaceId: ws.id } });
   await logAiCall({ userId: user.id, workspaceId: ws.id, provider: "fallback", model: "fallback-deterministic", promptVersion: cfg.version, kind: "BRIEF" });
-  const note = aiConfigured()
-    ? "Generated from recorded facts (structured template)"
-    : "Generated in test mode from recorded facts (structured template, no live AI)";
+  const note = "Built from your recorded facts.";
   if (!existing) {
     const brief = await db.brief.create({ data: { workspaceId: ws.id, sections: JSON.stringify(sections), version: 1 } });
     await db.briefVersion.create({ data: { briefId: brief.id, version: 1, sections: JSON.stringify(sections), note } });
@@ -401,7 +425,7 @@ export async function savePromptConfigAction(fd: FormData) {
       data: {
         version, active: true, createdBy: admin.email,
         systemPrompt: str(fd, "systemPrompt").slice(0, 8000) || last?.systemPrompt || "",
-        model: str(fd, "model").slice(0, 80) || "fallback-deterministic",
+        model: ["fallback-deterministic", "gpt-4o-mini", "gpt-4o"].includes(str(fd, "model")) ? str(fd, "model") : "fallback-deterministic",
         temperature: Math.min(2, Math.max(0, Number(str(fd, "temperature")) || 0.4)),
         maxTokens: Math.min(4000, Math.max(100, Number(str(fd, "maxTokens")) || 700)),
         dailyUserCap: Math.min(10000, Math.max(1, Number(str(fd, "dailyUserCap")) || 50)),
@@ -452,7 +476,7 @@ export async function adminViewWorkspaceAction(fd: FormData) {
   const admin = await requireAdmin();
   const id = str(fd, "id");
   const purpose = str(fd, "purpose").slice(0, 200);
-  if (!purpose) redirect(err("/admin/workspaces", "Please record a purpose before viewing workspace content."));
+  if (purpose.length < 8) redirect(err("/admin/workspaces", "Please record a clear purpose (at least 8 characters) before viewing workspace content."));
   const ws = await db.workspace.findUnique({ where: { id }, select: { id: true } });
   if (!ws) redirect(err("/admin/workspaces", "That workspace was not found."));
   const token = randomBytes(32).toString("hex");
@@ -500,4 +524,24 @@ export async function submitFeedbackAction(fd: FormData) {
   });
   await audit(user.email, "feedback-submit", `${targetType}:${rating}`, user.id);
   redirect(workspaceId ? `/dashboard/w/${workspaceId}?feedback=1#feedback` : "/dashboard?feedback=1");
+}
+
+/** Admin sets a new password for a client who is locked out (support flow). */
+export async function adminResetUserPasswordAction(fd: FormData) {
+  const admin = await requireAdmin();
+  const target = await db.user.findUnique({
+    where: { id: str(fd, "id") },
+    select: { id: true, email: true, role: true },
+  });
+  if (!target || target.role === "ADMIN") redirect(err("/admin/users", "User not found."));
+  const password = raw(fd, "password");
+  if (password.length < 8 || password.length > 128)
+    redirect(err("/admin/users", "The new password must be between 8 and 128 characters."));
+  await db.$transaction([
+    db.user.update({ where: { id: target!.id }, data: { passwordHash: await hashPassword(password) } }),
+    db.session.deleteMany({ where: { userId: target!.id } }),
+    db.passwordReset.updateMany({ where: { userId: target!.id, usedAt: null }, data: { usedAt: new Date() } }),
+  ]);
+  await audit(admin.email, "admin-password-reset", target!.email, admin.id);
+  redirect("/admin/users?notice=" + encodeURIComponent(`Password reset for ${target!.email}. Share it with the client through a safe channel and ask them to change it.`));
 }
