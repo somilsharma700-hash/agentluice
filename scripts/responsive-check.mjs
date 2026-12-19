@@ -54,6 +54,35 @@ for(const w of WIDTHS){
   await ctx.close();
   console.log(`width ${w} done`);
 }
+// Menu-open state (user screenshot 2026-12-20: drawer clipped right).
+// Responsive pass without opening the menu missed it — guard it.
+for(const w of [320,360,390,430]){
+  const ctx=await browser.newContext({viewport:{width:w,height:844},isMobile:true,hasTouch:true});
+  for(const route of ["/","/templates/salon-classic"]){
+    total++;
+    const page=await ctx.newPage();
+    try{
+      await page.goto(BASE+route,{waitUntil:"networkidle",timeout:45000});
+      await page.getByRole("button",{name:"Open menu"}).click();
+      await page.waitForTimeout(300);
+      const res=await page.evaluate(()=>{
+        const nav=document.querySelector("#mobile-nav");
+        const r=nav?.getBoundingClientRect();
+        const offenders=[];
+        if(nav) for(const el of nav.querySelectorAll("a,button")){
+          const b=el.getBoundingClientRect();
+          if(b.width>0&&(b.right>window.innerWidth+1||b.left<-1)) offenders.push(`${el.textContent.trim().slice(0,20)} right=${Math.round(b.right)}`);
+        }
+        return {navLeft:r?Math.round(r.left):-1,navRight:r?Math.round(r.right):-1,innerW:window.innerWidth,offenders,bodyOverflow:getComputedStyle(document.body).overflow};
+      });
+      const bad=!res.navRight||res.navLeft<-1||res.navRight>res.innerW+1||res.offenders.length>0;
+      if(bad){fail++;console.log(`FAIL menu-open ${w} ${route} nav=${res.navLeft}..${res.navRight}/${res.innerW} ${res.offenders.join(" | ")}`);}
+      else console.log(`menu-open ${w} ${route} ok nav=${res.navLeft}..${res.navRight}/${res.innerW}`);
+    }catch(e){fail++;console.log(`ERR menu-open ${w} ${route} ${String(e).split("\n")[0]}`);}
+    await page.close();
+  }
+  await ctx.close();
+}
 console.log(`RESULT ${total-fail}/${total} pass`);
 await browser.close(); if(server)server.kill();
 process.exit(fail?1:0);

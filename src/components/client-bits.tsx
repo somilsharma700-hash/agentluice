@@ -49,7 +49,7 @@ function AppTopbar({ pathname }: { pathname: string }) {
           <LogoWordmark className="text-[17px] sm:text-lg" />
           <span className="hidden rounded-full bg-paper-deep px-2.5 py-1 sm:inline-block font-mono text-[11px] font-semibold tracking-wide text-ink-soft uppercase">{label}</span>
         </Link>
-        <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <PaletteHint />
           {!isAuth && <AuthButtons hideHomeLink />}
         </div>
@@ -150,6 +150,13 @@ export function MobileNav() {
   useEffect(() => {
     fetch("/api/session").then((r) => r.json()).then((d) => setRole(d.role ?? null)).catch(() => setRole(null));
   }, [pathname]);
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
   return (
     <div className="xl:hidden">
       <button
@@ -168,7 +175,7 @@ export function MobileNav() {
           id="mobile-nav"
           aria-label="Mobile"
           onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
-          className="absolute inset-x-0 top-full border-b border-line bg-paper px-4 py-3 shadow-sm"
+          className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4.5rem)] w-full max-w-[100vw] overflow-y-auto overscroll-contain border-b border-line bg-paper px-4 py-3 shadow-sm"
         >
           <ul className="grid gap-1">
             <li className="mb-1 flex gap-2 border-b border-line pb-3">
@@ -177,7 +184,6 @@ export function MobileNav() {
                 <form action={logoutAction} className="flex-1"><button className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-base font-semibold whitespace-nowrap text-ink"><LogOut size={16} aria-hidden /> Log out</button></form>
               </>) : (<>
                 <Link href="/login" onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-base font-semibold whitespace-nowrap text-ink">Log in</Link>
-                <Link href="/signup" onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-accent px-4 text-base font-semibold whitespace-nowrap text-white">Get started</Link>
               </>)}
             </li>
             {NAV.map(([href, label]) => (
@@ -359,7 +365,7 @@ export function Header() {
           <LogoWordmark className="text-[15px] min-[400px]:text-[19px] sm:text-[21px]" />
         </Link>
         <DesktopNav />
-        <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <PaletteHint />
           <MobileNav />
           <AuthButtons compactMobile />

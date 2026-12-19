@@ -788,8 +788,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <div className="grid items-stretch gap-8 @lg:grid-cols-[6fr_5fr] @lg:gap-12">
             <div className="flex flex-col justify-center py-2">{heroCopy()}</div>
             <div className="relative">
-              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="aspect-[4/3] w-full rounded-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[380px]" />
-              <p className="absolute bottom-4 left-4 rounded-full bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
+              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[380px]" />
+              <p className="absolute bottom-4 left-4 max-w-[calc(100%-2rem)] truncate rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
                 {cat}{city ? ` · ${city}` : ""}
               </p>
             </div>
