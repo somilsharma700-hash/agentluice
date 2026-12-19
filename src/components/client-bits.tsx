@@ -3,9 +3,79 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { useState } from "react";
-import { Check, Copy, Menu, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Check, ChevronDown, Copy, Menu, X } from "lucide-react";
 import { cn } from "@/components/cn";
+import { toast, Toaster } from "sonner";
+import { AuthButtons } from "@/components/auth-buttons";
+import { CommandPalette, PaletteHint } from "@/components/palette";
+
+/* ---------- Route-aware shell (docs/47 slice A) ----------
+   Marketing routes get the marketing header/footer. App routes
+   (dashboard, admin, auth, checkout) get a compact topbar and no
+   marketing footer. A customer's published site (/site/*) is bare:
+   no Louis chrome, palette or toaster in its DOM at all.
+   usePathname is known during SSR, so the served HTML is already the
+   right shell — no CSS hiding, no flash. Page files do not move. */
+
+const APP_PREFIXES = ["/dashboard", "/admin", "/checkout"];
+const AUTH_PREFIXES = ["/login", "/signup", "/forgot", "/reset", "/verify"];
+const under = (pathname: string, prefixes: string[]) =>
+  prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+export function shellKind(pathname: string | null): "marketing" | "app" | "bare" {
+  if (!pathname) return "marketing";
+  if (pathname === "/site" || pathname.startsWith("/site/")) return "bare";
+  if (under(pathname, APP_PREFIXES) || under(pathname, AUTH_PREFIXES)) return "app";
+  return "marketing";
+}
+
+function AppTopbar({ pathname }: { pathname: string }) {
+  const isAuth = under(pathname, AUTH_PREFIXES);
+  const label = pathname.startsWith("/admin") ? "Admin"
+    : pathname.startsWith("/dashboard") ? "Dashboard"
+    : pathname.startsWith("/checkout") ? "Checkout" : "Account";
+  const home = pathname.startsWith("/admin") ? "/admin"
+    : pathname.startsWith("/dashboard") ? "/dashboard" : "/";
+  return (
+    <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-xl">
+      <a href="#main" className="skip-link">Skip to content</a>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+        <Link href={home} className="flex min-h-11 shrink-0 items-center gap-2" aria-label={`Louis Agent ${label}`}>
+          <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-ink font-display text-base font-semibold text-paper">L</span>
+          <span className="font-display text-[17px] font-semibold tracking-tight whitespace-nowrap sm:text-lg">Louis<span className="text-accent"> Agent</span></span>
+          <span className="hidden rounded-full bg-paper-deep px-2.5 py-1 sm:inline-block font-mono text-[11px] font-semibold tracking-wide text-ink-soft uppercase">{label}</span>
+        </Link>
+        <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <PaletteHint />
+          {!isAuth && <AuthButtons />}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function Shell({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
+  const pathname = usePathname();
+  const kind = shellKind(pathname);
+  if (kind === "bare") {
+    return (
+      <>
+        <a href="#main" className="skip-link">Skip to content</a>
+        <main id="main" tabIndex={-1} className="w-full flex-1">{children}</main>
+      </>
+    );
+  }
+  return (
+    <>
+      {kind === "app" ? <AppTopbar pathname={pathname ?? ""} /> : <Header />}
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8">{children}</main>
+      {kind === "marketing" && footer}
+      <CommandPalette />
+      <Toaster position="bottom-right" toastOptions={{ style: { borderRadius: 12, border: "1px solid var(--color-line)", background: "var(--color-surface)", color: "var(--color-ink)" } }} />
+    </>
+  );
+}
 
 const NAV = [
   ["/builder", "Website Builder"],
@@ -20,27 +90,83 @@ const NAV = [
   ["/contact", "Contact"],
 ] as const;
 
+
+const SERVICES = [
+  ["/builder", "Website Builder"], ["/whatsapp", "WhatsApp"],
+  ["/social-media", "Social Media"], ["/ads", "Ads"], ["/geo", "GEO / AI"],
+] as const;
+const TOP = [["/templates", "Templates"], ["/plans", "Plans"]] as const;
+const TAIL = [["/how-it-works", "How it works"], ["/faq", "FAQ"], ["/contact", "Contact"]] as const;
+
+/** Desktop nav: 6 top items, Services grouped in a dropdown, active state. */
+export function DesktopNav() {
+  const pathname = usePathname();
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { if (ref.current) ref.current.open = false; }, [pathname]);
+  const link = (href: string, label: string) => (
+    <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
+      className={cn("inline-flex min-h-11 items-center rounded-full px-3 py-2 transition-colors hover:text-ink",
+        pathname === href ? "bg-accent-soft font-semibold text-accent-deep" : "hover:bg-paper-deep")}>{label}</Link>
+  );
+  const servicesActive = SERVICES.some(([h]) => pathname === h);
+  return (
+    <nav aria-label="Main" className="hidden items-center gap-1 text-[13.5px] font-medium text-ink-soft xl:flex">
+      {TOP.map(([h, l]) => link(h, l))}
+      <details ref={ref} className="group relative"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && e.currentTarget.open) {
+            e.currentTarget.open = false;
+            e.currentTarget.querySelector("summary")?.focus();
+          }
+        }}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) e.currentTarget.open = false; }}>
+        <summary data-active={servicesActive || undefined}
+          className={cn("flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-3 py-2 transition-colors hover:text-ink",
+            servicesActive ? "bg-accent-soft font-semibold text-accent-deep" : "hover:bg-paper-deep")}>
+          Services <ChevronDown size={14} aria-hidden className="transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="panel absolute top-full left-0 z-50 mt-2 w-56 p-2">
+          {SERVICES.map(([h, l]) => (
+            <Link key={h} href={h} aria-current={pathname === h ? "page" : undefined}
+              className={cn("flex min-h-11 items-center rounded-full px-4 py-2.5 text-sm",
+                pathname === h ? "bg-accent-soft font-semibold text-accent-deep" : "text-ink hover:bg-paper-deep")}>{l}</Link>
+          ))}
+        </div>
+      </details>
+      {TAIL.map(([h, l]) => link(h, l))}
+    </nav>
+  );
+}
+
 /** Mobile navigation (hamburger). Desktop nav lives in the header. */
 export function MobileNav() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         type="button"
         aria-expanded={open}
+        aria-controls="mobile-nav"
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen(!open)}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-line-strong bg-surface text-ink"
+        onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-surface text-ink"
       >
         {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
       </button>
       {open && (
         <nav
+          id="mobile-nav"
           aria-label="Mobile"
+          onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
           className="absolute inset-x-0 top-full border-b border-line bg-paper px-4 py-3 shadow-sm"
         >
           <ul className="grid gap-1">
+            <li className="mb-1 flex gap-2 border-b border-line pb-3">
+              <Link href="/login" onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-base font-semibold whitespace-nowrap text-ink">Log in</Link>
+              <Link href="/signup" onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-accent px-4 text-base font-semibold whitespace-nowrap text-white">Get started</Link>
+            </li>
             {NAV.map(([href, label]) => (
               <li key={href}>
                 <Link
@@ -48,7 +174,7 @@ export function MobileNav() {
                   onClick={() => setOpen(false)}
                   aria-current={pathname === href ? "page" : undefined}
                   className={cn(
-                    "block rounded-md px-3 py-3 text-base font-medium",
+                    "block rounded-full px-4 py-3 text-base font-medium",
                     pathname === href ? "bg-accent-soft text-accent-deep" : "text-ink hover:bg-paper-deep"
                   )}
                 >
@@ -74,6 +200,12 @@ export function SubmitButton({
   value?: string;
 }) {
   const { pending } = useFormStatus();
+  const toastId = useId();
+  useEffect(() => {
+    if (!pending) { toast.dismiss(toastId); return; }
+    const t = setTimeout(() => toast.loading(pendingLabel, { id: toastId }), 600);
+    return () => { clearTimeout(t); toast.dismiss(toastId); };
+  }, [pending, pendingLabel, toastId]);
   return (
     <button
       type="submit"
@@ -82,7 +214,7 @@ export function SubmitButton({
       disabled={pending}
       aria-disabled={pending}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-deep disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 whitespace-nowrap py-2.5 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_8px_20px_-8px_rgba(12,90,76,.55)] transition-all duration-200 hover:-translate-y-px hover:bg-accent-deep active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
         className
       )}
     >
@@ -97,10 +229,10 @@ export function CopyButton({ value, label = "Copy" }: { value: string; label?: s
   return (
     <button
       type="button"
-      className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-accent hover:text-accent-deep"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:border-accent hover:text-accent-deep"
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(value);
+          await navigator.clipboard.writeText(value);; toast.success("Copied to clipboard")
           setDone(true);
           setTimeout(() => setDone(false), 2000);
         } catch { /* clipboard unavailable; value stays visible to copy manually */ }
@@ -139,16 +271,16 @@ export function DashboardNav({ items }: {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center justify-between gap-2 rounded-md px-3 py-2 text-sm",
+              "flex min-h-11 items-center justify-between gap-2 rounded-full px-4 py-2 text-sm",
               active ? "bg-accent-soft font-semibold text-accent-deep" : "text-ink hover:bg-paper-deep"
             )}
           >
             <span>{item.label}</span>
             {item.badge && (
               <span className={cn(
-                "rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide uppercase",
+                "rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide uppercase",
                 item.badgeTone === "active" ? "bg-accent-soft text-accent-deep"
-                  : item.badgeTone === "warn" ? "bg-[#f6ecd4] text-marigold"
+                  : item.badgeTone === "warn" ? "bg-brass-soft text-brass"
                   : "text-accent-deep"
               )}>{item.badge}</span>
             )}
@@ -159,8 +291,8 @@ export function DashboardNav({ items }: {
   );
   return (
     <>
-      <details className="rounded-lg border border-line bg-surface lg:hidden">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Your services menu</summary>
+      <details className="rounded-2xl border border-line bg-surface lg:hidden">
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-sm font-semibold">Your services menu</summary>
         <div className="border-t border-line px-2 py-2">{list}</div>
       </details>
       <div className="hidden lg:block">{list}</div>
@@ -169,8 +301,8 @@ export function DashboardNav({ items }: {
 }
 
 /** Desktop/mobile width toggle for template previews. */
-export function PreviewToggle({ children }: { children: React.ReactNode }) {
-  const [mobile, setMobile] = useState(false);
+export function PreviewToggle({ children, initialMobile = false, onModeChange }: { children: React.ReactNode; initialMobile?: boolean; onModeChange?: (mobile: boolean) => void }) {
+  const [mobile, setMobile] = useState(initialMobile);
   return (
     <div>
       <div className="mb-2 flex gap-1" role="group" aria-label="Preview size">
@@ -179,9 +311,9 @@ export function PreviewToggle({ children }: { children: React.ReactNode }) {
           return (
             <button
               key={label} type="button" aria-pressed={mobile === isMobile}
-              onClick={() => setMobile(isMobile)}
+              onClick={() => { setMobile(isMobile); onModeChange?.(isMobile); }}
               className={cn(
-                "min-h-9 rounded-md border px-3 py-1.5 text-xs font-semibold",
+                "min-h-11 rounded-full border px-3.5 py-1.5 text-xs font-semibold",
                 mobile === isMobile
                   ? "border-accent bg-accent-soft text-accent-deep"
                   : "border-line-strong bg-surface text-ink-soft hover:text-ink"
@@ -194,3 +326,27 @@ export function PreviewToggle({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+/* ---------- Marketing chrome (rendered by Shell on marketing routes only) ---------- */
+
+
+export function Header() {
+  return (
+    <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-xl">
+      <a href="#main" className="skip-link">Skip to content</a>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
+        <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Louis Agent home">
+          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-ink font-display text-base font-semibold text-paper sm:h-9 sm:w-9 sm:rounded-[10px] sm:text-lg">L</span>
+          <span className="font-display text-[19px] font-semibold tracking-tight whitespace-nowrap sm:text-[21px]">Louis<span className="text-accent"> Agent</span></span>
+        </Link>
+        <DesktopNav />
+        <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <PaletteHint />
+          <MobileNav />
+          <AuthButtons />
+        </div>
+      </div>
+    </header>
+  );
+}
+

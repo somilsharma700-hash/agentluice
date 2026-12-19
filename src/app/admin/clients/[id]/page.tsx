@@ -1,0 +1,570 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requirePermission } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { can, normalizeRole } from "@/lib/rbac";
+import { rupees } from "@/lib/catalog";
+import {
+  isActive, label, ORDER_LABEL, INVOICE_LABEL, DOMAIN_LABEL, TASK_LABEL,
+  DELIVERABLE_LABEL, fmtDate,
+} from "@/lib/status";
+import {
+  adminLeadAction, adminTaskAction, adminOrderWrapAction, adminInvoiceWrapAction,
+  adminDomainWrapAction, adminDeliverableWrapAction, adminToggleUserAction,
+  adminResetPasswordWrapAction, adminSendResetLinkWrapAction, adminResolveTicketWrapAction,
+  adminSupportReplyAction, adminClientNoteAction,
+} from "@/lib/admin-actions";
+import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, buttonVariants, Eyebrow, MetaLabel } from "@/components/ui";
+import {
+  PROFILE_PURPOSES, PROFILE_PURPOSE_LABELS, isProfilePurpose, recordClientProfileView,
+  groupsForPurpose,
+} from "@/lib/client-profile";
+import { realPaidTotal, testPaidTotal } from "@/lib/revenue";
+import { StepUpField } from "@/components/mfa-bits";
+export const dynamic = "force-dynamic";
+
+const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
+const dense = "mt-2 text-[13px] [&_td]:py-2 [&_th]:py-2";
+const h2 = "flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight";
+const empty = "mt-3 rounded-xl border border-dashed border-line-strong px-4 py-4 text-center text-sm text-ink-soft";
+
+export default async function ClientProfile({
+  params, searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string>>;
+}) {
+  const admin = await requirePermission("clients:view");
+  const { id } = await params;
+  const sp = await searchParams;
+  const role = normalizeRole(admin.role);
+
+  // Purpose + audit gate (docs/48): no client data is queried until a
+  // purpose is stated and the access is recorded — fail-closed, same
+  // gate as /api/admin/clients/[id]. The picker itself shows no client
+  // identity.
+  const purpose = sp.purpose ?? "";
+  if (!isProfilePurpose(purpose)) {
+    return (
+      <div className="rise">
+        <div className="mt-5 border-b border-line pb-4">
+          <Eyebrow><Link href="/admin/clients" className="hover:underline">Admin · Clients</Link> · Profile</Eyebrow>
+          <h1 className="display-md mt-2">Why are you opening this client profile?</h1>
+          <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+            Client profiles hold contact details, orders and support history, so every
+            opening is recorded in the audit log with its purpose. Pick the reason that
+            fits — the profile opens straight after.
+          </p>
+        </div>
+        {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+        <ul className="panel mt-4 divide-y divide-line overflow-hidden">
+          {PROFILE_PURPOSES.map((pp) => (
+            <li key={pp}>
+              <Link href={`/admin/clients/${id}?purpose=${pp}`}
+                className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-[15px] font-medium transition-colors hover:bg-surface-2">
+                {PROFILE_PURPOSE_LABELS[pp]}
+                <span aria-hidden className="text-ink-faint">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  // Existence check (id only, no profile fields) so a bad id 404s
+  // without writing a misleading audit row.
+  const exists = await db.user.findFirst({ where: { id, role: "CLIENT" }, select: { id: true } });
+  if (!exists) notFound();
+  if (!(await recordClientProfileView(admin, id, purpose))) {
+    return (
+      <div className="rise mt-5">
+        <Notice tone="err">Access could not be recorded in the audit log, so the profile was not opened. Try again.</Notice>
+        <p className="mt-4"><Link href="/admin/clients" className={buttonVariants({ variant: "outline", size: "sm" })}>All clients</Link></p>
+      </div>
+    );
+  }
+  const back = `/admin/clients/${id}?purpose=${purpose}`;
+  // Role ∩ purpose minimisation: billing does not see support/notes, etc.
+  const groups = groupsForPurpose(role, purpose);
+
+  const client = await db.user.findFirst({
+    where: { id, role: "CLIENT" },
+    select: {
+      id: true, name: true, email: true, phone: true, disabled: true,
+      emailVerifiedAt: true, mustChangePassword: true, createdAt: true,
+      subscriptions: { orderBy: { createdAt: "desc" }, include: { plan: { select: { name: true, slug: true } } } },
+      orders: { orderBy: { createdAt: "desc" }, take: 30, include: { invoice: true } },
+      sites: { orderBy: { updatedAt: "desc" }, include: { template: { select: { name: true, tier: true } } } },
+      domains: { orderBy: { createdAt: "desc" } },
+      tickets: { orderBy: { createdAt: "desc" }, take: 10, include: { replies: { orderBy: { createdAt: "asc" } } } },
+      serviceTasks: { orderBy: { updatedAt: "desc" } },
+      deliverables: { orderBy: { createdAt: "desc" }, take: 20 },
+      templatePurchases: { include: { template: { select: { name: true } } } },
+      _count: { select: { orders: true, sites: true, tickets: true } },
+    },
+  });
+  if (!client) notFound();
+  const c = client!;
+  const [leads, events, notes, aiAgg, lastSession] = await Promise.all([
+    db.lead.findMany({
+      where: { OR: [{ userId: c.id }, { email: c.email }] },
+      orderBy: { createdAt: "desc" }, take: 10,
+    }),
+    db.event.findMany({ where: { userId: c.id }, orderBy: { createdAt: "desc" }, take: 30 }),
+    db.auditLog.findMany({
+      where: { action: "client-note", detail: { startsWith: `${c.id}: ` } },
+      orderBy: { createdAt: "desc" }, take: 20,
+    }),
+    groups.has("aiUsage")
+      ? db.aiCallLog.aggregate({ where: { userId: c.id }, _count: true, _sum: { tokensIn: true, tokensOut: true, costMicroPaise: true } })
+      : Promise.resolve(null),
+    db.session.findFirst({ where: { userId: c.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true, expiresAt: true } }),
+  ]);
+
+  const activeSubs = c.subscriptions.filter((s) => isActive(s));
+  const [realAgg, testAgg] = await Promise.all([
+    db.order.aggregate({ where: { userId: c.id, status: "PAID", testMode: false }, _sum: { amountPaise: true } }),
+    db.order.aggregate({ where: { userId: c.id, status: "PAID", testMode: true }, _sum: { amountPaise: true } }),
+  ]);
+  const paidTotal = realAgg._sum.amountPaise ?? 0;
+  const testTotal = testAgg._sum.amountPaise ?? 0;
+  const openTickets = c.tickets.filter((t) => t.status !== "RESOLVED").length;
+  // Timeline is scrubbed like every other section: order entries need
+  // orders group+permission, notes need the notes group, raw events are
+  // account-review only. Nothing reaches the HTML for other roles/purposes.
+  const timeline = [
+    { at: c.createdAt, text: "Account created" },
+    ...(purpose === "account-review"
+      ? events.map((e) => ({ at: e.createdAt, text: `${e.type}${e.detail ? ` — ${e.detail}` : ""}` }))
+      : []),
+    ...(groups.has("orders") && can(role, "orders:view")
+      ? c.orders.map((o) => ({ at: o.createdAt, text: `Order ${o.itemName} · ${rupees(o.amountPaise)} · ${label(ORDER_LABEL, o.status)}${o.testMode ? " · test payment (no money charged)" : ""}` }))
+      : []),
+    ...(groups.has("notes")
+      ? notes.map((n) => ({ at: n.createdAt, text: `Team note by ${n.actor}: ${n.detail.slice(c.id.length + 2)}` }))
+      : []),
+  ].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 30);
+
+  const allStats: [string, string, string][] = [
+    ["Active services", String(activeSubs.length), activeSubs.map((s) => s.plan.name).join(", ") || "No active plan"],
+    ["Paid total (real payments)", rupees(paidTotal),
+      testTotal > 0 ? `${rupees(testTotal)} in test payments excluded · ${c._count.orders} orders` : `${c._count.orders} orders in total`],
+    ["Websites", String(c.sites.length), `${c.sites.filter((s) => s.status === "PUBLISHED").length} published`],
+    ["Open tickets", String(openTickets), `${c._count.tickets} tickets in total`],
+  ];
+
+  const stats = allStats.filter(([t]) =>
+    t.startsWith("Paid total") ? groups.has("orders") && can(role, "orders:view")
+    : t.startsWith("Open tickets") ? groups.has("support") && can(role, "support:view")
+    : t.startsWith("Websites") ? groups.has("website")
+    : groups.has("services"));
+  return (
+    <div className="rise">
+      <div className="mt-5 border-b border-line pb-4">
+        <Eyebrow><Link href="/admin/clients" className="hover:underline">Admin · Clients</Link> · Profile</Eyebrow>
+        <div className="mt-2 flex flex-wrap items-center gap-2.5">
+          <h1 className="display-md">{c.name}</h1>
+          {c.disabled ? <Badge tone="expired">Disabled</Badge> : <Badge tone="active">Account active</Badge>}
+          {c.emailVerifiedAt ? <Badge tone="active">Email verified</Badge> : <Badge tone="pending">Email not verified</Badge>}
+          {c.mustChangePassword && <Badge tone="pending">Must change password</Badge>}
+        </div>
+        <p className="mt-1.5 text-[15px] text-ink-soft">
+          <a className="underline" href={`mailto:${c.email}`}>{c.email}</a>
+          {c.phone && <> · <a className="underline" href={`tel:${c.phone}`}>{c.phone}</a>
+            {" · "}<a className="underline" href={`https://wa.me/${c.phone.replace(/[^0-9]/g, "")}`}>WhatsApp</a></>}
+          {" "}· Joined {fmtDate(c.createdAt)}
+          {lastSession ? ` · Last sign-in ${fmtDate(lastSession.createdAt)}` : " · No active session"}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href="/admin/clients" className={buttonVariants({ variant: "outline", size: "sm" })}>All clients</Link>
+          <Link href={`/admin/crm?q=${encodeURIComponent(c.email)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>In CRM</Link>
+          {can(role, "delivery:view") && <Link href="/admin/delivery" className={buttonVariants({ variant: "outline", size: "sm" })}>Delivery board</Link>}
+          {can(role, "support:view") && <Link href="/admin/support" className={buttonVariants({ variant: "outline", size: "sm" })}>Support queue</Link>}
+          <span className="ml-auto text-xs text-ink-soft">Opened for: {PROFILE_PURPOSE_LABELS[purpose]} · recorded in audit log ·{" "}
+            <Link href={`/admin/clients/${id}`} className="font-semibold text-accent-deep hover:underline">Change purpose</Link></span>
+        </div>
+      </div>
+      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
+
+      <dl className="panel mt-4 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
+        {stats.map(([t, v, sub], i) => (
+          <div key={t} className={`px-4 py-3 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
+            <MetaLabel as="dt" className="text-ink-soft">{t}</MetaLabel>
+            <dd className="mt-1 text-[24px] leading-none font-semibold tracking-tight tabular-nums">{v}</dd>
+            <dd className="mt-1.5 text-xs text-ink-soft">{sub}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {groups.has("actions") && (
+        <section className="panel mt-4 p-4" aria-label="Account actions">
+          <h2 className={h2}>Account actions</h2>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            {can(role, "team:edit") && (
+              <form action={adminResetPasswordWrapAction} className="flex items-end gap-1.5">
+                <input type="hidden" name="id" value={c.id} /><input type="hidden" name="returnTo" value={back} />
+                <div>
+                  <MetaLabel as="label" htmlFor="cp-password" className="block text-ink-soft">New password</MetaLabel>
+                  <input id="cp-password" name="password" type="password" required minLength={8} autoComplete="new-password"
+                    placeholder="New password" className={`${inputCls} mt-1.5 w-44 py-1.5 text-[13px]`} />
+                </div>
+                <StepUpField id="stepup-reset-password" />
+                <button className={btnGhost}>Reset password</button>
+              </form>
+            )}
+            {can(role, "support:edit") && !can(role, "team:edit") && (
+              <form action={adminSendResetLinkWrapAction}>
+                <input type="hidden" name="id" value={c.id} /><input type="hidden" name="returnTo" value={back} />
+                <button className={btnGhost}>Email password reset link</button>
+              </form>
+            )}
+            {can(role, "team:edit") && (
+              <form action={adminToggleUserAction} className="flex items-center gap-1.5">
+                <input type="hidden" name="id" value={c.id} /><input type="hidden" name="returnTo" value={back} />
+                <StepUpField id="stepup-toggle-user" />
+                <button className={btnGhost}>{c.disabled ? "Enable account" : "Disable account"}</button>
+              </form>
+            )}
+            <p className="max-w-md text-xs leading-relaxed text-ink-soft">
+              Only the Owner/Admin can set a password directly. Support and managers email the
+              client a reset link instead, so nobody on the team ever knows a client&apos;s password.
+              Reset ends the client&apos;s sessions. Disabling blocks sign-in immediately.
+              All of it is written to the audit log.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {groups.has("services") && (
+        <section className="panel mt-4 p-4">
+          <h2 className={h2}>Services & delivery</h2>
+          {c.subscriptions.length ? (
+            <Table className={dense}>
+              <thead><tr><Th>Plan</Th><Th>Billing</Th><Th>Status</Th><Th>Period ends</Th></tr></thead>
+              <tbody>{c.subscriptions.map((s) => (
+                <tr key={s.id}>
+                  <Td className="font-medium">{s.plan.name}</Td>
+                  <Td>{s.billing.toLowerCase()}</Td>
+                  <Td><Badge tone={isActive(s) ? "active" : "pending"}>{isActive(s) ? "Active" : s.status.replaceAll("_", " ").toLowerCase()}</Badge>
+                    {s.cancelAtPeriodEnd && <span className="ml-1.5 text-ink-soft">cancels at period end</span>}</Td>
+                  <Td className="tabular-nums">{fmtDate(s.currentPeriodEnd)}</Td>
+                </tr>))}
+              </tbody>
+            </Table>
+          ) : <p className={empty}>No plan purchased yet.</p>}
+          {c.templatePurchases.length > 0 && (
+            <p className="mt-3 text-sm text-ink-soft">Premium templates owned: {c.templatePurchases.map((t) => t.template.name).join(", ")}</p>
+          )}
+          {c.serviceTasks.length > 0 && (
+            <Table className={dense}>
+              <thead><tr><Th>Service task</Th><Th>Status / assign / client note</Th></tr></thead>
+              <tbody>{c.serviceTasks.map((t) => (
+                <tr key={t.id}>
+                  <Td className="font-medium">{t.service}<br />
+                    <span className="text-xs text-ink-soft">{t.deliveryMode.replaceAll("_", " ").toLowerCase()}{t.dueAt ? ` · due ${fmtDate(t.dueAt)}` : ""}</span></Td>
+                  <Td>
+                    {can(role, "delivery:edit") ? (
+                      <form action={adminTaskAction} className="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="id" value={t.id} /><input type="hidden" name="returnTo" value={back} />
+                        <select name="status" defaultValue={t.status} className={sel} aria-label="Delivery status">
+                          <option value="SETUP">Setting up</option><option value="IN_PROGRESS">In progress</option>
+                          <option value="WAITING_CLIENT">Waiting for client</option><option value="LIVE">Live</option>
+                        </select>
+                        <input name="assignee" defaultValue={t.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                        <select name="deliveryMode" defaultValue={t.deliveryMode} className={sel} aria-label="Who delivers this service">
+                          <option value="TEAM">Our team delivers</option><option value="OWNER">Owner delivers</option>
+                          <option value="PARTNER">Partner delivers</option><option value="SELF_SERVE">Client self-serve</option>
+                        </select>
+                        <input name="note" defaultValue={t.note} className={`${inputCls} w-64 py-1.5 text-[13px]`} aria-label="Note the client sees" />
+                        <button className={btnGhost}>Save</button>
+                      </form>
+                    ) : <span>{label(TASK_LABEL, t.status)}{t.assignee ? ` · ${t.assignee}` : ""} · {t.note}</span>}
+                  </Td>
+                </tr>))}
+              </tbody>
+            </Table>
+          )}
+          {c.deliverables.length > 0 && (
+            <>
+              <MetaLabel as="h3" className="mt-5 text-ink-soft">Deliverables</MetaLabel>
+              <Table className={dense}>
+                <thead><tr><Th>Deliverable</Th><Th>Status</Th><Th>Move</Th></tr></thead>
+                <tbody>{c.deliverables.map((d) => (
+                  <tr key={d.id}>
+                    <Td>{d.title}<br /><span className="text-ink-soft">{d.service} · {fmtDate(d.createdAt)}{d.assignee ? ` · ${d.assignee}` : ""}{d.clientNote ? ` · client: “${d.clientNote}”` : ""}</span></Td>
+                    <Td><Badge tone={d.status === "APPROVED" || d.status === "DELIVERED" ? "active" : "pending"}>{label(DELIVERABLE_LABEL, d.status)}</Badge></Td>
+                    <Td>
+                      {can(role, "delivery:edit") && (
+                        <form action={adminDeliverableWrapAction} className="flex items-center gap-2">
+                          <input type="hidden" name="id" value={d.id} /><input type="hidden" name="returnTo" value={back} />
+                          <input type="hidden" name="title" value={d.title} />
+                          <input type="hidden" name="note" value={d.note} />
+                          <input type="hidden" name="assignee" value={d.assignee} />
+                          <select name="status" defaultValue={["QUEUED", "IN_PROGRESS", "WAITING_APPROVAL", "DELIVERED"].includes(d.status) ? d.status : "IN_PROGRESS"}
+                            className={sel} aria-label="Deliverable status">
+                            <option value="QUEUED">In queue</option><option value="IN_PROGRESS">In progress</option>
+                            <option value="WAITING_APPROVAL">Send for approval</option>
+                            {d.status === "APPROVED" && <option value="DELIVERED">Mark delivered</option>}
+                          </select>
+                          <button className={btnGhost}>Save</button>
+                        </form>
+                      )}
+                    </Td>
+                  </tr>))}
+                </tbody>
+              </Table>
+              <p className="mt-2 text-xs text-ink-soft">Approved / changes-requested are the client&apos;s decision — the team can only send for approval, rework, or mark an approved item delivered.</p>
+            </>
+          )}
+        </section>
+      )}
+
+      {groups.has("orders") && can(role, "orders:view") && (
+        <section className="panel mt-4 p-4">
+          <h2 className={h2}>Orders & invoices <span className="text-ink-soft tabular-nums">({c.orders.length})</span></h2>
+          {c.orders.length ? (
+            <Table className={dense}>
+              <thead><tr><Th>Item</Th><Th className="text-right">Amount</Th><Th>Status</Th><Th>Invoice</Th><Th>Actions</Th></tr></thead>
+              <tbody>{c.orders.map((o) => (
+                <tr key={o.id}>
+                  <Td>{o.itemName} · {o.billing === "ONE_TIME" ? "One-time" : o.billing.toLowerCase()}
+                    <br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · test payment" : ""}{o.paymentRef ? ` · ${o.paymentRef}` : ""}{o.refundedPaise ? ` · refunded ${rupees(o.refundedPaise)}` : ""}</span></Td>
+                  <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
+                  <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
+                  <Td>
+                    {o.invoice ? (
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs">{o.invoice.number}</span>
+                        <span className="text-ink-soft">{label(INVOICE_LABEL, o.invoice.status)}</span>
+                        {can(role, "invoices:view") && (
+                          <a href={`/admin/invoices/${o.invoice.id}`} className="font-semibold text-accent-deep hover:underline">View invoice PDF</a>
+                        )}
+                        {can(role, "invoices:edit") && (
+                          <form action={adminInvoiceWrapAction} className="flex items-center gap-1.5">
+                            <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
+                            <select name="status" defaultValue={o.invoice.status} className={sel} aria-label="Invoice status">
+                              <option value="ISSUED">Issued</option><option value="PAID">Paid</option><option value="VOID">Void</option>
+                            </select>
+                            <button className={btnGhost}>Save</button>
+                          </form>
+                        )}
+                      </span>
+                    ) : can(role, "invoices:edit") ? (
+                      <form action={adminInvoiceWrapAction}>
+                        <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
+                        <button className={btnGhost}>Raise invoice</button>
+                      </form>
+                    ) : "—"}
+                  </Td>
+                  <Td>
+                    <div className="flex flex-wrap gap-1.5">
+                      {o.status === "PENDING_PAYMENT" && can(role, "refunds:approve") && (
+                        <form action={adminOrderWrapAction} className="flex flex-wrap items-center gap-1.5">
+                          <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
+                          <StepUpField id={`stepup-markpaid-${o.id}`} />
+                          <button name="action" value="MARK_PAID" className={btnGhost}>Mark paid & activate</button>
+                        </form>
+                      )}
+                      {o.status === "PENDING_PAYMENT" && can(role, "orders:edit") && (
+                        <form action={adminOrderWrapAction}>
+                          <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
+                          <button name="action" value="CANCEL" className={btnGhost}>Cancel</button>
+                        </form>
+                      )}
+                      {o.status === "PAID" && can(role, "refunds:approve") && (
+                        <form action={adminOrderWrapAction} className="flex flex-wrap items-center gap-1.5">
+                          <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
+                          <StepUpField id={`stepup-refund-${o.id}`} />
+                          <button name="action" value="REFUND" className={btnGhost}>Refund & revoke</button>
+                        </form>
+                      )}
+                    </div>
+                  </Td>
+                </tr>))}
+              </tbody>
+            </Table>
+          ) : <p className={empty}>No orders yet.</p>}
+          <p className="mt-2 text-xs leading-relaxed text-ink-soft">
+            Refund &amp; revoke cancels the service/template access and voids the invoice here.
+            Money movement for a gateway payment is completed in Razorpay; its refund webhook
+            then syncs this record automatically.
+          </p>
+        </section>
+      )}
+
+      {groups.has("website") && (
+        <section className="panel mt-4 p-4">
+          <h2 className={h2}>Websites & domains</h2>
+          {c.sites.length ? (
+            <Table className={dense}>
+              <thead><tr><Th>Website</Th><Th>Template</Th><Th>Status</Th><Th>Updated</Th></tr></thead>
+              <tbody>{c.sites.map((s) => (
+                <tr key={s.id}>
+                  <Td className="font-medium">{s.name}
+                    {s.subdomain && <><br /><a className="text-xs text-accent-deep underline" href={`/site/${s.subdomain}`}>/site/{s.subdomain}</a></>}
+                    <br /><span className="text-xs text-ink-soft">{[s.category, s.city].filter(Boolean).join(" · ")}</span></Td>
+                  <Td>{s.template.name}{s.template.tier === "PAID" ? " (premium)" : ""}</Td>
+                  <Td><Badge tone={s.status === "PUBLISHED" ? "active" : "pending"}>{s.status === "PUBLISHED" ? "Published" : "Draft"}</Badge></Td>
+                  <Td className="tabular-nums">{fmtDate(s.updatedAt)}</Td>
+                </tr>))}
+              </tbody>
+            </Table>
+          ) : <p className={empty}>No website created yet.</p>}
+          {c.domains.length > 0 && (
+            <Table className={dense}>
+              <thead><tr><Th>Domain</Th><Th>Status</Th><Th>Manage</Th></tr></thead>
+              <tbody>{c.domains.map((d) => (
+                <tr key={d.id}>
+                  <Td><span className="font-mono text-[13px] font-medium">{d.host}</span>
+                    <br /><span className="text-ink-soft">{d.kind}{d.provider ? ` · ${d.provider}` : ""}{d.checkNote ? ` · ${d.checkNote}` : ""}</span></Td>
+                  <Td><Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge></Td>
+                  <Td>
+                    {can(role, "domains:edit") && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {d.status !== "ACTIVE" && (
+                          <form action={adminDomainWrapAction}>
+                            <input type="hidden" name="id" value={d.id} /><input type="hidden" name="returnTo" value={back} />
+                            <button name="action" value="ACTIVE" className={btnGhost}>Activate</button>
+                          </form>
+                        )}
+                        {d.status === "ACTIVE" && d.kind !== "SUBDOMAIN" && (
+                          <form action={adminDomainWrapAction}>
+                            <input type="hidden" name="id" value={d.id} /><input type="hidden" name="returnTo" value={back} />
+                            <button name="action" value="PENDING_DNS" className={btnGhost}>Deactivate</button>
+                          </form>
+                        )}
+                        {can(role, "domains:delete") && (
+                          <form action={adminDomainWrapAction}>
+                            <input type="hidden" name="id" value={d.id} /><input type="hidden" name="returnTo" value={back} />
+                            <button name="action" value="DELETE" className={btnGhost}>Release</button>
+                          </form>
+                        )}
+                      </div>
+                    )}
+                  </Td>
+                </tr>))}
+              </tbody>
+            </Table>
+          )}
+        </section>
+      )}
+
+      {groups.has("support") && can(role, "support:view") && (
+        <section className="panel mt-4 p-4">
+          <h2 className={h2}>Support <span className="text-ink-soft tabular-nums">({c.tickets.length})</span></h2>
+          {c.tickets.length ? c.tickets.map((t) => (
+            <article key={t.id} className="mt-3 rounded-xl border border-line px-4 py-3">
+              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{t.subject}
+                <Badge tone={t.status === "RESOLVED" ? "active" : "pending"}>{t.status}</Badge>
+                <span className="ml-auto text-xs font-normal text-ink-faint tabular-nums">{fmtDate(t.createdAt)}</span></p>
+              <p className="mt-1.5 text-sm whitespace-pre-wrap text-ink-soft">{t.body}</p>
+              {t.replies.map((r) => (
+                <p key={r.id} className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap">
+                  <MetaLabel className="text-ink-faint">
+                    {r.authorRole === "ADMIN" ? "Support team" : "Customer"} · {fmtDate(r.createdAt)}
+                  </MetaLabel><br />{r.body}
+                </p>
+              ))}
+              {can(role, "support:edit") && (
+                <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
+                  <form action={adminSupportReplyAction} className="flex flex-1 items-end gap-2">
+                    <input type="hidden" name="id" value={t.id} /><input type="hidden" name="returnTo" value={back} />
+                    <input name="body" required maxLength={4000} className={inputCls} placeholder="Write a reply…"
+                      aria-label={`Reply to ticket: ${t.subject}`} />
+                    <button className={`${btnGhost} shrink-0 py-2.5`}>Send reply</button>
+                  </form>
+                  {t.status !== "RESOLVED" && (
+                    <form action={adminResolveTicketWrapAction}>
+                      <input type="hidden" name="id" value={t.id} /><input type="hidden" name="returnTo" value={back} />
+                      <button className={`${btnGhost} py-2.5`}>Resolve</button>
+                    </form>
+                  )}
+                </div>
+              )}
+            </article>
+          )) : <p className={empty}>No support tickets from this client.</p>}
+        </section>
+      )}
+
+      {can(role, "leads:view") && (purpose === "sales" || purpose === "account-review") && (
+        <section className="panel mt-4 p-4">
+          <h2 className={h2}>Leads & inquiries <span className="text-ink-soft tabular-nums">({leads.length})</span></h2>
+          {leads.length ? (
+            <Table className={dense}>
+              <thead><tr><Th>Lead</Th><Th>Message</Th><Th>Status / assign / notes</Th></tr></thead>
+              <tbody>{leads.map((l) => (
+                <tr key={l.id}>
+                  <Td><span className="font-medium">{l.name}</span> <Badge>{l.interest}</Badge>
+                    <br /><span className="text-ink-soft">{l.business} · {fmtDate(l.createdAt)}</span></Td>
+                  <Td className="max-w-xs">{l.message}</Td>
+                  <Td>
+                    {can(role, "leads:edit") ? (
+                      <form action={adminLeadAction} className="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="id" value={l.id} /><input type="hidden" name="returnTo" value={back} />
+                        <select name="status" defaultValue={l.status} className={sel} aria-label="Lead status">
+                          <option value="NEW">New</option><option value="CONTACTED">Contacted</option>
+                          <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
+                        </select>
+                        <input name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                        <input name="notes" defaultValue={l.notes} placeholder="Notes" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
+                        <button className={btnGhost}>Save</button>
+                      </form>
+                    ) : <span>{l.status}{l.assignee ? ` · ${l.assignee}` : ""}{l.notes ? ` · ${l.notes}` : ""}</span>}
+                  </Td>
+                </tr>))}
+              </tbody>
+            </Table>
+          ) : <p className={empty}>No inquiry from this client&apos;s email.</p>}
+        </section>
+      )}
+
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+        {groups.has("notes") && (
+          <section className="panel p-4">
+            <h2 className={h2}>Team notes</h2>
+            {can(role, "clients:edit") && (
+              <form action={adminClientNoteAction} className="mt-3 flex items-end gap-2">
+                <input type="hidden" name="clientId" value={c.id} /><input type="hidden" name="returnTo" value={back} />
+                <div className="flex-1">
+                  <MetaLabel as="label" htmlFor="cp-note" className="block text-ink-soft">Add a note</MetaLabel>
+                  <input id="cp-note" name="note" required maxLength={480} className={`${inputCls} mt-1.5 py-1.5 text-[13px]`}
+                    placeholder="For example: prefers WhatsApp updates" />
+                </div>
+                <button className={btnGhost}>Add note</button>
+              </form>
+            )}
+            {notes.length ? (
+              <ul className="mt-3 divide-y divide-line">
+                {notes.map((n) => (
+                  <li key={n.id} className="py-2.5 text-sm">
+                    {n.detail.slice(c.id.length + 2)}
+                    <span className="block text-xs text-ink-faint">{n.actor} · {n.createdAt.toLocaleString("en-IN")}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className={empty}>No team notes yet. Notes are append-only and audited.</p>}
+          </section>
+        )}
+        <section className="panel p-4">
+          <h2 className={h2}>Timeline</h2>
+          {aiAgg && (
+            <p className="mt-3 font-mono text-xs text-ink-soft tabular-nums">
+              AI usage: {aiAgg._count} calls · {(aiAgg._sum.tokensIn ?? 0) + (aiAgg._sum.tokensOut ?? 0)} tokens ·
+              est. cost ₹{((aiAgg._sum.costMicroPaise ?? 0) / 100000).toFixed(2)}
+            </p>
+          )}
+          <ol className="mt-3 space-y-2.5">
+            {timeline.map((t, i) => (
+              <li key={i} className="flex gap-3 text-sm">
+                <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
+                <span className="flex-1">{t.text}
+                  <span className="block text-xs text-ink-faint tabular-nums">{t.at.toLocaleString("en-IN")}</span></span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </div>
+  );
+}

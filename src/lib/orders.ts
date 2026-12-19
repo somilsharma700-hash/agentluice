@@ -4,22 +4,40 @@
 // invoked directly from a browser.
 import { db, emitEvent } from "./db";
 import { isActive } from "./status";
+import { notifyUser } from "./notify";
+import { enqueueJob } from "./jobs";
+import { getSettings, graceDaysOf } from "./settings";
 
 /**
  * Mark an order paid and apply what it bought. Used by the admin CRM
  * (manual payment confirmation), the Razorpay checkout verification and the
  * Razorpay webhook — one path, idempotent, transactional.
  */
-export async function activateOrder(orderId: string, actor: string, paymentRef = "") {
+export async function activateOrder(orderId: string, actor: string, paymentRef = "", testMode = false) {
+  const graceDays = graceDaysOf(await getSettings());
   const result = await db.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { id: orderId }, include: { invoice: true } });
     if (!order) return { ok: false as const, reason: "not-found" };
     if (order.status === "PAID") return { ok: true as const, order, already: true };
     if (order.status === "CANCELLED" || order.status === "REFUNDED")
       return { ok: false as const, reason: order.status.toLowerCase() };
-    await tx.order.update({ where: { id: order.id }, data: { status: "PAID", paymentRef } });
+    // A zero-amount order is not a payment (legacy domain rows): never
+    // activate it as "paid" and never let it mint a paid invoice.
+    if (order.amountPaise <= 0) return { ok: false as const, reason: "zero-amount" };
+    // Invoice integrity: a void/credited invoice cannot become paid.
+    if (order.invoice && !["ISSUED", "PAID"].includes(order.invoice.status))
+      return { ok: false as const, reason: `invoice-${order.invoice.status.toLowerCase()}` };
+    // Conditional transition: webhook + checkout-verify racing on Postgres
+    // can only win once; the loser sees count 0 and must not re-apply.
+    const won = await tx.order.updateMany({
+      where: { id: order.id, status: "PENDING_PAYMENT" },
+      data: { status: "PAID", paymentRef: paymentRef || null, testMode },
+    });
+    if (won.count !== 1) return { ok: true as const, order, already: true };
     if (order.invoice)
-      await tx.invoice.update({ where: { id: order.invoice.id }, data: { status: "PAID" } });
+      await tx.invoice.updateMany({
+        where: { id: order.invoice.id, status: "ISSUED" }, data: { status: "PAID" },
+      });
 
     if (order.kind === "PLAN") {
       const plan = await tx.plan.findUnique({ where: { slug: order.itemSlug } });
@@ -27,14 +45,17 @@ export async function activateOrder(orderId: string, actor: string, paymentRef =
         const existing = await tx.subscription.findUnique({
           where: { userId_planId: { userId: order.userId, planId: plan.id } },
         });
-        // Renewal extends from the current period end, never from today.
-        const base = existing && isActive(existing) ? existing.currentPeriodEnd : new Date();
+        // Early renewal extends from period end. Renewal inside grace
+        // starts from payment day (full period, never an end in the past).
+        const base = existing && isActive(existing) && existing.currentPeriodEnd > new Date()
+          ? existing.currentPeriodEnd : new Date();
         const end = new Date(base);
         end.setMonth(end.getMonth() + (order.billing === "YEARLY" ? 12 : 1));
+        const graceUntil = new Date(end.getTime() + graceDays * 86400000);
         await tx.subscription.upsert({
           where: { userId_planId: { userId: order.userId, planId: plan.id } },
-          update: { billing: order.billing, status: "ACTIVE", currentPeriodEnd: end, orderId: order.id, cancelAtPeriodEnd: false },
-          create: { userId: order.userId, planId: plan.id, orderId: order.id, billing: order.billing, status: "ACTIVE", currentPeriodEnd: end },
+          update: { billing: order.billing, status: "ACTIVE", currentPeriodEnd: end, graceUntil, lastRenewalReminderKey: "", orderId: order.id, cancelAtPeriodEnd: false },
+          create: { userId: order.userId, planId: plan.id, orderId: order.id, billing: order.billing, status: "ACTIVE", currentPeriodEnd: end, graceUntil },
         });
         const openTask = await tx.serviceTask.findFirst({
           where: { userId: order.userId, service: plan.slug, status: { not: "LIVE" } },
@@ -61,9 +82,256 @@ export async function activateOrder(orderId: string, actor: string, paymentRef =
     await tx.auditLog.create({
       data: { actor, action: "order-paid", detail: order.id },
     }).catch(() => {});
-    return { ok: true as const, order, already: false };
+    // Return the FRESH row: callers read testMode for honest labelling and
+    // must never see the pre-update value.
+    const fresh = await tx.order.findUnique({ where: { id: order.id } });
+    return { ok: true as const, order: fresh ?? { ...order, status: "PAID", testMode }, already: false };
   });
-  if (result.ok && !result.already) await emitEvent("payment", result.order.userId, result.order.kind);
+  if (result.ok && !result.already) {
+    await emitEvent("payment", result.order.userId, result.order.kind);
+    // Durable in-app notification + email job. Test payments are labelled
+    // as test payments everywhere — never presented as real payment.
+    const o = result.order;
+    await notifyUser(o.userId, "order-paid",
+      o.testMode ? `Test payment complete: ${o.itemName}` : `Payment received: ${o.itemName}`,
+      o.testMode
+        ? "This was a test payment — no money was charged. Your service is active and the invoice is in Orders & invoices."
+        : "Your service is active. The invoice is in Orders & invoices.",
+      "/dashboard/orders");
+    const buyer = await db.user.findUnique({ where: { id: o.userId }, select: { email: true } }).catch(() => null);
+    if (buyer)
+      await enqueueJob("USER_EMAIL", {
+        to: buyer.email,
+        subject: o.testMode ? `Louis Agent test payment: ${o.itemName}` : `Louis Agent payment received: ${o.itemName}`,
+        text: o.testMode
+          ? "This was a test payment — no money was charged. Your service is active in your Louis Agent dashboard."
+          : "Payment received. Your service is active in your Louis Agent dashboard.",
+      }, `order-paid-email:${o.id}`);
+  }
   return result;
 }
 
+
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+/**
+ * Revoke what a fully-refunded order bought — scoped to THIS order.
+ * Renewal scope: if the subscription's current period was extended by this
+ * order but an earlier paid period remains, only this order's period is
+ * subtracted; the subscription stays ACTIVE until the earlier period ends.
+ * Refunding an old order whose period already passed (subscription now
+ * points at a newer order) never touches the live subscription.
+ * Template scope: only the purchase row bought by this order is removed,
+ * and sites unpublish only if no other purchase still entitles them.
+ */
+export async function revokeOrderEntitlement(
+  tx: Tx,
+  order: { id: string; userId: string; kind: string; itemSlug: string; billing: string },
+) {
+  if (order.kind === "TEMPLATE") {
+    const purchases = await tx.templatePurchase.findMany({ where: { orderId: order.id } });
+    await tx.templatePurchase.deleteMany({ where: { orderId: order.id } });
+    for (const p of purchases) {
+      const stillOwned = await tx.templatePurchase.findFirst({
+        where: { userId: order.userId, templateId: p.templateId }, select: { id: true },
+      });
+      if (!stillOwned)
+        await tx.site.updateMany({
+          where: { userId: order.userId, templateId: p.templateId, status: "PUBLISHED" },
+          data: { status: "DRAFT" },
+        });
+    }
+  }
+  if (order.kind === "PLAN") {
+    const plan = await tx.plan.findUnique({ where: { slug: order.itemSlug } });
+    if (!plan) return;
+    const sub = await tx.subscription.findUnique({
+      where: { userId_planId: { userId: order.userId, planId: plan.id } },
+    });
+    // Only the order that currently backs the subscription can revoke it.
+    if (!sub || sub.orderId !== order.id) return;
+    const reducedEnd = new Date(sub.currentPeriodEnd);
+    reducedEnd.setMonth(reducedEnd.getMonth() - (order.billing === "YEARLY" ? 12 : 1));
+    if (reducedEnd > new Date() && sub.status === "ACTIVE") {
+      // Earlier paid period remains: keep service until it ends.
+      await tx.subscription.update({
+        where: { id: sub.id },
+        data: { currentPeriodEnd: reducedEnd, graceUntil: reducedEnd, cancelAtPeriodEnd: true },
+      });
+    } else {
+      await tx.subscription.update({
+        where: { id: sub.id },
+        data: { status: "CANCELLED", cancelAtPeriodEnd: false, graceUntil: null },
+      });
+    }
+  }
+}
+
+/* ---------- Pending order cancel (client + admin + expiry sweep) ---------- */
+
+/** Cancel an unpaid order exactly once: invoice voided, a pending-payment
+ *  subscription backed by this order cancelled. Idempotent; ownership is
+ *  enforced when userId is given. Paid orders are refused (use refund). */
+export async function cancelPendingOrder(orderId: string, actor: string, userId?: string) {
+  return db.$transaction(async (tx) => {
+    const order = await tx.order.findFirst({
+      where: { id: orderId, ...(userId ? { userId } : {}) }, include: { invoice: true },
+    });
+    if (!order) return { ok: false as const, reason: "not-found" };
+    if (order.status === "CANCELLED") return { ok: true as const, order, already: true };
+    if (order.status !== "PENDING_PAYMENT")
+      return { ok: false as const, reason: order.status.toLowerCase() };
+    const won = await tx.order.updateMany({
+      where: { id: order.id, status: "PENDING_PAYMENT" }, data: { status: "CANCELLED" },
+    });
+    if (won.count !== 1) return { ok: true as const, order, already: true };
+    if (order.invoice)
+      await tx.invoice.updateMany({
+        where: { id: order.invoice.id, status: "ISSUED" }, data: { status: "VOID" },
+      });
+    await tx.subscription.updateMany({
+      where: { orderId: order.id, status: "PENDING_PAYMENT" },
+      data: { status: "CANCELLED", cancelAtPeriodEnd: false, graceUntil: null },
+    });
+    await tx.auditLog.create({
+      data: { actor, action: "order-cancelled", detail: order.id },
+    }).catch(() => {});
+    return { ok: true as const, order: { ...order, status: "CANCELLED" }, already: false };
+  });
+}
+
+/* ---------- Refund: claimed, idempotent, never fake success ---------- */
+
+async function nextCreditNoteNumber(tx: Tx) {
+  const c = await tx.counter.upsert({
+    where: { id: "credit-note" }, update: { value: { increment: 1 } },
+    create: { id: "credit-note", value: 1 },
+  });
+  return `CN-${new Date().getFullYear()}-${String(c.value).padStart(4, "0")}`;
+}
+
+/** Finalize a full refund inside a transaction: order REFUNDED, invoice
+ *  CREDITED with a credit-note number (history kept, not voided),
+ *  entitlement revoked. Shared by admin refund + Razorpay webhook. The
+ *  caller must already hold the claim (refundState PROCESSING or webhook
+ *  receipt); the conditional update makes a second finalize a no-op. */
+export async function finalizeFullRefundTx(
+  tx: Tx,
+  order: { id: string; userId: string; kind: string; itemSlug: string; billing: string; amountPaise: number },
+  refundRef: string | null,
+) {
+  const won = await tx.order.updateMany({
+    where: { id: order.id, status: "PAID" },
+    data: {
+      status: "REFUNDED", refundedPaise: order.amountPaise,
+      refundState: "DONE", ...(refundRef ? { refundRef } : {}),
+    },
+  });
+  if (won.count !== 1) return false;
+  const invoice = await tx.invoice.findUnique({ where: { orderId: order.id } });
+  if (invoice && invoice.status !== "CREDITED")
+    await tx.invoice.update({
+      where: { id: invoice.id },
+      data: {
+        status: "CREDITED", refundedPaise: order.amountPaise,
+        creditNoteNumber: invoice.creditNoteNumber ?? (await nextCreditNoteNumber(tx)),
+        creditedAt: new Date(),
+      },
+    });
+  await revokeOrderEntitlement(tx, order);
+  return true;
+}
+
+export type RefundResult =
+  | { ok: true; already: boolean; manual: boolean }
+  | { ok: false; reason: "not-found" | "not-paid" | "in-progress" | "gateway-failed" | "gateway-unknown" };
+
+/** Full refund with a pre-gateway claim. Double-clicks, a second admin and
+ *  webhook replays cannot double-refund: only the claim holder calls the
+ *  gateway. Definite gateway failure releases the claim (retry allowed);
+ *  an ambiguous failure (network/timeout) keeps PROCESSING and reports
+ *  in-progress — the webhook or gateway dashboard settles it, we never
+ *  claim money was returned when we do not know. Manual/test refunds are
+ *  bookkeeping only and flagged `manual` so callers label them honestly. */
+export async function refundOrder(
+  orderId: string, actor: string,
+  gatewayRefund?: (paymentRef: string, amountPaise: number) => Promise<{ id: string } | null>,
+): Promise<RefundResult> {
+  const order = await db.order.findUnique({ where: { id: orderId } });
+  if (!order) return { ok: false, reason: "not-found" };
+  if (order.status === "REFUNDED") return { ok: true, already: true, manual: false };
+  if (order.status !== "PAID") return { ok: false, reason: "not-paid" };
+  if (order.refundState === "PROCESSING") return { ok: false, reason: "in-progress" };
+  const claimed = await db.order.updateMany({
+    where: { id: order.id, status: "PAID", refundState: { in: ["", "FAILED"] } },
+    data: { refundState: "PROCESSING" },
+  });
+  if (claimed.count !== 1) {
+    const fresh = await db.order.findUnique({ where: { id: order.id }, select: { status: true } });
+    return fresh?.status === "REFUNDED"
+      ? { ok: true, already: true, manual: false }
+      : { ok: false, reason: "in-progress" };
+  }
+  const remaining = order.amountPaise - order.refundedPaise;
+  let refundRef: string | null = null;
+  let manual = true;
+  if (gatewayRefund && order.paymentRef?.startsWith("pay_") && remaining > 0) {
+    manual = false;
+    try {
+      const r = await gatewayRefund(order.paymentRef, remaining);
+      refundRef = r?.id ?? null;
+      if (!r) throw Object.assign(new Error("gateway not configured"), { definite: true });
+    } catch (e) {
+      if ((e as { definite?: boolean })?.definite) {
+        await db.order.updateMany({
+          where: { id: order.id, status: "PAID", refundState: "PROCESSING" },
+          data: { refundState: "FAILED" },
+        }).catch(() => {});
+        return { ok: false, reason: "gateway-failed" };
+      }
+      return { ok: false, reason: "gateway-unknown" }; // claim kept on purpose
+    }
+  }
+  const done = await db.$transaction(async (tx) => {
+    const fresh = await tx.order.findUnique({ where: { id: order.id } });
+    if (!fresh) return false;
+    const applied = await finalizeFullRefundTx(tx, fresh, refundRef);
+    if (applied)
+      await tx.auditLog.create({
+        data: { actor, action: manual ? "order-refunded-manual" : "order-refunded", detail: order.id },
+      }).catch(() => {});
+    return applied;
+  });
+  if (!done) {
+    const fresh = await db.order.findUnique({ where: { id: order.id }, select: { status: true } });
+    if (fresh?.status === "REFUNDED") return { ok: true, already: true, manual };
+    return { ok: false, reason: "in-progress" };
+  }
+  await notifyUser(order.userId, "order-refunded",
+    `Refund recorded: ${order.itemName}`,
+    manual
+      ? "This order is marked refunded and its service access has ended. If you paid offline, our team returns the money through the same channel."
+      : "Your refund has been sent to your original payment method. Bank timelines vary; the credit note is in Orders & invoices.",
+    "/dashboard/orders");
+  return { ok: true, already: false, manual };
+}
+
+/** Invoice status state machine (admin edit). Money truth comes from the
+ *  order, never from flipping an invoice: PAID requires a paid order, a
+ *  paid invoice is credited via refund (never voided), void/credited are
+ *  terminal. Returns an error string or null when allowed. */
+export function invoiceTransitionError(
+  orderStatus: string, from: string, to: string,
+): string | null {
+  if (from === to) return null;
+  if (from === "VOID" || from === "CREDITED")
+    return `A ${from.toLowerCase()} invoice cannot change status. Raise a new order instead.`;
+  if (to === "PAID" && orderStatus !== "PAID")
+    return "This invoice cannot be marked paid because the order is not paid. Use Mark paid & activate on the order so payment and service stay in step.";
+  if (to === "VOID" && (from === "PAID" || orderStatus === "PAID"))
+    return "A paid invoice cannot be voided. Refund the order instead — that issues a credit note and keeps the tax history.";
+  if (to === "ISSUED" && from === "PAID")
+    return "A paid invoice cannot go back to issued. Refund the order if the payment was reversed.";
+  if (!["ISSUED", "PAID", "VOID"].includes(to)) return "Unknown invoice status.";
+  return null;
+}

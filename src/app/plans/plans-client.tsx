@@ -1,0 +1,205 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowRight, Check, Plus, X } from "lucide-react";
+import { buttonVariants } from "@/components/ui";
+
+const rupees = (paise: number) => "₹" + Math.round(paise / 100).toLocaleString("en-IN");
+
+export type PlanData = {
+  id: string; slug: string; name: string; tagline: string; description: string;
+  monthlyPaise: number; yearlyPaise: number; deliverables: string;
+};
+
+/* Comparison rows derived from each plan's own deliverables text, so
+   the matrix stays truthful when deliverables are edited in admin. */
+const MATRIX: { label: string; keywords: string[]; strip?: string }[] = [
+  { label: "Main service included", keywords: [] },
+  { label: "Monthly summary or check", keywords: ["Monthly summary", "Monthly check"] },
+  { label: "Setup timing", keywords: ["draft in one sitting", "First posts", "Campaign live", "First audit", "within"] },
+  { label: "Charged separately", keywords: ["separately", "separate"] },
+  { label: "Not included", keywords: ["Not included"], strip: "Not included:" },
+];
+
+function matrixCell(plan: PlanData, row: (typeof MATRIX)[number]): string {
+  const lines = plan.deliverables.split("\n").filter(Boolean);
+  if (row.keywords.length === 0) return lines[0] ?? "—";
+  const hit = lines.find((l) => row.keywords.some((k) => l.toLowerCase().includes(k.toLowerCase())));
+  if (!hit) return "—";
+  return row.strip && hit.startsWith(row.strip) ? hit.slice(row.strip.length).trim() : hit;
+}
+
+/** Billing toggle switches prices client-side (no reload, no scroll
+    jump) and keeps the URL shareable: /plans?billing=YEARLY still
+    opens yearly, and toggling updates the query in place. */
+export function PlansClient({ plans, initialYearly, taxNote }: { plans: PlanData[]; initialYearly: boolean; taxNote: string }) {
+  const [yearly, setYearly] = useState(initialYearly);
+  // Plan builder: services on "your counter". Checkout is sequential:
+  // the first pick checks out now, the rest queue behind it
+  // (?queue=slug,slug) and each gets its own checkout + invoice.
+  const [selected, setSelected] = useState<string[]>(() =>
+    plans.some((p) => p.slug === "website") ? ["website"] : plans[0] ? [plans[0].slug] : []);
+  const toggle = (slug: string) =>
+    setSelected((cur) => (cur.includes(slug) ? cur.filter((x) => x !== slug) : [...cur, slug]));
+  const picked = plans.filter((p) => selected.includes(p.slug));
+  const total = picked.reduce((sum, p) => sum + (yearly ? p.yearlyPaise : p.monthlyPaise), 0);
+  const yearlySaving = picked.reduce((sum, p) => sum + Math.max(0, p.monthlyPaise * 12 - p.yearlyPaise), 0);
+  const choose = (y: boolean) => {
+    setYearly(y);
+    const url = new URL(window.location.href);
+    url.searchParams.set("billing", y ? "YEARLY" : "MONTHLY");
+    window.history.replaceState(null, "", url);
+  };
+  return (
+    <>
+      <div className="mt-8 flex justify-start lg:justify-end"><div className="inline-flex rounded-full border border-line-strong bg-surface p-1" role="group" aria-label="Billing period">
+        <button type="button" aria-pressed={!yearly} onClick={() => choose(false)}
+          className={`min-h-11 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${!yearly ? "bg-accent text-white" : "text-ink-soft hover:text-ink"}`}>Monthly</button>
+        <button type="button" aria-pressed={yearly} onClick={() => choose(true)}
+          className={`min-h-11 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${yearly ? "bg-accent text-white" : "text-ink-soft hover:text-ink"}`}>Yearly</button>
+      </div></div>
+
+      {/* ---------- Plan builder rows ---------- */}
+      <div className="mt-12 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h2 className="display-md">Build your counter</h2>
+        <p className="text-sm text-ink-soft">Add the services you want — the total updates as you go, and checkout takes you through them one by one.</p>
+      </div>
+      <div className="mt-6 border-t border-line-strong">
+        {plans.map((p, i) => {
+          const recommended = p.slug === "website";
+          return (
+            <article key={p.id} className={recommended
+              ? "relative my-4 grid gap-6 rounded-3xl border border-accent/50 bg-accent-soft/40 px-5 py-9 shadow-[0_18px_40px_-24px_rgba(12,90,76,.45)] sm:px-7 md:grid-cols-12 md:gap-6 lg:gap-8"
+              : "grid gap-6 border-b border-line py-9 transition-colors hover:bg-surface-2 md:grid-cols-12 md:gap-6 lg:gap-8 lg:px-3"}>
+              <div className="md:col-span-4">
+                <p className="flex flex-wrap items-center gap-3">
+                  <span className="numeral text-5xl text-brass">{String(i + 1).padStart(2, "0")}</span>
+                  {recommended && <span className="stamp text-accent-deep">Recommended start</span>}
+                </p>
+                <h2 className="display-md mt-3">{p.name}</h2>
+                <p className="mt-2 font-medium text-accent-deep">{p.tagline}</p>
+                <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">{p.description}</p>
+              </div>
+              <ul className="grid content-start gap-x-6 gap-y-2.5 text-sm leading-relaxed text-ink-soft sm:grid-cols-2 md:col-span-5 md:grid-cols-1 md:pt-9 lg:grid-cols-2">
+                {p.deliverables.split("\n").filter(Boolean).map((x) => {
+                  const excluded = x.startsWith("Not included:");
+                  return (
+                    <li key={x} className={`flex gap-2 ${excluded ? "text-ink-faint" : ""}`}>
+                      {excluded
+                        ? <X size={15} className="mt-0.5 shrink-0 text-brick" aria-hidden />
+                        : <Check size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />}
+                      {x}
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="md:col-span-3 md:pt-7 md:text-right">
+                <p>
+                  <span className="text-[28px] leading-none font-bold tracking-tight tabular-nums">{rupees(yearly ? p.yearlyPaise : p.monthlyPaise)}</span>{" "}
+                  <span className="text-sm text-ink-soft">/ {yearly ? "year" : "month"}</span>
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-faint tabular-nums">
+                  {yearly
+                    ? `${rupees(Math.round(p.yearlyPaise / 12))} / month, billed yearly${p.yearlyPaise < p.monthlyPaise * 12 ? ` · you save ${rupees(p.monthlyPaise * 12 - p.yearlyPaise)} a year` : ""}`
+                    : `${rupees(p.yearlyPaise)} / year if you switch`}
+                </p>
+                <Link href={`/checkout?plan=${p.slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}`} className={`${buttonVariants({ size: "md", variant: recommended ? "primary" : "outline" })} mt-5 md:w-full md:justify-center lg:w-auto`}>
+                  Choose {p.name} <ArrowRight size={15} aria-hidden />
+                </Link>
+                <button type="button" aria-pressed={selected.includes(p.slug)} onClick={() => toggle(p.slug)}
+                  className={`mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors md:w-full lg:ml-2 lg:w-auto ${selected.includes(p.slug) ? "border-accent bg-accent-soft text-accent-deep" : "border-line-strong bg-surface text-ink-soft hover:border-ink hover:text-ink"}`}>
+                  {selected.includes(p.slug) ? <Check size={15} aria-hidden /> : <Plus size={15} aria-hidden />}
+                  {selected.includes(p.slug) ? "On your counter" : "Add to counter"}
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {/* ---------- Counter total (sticky) ---------- */}
+      <div className="band-ink sticky bottom-4 z-20 mt-8 rounded-2xl px-5 py-4 shadow-[0_20px_44px_-16px_rgba(22,33,28,.45)] sm:px-6" aria-live="polite">
+        {picked.length ? (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="min-w-0">
+              <p className="meta-label" style={{ color: "var(--color-brass-soft)" }}>
+                Your counter · {picked.map((p) => p.name).join(" + ")}
+              </p>
+              <p className="mt-1 text-2xl leading-none font-bold tracking-tight tabular-nums">
+                {rupees(total)} <span className="text-sm font-medium text-paper-soft">/ {yearly ? "year" : "month"} total</span>
+                {yearly && yearlySaving > 0 && (
+                  <span className="ml-2 align-middle text-[13px] font-semibold text-mint">saves {rupees(yearlySaving)} a year</span>
+                )}
+              </p>
+              <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-paper-soft">
+                {taxNote} A premium template, if you pick one, is one-time at publish and is not in this total.
+              </p>
+            </div>
+            <p className="max-w-xs text-[13px] leading-relaxed text-paper-soft">
+              {picked.length > 1
+                ? `Checkout goes one service at a time, in this order: ${picked.map((p) => p.name).join(" → ")}. Each gets its own invoice and shows as Active once bought.`
+                : `${picked[0].name} shows as Active in your dashboard once bought.`}
+            </p>
+            <Link href={`/checkout?plan=${picked[0].slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}${picked.length > 1 ? `&queue=${picked.slice(1).map((p) => p.slug).join(",")}` : ""}`}
+              className="ml-auto inline-flex min-h-12 items-center gap-2 rounded-full bg-paper px-6 py-3 text-[15px] font-semibold text-ink transition-colors hover:bg-brass-soft">
+              Start checkout — {picked[0].name}{picked.length > 1 ? ` (1 of ${picked.length})` : ""} <ArrowRight size={16} aria-hidden />
+            </Link>
+          </div>
+        ) : (
+          <p className="text-[15px] font-medium">Your counter is empty — add a service above to see your total.</p>
+        )}
+      </div>
+
+      {/* ---------- Compare at a glance ---------- */}
+      <section className="mt-16" aria-label="Compare plans">
+        <div className="flex items-baseline gap-4 border-t border-line-strong pt-5">
+          <span className="numeral text-4xl text-brass">§</span>
+          <h2 className="display-md">Compare at a glance</h2>
+        </div>
+        <div className="mt-6 overflow-x-auto rounded-2xl border border-line bg-surface">
+          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-line">
+                <th scope="col" className="meta-label px-5 py-4">Plan</th>
+                {plans.map((p) => (
+                  <th key={p.id} scope="col" className={`px-4 py-4 align-top ${p.slug === "website" ? "bg-accent-soft/50" : ""}`}>
+                    <span className="font-display text-base font-semibold tracking-tight">{p.name}</span>
+                    {p.slug === "website" && <span className="mt-0.5 block text-[11px] font-semibold text-accent-deep">Recommended start</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {([
+                ["Monthly", (p: PlanData) => `${rupees(p.monthlyPaise)} / month`],
+                ["Yearly", (p: PlanData) => `${rupees(p.yearlyPaise)} / year`],
+                ["Yearly saving", (p: PlanData) => p.yearlyPaise < p.monthlyPaise * 12 ? rupees(p.monthlyPaise * 12 - p.yearlyPaise) : "—"],
+              ] as [string, (p: PlanData) => string][]).map(([label, cell]) => (
+                <tr key={label} className="border-b border-line">
+                  <th scope="row" className="px-5 py-3.5 font-medium whitespace-nowrap text-ink-soft">{label}</th>
+                  {plans.map((p) => (
+                    <td key={p.id} className={`px-4 py-3.5 font-semibold tabular-nums ${p.slug === "website" ? "bg-accent-soft/50 text-accent-deep" : ""}`}>{cell(p)}</td>
+                  ))}
+                </tr>
+              ))}
+              {MATRIX.map((row) => (
+                <tr key={row.label} className="border-b border-line last:border-0">
+                  <th scope="row" className="px-5 py-3.5 align-top font-medium whitespace-nowrap text-ink-soft">{row.label}</th>
+                  {plans.map((p) => (
+                    <td key={p.id} className={`px-4 py-3.5 align-top leading-relaxed ${p.slug === "website" ? "bg-accent-soft/50" : "text-ink-soft"}`}>
+                      {matrixCell(p, row)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink-faint">
+          Starting prices from the plans above. Taxes (including GST where it applies), ad spend and message charges, where they apply, are shown separately before payment.
+        </p>
+      </section>
+    </>
+  );
+}

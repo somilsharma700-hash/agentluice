@@ -2,39 +2,79 @@ import Link from "next/link";
 import { loginAction } from "@/lib/actions";
 import { safeNext } from "@/lib/auth";
 import { SubmitButton } from "@/components/client-bits";
-import { Notice, inputCls, Card } from "@/components/ui";
+import { Notice } from "@/components/ui";
+import { PasswordField } from "./password-field";
+import { EasyLogin } from "@/components/easy-login";
+import { googleConfigured } from "@/lib/easy-auth";
+const pillCls = "w-full rounded-full border border-line-strong bg-surface px-5 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(22,33,28,.04)] transition placeholder:text-ink-faint";
 
 export default async function Login({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  // Field-level placement of the server error. Credential failures stay
+  // deliberately generic (never reveal whether the email exists), so they
+  // attach to the password field; rate-limit errors stay as a banner.
+  const credentialError = sp.error && /incorrect/i.test(sp.error) ? sp.error : undefined;
+  const bannerError = sp.error && !credentialError ? sp.error : undefined;
   return (
-    <div className="mx-auto max-w-md py-14">
-      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Louis Agent</p>
-      <h1 className="mt-3 font-display text-3xl font-medium tracking-tight">Welcome back</h1>
-      <p className="mt-2 text-ink-soft">Log in to your dashboard — domain, website builder and your services.</p>
+    <div className="mx-auto grid max-w-5xl gap-6 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
+      <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-8 lg:flex lg:flex-col">
+        <p className="font-display text-[22px] font-semibold tracking-tight">
+          Louis<span className="text-mint"> Agent</span>
+        </p>
+        <div className="mt-auto">
+          <p className="display-md max-w-sm text-paper-band">
+            Your website, WhatsApp, social media and ads — managed from one dashboard.
+          </p>
+          <ul className="mt-6 space-y-2.5 border-t border-white/15 pt-6 text-sm">
+            {[
+              "Template-first website builder",
+              "Domain setup, in your name",
+              "Orders, invoices and support in one place",
+            ].map((x) => (
+              <li key={x} className="flex items-center gap-2.5 text-paper-soft">
+                <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-mint" />{x}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="mt-10 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">Louis Agent</p>
+      </aside>
+      <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
+        <p className="eyebrow">Log in</p>
+      <h1 className="display-md mt-3">Welcome back</h1>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">Log in to your dashboard — domain, website builder and your services.</p>
       <div className="mt-5 space-y-3">
-        {sp.error && <Notice tone="err">{sp.error}</Notice>}
+        {bannerError && <Notice tone="err">{bannerError}</Notice>}
         {sp.reset && <Notice>Your password has been changed. Log in with the new one.</Notice>}
       </div>
-      <Card className="mt-5">
+      <div className="mt-6"><EasyLogin google={googleConfigured()} next={safeNext(sp.next)} />
+      <p className="my-4 flex items-center gap-3 text-xs text-ink-faint"><span className="h-px flex-1 bg-line"/>or with email<span className="h-px flex-1 bg-line"/></p></div>
+      <section className="panel">
         <form action={loginAction} className="space-y-4 p-6">
           <input type="hidden" name="next" value={safeNext(sp.next)} />
           <div>
-            <label htmlFor="login-email" className="block text-sm font-semibold">Email</label>
-            <input id="login-email" name="email" type="email" required autoComplete="email" className={`${inputCls} mt-1.5`} placeholder="you@example.com" />
+            <label htmlFor="login-email" className="block text-[13px] font-semibold">Email</label>
+            <input id="login-email" name="email" type="email" required autoComplete="email"
+              aria-invalid={credentialError ? true : undefined}
+              aria-describedby={credentialError ? "login-password-error" : undefined}
+              className={`${pillCls} mt-1.5 ${credentialError ? "border-brick" : ""}`} placeholder="you@example.com" />
           </div>
-          <div>
-            <label htmlFor="login-password" className="block text-sm font-semibold">Password</label>
-            <input id="login-password" name="password" type="password" required autoComplete="current-password" className={`${inputCls} mt-1.5`} />
-          </div>
-          <SubmitButton className="w-full py-3" pendingLabel="Logging in…">Log in</SubmitButton>
+          <PasswordField id="login-password" name="password" label="Password"
+            autoComplete="current-password" error={credentialError} />
+          <label className="flex items-center gap-2.5 text-sm text-ink-soft">
+            <input id="remember-me" type="checkbox" name="remember" defaultChecked className="h-4 w-4 accent-[#0b5d4f]" />
+            Keep me logged in on this device
+          </label>
+          <SubmitButton className="w-full rounded-full py-3" pendingLabel="Logging in…">Log in</SubmitButton>
           <p className="text-sm text-ink-soft">
             <Link href="/forgot" className="font-semibold text-accent-deep underline-offset-2 hover:underline">Forgot your password?</Link>
           </p>
         </form>
-      </Card>
+      </section>
       <p className="mt-4 text-sm text-ink-soft">
         No account yet? <Link href={safeNext(sp.next) ? `/signup?next=${encodeURIComponent(safeNext(sp.next))}` : "/signup"} className="font-semibold text-accent-deep underline-offset-2 hover:underline">Get started</Link>
       </p>
+      </div>
     </div>
   );
 }

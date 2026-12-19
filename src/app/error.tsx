@@ -1,16 +1,31 @@
 "use client";
 import { useEffect } from "react";
+import Link from "next/link";
+
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => { console.error(error); }, [error]);
   return (
-    <div className="mx-auto max-w-xl py-16 text-center">
-      <h1 className="font-display text-3xl font-medium tracking-tight">Something went wrong</h1>
-      <p className="mt-3 leading-relaxed text-ink-soft">
+    <div className="relative mx-auto max-w-2xl py-20 text-center sm:py-28">
+      <div className="texture-dots pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(closest-side,black,transparent)]" aria-hidden />
+      <p className="eyebrow rise">Louis Agent</p>
+      <h1 className="display-lg rise rise-1 mt-5">Something went wrong</h1>
+      <p className="lede rise rise-2 mx-auto mt-4 max-w-md">
         This page could not load. Your data is safe — try again, or contact support if it keeps happening.
       </p>
-      <button onClick={reset} className="mt-6 inline-flex min-h-11 items-center rounded-md bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-deep">
-        Try again
-      </button>
+      <div className="rise rise-3 mt-9 flex flex-wrap justify-center gap-3">
+        <button
+          onClick={reset}
+          className="inline-flex min-h-11 items-center rounded-md bg-accent px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-accent-deep"
+        >
+          Try again
+        </button>
+        <Link
+          href="/contact"
+          className="inline-flex min-h-11 items-center rounded-md border border-line-strong bg-surface px-6 py-3 text-base font-semibold text-ink transition-colors hover:border-accent hover:text-accent-deep"
+        >
+          Contact support
+        </Link>
+      </div>
     </div>
   );
 }

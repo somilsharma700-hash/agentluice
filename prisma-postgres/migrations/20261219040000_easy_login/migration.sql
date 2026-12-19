@@ -1,0 +1,10 @@
+ALTER TABLE "User" ADD COLUMN "googleSub" TEXT;
+CREATE UNIQUE INDEX "User_googleSub_key" ON "User"("googleSub");
+ALTER TABLE "Session" ADD COLUMN "remember" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Session" ADD COLUMN "authMethod" TEXT NOT NULL DEFAULT 'password';
+CREATE TABLE "Passkey" ("id" TEXT NOT NULL,"userId" TEXT NOT NULL,"credentialId" TEXT NOT NULL,"publicKey" TEXT NOT NULL,"counter" INTEGER NOT NULL DEFAULT 0,"transports" TEXT NOT NULL DEFAULT '[]',"deviceType" TEXT NOT NULL DEFAULT '',"backedUp" BOOLEAN NOT NULL DEFAULT false,"label" TEXT NOT NULL DEFAULT 'Passkey',"lastUsedAt" TIMESTAMP(3),"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "Passkey_pkey" PRIMARY KEY ("id"), CONSTRAINT "Passkey_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE UNIQUE INDEX "Passkey_credentialId_key" ON "Passkey"("credentialId");
+CREATE INDEX "Passkey_userId_idx" ON "Passkey"("userId");
+CREATE TABLE "AuthChallenge" ("id" TEXT NOT NULL,"kind" TEXT NOT NULL,"challengeHash" TEXT NOT NULL,"userId" TEXT,"expiresAt" TIMESTAMP(3) NOT NULL,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "AuthChallenge_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "AuthChallenge_challengeHash_key" ON "AuthChallenge"("challengeHash");
+CREATE INDEX "AuthChallenge_expiresAt_idx" ON "AuthChallenge"("expiresAt");

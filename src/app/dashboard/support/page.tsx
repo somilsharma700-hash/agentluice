@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { supportAction, supportReplyAction } from "@/lib/pdf-actions";
 import { fmtDate } from "@/lib/status";
-import { Badge, Card, Notice, inputCls } from "@/components/ui";
+import { Badge, EmptyState, Notice, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 export const dynamic = "force-dynamic";
 const STATUS: Record<string, string> = { OPEN: "Open", REPLIED: "Team replied", RESOLVED: "Resolved" };
@@ -14,54 +14,73 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     include: { replies: { orderBy: { createdAt: "asc" } } },
   });
   return (
-    <div>
-      <h1 className="font-display text-3xl font-medium tracking-tight">Support</h1>
-      <p className="mt-1.5 text-ink-soft">Message our team. We reply within one business day, and replies appear here.</p>
-      <div className="mt-4 space-y-3">
-        {sp.error && <Notice tone="err">{sp.error}</Notice>}
-        {sp.notice && <Notice>{sp.notice}</Notice>}
+    <div className="rise">
+      <Eyebrow>Support</Eyebrow>
+      <div className="mt-2 border-b border-line pb-5">
+        <h1 className="display-md">Support</h1>
+        <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Message our team. We reply within one business day, and replies appear here.</p>
       </div>
-      <Card className="mt-6 p-6">
-        <form action={supportAction} className="space-y-4">
-          <IdemField />
-          <div>
-            <label htmlFor="sup-sub" className="block text-sm font-semibold">Subject</label>
-            <input id="sup-sub" name="subject" required className={`${inputCls} mt-1.5`} />
-          </div>
-          <div>
-            <label htmlFor="sup-body" className="block text-sm font-semibold">Message</label>
-            <textarea id="sup-body" name="body" rows={4} required className={`${inputCls} mt-1.5`} />
-          </div>
-          <SubmitButton pendingLabel="Sending…">Send to our team</SubmitButton>
-        </form>
-      </Card>
-      <div className="mt-6 space-y-3">
-        {tickets.map((t) => (
-          <Card key={t.id} className="p-5">
-            <p className="flex flex-wrap items-center gap-2 font-semibold">
-              {t.subject}
-              <Badge tone={t.status === "RESOLVED" ? "verified" : t.status === "REPLIED" ? "inferred" : "neutral"}>
-                {STATUS[t.status] ?? t.status}
-              </Badge>
-              <span className="text-sm font-normal text-ink-soft">{fmtDate(t.createdAt)}</span>
-            </p>
-            <p className="mt-2 text-sm whitespace-pre-wrap text-ink-soft">{t.body}</p>
-            {t.replies.map((r) => (
-              <p key={r.id} className={`mt-3 rounded-md px-3 py-2 text-sm whitespace-pre-wrap ${r.authorRole === "ADMIN" ? "bg-accent-soft text-accent-deep" : "bg-paper-deep text-ink"}`}>
-                <strong>{r.authorRole === "ADMIN" ? "Louis Agent team" : "You"}:</strong> {r.body}
-              </p>
-            ))}
-            <form action={supportReplyAction} className="mt-4 flex flex-wrap items-end gap-2">
-              <input type="hidden" name="id" value={t.id} />
-              <div className="min-w-56 flex-1">
-                <label htmlFor={`reply-${t.id}`} className="block text-xs font-semibold text-ink-soft">Reply</label>
-                <input id={`reply-${t.id}`} name="body" required className={`${inputCls} mt-1 py-2`} placeholder="Write a reply…" />
+      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <section className="panel p-5 lg:sticky lg:top-20">
+          <h2 className="text-[15px] font-semibold tracking-tight">New message</h2>
+          <form action={supportAction} className="mt-4 space-y-4">
+            <IdemField />
+            <div>
+              <label htmlFor="sup-sub" className="block text-[13px] font-semibold">Subject</label>
+              <input id="sup-sub" name="subject" required className={`${inputCls} mt-1.5`} placeholder="What do you need help with?" />
+            </div>
+            <div>
+              <label htmlFor="sup-body" className="block text-[13px] font-semibold">Message</label>
+              <textarea id="sup-body" name="body" rows={5} required className={`${inputCls} mt-1.5`} placeholder="Tell us what happened, and what you expected." />
+            </div>
+            <SubmitButton className="w-full rounded-full" pendingLabel="Sending…">Send to our team</SubmitButton>
+          </form>
+        </section>
+        <div className="space-y-3">
+          <h2 className="flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">
+            Your tickets
+            <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{tickets.length}</span>
+          </h2>
+          {tickets.map((t) => (
+            <article key={t.id} className="panel overflow-hidden">
+              <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3.5">
+                <h3 className="text-sm font-semibold">{t.subject}</h3>
+                <Badge tone={t.status === "RESOLVED" ? "active" : t.status === "REPLIED" ? "pending" : "neutral"}>
+                  {STATUS[t.status] ?? t.status}
+                </Badge>
+                <span className="ml-auto text-xs text-ink-faint tabular-nums">{fmtDate(t.createdAt)}</span>
               </div>
-              <SubmitButton pendingLabel="Sending…">Send reply</SubmitButton>
-            </form>
-          </Card>
-        ))}
-        {tickets.length === 0 && <p className="text-sm text-ink-soft">No support tickets yet.</p>}
+              <div className="space-y-3 px-5 py-4">
+                <div>
+                  <MetaLabel as="p" className="text-ink-faint">You</MetaLabel>
+                  <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-ink-soft">{t.body}</p>
+                </div>
+                {t.replies.map((r) => (
+                  <div key={r.id} className={`rounded-xl border px-4 py-3 ${r.authorRole === "ADMIN" ? "border-accent/25 bg-accent-soft/60" : "border-line bg-surface-2"}`}>
+                    <MetaLabel as="p" className={`${r.authorRole === "ADMIN" ? "text-accent-deep" : "text-ink-faint"}`}>
+                      {r.authorRole === "ADMIN" ? "Louis Agent team" : "You"}
+                    </MetaLabel>
+                    <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{r.body}</p>
+                  </div>
+                ))}
+                <form action={supportReplyAction} className="flex flex-wrap items-end gap-2 border-t border-line pt-4">
+                  <input type="hidden" name="id" value={t.id} />
+                  <div className="min-w-0 flex-1 basis-56">
+                    <label htmlFor={`reply-${t.id}`} className="block text-xs font-semibold text-ink-soft">Reply</label>
+                    <input id={`reply-${t.id}`} name="body" required className={`${inputCls} mt-1 py-2`} placeholder="Write a reply…" />
+                  </div>
+                  <SubmitButton className="rounded-full" pendingLabel="Sending…">Send reply</SubmitButton>
+                </form>
+              </div>
+            </article>
+          ))}
+          {tickets.length === 0 && (
+            <EmptyState title="No support tickets yet.">
+              Send a message and our team will reply here within one business day.
+            </EmptyState>
+          )}
+        </div>
       </div>
     </div>
   );

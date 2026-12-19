@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { timingSafeEqual } from "crypto";
+import { processJobs } from "@/lib/jobs";
+import { runRenewalSweep } from "@/lib/renewals";
+export const dynamic = "force-dynamic";
+// Cron entry point for the job queue (Vercel Cron / external pinger).
+// Requires CRON_SECRET; without it configured the endpoint is disabled.
+async function run(req: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return NextResponse.json({ ok: false, error: "cron not configured" }, { status: 503 });
+  const given = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
+  const a = Buffer.from(given), b = Buffer.from(secret);
+  if (a.length !== b.length || !timingSafeEqual(a, b))
+    return NextResponse.json({ ok: false }, { status: 401 });
+  // Renewal reminders/grace expiry + stale pending-order expiry ride the
+  // same cron; each stage is claim-deduped inside the sweep.
+  const renewals = await runRenewalSweep().catch(() => ({ reminded: 0, expired: 0, cancelledStale: 0 }));
+  const result = await processJobs(25);
+  return NextResponse.json({ ok: true, renewals, ...result }, { headers: { "cache-control": "no-store" } });
+}
+export const GET = run;
+export const POST = run;

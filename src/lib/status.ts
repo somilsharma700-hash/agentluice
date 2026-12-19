@@ -2,15 +2,27 @@
 // Every screen (sidebar, dashboard, service page, builder, CRM, publish
 // gate, public site) must use these helpers — never re-derive inline.
 
-export type SubLike = { status: string; currentPeriodEnd: Date } | null | undefined;
+export type SubLike = {
+  status: string; currentPeriodEnd: Date;
+  graceUntil?: Date | null; cancelAtPeriodEnd?: boolean;
+} | null | undefined;
 
-/** A subscription gives service only while ACTIVE and inside its period. */
+/** Service runs while ACTIVE inside its period, plus the renewal grace
+ *  window after period end (doc59: no sudden cut-off) — unless the client
+ *  chose cancel-at-period-end, in which case it stops at period end. */
 export function isActive(sub: SubLike, now = new Date()): boolean {
-  return !!sub && sub.status === "ACTIVE" && sub.currentPeriodEnd > now;
+  if (!sub || sub.status !== "ACTIVE") return false;
+  if (sub.currentPeriodEnd > now) return true;
+  return !sub.cancelAtPeriodEnd && !!sub.graceUntil && sub.graceUntil > now;
+}
+
+/** True only during the post-period grace window (renewal still possible). */
+export function inGrace(sub: SubLike, now = new Date()): boolean {
+  return !!sub && sub.status === "ACTIVE" && sub.currentPeriodEnd <= now && isActive(sub, now);
 }
 
 export type SubState = "active" | "pending-payment" | "expired" | "cancelled" | "none";
-export function subState(sub: { status: string; currentPeriodEnd: Date; cancelAtPeriodEnd?: boolean } | null | undefined, now = new Date()): SubState {
+export function subState(sub: SubLike, now = new Date()): SubState {
   if (!sub) return "none";
   if (isActive(sub, now)) return "active";
   if (sub.status === "PENDING_PAYMENT") return "pending-payment";
@@ -29,6 +41,7 @@ export const INVOICE_LABEL: Record<string, string> = {
   ISSUED: "Issued",
   PAID: "Paid",
   VOID: "Void",
+  CREDITED: "Credited (refunded)",
   ISSUED_TEST: "Issued",
   PAID_TEST: "Paid",
 };

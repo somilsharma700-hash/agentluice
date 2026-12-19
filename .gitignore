@@ -1,12 +1,16 @@
 node_modules/
 .next/
-.env
-.env*.local
+# All env files are secret-bearing except the documented example.
+.env*
+!.env.example
+# SQLite databases and their sidecar files (dev, preview-seed, WAL).
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 prisma/*.db
+backups/
 .DS_Store
 src/generated/
 tsconfig.tsbuildinfo
-
-!prisma/preview-seed.db
+prisma-postgres/schema.prisma

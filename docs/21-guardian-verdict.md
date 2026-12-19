@@ -24,7 +24,7 @@ under the conditions in §5. Real customer data remains **No-Go** (§5).
 | 2 Approval budget 0/1 | PASS with condition | No per-file approval pattern in this review. Working tree is one large uncommitted batch (~50 modified/new files on `phase1-ai-platform-build`) — it must go as **one batched commit/push**, never file-by-file cards. Deploy itself is the single approval to ask for. |
 | 3 Verified build / no invention | PASS (grep-verified) | See §2–§3. No banned slop, no fake stats/testimonials/prices, test-mode labels present, name fixed, Hinglish errors gone. |
 | 4 Test evidence | **BLOCK (unverified post-fix)** | QA (doc 18) and Security (doc 19) independently ran pre-fix: tsc exit 0, build exit 0, smoke **6/6**, flow **48/48**, plus 20 targeted attacker checks. But builders then changed ~50 files (fixes below) and updated the flow suite; **Guardian did not re-run tsc/build/smoke/flow** — a system security notice in this session flagged a read result and barred executing project content without fresh user confirmation, overriding the task's local-execution authorisation. Claimed post-fix counts are therefore **unverified**. No evidence = no pass, per gates. |
-| 5 Security / data | PASS for preview, **BLOCK for real data** | Doc 19 criticals appear fixed in code (grep/read evidence §2): no `Admin@12345` anywhere in src/seed/README; admin password now seed-env or generated outside repo; purpose-bound 15-min `AdminAccessGrant` (purpose never in URL, audit in same transaction per schema); dev reset link refused when `VERCEL`/`VERCEL_ENV` set; idempotency scoped per workspace. Remaining structural limits (§4) still bar real customer data. These fixes are code-read, **not live-proven** until Gate 4 re-runs (flow suite claims a direct-URL bypass regression check). |
+| 5 Security / data | PASS for preview, **BLOCK for real data** | Doc 19 criticals appear fixed in code (grep/read evidence §2): no `[REDACTED-CREDENTIAL]` anywhere in src/seed/README; admin password now seed-env or generated outside repo; purpose-bound 15-min `AdminAccessGrant` (purpose never in URL, audit in same transaction per schema); dev reset link refused when `VERCEL`/`VERCEL_ENV` set; idempotency scoped per workspace. Remaining structural limits (§4) still bar real customer data. These fixes are code-read, **not live-proven** until Gate 4 re-runs (flow suite claims a direct-URL bypass regression check). |
 | 6 Live verify | **PENDING — BLOCK until done** | This build has not been deployed/live-checked. "Live" must not be claimed until preview is opened, demo + admin login run, and main flow exercised on the deployed URL. |
 | 7 Report + memory | PASS if parent reports honestly | This verdict + docs 15–20. Report must state: preview/test-mode, no live AI, data may reset, post-fix tests unverified until re-run, benchmark score behind (below). |
 | B Benchmark scorecard | PASS (present, honest, behind) | Doc 16: direction 7.5/10 vs IdeaProof/DimeADozen/Stripe/Mercury. Doc 20: **built product 3.5/10 vs DimeADozen ~8/10** — ahead only in design intent (sufficiency gate, living versioned brief, operator transparency), behind on real AI, cited research, financials, entry friction, validation (2/10). Scorecard exists and does not flatter; that satisfies the gate. It also means: no launch/price claims yet. |
@@ -34,11 +34,11 @@ under the conditions in §5. Real customer data remains **No-Go** (§5).
 - **Name:** "Louis Agent" ×18 in `src/`; "AgentLuice/agentluice" remains only as
   repo/Vercel slug comments (`src/lib/db.ts`, generated Prisma schema comment),
   explicitly noted as slug-not-product. PASS.
-- **Published admin password:** `Admin@12345` — **zero hits** in `src/`,
+- **Published admin password:** `[REDACTED-CREDENTIAL]` — **zero hits** in `src/`,
   `prisma/seed.ts`, README, docs 15–16. (It still appears inside doc 19 as the
   historical finding — correct to keep as record; that password must be treated
   as burned and never reused anywhere.) Demo login `demo@louisagent.in /
-  Demo@12345` is printed on the login page and README, labelled demo/test-mode.
+  [REDACTED-CREDENTIAL]` is printed on the login page and README, labelled demo/test-mode.
   Acceptable for preview only; demo workspace must never hold real data.
 - **Banned slop:** zero hits in `src/` for delve/leverage/seamless/
   revolutionize/game-changer/cutting-edge/supercharge/synergy/unlock your/

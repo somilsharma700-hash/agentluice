@@ -2,8 +2,9 @@ import Link from "next/link";
 import { forgotAction } from "@/lib/actions";
 import { HONEST } from "@/lib/status";
 import { emailConfigured } from "@/lib/integrations";
-import { Notice, inputCls, Card, buttonVariants } from "@/components/ui";
+import { Notice, buttonVariants } from "@/components/ui";
 import { SubmitButton } from "@/components/client-bits";
+const pillCls = "w-full rounded-full border border-line-strong bg-surface px-5 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(22,33,28,.04)] transition placeholder:text-ink-faint";
 
 export default async function Forgot({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
@@ -15,15 +16,38 @@ export default async function Forgot({ searchParams }: { searchParams: Promise<R
     !process.env.VERCEL && !process.env.VERCEL_ENV && process.env.ALLOW_DEV_RESET_LINK === "1";
   const devLink = devAllowed && /^\/reset\/[a-f0-9]{64}$/.test(sp.dev ?? "") ? sp.dev : "";
   return (
-    <div className="mx-auto max-w-md py-14">
-      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Louis Agent</p>
-      <h1 className="mt-3 font-display text-3xl font-medium tracking-tight">Forgot your password?</h1>
+    <div className="mx-auto grid max-w-5xl gap-6 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
+      <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-8 lg:flex lg:flex-col">
+        <p className="font-display text-[22px] font-semibold tracking-tight">
+          Louis<span className="text-mint"> Agent</span>
+        </p>
+        <div className="mt-auto">
+          <p className="display-md max-w-sm text-paper-band">
+            Your website, WhatsApp, social media and ads — managed from one dashboard.
+          </p>
+          <ul className="mt-6 space-y-2.5 border-t border-white/15 pt-6 text-sm">
+            {[
+              "Template-first website builder",
+              "Domain setup, in your name",
+              "Orders, invoices and support in one place",
+            ].map((x) => (
+              <li key={x} className="flex items-center gap-2.5 text-paper-soft">
+                <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-mint" />{x}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="mt-10 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">Louis Agent</p>
+      </aside>
+      <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
+        <p className="eyebrow">Password</p>
+      <h1 className="display-md mt-3">Forgot your password?</h1>
       {emailOn ? (
-        <p className="mt-2 leading-relaxed text-ink-soft">
+        <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
           Enter the email on your account and we will send you a reset link.
         </p>
       ) : (
-        <p className="mt-2 leading-relaxed text-ink-soft">{HONEST.forgot}</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{HONEST.forgot}</p>
       )}
       <div className="mt-5 space-y-3">
         {sp.error && <Notice tone="err">{sp.error}</Notice>}
@@ -40,32 +64,33 @@ export default async function Forgot({ searchParams }: { searchParams: Promise<R
         )}
       </div>
       {emailOn ? (
-        <Card className="mt-5">
+        <section className="panel mt-6">
           <form action={forgotAction} className="space-y-4 p-6">
             <div>
-              <label htmlFor="forgot-email" className="block text-sm font-semibold">Email</label>
-              <input id="forgot-email" name="email" type="email" required autoComplete="email" className={`${inputCls} mt-1.5`} placeholder="you@example.com" />
+              <label htmlFor="forgot-email" className="block text-[13px] font-semibold">Email</label>
+              <input id="forgot-email" name="email" type="email" required autoComplete="email" className={`${pillCls} mt-1.5`} placeholder="you@example.com" />
             </div>
             <SubmitButton className="w-full py-3" pendingLabel="Sending…">Send reset link</SubmitButton>
           </form>
-        </Card>
+        </section>
       ) : (
         <div className="mt-5 space-y-3">
           <Link href="/contact" className={`${buttonVariants({ size: "lg" })} w-full`}>Contact support</Link>
-          <Card className="p-6">
+          <section className="panel p-6">
             <form action={forgotAction} className="space-y-4">
               <div>
-                <label htmlFor="forgot-email" className="block text-sm font-semibold">Your account email</label>
-                <input id="forgot-email" name="email" type="email" required autoComplete="email" className={`${inputCls} mt-1.5`} placeholder="you@example.com" />
+                <label htmlFor="forgot-email" className="block text-[13px] font-semibold">Your account email</label>
+                <input id="forgot-email" name="email" type="email" required autoComplete="email" className={`${pillCls} mt-1.5`} placeholder="you@example.com" />
               </div>
               <SubmitButton className="w-full py-3" pendingLabel="Sending…">Request help regaining access</SubmitButton>
             </form>
-          </Card>
+          </section>
         </div>
       )}
       <p className="mt-4 text-sm text-ink-soft">
         Remembered it? <Link href="/login" className="font-semibold text-accent-deep underline-offset-2 hover:underline">Back to log in</Link>
       </p>
+      </div>
     </div>
   );
 }

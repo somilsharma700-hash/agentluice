@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
@@ -10,7 +10,7 @@ import {
 import {
   approveDeliverableAction, cancelSubscriptionAction, resumeSubscriptionAction,
 } from "@/lib/pdf-actions";
-import { Badge, Card, Notice, buttonVariants, inputCls } from "@/components/ui";
+import { Badge, Notice, buttonVariants, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
 import { SubmitButton } from "@/components/client-bits";
 export const dynamic = "force-dynamic";
 export default async function Page({
@@ -29,122 +29,152 @@ export default async function Page({
   const active = isActive(sub);
   const state = subState(sub);
   const waiting = deliverables.filter((d) => d.status === "WAITING_APPROVAL");
+  const statusBadge = active ? <Badge tone="active"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />Active</Badge>
+    : state === "expired" ? <Badge tone="expired">Expired</Badge>
+    : state === "pending-payment" ? <Badge tone="pending">Pending payment</Badge>
+    : <Badge>Inactive</Badge>;
   return (
-    <div>
-      <h1 className="font-display text-3xl font-medium tracking-tight">{plan!.name}</h1>
-      <p className="mt-2 flex flex-wrap items-center gap-2 text-ink-soft">
-        {active ? <Badge tone="verified">Active</Badge>
-          : state === "expired" ? <Badge tone="unknown">Expired</Badge>
-          : state === "pending-payment" ? <Badge tone="inferred">Pending payment</Badge>
-          : <Badge>Inactive</Badge>}
-        <span>{plan!.tagline}</span>
-      </p>
-      <div className="mt-4 space-y-3">
-        {sp.error && <Notice tone="err">{sp.error}</Notice>}
-        {sp.notice && <Notice>{sp.notice}</Notice>}
+    <div className="rise">
+      <Eyebrow><Link href="/dashboard" className="hover:underline">Dashboard</Link> · Service</Eyebrow>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
+        <div>
+          <h1 className="display-md">{plan!.name}</h1>
+          <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">{plan!.tagline}</p>
+        </div>
+        {statusBadge}
       </div>
+      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
 
       {active ? (
         <>
-          <Card className="mt-6 p-6">
-            <h2 className="font-display text-xl font-semibold">Service status</h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-              Queue status: <strong className="text-ink">{label(TASK_LABEL, task?.status || "SETUP")}</strong>
-              {task?.assignee ? <> · with {task.assignee}</> : null}. {task?.note || "Our team is setting this up and will update the status here."}
-            </p>
-            <p className="mt-2 text-sm text-ink-soft">
-              {sub!.billing === "YEARLY" ? "Yearly" : "Monthly"} plan · active until {fmtDate(sub!.currentPeriodEnd)}
-              {sub!.cancelAtPeriodEnd ? " · cancelled — will not renew" : ""}.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+          <section className="panel mt-6 overflow-hidden">
+            <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">Service status</h2>
+            <dl className="grid divide-line sm:grid-cols-3 sm:divide-x">
+              <div className="px-5 py-4">
+                <dt className="text-xs font-medium text-ink-soft">Queue status</dt>
+                <dd className="mt-1 text-[15px] font-semibold">{label(TASK_LABEL, task?.status || "SETUP")}</dd>
+                {task?.assignee ? <dd className="mt-0.5 text-sm text-ink-soft">with {task.assignee}</dd> : null}
+              </div>
+              <div className="border-t border-line px-5 py-4 sm:border-t-0">
+                <dt className="text-xs font-medium text-ink-soft">Plan</dt>
+                <dd className="mt-1 text-[15px] font-semibold">{sub!.billing === "YEARLY" ? "Yearly" : "Monthly"}</dd>
+                <dd className="mt-0.5 text-sm text-ink-soft tabular-nums">active until {fmtDate(sub!.currentPeriodEnd)}{sub!.cancelAtPeriodEnd ? " · cancelled — will not renew" : ""}</dd>
+              </div>
+              <div className="border-t border-line px-5 py-4 sm:border-t-0">
+                <dt className="text-xs font-medium text-ink-soft">From our team</dt>
+                <dd className="mt-1 text-sm leading-relaxed text-ink-soft">{task?.note || "Our team is setting this up and will update the status here."}</dd>
+              </div>
+            </dl>
+            <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface-2/60 px-5 py-4">
               <Link href={`/checkout?plan=${plan!.slug}&billing=${sub!.billing}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 Renew / extend
               </Link>
               {sub!.cancelAtPeriodEnd ? (
                 <form action={resumeSubscriptionAction}>
                   <input type="hidden" name="plan" value={plan!.slug} />
-                  <SubmitButton className="border border-line-strong bg-surface text-ink hover:border-accent" pendingLabel="Saving…">Keep my plan</SubmitButton>
+                  <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-accent" pendingLabel="Saving…">Keep my plan</SubmitButton>
                 </form>
               ) : (
                 <form action={cancelSubscriptionAction}>
                   <input type="hidden" name="plan" value={plan!.slug} />
-                  <SubmitButton className="border border-line-strong bg-surface text-ink hover:border-brick hover:text-brick" pendingLabel="Cancelling…">Cancel plan</SubmitButton>
+                  <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-brick hover:text-brick" pendingLabel="Cancelling…">Cancel plan</SubmitButton>
                 </form>
               )}
               <Link href="/dashboard/support" className={buttonVariants({ variant: "ghost", size: "sm" })}>Message our team</Link>
+              <p className="w-full text-xs text-ink-soft">Cancelling keeps the service active until {fmtDate(sub!.currentPeriodEnd)}. Nothing is charged automatically.</p>
             </div>
-            <p className="mt-3 text-xs text-ink-soft">Cancelling keeps the service active until {fmtDate(sub!.currentPeriodEnd)}. Nothing is charged automatically.</p>
-          </Card>
+          </section>
 
-          <Card className="mt-4 p-6">
-            <h2 className="font-display text-xl font-semibold">What is included</h2>
-            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-ink-soft">
-              {plan!.deliverables.split("\n").filter(Boolean).map((x) => (
-                <li key={x} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />{x}</li>
-              ))}
-            </ul>
-          </Card>
-
-          <Card className="mt-4 p-6">
-            <h2 className="font-display text-xl font-semibold">
-              Deliverables{waiting.length > 0 ? ` — ${waiting.length} waiting for your approval` : ""}
-            </h2>
-            {deliverables.length ? (
-              <ul className="mt-4 space-y-3">
-                {deliverables.map((d) => (
-                  <li key={d.id} className="rounded-md border border-line px-4 py-3">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                      {d.title}
-                      <Badge tone={d.status === "WAITING_APPROVAL" ? "inferred" : d.status === "APPROVED" || d.status === "DELIVERED" ? "verified" : "neutral"}>
-                        {label(DELIVERABLE_LABEL, d.status)}
-                      </Badge>
-                      <span className="font-normal text-ink-soft">{fmtDate(d.createdAt)}</span>
-                    </p>
-                    {d.note && <p className="mt-1 text-sm leading-relaxed text-ink-soft">{d.note}</p>}
-                    {d.status === "WAITING_APPROVAL" && (
-                      <form action={approveDeliverableAction} className="mt-3 flex flex-wrap items-end gap-2">
-                        <input type="hidden" name="id" value={d.id} />
-                        <div className="min-w-52 flex-1">
-                          <label htmlFor={`note-${d.id}`} className="block text-xs font-semibold text-ink-soft">Note for our team (optional)</label>
-                          <input id={`note-${d.id}`} name="note" className={`${inputCls} mt-1 py-2`} placeholder="Anything to change?" />
-                        </div>
-                        <SubmitButton name="decision" pendingLabel="Saving…">Approve</SubmitButton>
-                        <button name="decision" value="CHANGES" className={buttonVariants({ variant: "outline", size: "md" })}>Request changes</button>
-                      </form>
-                    )}
-                  </li>
+          <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+            <section className="panel p-5">
+              <h2 className="text-[15px] font-semibold tracking-tight">What is included</h2>
+              <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-soft">
+                {plan!.deliverables.split("\n").filter(Boolean).map((x) => (
+                  <li key={x} className={`flex gap-2.5 ${x.startsWith("Not included:") ? "text-ink-faint" : ""}`}>
+                  {x.startsWith("Not included:")
+                    ? <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-brick-soft"><X size={11} className="text-brick" aria-hidden /></span>
+                    : <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-accent-soft"><Check size={11} className="text-accent-deep" aria-hidden /></span>}
+                  {x}
+                </li>
                 ))}
               </ul>
-            ) : (
-              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-                Nothing delivered yet. Work our team prepares for you — posts, campaigns, setup steps — appears here for your approval before anything is published.
-              </p>
-            )}
-          </Card>
+            </section>
+
+            <section className="panel overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
+                <h2 className="text-[15px] font-semibold tracking-tight">Deliverables</h2>
+                {waiting.length > 0 && <Badge tone="pending">{waiting.length} waiting for your approval</Badge>}
+              </div>
+              {deliverables.length ? (
+                <ul className="divide-y divide-line px-5">
+                  {deliverables.map((d) => (
+                    <li key={d.id} className="py-4">
+                      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                        {d.title}
+                        <Badge tone={d.status === "WAITING_APPROVAL" ? "pending" : d.status === "APPROVED" || d.status === "DELIVERED" ? "active" : "neutral"}>
+                          {label(DELIVERABLE_LABEL, d.status)}
+                        </Badge>
+                        <span className="ml-auto text-xs font-normal text-ink-faint tabular-nums">{fmtDate(d.createdAt)}</span>
+                      </p>
+                      {d.note && <p className="mt-1 text-sm leading-relaxed text-ink-soft">{d.note}</p>}
+                      {d.status === "WAITING_APPROVAL" && (
+                        <form action={approveDeliverableAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface-2/60 p-3">
+                          <input type="hidden" name="id" value={d.id} />
+                          <div className="min-w-0 flex-1 basis-52">
+                            <label htmlFor={`note-${d.id}`} className="block text-xs font-semibold text-ink-soft">Note for our team (optional)</label>
+                            <input id={`note-${d.id}`} name="note" className={`${inputCls} mt-1 py-2`} placeholder="Anything to change?" />
+                          </div>
+                          <SubmitButton name="decision" value="APPROVE" className="rounded-full" pendingLabel="Saving…">Approve</SubmitButton>
+                          <button name="decision" value="CHANGES" className={buttonVariants({ variant: "outline", size: "md" })}>Request changes</button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-5 py-6 text-sm leading-relaxed text-ink-soft">
+                  Nothing delivered yet. Work our team prepares for you — posts, campaigns, setup steps — appears here for your approval before anything is published.
+                </p>
+              )}
+            </section>
+          </div>
         </>
       ) : (
-        <Card className="mt-6 p-6">
-          <h2 className="font-display text-xl font-semibold">
-            {state === "expired" ? "Your plan has ended" : state === "pending-payment" ? "Payment pending" : "Not purchased yet"}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            {state === "expired" && sub
-              ? `It ended on ${fmtDate(sub.currentPeriodEnd)}. Renew to restart ${plan!.name}.`
-              : plan!.description}
-          </p>
-          <ul className="mt-4 space-y-2 text-sm leading-relaxed text-ink-soft">
-            {plan!.deliverables.split("\n").filter(Boolean).map((x) => (
-              <li key={x} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />{x}</li>
-            ))}
-          </ul>
-          {plan!.active ? (
-            <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY`} className={`${buttonVariants({ size: "md" })} mt-5`}>
-              {state === "expired" || state === "cancelled" ? "Renew" : "Upgrade"} to {plan!.name} · {rupees(plan!.monthlyPaise)}/month
-            </Link>
-          ) : (
-            <p className="mt-5 text-sm text-ink-soft">This plan is not available for new purchase right now. <Link href="/contact" className="font-semibold text-accent-deep underline">Talk to us</Link></p>
-          )}
-        </Card>
+        <section className="panel mt-6 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="p-5 sm:p-6">
+            <h2 className="font-display text-xl font-semibold tracking-tight">
+              {state === "expired" ? "Your plan has ended" : state === "pending-payment" ? "Payment pending" : "Not purchased yet"}
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
+              {state === "expired" && sub
+                ? `It ended on ${fmtDate(sub.currentPeriodEnd)}. Renew to restart ${plan!.name}.`
+                : plan!.description}
+            </p>
+            <ul className="mt-5 grid gap-x-6 gap-y-2.5 text-sm leading-relaxed text-ink-soft sm:grid-cols-2">
+              {plan!.deliverables.split("\n").filter(Boolean).map((x) => (
+                <li key={x} className={`flex gap-2.5 ${x.startsWith("Not included:") ? "text-ink-faint" : ""}`}>
+                  {x.startsWith("Not included:")
+                    ? <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-brick-soft"><X size={11} className="text-brick" aria-hidden /></span>
+                    : <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-accent-soft"><Check size={11} className="text-accent-deep" aria-hidden /></span>}
+                  {x}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="band-ink flex flex-col justify-center p-5 sm:p-6">
+            <MetaLabel as="p" className="text-[#9fc4b4]">{plan!.name}</MetaLabel>
+            <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
+              {rupees(plan!.monthlyPaise)}<span className="text-base font-normal text-[#c3cec5]">/month</span>
+            </p>
+            {plan!.active ? (
+              <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY`} className={`${buttonVariants({ size: "md" })} mt-5 w-full tabular-nums`}>
+                {state === "expired" || state === "cancelled" ? "Renew" : "Upgrade"} to {plan!.name} · {rupees(plan!.monthlyPaise)}/month <ArrowRight size={15} aria-hidden />
+              </Link>
+            ) : (
+              <p className="mt-5 text-sm">This plan is not available for new purchase right now. <Link href="/contact" className="font-semibold text-white underline underline-offset-2">Talk to us</Link></p>
+            )}
+          </div>
+        </section>
       )}
     </div>
   );

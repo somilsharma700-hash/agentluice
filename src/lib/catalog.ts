@@ -84,62 +84,88 @@ export const PLAN_SEED = [
 ];
 
 export type Suggestion = { id: string; label: string; changes: string; effect: string };
-const base = (category: string): Suggestion[] => [
+const TRADE_CARDS: Record<string, { whatsapp: string; faq: string }> = {
+  "salon-classic": { whatsapp: "Push WhatsApp bookings", faq: "Add booking & bridal questions" },
+  "salon-signature": { whatsapp: "Push appointment requests", faq: "Add membership questions" },
+  "restaurant-table": { whatsapp: "Push table bookings on WhatsApp", faq: "Add table & delivery questions" },
+  "clinic-care": { whatsapp: "Push appointment enquiries", faq: "Add appointment & cost questions" },
+  "coaching-focus": { whatsapp: "Push demo-class enquiries", faq: "Add admission & batch questions" },
+  "boutique-rail": { whatsapp: "Push WhatsApp ordering", faq: "Add ordering & exchange questions" },
+  "gym-strength": { whatsapp: "Push free-trial bookings", faq: "Add trial & plan questions" },
+  "local-services": { whatsapp: "Push visit bookings", faq: "Add visit & pricing questions" },
+};
+const base = (category: string, slug: string): Suggestion[] => [
   { id: "premium-tone", label: "Make it sound premium", changes: "Rewrites the headline and about text in a calmer, premium tone. Your services and prices stay unchanged.", effect: "premium" },
   { id: "friendly-tone", label: "Make it friendly and local", changes: "Rewrites the headline and about text in warm, everyday language.", effect: "friendly" },
-  { id: "whatsapp-cta", label: "Push WhatsApp bookings", changes: "Makes WhatsApp the main button across the page.", effect: "whatsapp" },
+  { id: "whatsapp-cta", label: TRADE_CARDS[slug]?.whatsapp ?? "Push WhatsApp bookings", changes: "Makes WhatsApp the main button across the page, with your number.", effect: "whatsapp" },
   { id: "offers", label: `Add a ${category} offers section`, changes: "Adds an offers section you fill in with your own offer and dates. Nothing is invented for you.", effect: "offers" },
-  { id: "faq", label: "Add common questions", changes: "Adds a short FAQ section with questions customers usually ask. Answers use only details you gave.", effect: "faq" },
+  { id: "faq", label: TRADE_CARDS[slug]?.faq ?? "Add common questions", changes: "Adds a short FAQ section with questions customers usually ask. Answers use only details you gave — check and edit them before publishing.", effect: "faq" },
   { id: "short", label: "Keep it short and simple", changes: "Shortens the text so the page reads quickly on a phone.", effect: "short" },
 ];
 // Category cards make the suggestion set genuinely different per template.
 const extra: Record<string, Suggestion[]> = {
   "salon-classic": [
     { id: "price-list", label: "Show a price list", changes: "Presents your services as a clean price list. Add prices only where you want them shown.", effect: "pricelist" },
-    { id: "bridal", label: "Add a bridal section", changes: "Adds a section for bridal and occasion packages that you describe in your words.", effect: "block:Bridal" },
+    { id: "bridal", label: "Write your bridal section", changes: "Opens the bridal section for packages you describe in your words. It stays hidden on your published site until you write it.", effect: "block:Bridal" },
+    { id: "gallery-note", label: "Write your gallery note", changes: "Opens the gallery section for photos of your work that you upload. It stays hidden on your published site until you write it.", effect: "block:Gallery" },
+    { id: "timings", label: "Add timings and location", changes: "Opens opening hours and directions for you to fill in, so walk-ins know when to come. It stays hidden on your published site until you write it.", effect: "block:Timings & location" },
   ],
   "salon-signature": [
-    { id: "memberships", label: "Add memberships", changes: "Adds a membership section for regular clients. You set the plans and prices.", effect: "block:Memberships" },
-    { id: "packages", label: "Add packages", changes: "Adds package cards — for example a monthly grooming package — with details you provide.", effect: "block:Packages" },
-    { id: "gallery-note", label: "Add a gallery note", changes: "Adds a gallery section describing the work you want to show. Photos are added with our team.", effect: "block:Gallery" },
+    { id: "memberships", label: "Write your memberships", changes: "Opens the membership section for regular clients. You set the plans and prices. It stays hidden on your published site until you write it.", effect: "block:Memberships" },
+    { id: "packages", label: "Write your packages", changes: "Opens package cards — for example a monthly grooming package — with details you provide. It stays hidden on your published site until you write it.", effect: "block:Packages" },
+    { id: "bridal", label: "Write your bridal section", changes: "Opens the bridal section: trial, day-of services and party bookings in your words. It stays hidden on your published site until you write it.", effect: "block:Bridal" },
+    { id: "gallery-note", label: "Write your gallery note", changes: "Opens the gallery section for photos of your work that you upload. It stays hidden on your published site until you write it.", effect: "block:Gallery" },
+    { id: "timings", label: "Add timings and location", changes: "Opens opening hours and directions for you to fill in. It stays hidden on your published site until you write it.", effect: "block:Timings & location" },
   ],
   "restaurant-table": [
-    { id: "menu", label: "Show menu highlights", changes: "Presents your dishes as menu highlights with prices you set.", effect: "pricelist" },
-    { id: "timings", label: "Add timings and location", changes: "Adds an opening-hours and directions section you fill in.", effect: "block:Timings & location" },
+    { id: "menu", label: "Show menu highlights", changes: "Presents your dishes as a dotted-leader menu with prices you set.", effect: "pricelist" },
+    { id: "packages", label: "Write party & family packs", changes: "Opens the packages section for family packs, party orders or bulk tiffins — only what you actually offer. It stays hidden on your published site until you write it.", effect: "block:Packages" },
+    { id: "gallery-note", label: "Write your food gallery note", changes: "Opens the gallery section for photos of your food and space that you upload. It stays hidden on your published site until you write it.", effect: "block:Gallery" },
+    { id: "timings", label: "Add timings and location", changes: "Opens an opening-hours and directions section for you to fill in. It stays hidden on your published site until you write it.", effect: "block:Timings & location" },
   ],
   "clinic-care": [
-    { id: "doctor", label: "Introduce the doctor", changes: "Adds a doctor introduction section written from details you provide.", effect: "block:Meet your doctor" },
-    { id: "treatments", label: "List treatments clearly", changes: "Presents treatments in a calm, scannable list.", effect: "pricelist" },
+    { id: "treatments", label: "List treatments clearly", changes: "Presents treatments in a calm, scannable price list. Show a price only where you are sure of it.", effect: "pricelist" },
+    { id: "packages", label: "Write check-up packages", changes: "Opens the packages section for check-up or cleaning packages with inclusions you state. It stays hidden on your published site until you write it.", effect: "block:Packages" },
+    { id: "doctor", label: "Introduce the doctor", changes: "Opens a doctor introduction written from details you provide — name, qualifications, experience. Nothing is added for you. It stays hidden on your published site until you write it.", effect: "block:Meet your doctor" },
+    { id: "timings", label: "Add clinic timings", changes: "Opens consultation hours and directions for you to fill in. It stays hidden on your published site until you write it.", effect: "block:Timings & location" },
   ],
   "coaching-focus": [
-    { id: "batches", label: "Show batches and timings", changes: "Adds a batches section with days and timings you set.", effect: "block:Batches" },
-    { id: "demo-class", label: "Offer a demo class", changes: "Adds a demo-class enquiry section. Dates are yours to fill in.", effect: "block:Demo class" },
+    { id: "courses", label: "Describe your courses", changes: "Opens the courses section: classes, subjects and what each course covers, in your words. It stays hidden on your published site until you write it.", effect: "block:Courses" },
+    { id: "batches", label: "Show batches and timings", changes: "Opens the batches section with days and timings you set. It stays hidden on your published site until you write it.", effect: "block:Batches" },
+    { id: "demo-class", label: "Offer a demo class", changes: "Opens a demo-class enquiry section. Dates and terms are yours to fill in. It stays hidden on your published site until you write it.", effect: "block:Demo class" },
+    { id: "timings", label: "Add centre timings and location", changes: "Opens opening hours and directions for parents and students. It stays hidden on your published site until you write it.", effect: "block:Timings & location" },
   ],
   "boutique-rail": [
-    { id: "collections", label: "Lead with collections", changes: "Puts your collections first, each described in your words, with WhatsApp ordering.", effect: "block:Collections" },
-    { id: "new-arrivals", label: "Add new arrivals", changes: "Adds a new-arrivals section you update as stock changes.", effect: "block:New arrivals" },
+    { id: "collections", label: "Lead with collections", changes: "Opens the collections section, each rail described in your words, with WhatsApp ordering. It stays hidden on your published site until you write it.", effect: "block:Collections" },
+    { id: "new-arrivals", label: "Write new arrivals", changes: "Opens a new-arrivals section you update as stock changes. It stays hidden on your published site until you write it.", effect: "block:New arrivals" },
+    { id: "gallery-note", label: "Write your gallery note", changes: "Opens the gallery section for photos of pieces and the store that you upload. It stays hidden on your published site until you write it.", effect: "block:Gallery" },
+    { id: "timings", label: "Add store timings and location", changes: "Opens opening hours and directions for you to fill in. It stays hidden on your published site until you write it.", effect: "block:Timings & location" },
   ],
   "gym-strength": [
     { id: "plans", label: "Show membership plans", changes: "Presents your plans with prices you set — monthly, quarterly, yearly.", effect: "pricelist" },
-    { id: "trainers", label: "Introduce trainers", changes: "Adds a trainers section from names and specialities you provide.", effect: "block:Trainers" },
-    { id: "trial", label: "Offer a trial session", changes: "Adds a trial-session enquiry section.", effect: "block:Free trial" },
+    { id: "trainers", label: "Introduce trainers", changes: "Opens a trainers section from names and specialities you provide. It stays hidden on your published site until you write it.", effect: "block:Trainers" },
+    { id: "trial", label: "Offer a trial session", changes: "Opens a trial-session enquiry section with terms you state. It stays hidden on your published site until you write it.", effect: "block:Free trial" },
+    { id: "gallery-note", label: "Write your gallery note", changes: "Opens the gallery section for photos of your floor and equipment that you upload. It stays hidden on your published site until you write it.", effect: "block:Gallery" },
+    { id: "timings", label: "Add gym timings", changes: "Opens opening hours and batch timings for you to fill in. It stays hidden on your published site until you write it.", effect: "block:Timings & location" },
   ],
   "local-services": [
-    { id: "service-area", label: "Show your service area", changes: "Adds the areas you cover, in your words.", effect: "block:Service area" },
-    { id: "rate-card", label: "Show a rate card", changes: "Presents services with starting prices you set.", effect: "pricelist" },
+    { id: "rate-card", label: "Show a rate card", changes: "Presents services with starting prices you set, so customers know the range before they call.", effect: "pricelist" },
+    { id: "packages", label: "Write service packages", changes: "Opens the packages section for combined jobs — for example cleaning plus pest control — with prices you set. It stays hidden on your published site until you write it.", effect: "block:Packages" },
+    { id: "service-area", label: "Show your service area", changes: "Opens the areas you cover, in your words. It stays hidden on your published site until you write it.", effect: "block:Service area" },
+    { id: "timings", label: "Add working hours", changes: "Opens your working hours and how to reach you. It stays hidden on your published site until you write it.", effect: "block:Timings & location" },
   ],
 };
 
 export const TEMPLATE_SEED = [
-  { slug: "salon-classic", name: "Salon Classic", category: "Salon & Spa", tier: "BASIC", pricePaise: 0, palette: "#7a4a2b", surface: "#fffaf3", styleName: "Warm and calm", layout: "classic", description: "Services, prices you set, and WhatsApp booking for salons and spas.", sections: ["Hero", "About", "Services", "Offers", "FAQ", "Contact"] },
-  { slug: "salon-signature", name: "Salon Signature", category: "Salon & Spa", tier: "PAID", pricePaise: 399900, palette: "#1f2937", surface: "#fbfaf7", styleName: "Premium editorial", layout: "editorial", description: "Editorial split layout with membership, package and gallery sections for established salons and spas.", sections: ["Hero", "About", "Services", "Memberships", "Packages", "Gallery", "FAQ", "Contact"] },
-  { slug: "restaurant-table", name: "Restaurant Table", category: "Restaurant & Café", tier: "BASIC", pricePaise: 0, palette: "#8f3b2c", surface: "#fffaf5", styleName: "Warm and appetising", layout: "menu", description: "Menu highlights, timings, location and table enquiries on WhatsApp.", sections: ["Hero", "About", "Menu highlights", "Offers", "FAQ", "Contact"] },
-  { slug: "clinic-care", name: "Clinic Care", category: "Clinic & Dental", tier: "BASIC", pricePaise: 0, palette: "#0e5f52", surface: "#f7fbf9", styleName: "Clean and trustworthy", layout: "classic", description: "Treatments, doctor introduction, timings and appointment enquiries.", sections: ["Hero", "About", "Treatments", "FAQ", "Contact"] },
-  { slug: "coaching-focus", name: "Coaching Focus", category: "Coaching & Classes", tier: "BASIC", pricePaise: 0, palette: "#274690", surface: "#f8faff", styleName: "Clear and confident", layout: "grid", description: "Courses, batches, results you choose to share, and enquiry form.", sections: ["Hero", "About", "Courses", "Batches", "FAQ", "Contact"] },
-  { slug: "boutique-rail", name: "Boutique Rail", category: "Boutique & Fashion", tier: "PAID", pricePaise: 499900, palette: "#5b2333", surface: "#fdf8f8", styleName: "Fashion editorial", layout: "collection", description: "Collection-led layout for boutiques and clothing labels, with WhatsApp ordering.", sections: ["Hero", "Collections", "About", "Offers", "FAQ", "Contact"] },
-  { slug: "gym-strength", name: "Gym Strength", category: "Gym & Fitness", tier: "BASIC", pricePaise: 0, palette: "#111827", surface: "#f9fafb", styleName: "Bold and direct", layout: "bold", description: "Plans, trainers, timings and trial enquiries for gyms and studios.", sections: ["Hero", "About", "Plans", "Trainers", "FAQ", "Contact"] },
-  { slug: "local-services", name: "Local Services", category: "Home & Local Services", tier: "BASIC", pricePaise: 0, palette: "#9a5b00", surface: "#fffdf5", styleName: "Practical and clear", layout: "grid", description: "Service list, service area, and call or WhatsApp enquiries for local businesses.", sections: ["Hero", "Services", "About", "FAQ", "Contact"] },
-].map((t) => ({ ...t, suggestions: [...base(t.category.toLowerCase()), ...(extra[t.slug] ?? [])] }));
+  { slug: "salon-classic", name: "Salon Classic", category: "Salon & Spa", tier: "BASIC", pricePaise: 0, palette: "#7a4a2b", surface: "#fffaf3", styleName: "Warm and calm", layout: "classic", description: "Priced service list, bridal section, work gallery, timings and WhatsApp booking for neighbourhood salons and spas.", sections: ["Hero", "About", "Services", "Bridal", "Gallery", "Offers", "Timings & location", "FAQ", "Contact"] },
+  { slug: "salon-signature", name: "Salon Signature", category: "Salon & Spa", tier: "PAID", pricePaise: 399900, palette: "#1f2937", surface: "#fbfaf7", styleName: "Premium editorial", layout: "editorial", description: "Editorial split layout with numbered services, memberships, packages, a bridal section, gallery and timings for established salons and spas.", sections: ["Hero", "About", "Services", "Memberships", "Packages", "Bridal", "Gallery", "Timings & location", "FAQ", "Contact"] },
+  { slug: "restaurant-table", name: "Restaurant Table", category: "Restaurant & Café", tier: "BASIC", pricePaise: 0, palette: "#8f3b2c", surface: "#fffaf5", styleName: "Warm and appetising", layout: "menu", description: "Centred masthead, dotted-leader menu, family and party packages, food gallery, timings and table enquiries on WhatsApp.", sections: ["Hero", "About", "Menu highlights", "Packages", "Gallery", "Offers", "Timings & location", "FAQ", "Contact"] },
+  { slug: "clinic-care", name: "Clinic Care", category: "Clinic & Dental", tier: "BASIC", pricePaise: 0, palette: "#0e5f52", surface: "#f7fbf9", styleName: "Clean and trustworthy", layout: "classic", description: "Calm priced treatment list, check-up packages, doctor introduction, clinic timings and appointment enquiries.", sections: ["Hero", "About", "Treatments", "Packages", "Meet your doctor", "Timings & location", "FAQ", "Contact"] },
+  { slug: "coaching-focus", name: "Coaching Focus", category: "Coaching & Classes", tier: "BASIC", pricePaise: 0, palette: "#274690", surface: "#f8faff", styleName: "Clear and confident", layout: "grid", description: "Course tiles, a batch timetable, demo-class enquiries, centre timings and clear fees for coaching and classes.", sections: ["Hero", "About", "Courses", "Batches", "Demo class", "Timings & location", "FAQ", "Contact"] },
+  { slug: "boutique-rail", name: "Boutique Rail", category: "Boutique & Fashion", tier: "PAID", pricePaise: 499900, palette: "#5b2333", surface: "#fdf8f8", styleName: "Fashion editorial", layout: "collection", description: "Collection tiles first, new arrivals, a store gallery, offers, timings and WhatsApp ordering for boutiques and clothing labels.", sections: ["Hero", "Collections", "New arrivals", "Gallery", "About", "Offers", "Timings & location", "FAQ", "Contact"] },
+  { slug: "gym-strength", name: "Gym Strength", category: "Gym & Fitness", tier: "BASIC", pricePaise: 0, palette: "#111827", surface: "#f9fafb", styleName: "Bold and direct", layout: "bold", description: "Bold poster hero, plan tiles, trainer introductions, a floor gallery, free-trial enquiries and gym timings.", sections: ["Hero", "About", "Plans", "Trainers", "Free trial", "Gallery", "Timings & location", "FAQ", "Contact"] },
+  { slug: "local-services", name: "Local Services", category: "Home & Local Services", tier: "BASIC", pricePaise: 0, palette: "#9a5b00", surface: "#fffdf5", styleName: "Practical and clear", layout: "grid", description: "Practical service tiles, combined-job packages, the areas you cover, working hours, a rate card and call or WhatsApp enquiries for local businesses.", sections: ["Hero", "Services", "Packages", "Service area", "About", "Timings & location", "FAQ", "Contact"] },
+].map((t) => ({ ...t, suggestions: [...base(t.category.toLowerCase(), t.slug), ...(extra[t.slug] ?? [])] }));
 
 export const rupees = (paise: number) => "₹" + Math.round(paise / 100).toLocaleString("en-IN");
 export const SERVICE_SIDEBAR = [

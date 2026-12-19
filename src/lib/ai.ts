@@ -71,7 +71,14 @@ export async function logAiCall(p: {
  */
 export async function capBlocked(userId: string, workspaceId: string | null, userCap: number, wsCap: number) {
   const start = new Date(); start.setHours(0, 0, 0, 0);
-  const counted = { status: { in: ["SUCCESS", "FAILED"] }, createdAt: { gte: start } };
+  // Only real provider calls count: deterministic fallback BRIEF/RECOMMEND
+  // rows are free and must not poison the global spend cap.
+  const counted = { status: { in: ["SUCCESS", "FAILED"] }, provider: { not: "fallback" }, createdAt: { gte: start } };
+  // Whole-site daily cap: even with many accounts, total AI spend has a
+  // hard ceiling. Owner can raise via AI_GLOBAL_DAILY_CAP.
+  const globalCap = Math.max(1, Number(process.env.AI_GLOBAL_DAILY_CAP ?? 500) || 500);
+  const globalCount = await db.aiCallLog.count({ where: counted }).catch(() => 0);
+  if (globalCount >= globalCap) return true;
   const userCount = await db.aiCallLog.count({ where: { userId, ...counted } });
   if (userCount >= userCap) return true;
   if (!workspaceId) return false;
@@ -80,7 +87,12 @@ export async function capBlocked(userId: string, workspaceId: string | null, use
 }
 
 // Strip delimiter tags so user text/facts cannot break out of <user_data>.
-const cleanForPrompt = (s: string) => s.replace(/<\/?user_data>/gi, "");
+const cleanForPrompt = (s: string) => {
+  let out = s;
+  for (let i = 0; i < 5 && /<\/?user_data>/i.test(out); i++)
+    out = out.replace(/<\/?user_data>/gi, "");
+  return out.replace(/[<>]/g, "");
+};
 
 export async function consultReply(p: {
   userId: string; workspaceId: string; facts: Fact[]; userText: string; corrected: boolean;
@@ -90,6 +102,13 @@ export async function consultReply(p: {
   if (!aiConfigured()) {
     const r = fallbackReply(p.facts, p.userText, p.corrected);
     await logAiCall({ userId: p.userId, workspaceId: p.workspaceId, provider: "fallback", model: "fallback-deterministic", promptVersion: cfg.version, kind: "CONSULT", tokensIn: Math.ceil(p.userText.length / 4), tokensOut: Math.ceil(r.reply.length / 4), latencyMs: Date.now() - started });
+    return { ...r, fallback: true };
+  }
+  const { reserveCap } = await import("./ratelimit");
+  const globalCap = Math.max(1, Number(process.env.AI_GLOBAL_DAILY_CAP ?? 500) || 500);
+  if (!(await reserveCap("ai-global", globalCap, 86400000, true))) {
+    const r = fallbackReply(p.facts, p.userText, p.corrected);
+    await logAiCall({ userId: p.userId, workspaceId: p.workspaceId, provider: "fallback", model: "fallback-deterministic", promptVersion: cfg.version, kind: "CONSULT", status: "BLOCKED_CAP" });
     return { ...r, fallback: true };
   }
   try {

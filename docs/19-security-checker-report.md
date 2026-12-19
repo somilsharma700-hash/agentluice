@@ -23,7 +23,7 @@
 ### CRITICAL
 
 **F-01 — Publicly known admin credentials on any preview deployment.**
-`prisma/seed.ts:8-19` hardcodes `admin@louisagent.in` / `Admin@12345` (ADMIN) and a demo client; README:18-20 prints both. `prisma/preview-seed.db` is force-tracked in git (`.gitignore` exception `!prisma/preview-seed.db`), shipped via `next.config.ts` `outputFileTracingIncludes`, and copied to `/tmp` on first use (`src/lib/db.ts:12-30`). Verified live: seed admin login succeeds and reaches full admin (all users, content access, prompt config, disable users). Anyone who finds the preview URL is admin. There is no forced password change, and re-seeding does not rotate it (`upsert` update clause doesn't touch the hash).
+`prisma/seed.ts:8-19` hardcodes `admin@louisagent.in` / `[REDACTED-CREDENTIAL]` (ADMIN) and a demo client; README:18-20 prints both. `prisma/preview-seed.db` is force-tracked in git (`.gitignore` exception `!prisma/preview-seed.db`), shipped via `next.config.ts` `outputFileTracingIncludes`, and copied to `/tmp` on first use (`src/lib/db.ts:12-30`). Verified live: seed admin login succeeds and reaches full admin (all users, content access, prompt config, disable users). Anyone who finds the preview URL is admin. There is no forced password change, and re-seeding does not rotate it (`upsert` update clause doesn't touch the hash).
 *Fix:* Treat current preview as public/demo-only with a banner; before any real data: remove seed accounts or generate a one-time random admin password via env, force change on first login, stop committing/shipping a credentialed DB, rotate the published passwords everywhere they were ever used.
 
 **F-02 — Admin purpose gate is cosmetic: direct URL bypass, no audit, false "recorded" badge.**

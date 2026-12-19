@@ -43,7 +43,7 @@ async function main() {
   const payId = formId(html, 'name="plan"');
   const payKey = idem();
   r = await act(A, "/checkout?plan=website&billing=MONTHLY", payId, { plan: "website", billing: "MONTHLY", idem: payKey });
-  ok("payment complete -> Active notice", dec(r).includes("Payment complete") && dec(r).includes("Active"), loc(r));
+  ok("payment complete -> Active notice", dec(r).includes("Test payment complete") && dec(r).includes("Active"), loc(r));
   r = await act(A, "/checkout?plan=website&billing=MONTHLY", payId, { plan: "website", billing: "MONTHLY", idem: payKey });
   ok("checkout double-click safe (no duplicate)", dec(r).includes("already received"), loc(r));
   html = await (await req(A, "/dashboard")).text();
@@ -105,7 +105,7 @@ async function main() {
   html = await (await req(A, sitePath)).text();
   r = await act(A, sitePath, formId(html, 'name="template"'),
     { template: "salon-signature", back: sitePath, idem: idem() });
-  ok("premium template bought + unlocked", dec(r).includes("Payment complete") && dec(r).includes("unlocked"), loc(r));
+  ok("premium template bought + unlocked", dec(r).includes("Test payment complete") && dec(r).includes("unlocked"), loc(r));
   html = await (await req(A, sitePath)).text();
   r = await act(A, sitePath, formId(html, "Publish website"), { siteId });
   ok("publish after purchase", dec(r).includes("Published"), loc(r));

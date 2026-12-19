@@ -1,14 +1,20 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui";
+
 export default function NotFound() {
   return (
-    <div className="mx-auto max-w-xl py-16 text-center">
-      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">404</p>
-      <h1 className="mt-3 font-display text-3xl font-medium tracking-tight">This page does not exist</h1>
-      <p className="mt-3 leading-relaxed text-ink-soft">The link may be old, or the page may have moved.</p>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link href="/" className={buttonVariants({ size: "md" })}>Go home</Link>
-        <Link href="/plans" className={buttonVariants({ variant: "outline", size: "md" })}>See plans</Link>
+    <div className="relative mx-auto max-w-2xl py-20 text-center sm:py-28">
+      <div className="texture-dots pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(closest-side,black,transparent)]" aria-hidden />
+      <p className="eyebrow rise">Page not found</p>
+      <p className="display-xl rise rise-1 mt-4 text-brass italic" aria-hidden>404</p>
+      <h1 className="display-lg rise rise-2 mt-4">This page does not exist</h1>
+      <p className="lede rise rise-2 mx-auto mt-4 max-w-md">
+        The link may be old, or the page may have moved.
+      </p>
+      <div className="rise rise-3 mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+        <Link href="/" className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })}>Go home <ArrowRight size={16} aria-hidden /></Link>
+        <Link href="/plans" className={buttonVariants({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}>See plans</Link>
       </div>
     </div>
   );

@@ -4,6 +4,15 @@ const nextConfig: NextConfig = {
   // Ship seeded template DB with server bundle for preview (/tmp copy).
   // The repository/Vercel slug remains "agentluice"; product name is Louis Agent.
   outputFileTracingIncludes: { "/**": ["./prisma/preview-seed.db"] },
+  async redirects() {
+    return [
+      // Retired idea-workspace route (docs/51): old bookmarks and any
+      // stale server-action redirects land on the dashboard, not a 404.
+      // 307 (not cached forever) in case the path is ever reused.
+      { source: "/dashboard/w/:path*", destination: "/dashboard", permanent: false },
+      { source: "/dashboard/w", destination: "/dashboard", permanent: false },
+    ];
+  },
   async headers() {
     return [{
       source: "/(.*)",
@@ -14,6 +23,8 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
       ],
     }];
   },

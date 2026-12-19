@@ -10,6 +10,7 @@
 //   WhatsApp:  WHATSAPP_BSP_TOKEN, WHATSAPP_PHONE_NUMBER_ID (adapter below)
 //   App URL:   APP_URL (public base URL, e.g. https://agentluice.vercel.app)
 import { createHmac, timingSafeEqual } from "crypto";
+import { db } from "./db";
 
 export const appUrl = () =>
   (process.env.APP_URL ?? "https://agentluice.vercel.app").replace(/\/$/, "");
@@ -17,6 +18,12 @@ export const appUrl = () =>
 /* ---------- Razorpay (payments) ---------- */
 export const razorpayConfigured = () =>
   Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+
+/** One-click test payment is a deliberate, explicit mode — never an
+ *  accident of missing keys. Production only allows it when the owner
+ *  consciously sets ALLOW_TEST_PAYMENTS=1 (until the gateway connects). */
+export const testPaymentsAllowed = () =>
+  (process.env.ALLOW_TEST_PAYMENTS === "1" && Date.now() < Date.parse(process.env.ALLOW_TEST_PAYMENTS_UNTIL || "2027-01-31T23:59:59Z")) || process.env.NODE_ENV !== "production";
 export const razorpayKeyId = () => process.env.RAZORPAY_KEY_ID ?? "";
 
 /** Create a Razorpay order for an existing Louis Agent order. */
@@ -33,7 +40,57 @@ export async function razorpayCreateOrder(amountPaise: number, receipt: string) 
   });
   if (!res.ok) throw new Error(`razorpay order failed: ${res.status}`);
   const data = (await res.json()) as { id: string };
+  // Bind the gateway order to OUR order (receipt = our order id). Checkout
+  // verification and the webhook only accept this exact gateway order.
+  const bound = await db.order.updateMany({
+    where: { id: receipt, status: "PENDING_PAYMENT", gatewayOrderId: null },
+    data: { gatewayOrderId: data.id },
+  });
+  if (bound.count === 0) {
+    const existing = await db.order.findUnique({ where: { id: receipt }, select: { gatewayOrderId: true } });
+    return existing?.gatewayOrderId ?? data.id;
+  }
   return data.id;
+}
+
+/** Fetch a payment from Razorpay to assert amount/currency/status server-side. */
+export async function razorpayFetchPayment(paymentId: string) {
+  if (!razorpayConfigured()) return null;
+  const auth = Buffer.from(
+    `${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`
+  ).toString("base64");
+  if (!/^pay_[A-Za-z0-9]{6,40}$/.test(paymentId)) return null;
+  const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+    headers: { Authorization: `Basic ${auth}` },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as { id: string; order_id: string; amount: number; currency: string; status: string };
+}
+
+/** Refund a captured Razorpay payment in full. Throws on gateway failure
+ *  so callers never revoke access while claiming money was returned. */
+export async function razorpayRefund(paymentId: string, amountPaise: number) {
+  if (!razorpayConfigured()) return null;
+  if (!/^pay_[A-Za-z0-9]{6,40}$/.test(paymentId))
+    throw Object.assign(new Error("invalid payment id"), { definite: true });
+  const auth = Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64");
+  const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json", Authorization: `Basic ${auth}`,
+      // Deterministic per payment+amount: a retried request is recognisable
+      // as the same refund, never a second one.
+      "X-Razorpay-Idempotency-Key": `refund-${paymentId}-${amountPaise}`,
+    },
+    body: JSON.stringify({ amount: amountPaise, speed: "normal" }),
+    signal: AbortSignal.timeout(20000),
+  });
+  // HTTP error = gateway definitely did not refund (safe to retry).
+  // A network throw is ambiguous and stays unflagged: caller keeps the
+  // refund claim and lets the webhook/dashboard settle it.
+  if (!res.ok) throw Object.assign(new Error(`razorpay refund failed: ${res.status}`), { definite: true });
+  return (await res.json()) as { id: string; amount: number; status: string };
 }
 
 /** Verify the checkout handler signature: HMAC_SHA256(order_id|payment_id). */
@@ -75,9 +132,19 @@ export async function sendEmail(to: string, subject: string, text: string) {
 }
 
 /** Notify the team inbox when configured; silently no-op otherwise. */
-export async function notifyTeam(subject: string, text: string) {
+export async function notifyTeam(subject: string, text: string): Promise<boolean | "suppressed"> {
   const to = process.env.TEAM_EMAIL;
-  if (!to) return false;
+  if (!to || !emailConfigured()) return "suppressed";
+  // Dedupe: same subject at most once an hour, so spam loops (repeat domain
+  // requests, webhook retries, checkout cycles) cannot flood the inbox or
+  // the email bill. Event table doubles as the dedupe ledger.
+  try {
+    // Normalised key: user-controlled text (host, subject) must not defeat
+    // dedupe — key on the event type before the first colon only.
+    const { reserveCap } = await import("./ratelimit");
+    const key = subject.split(":")[0].trim().toLowerCase().slice(0, 60);
+    if (!(await reserveCap(`notify:${key}`, 3, 3600000))) return "suppressed";
+  } catch { /* dedupe is best-effort; still send */ }
   try { return await sendEmail(to, subject, text); } catch { return false; }
 }
 
@@ -95,7 +162,12 @@ export async function aiDraftCopy(p: {
   if (!aiCopyConfigured()) return null;
   try {
     const base = process.env.AI_PROVIDER_URL ?? "https://api.openai.com/v1";
-    const clean = (s: string) => s.replace(/<\/?business_data>/gi, "").slice(0, 600);
+    const clean = (s: string) => {
+      let out = s;
+      for (let i = 0; i < 5 && /<\/?business_data>/i.test(out); i++)
+        out = out.replace(/<\/?business_data>/gi, "");
+      return out.replace(/[<>]/g, "").slice(0, 600);
+    };
     const res = await fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.AI_API_KEY}` },

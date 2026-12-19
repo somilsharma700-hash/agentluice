@@ -1,18 +1,24 @@
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { toggleUserDisabledAction, adminResetUserPasswordAction } from "@/lib/actions";
+import { toggleUserDisabledAction, adminResetUserPasswordAction, adminSendPasswordResetLinkAction } from "@/lib/actions";
 import { PAGE_SIZE, parsePage } from "@/lib/admin-metrics";
 import { isActive, fmtDate } from "@/lib/status";
 import { AdminSearch, AdminPagination } from "@/components/admin-controls";
-import { btnGhost, Card, Badge, Table, Th, Td, Notice, inputCls } from "@/components/ui";
+import Link from "next/link";
+import { can } from "@/lib/rbac";
+import { btnGhost, Badge, Table, Th, Td, Notice, inputCls, Eyebrow } from "@/components/ui";
+import { StepUpField } from "@/components/mfa-bits";
 
 export default async function AdminUsers({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  const { requirePermission } = await import("@/lib/auth");
+  await requirePermission("clients:view");
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 120);
   const page = parsePage(sp);
-  const where = q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] } : {};
-  const [total, users] = await Promise.all([
+  const search = q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] } : {};
+  const where = can(admin.role, "team:view") ? search : { ...search, role: "CLIENT" };
+  const [total, rawUsers] = await Promise.all([
     db.user.count({ where }),
     db.user.findMany({
       where, orderBy: { createdAt: "desc" },
@@ -25,22 +31,36 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       },
     }),
   ]);
+  // Purpose minimisation on the list: phone, services, order/site/ticket
+  // counts are scrubbed unless the role has the matching permission.
+  // (Full profile still needs a stated purpose + audit, /admin/clients.)
+  const users = rawUsers.map((u) => ({
+    ...u,
+    phone: can(admin.role, "clients:edit") || can(admin.role, "support:edit") ? u.phone : null,
+    subscriptions: can(admin.role, "orders:view") ? u.subscriptions : [],
+    _count: {
+      orders: can(admin.role, "orders:view") ? u._count.orders : 0,
+      sites: can(admin.role, "clients:view") ? u._count.sites : 0,
+      tickets: can(admin.role, "support:view") ? u._count.tickets : 0,
+    },
+  }));
   return (
-    <div>
-      <h1 className="mt-6 font-display text-3xl font-medium tracking-tight">Users</h1>
-      <p className="mt-1.5 max-w-2xl leading-relaxed text-ink-soft">
-        Clients and team accounts. Disabling a user blocks their sign-in and ends their sessions.
-        If a client is locked out, set a new password here and share it through a safe channel.
-      </p>
-      <div className="mt-4 space-y-3">
-        {sp.error && <Notice tone="err">{sp.error}</Notice>}
-        {sp.notice && <Notice>{sp.notice}</Notice>}
+    <div className="rise">
+      <div className="mt-5 border-b border-line pb-4">
+        <Eyebrow>Admin · Users</Eyebrow>
+        <h1 className="display-md mt-2">Users</h1>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+          Clients and team accounts — open a client name for their full profile; team roles are managed in Settings. Disabling a user blocks their sign-in and ends their sessions.
+          If a client is locked out, email them a reset link — nobody on the team should know a
+          client&apos;s password. Only the Owner/Admin can set a temporary password directly.
+        </p>
       </div>
+      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-5">
         <AdminSearch action="/admin/users" q={q} placeholder="Name or email…" />
       </div>
-      <Card className="mt-4 p-5">
-        <Table>
+      <section className="panel mt-4 overflow-hidden px-4 py-1.5">
+        <Table className="text-[13px] [&_td]:py-2 [&_th]:py-2">
           <thead>
             <tr>
               <Th>User</Th><Th>Role</Th><Th>Active services</Th><Th>Orders</Th>
@@ -49,50 +69,59 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
           </thead>
           <tbody>
             {users.map((u) => (
-              <tr key={u.id}>
+              <tr key={u.id} className="transition-colors hover:bg-surface-2">
                 <Td>
-                  <p className="font-semibold">{u.name}</p>
+                  {u.role === "CLIENT" ? <Link href={`/admin/clients/${u.id}`} className="font-semibold text-accent-deep hover:underline">{u.name}</Link> : <p className="font-semibold">{u.name}</p>}
                   <p className="text-xs text-ink-soft">{u.email}{u.phone ? ` · ${u.phone}` : ""}</p>
                 </Td>
                 <Td>
                   <span className="flex flex-wrap gap-1.5">
-                    <Badge tone={u.role === "ADMIN" ? "ink" : "neutral"}>{u.role}</Badge>
-                    {u.disabled && <Badge tone="unknown">Disabled</Badge>}
+                    <Badge tone={["ADMIN","OWNER"].includes(u.role) ? "ink" : "neutral"}>{u.role}</Badge>
+                    {u.disabled && <Badge tone="expired">Disabled</Badge>}
                   </span>
                 </Td>
                 <Td>{u.subscriptions.filter((s) => isActive(s)).map((s) => s.plan.name).join(", ") || "—"}</Td>
-                <Td className="font-mono text-xs">{u._count.orders}</Td>
-                <Td className="font-mono text-xs">{u._count.sites}</Td>
-                <Td className="font-mono text-xs">{u._count.tickets}</Td>
-                <Td className="whitespace-nowrap">{fmtDate(u.createdAt)}</Td>
+                <Td className="font-mono text-xs tabular-nums">{u._count.orders}</Td>
+                <Td className="font-mono text-xs tabular-nums">{u._count.sites}</Td>
+                <Td className="font-mono text-xs tabular-nums">{u._count.tickets}</Td>
+                <Td className="whitespace-nowrap text-ink-soft tabular-nums">{fmtDate(u.createdAt)}</Td>
                 <Td>
-                  {u.role !== "ADMIN" && (
+                  {u.role === "CLIENT" && (can(admin.role, "team:edit") || can(admin.role, "support:edit")) && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <form action={toggleUserDisabledAction}>
+                      {can(admin.role, "team:edit") && (
+                      <form action={toggleUserDisabledAction} className="flex items-center gap-1.5">
                         <input type="hidden" name="id" value={u.id} />
+                        <StepUpField id={`stepup-toggle-${u.id}`} />
                         <button className={btnGhost}>{u.disabled ? "Enable" : "Disable"}</button>
-                      </form>
+                      </form>)}
+                      {can(admin.role, "support:edit") && !can(admin.role, "team:edit") && (
+                      <form action={adminSendPasswordResetLinkAction}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <button className={btnGhost}>Email reset link</button>
+                      </form>)}
+                      {can(admin.role, "team:edit") && (
                       <form action={adminResetUserPasswordAction} className="flex items-center gap-1.5">
                         <input type="hidden" name="id" value={u.id} />
                         <input
                           name="password" type="password" required minLength={8} autoComplete="new-password"
                           placeholder="New password" aria-label={`New password for ${u.email}`}
-                          className={`${inputCls} w-36 py-1.5`}
+                          className={`${inputCls} w-36 py-1.5 text-[13px]`}
                         />
+                        <StepUpField id={`stepup-reset-${u.id}`} />
                         <button className={btnGhost}>Reset password</button>
-                      </form>
+                      </form>)}
                     </div>
                   )}
                 </Td>
               </tr>
             ))}
             {users.length === 0 && (
-              <tr><Td colSpan={8} className="text-ink-soft">No users match{q ? ` “${q}”` : ""}.</Td></tr>
+              <tr><Td colSpan={8} className="py-8 text-center text-ink-soft">No users match{q ? ` “${q}”` : ""}.</Td></tr>
             )}
           </tbody>
         </Table>
         <AdminPagination base="/admin/users" q={q} page={page} total={total} pageSize={PAGE_SIZE} />
-      </Card>
+      </section>
     </div>
   );
 }

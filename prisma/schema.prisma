@@ -21,6 +21,21 @@ model User {
   role         String   @default("CLIENT") // CLIENT | ADMIN — never self-registered
   language     String   @default("en") // legacy column, unused: UI is English; consultant mirrors the user's language
   disabled     Boolean  @default(false)
+  emailVerifiedAt DateTime?
+  mustChangePassword Boolean @default(false)
+  // MFA (TOTP) for OWNER/ADMIN/FINANCE/MANAGER. Secret is AES-256-GCM
+  // encrypted (key in MFA_ENCRYPTION_KEY env, never in DB); recovery codes
+  // are SHA-256 hashes only, single-use. mfaLastCounter blocks code replay.
+  mfaSecretEnc String?
+  mfaPendingSecretEnc String?
+  mfaPendingShownAt DateTime? // pending secret shown once; re-display blocked after first view
+  mfaEnabledAt DateTime?
+  mfaGraceUntil DateTime?
+  mfaRecoveryHashes String @default("[]") // JSON string[] of hashes
+  mfaLastCounter Int @default(-1)
+  mfaRecoveryDrillAt DateTime? // last successful recovery-code drill (code verified, not consumed)
+  googleSub String? @unique // Google OIDC subject; linking only via verified email
+  passkeys Passkey[]
   createdAt    DateTime @default(now())
   sessions     Session[]
   resets       PasswordReset[]
@@ -36,15 +51,51 @@ model User {
   templatePurchases TemplatePurchase[]
   serviceTasks ServiceTask[]
   deliverables ServiceDeliverable[]
+  notifications Notification[]
+  mediaAssets MediaAsset[]
 }
 
 model Session {
+  @@index([userId])
   id        String   @id @default(cuid())
   userId    String
   tokenHash String   @unique
   expiresAt DateTime
+  // mfaPending: password proven, MFA/enrollment still owed — this session
+  // grants nothing except the /login/mfa screen. stepUpUntil: short window
+  // after password/TOTP re-entry for refund + team actions.
+  mfaPending Boolean @default(false)
+  stepUpUntil DateTime?
+  remember Boolean @default(false) // long session / trusted device
+  authMethod String @default("password") // password | google | passkey
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Passkey {
+  id String @id @default(cuid())
+  userId String
+  credentialId String @unique
+  publicKey String // base64url COSE public key
+  counter Int @default(0)
+  transports String @default("[]")
+  deviceType String @default("")
+  backedUp Boolean @default(false)
+  label String @default("Passkey")
+  lastUsedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([userId])
+}
+
+model AuthChallenge {
+  id String @id @default(cuid())
+  kind String // passkey-register | passkey-login
+  challengeHash String @unique
+  userId String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([expiresAt])
 }
 
 model PasswordReset {
@@ -184,7 +235,8 @@ model PromptConfig {
 }
 
 model SupportTicket {
-  idemKey String? @unique
+  @@unique([userId, idemKey])
+  idemKey String?
   id          String   @id @default(cuid())
   userId      String
   workspaceId String?
@@ -282,7 +334,8 @@ model Template {
   purchases TemplatePurchase[]
 }
 model Lead {
-  idemKey String? @unique
+  @@unique([email, idemKey])
+  idemKey String?
   id String @id @default(cuid())
   userId String?
   name String
@@ -299,8 +352,21 @@ model Lead {
   @@index([status, createdAt])
 }
 model Order {
-  idemKey String? @unique
-  paymentRef String @default("") // gateway payment id once paid
+  @@unique([userId, idemKey])
+  idemKey String?
+  paymentRef String? @unique // gateway payment id once paid; unique = no replay across orders
+  gatewayOrderId String? @unique
+  refundedPaise Int @default(0)
+  // Tax snapshot at order time (settings may change later; history must not).
+  // amountPaise is the TOTAL payable; subtotal+tax = amount when tax applies.
+  subtotalPaise Int @default(0) // 0 on legacy rows = amountPaise
+  taxPaise Int @default(0)
+  taxRateBps Int @default(0) // e.g. 1800 = 18% GST
+  // Refund claim: "" | PROCESSING | DONE. PROCESSING is claimed BEFORE the
+  // gateway call so a double-click / second admin can never double-refund;
+  // a stuck PROCESSING means "check gateway", never fake success.
+  refundState String @default("")
+  refundRef String? @unique // gateway refund id once known
   id String @id @default(cuid())
   userId String
   kind String // PLAN | TEMPLATE | DOMAIN
@@ -309,7 +375,7 @@ model Order {
   billing String @default("MONTHLY") // MONTHLY | YEARLY | ONE_TIME
   amountPaise Int
   status String @default("PENDING_PAYMENT") // PENDING_PAYMENT | PAID | CANCELLED | REFUNDED
-  testMode Boolean @default(false) // legacy column, always false
+  testMode Boolean @default(false) // true = one-click test payment, excluded from revenue
   createdAt DateTime @default(now())
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   invoice Invoice?
@@ -322,8 +388,25 @@ model Invoice {
   id String @id @default(cuid())
   orderId String @unique
   number String @unique
-  amountPaise Int
-  status String @default("ISSUED") // ISSUED | PAID | VOID
+  amountPaise Int // total payable (subtotal + tax)
+  subtotalPaise Int @default(0)
+  taxPaise Int @default(0)
+  taxRateBps Int @default(0)
+  taxLabel String @default("") // e.g. GST; empty = no tax charged
+  sacCode String @default("")
+  // Seller/buyer snapshot at issue time. Empty sellerGstin = NOT a GST tax
+  // invoice and must be labelled as such; never invent a GSTIN.
+  sellerName String @default("")
+  sellerAddress String @default("")
+  sellerGstin String @default("")
+  placeOfSupply String @default("")
+  buyerName String @default("")
+  buyerEmail String @default("")
+  buyerGstin String @default("")
+  refundedPaise Int @default(0)
+  creditNoteNumber String? @unique // issued on full refund instead of voiding history
+  creditedAt DateTime?
+  status String @default("ISSUED") // ISSUED | PAID | VOID | CREDITED
   createdAt DateTime @default(now())
   order Order @relation(fields:[orderId], references:[id], onDelete:Cascade)
 }
@@ -336,6 +419,8 @@ model Subscription {
   status String @default("PENDING_PAYMENT") // PENDING_PAYMENT | ACTIVE | CANCELLED | EXPIRED
   cancelAtPeriodEnd Boolean @default(false)
   currentPeriodEnd DateTime
+  graceUntil DateTime? // service continues until here after period end (not when cancelAtPeriodEnd)
+  lastRenewalReminderKey String @default("") // "<periodEndISO>:<stage>" dedupe claim
   createdAt DateTime @default(now())
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   plan Plan @relation(fields:[planId], references:[id])
@@ -358,6 +443,7 @@ model Domain {
   @@index([userId])
 }
 model Site {
+  @@unique([userId, idemKey])
   id String @id @default(cuid())
   userId String
   templateId String
@@ -370,15 +456,22 @@ model Site {
   content String @default("{}") // JSON draft fields (edits stay draft until publish)
   publishedContent String @default("") // JSON snapshot served publicly
   publishedServices String @default("")
-  idemKey String? @unique
+  publishedMedia String @default("") // JSON array of media ids snapshot at publish
+  publishedBasics String @default("") // JSON snapshot of name/category/city/phone/whatsapp
+  idemKey String?
   appliedSuggestions String @default("[]")
   status String @default("DRAFT") // DRAFT | PUBLISHED
   subdomain String? @unique
   generationMs Int @default(0)
+  draftVersion Int @default(0)
+  publishedVersion Int @default(0)
+  previewMode String @default("DESKTOP") // DESKTOP | MOBILE — responsive preview state
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   template Template @relation(fields:[templateId], references:[id])
+  versions SiteVersion[]
+  mediaAssets MediaAsset[]
   @@index([userId, updatedAt])
 }
 model TemplatePurchase {
@@ -401,11 +494,14 @@ model ServiceTask {
   assignee String @default("")
   deliveryMode String @default("TEAM") // TEAM | OWNER | PARTNER | SELF_SERVE — decision can change later
   note String @default("Our team is setting this up. We will update the status here.")
+  dueAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   order Order? @relation(fields:[orderId], references:[id])
+  deliverables ServiceDeliverable[]
   @@index([status, createdAt])
+  @@index([userId, status])
 }
 
 // Internal product events (no third party): signup, inquiry, order, payment,
@@ -427,6 +523,10 @@ model Counter {
 model ServiceDeliverable {
   id String @id @default(cuid())
   userId String
+  taskId String?
+  assignee String @default("")
+  clientNote String @default("")
+  dueAt DateTime?
   service String // plan slug
   title String
   note String @default("")
@@ -434,5 +534,121 @@ model ServiceDeliverable {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  task ServiceTask? @relation(fields:[taskId], references:[id], onDelete:SetNull)
   @@index([userId, service, createdAt])
+  @@index([status, createdAt])
+}
+
+// Atomic rate-limit buckets: one row per key+window, incremented in a
+// single UPDATE so parallel bursts cannot all read "under cap".
+model RateBucket {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model EmailVerification {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  @@index([userId])
+}
+
+// ---- Production readiness P0: versions, notifications, jobs, media ----
+// Immutable snapshot of a site draft/published state. Restore copies a
+// snapshot back into the draft (or published slot for rollback); history
+// itself is never mutated.
+model SiteVersion {
+  id String @id @default(cuid())
+  siteId String
+  version Int
+  kind String // DRAFT | PUBLISHED
+  content String // JSON SiteContent snapshot
+  services String @default("")
+  basics String @default("{}") // JSON {name,category,city,phone,whatsapp}
+  publishedBasics String @default("") // PUBLISHED snapshots: basics served live at publish time (rollback restores these, not draft basics)
+  publishedMedia String @default("") // PUBLISHED snapshots: JSON media ids served live at publish time
+  appliedSuggestions String @default("[]")
+  note String @default("")
+  createdBy String @default("")
+  createdAt DateTime @default(now())
+  site Site @relation(fields:[siteId], references:[id], onDelete:Cascade)
+  @@unique([siteId, version])
+  @@index([siteId, kind, createdAt])
+}
+// In-app notification (email is a job on top of this, never the only copy).
+model Notification {
+  id String @id @default(cuid())
+  userId String
+  type String
+  title String
+  body String @default("")
+  href String @default("")
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@index([userId, readAt, createdAt])
+}
+// Durable in-DB job queue (Phase 1): AI/email/team-notify work survives a
+// request crash, retries with backoff, dead-letters after maxAttempts.
+// idemKey unique = enqueueing twice is safe.
+model Job {
+  id String @id @default(cuid())
+  kind String // TEAM_EMAIL | USER_EMAIL | AI_DRAFT
+  payload String @default("{}") // JSON, never secrets
+  result String @default("")
+  status String @default("QUEUED") // QUEUED | RUNNING | SUCCEEDED | FAILED | DEAD | EXPIRED (stale email, never sent)
+  attempts Int @default(0)
+  maxAttempts Int @default(5)
+  runAfter DateTime @default(now())
+  lastError String @default("")
+  idemKey String? @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, runAfter])
+}
+// Client media. Phase 1 stores small validated images in the DB (<=512KB,
+// magic-byte checked); move bytes to object storage before large media.
+// Access is owner-only via /api/media/[id]; never a public URL by default.
+model MediaAsset {
+  id String @id @default(cuid())
+  userId String
+  siteId String?
+  filename String
+  mime String
+  size Int
+  sha256 String
+  data Bytes
+  status String @default("READY") // READY | QUARANTINED
+  sortOrder Int @default(0)
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  site Site? @relation(fields:[siteId], references:[id], onDelete:SetNull)
+  @@index([userId, createdAt])
+  @@index([siteId])
+}
+
+// Atomic webhook dedupe claim: one row per provider event id, created in
+// the SAME transaction as the state change it guards. A replay hits the
+// unique constraint and rolls back — it can never double-apply a refund.
+model WebhookReceipt {
+  id String @id @default(cuid())
+  provider String // razorpay
+  eventKey String @unique // e.g. refund:<refundId>
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+// Admin-editable business settings (legal identity, GST/tax, public contact,
+// renewal grace). Key/value so frontend + invoice code share one registry
+// (src/lib/settings.ts). Empty value = not set yet; never seed fake identity.
+model AppSetting {
+  key String @id
+  value String @default("")
+  updatedBy String @default("")
+  updatedAt DateTime @updatedAt
 }

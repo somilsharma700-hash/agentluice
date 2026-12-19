@@ -117,7 +117,21 @@ success).
 
 Local, production build: smoke 38/38, PDF flow 56/56, edge 35/35 = **129/129**.
 TypeScript clean, build clean. Expiry gate verified by expiring a subscription in DB:
-published site switched to renewal page. Live counts recorded in final report.
+published site switched to renewal page.
+
+## Deploy status (honest)
+
+GitHub main is pushed and deployable (commits 6f673e2 + 4bb0c12; retired admin
+screens are 404 stubs because snapshot push cannot delete files; seed DB is rebuilt
+fresh at build time with catalogue only, admin password from ADMIN_SEED_PASSWORD
+env var now set on the Vercel project, value not in repo).
+Vercel deploy from this agent was blocked: inline file payload exceeds the
+connector CLI argument limit, and git-source deploy returns
+`incorrect_git_source_info` because the Vercel project is not linked to the
+private GitHub repo. Live site therefore still runs the previous version
+(verified: old wording present, /geo 404) until the repo is linked in Vercel
+(or deployed from the dashboard) and production deploy is triggered from main.
+Approval cards used: 2 (two batched GitHub snapshot pushes). No per-file cards.
 
 ## Scorecard before → after (benchmark named)
 

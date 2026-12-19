@@ -1,93 +1,201 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, X, ShieldCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 import { rupees } from "@/lib/catalog";
 import { checkoutPlanAction } from "@/lib/pdf-actions";
 import { isActive, HONEST, fmtDate } from "@/lib/status";
-import { razorpayConfigured } from "@/lib/integrations";
-import { Card, Notice, buttonVariants } from "@/components/ui";
+import { razorpayConfigured, testPaymentsAllowed } from "@/lib/integrations";
+import { Notice, buttonVariants } from "@/components/ui";
+import { parseQueue, queueParam } from "@/lib/checkout-queue";
 import { IdemField, SubmitButton } from "@/components/client-bits";
+import { PaymentMarks } from "./payment-marks";
+import { BuyerTrust, loadPublicSettings, payablePaise, taxCharged, taxOnPaise, taxSummary } from "@/components/buyer-trust";
+import { Suspense } from "react";
+import { NoticeToast } from "@/components/library-bits";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Checkout — Louis Agent" };
+/** Checkout progress: Plan → Account → Payment. `current` is 1-based. */
+function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
+  const steps = ["Choose plan", "Your account", "Payment"];
+  return (
+    <ol aria-label="Checkout progress" className="mt-5 flex items-center gap-2">
+      {steps.map((stepLabel, i) => {
+        const n = i + 1;
+        const done = n < current;
+        const active = n === current;
+        return (
+          <li key={stepLabel} className="flex items-center gap-2" aria-current={active ? "step" : undefined}>
+            <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${done ? "bg-accent text-white" : active ? "bg-ink text-paper" : "border border-line-strong text-ink-faint"}`}>
+              {done ? <Check size={12} /> : n}
+            </span>
+            <span className={`text-[13px] whitespace-nowrap ${active ? "font-semibold text-ink" : done ? "font-medium text-ink-soft" : "text-ink-faint"} ${active ? "" : "max-sm:hidden"}`}>{stepLabel}</span>
+            {n < steps.length && <span aria-hidden className={`mx-1 h-px w-6 sm:w-10 ${done ? "bg-accent" : "bg-line-strong"}`} />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
   const plan = await db.plan.findUnique({ where: { slug: sp.plan || "website" } });
   if (!plan || !plan.active) redirect("/plans?error=" + encodeURIComponent("That plan is not available."));
   const billing = sp.billing === "YEARLY" ? "YEARLY" : "MONTHLY";
+  // Sequential checkout: services queued behind this one (from the
+  // plans counter). Re-validated against active plans; unknown slugs drop.
+  const queueSlugs = parseQueue(sp.queue, plan!.slug);
+  const queuedPlans = queueSlugs.length
+    ? await db.plan.findMany({ where: { slug: { in: queueSlugs }, active: true } })
+    : [];
+  const queued = queueSlugs
+    .map((slug) => queuedPlans.find((q) => q.slug === slug))
+    .filter((q): q is NonNullable<typeof q> => Boolean(q));
+  const queue = queued.map((q) => q.slug);
+  const template = sp.template ? await db.template.findUnique({ where: { slug: sp.template } }) : null;
   const user = await currentUser();
   const amount = billing === "YEARLY" ? plan!.yearlyPaise : plan!.monthlyPaise;
   const sub = user
     ? await db.subscription.findUnique({ where: { userId_planId: { userId: user.id, planId: plan!.id } } })
     : null;
   const active = isActive(sub);
-  const next = `/checkout?plan=${plan!.slug}&billing=${billing}`;
+  const next = `/checkout?plan=${plan!.slug}&billing=${billing}${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`;
+  const settings = await loadPublicSettings();
+  const tax = taxSummary(settings);
+  const taxPaise = taxOnPaise(amount, settings);
+  const dueTodayPaise = payablePaise(amount, settings);
+  const templateDuePaise = template && template.tier === "PAID" ? template.pricePaise : 0;
+  const templatePayablePaise = payablePaise(templateDuePaise, settings);
+  const queuedTotalPaise = queued.reduce(
+    (sum, q) => sum + payablePaise(billing === "YEARLY" ? q.yearlyPaise : q.monthlyPaise, settings), 0);
   const periodEnd = new Date(active ? sub!.currentPeriodEnd : Date.now());
   periodEnd.setMonth(periodEnd.getMonth() + (billing === "YEARLY" ? 12 : 1));
   return (
-    <div className="mx-auto max-w-2xl py-12">
-      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Checkout</p>
-      <h1 className="mt-3 font-display text-4xl font-medium tracking-tight">{plan!.name} plan</h1>
-      <div className="mt-5 space-y-3">
-        {sp.error && <Notice tone="err">{sp.error}</Notice>}
-        {!razorpayConfigured() && <Notice tone="warn">{HONEST.checkout}</Notice>}
+    <div className="rise mx-auto max-w-4xl py-8 sm:py-12">
+      <Suspense fallback={null}><NoticeToast /></Suspense>
+      <p className="eyebrow">Checkout</p>
+      <div className="mt-2 border-b border-line pb-5">
+        <h1 className="display-md">{plan!.name} plan</h1>
+        <p className="mt-1.5 text-[15px] text-ink-soft">{plan!.tagline}</p>
+        <CheckoutSteps current={user ? 3 : 2} />
       </div>
-      <Card className="mt-5 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl font-semibold">{plan!.name} · {billing === "YEARLY" ? "Yearly" : "Monthly"}</h2>
-            <p className="mt-1 text-sm text-ink-soft">{plan!.tagline}</p>
-          </div>
-          <p className="font-display text-3xl font-semibold">{rupees(amount)}</p>
+      {(sp.error || !razorpayConfigured()) && (
+        <div className="mt-4 space-y-3">
+          {sp.error && <Notice tone="err">{sp.error}</Notice>}
+          {!razorpayConfigured() && testPaymentsAllowed() && <Notice tone="warn">{HONEST.checkout}</Notice>}
+          {!razorpayConfigured() && !testPaymentsAllowed() && <Notice tone="warn">Online payment is being connected. Your order will be saved and our team will confirm payment with you — no charge is taken here.</Notice>}
         </div>
-        <div className="mt-4 flex gap-2" role="group" aria-label="Billing period">
-          <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY`} aria-current={billing === "MONTHLY" ? "page" : undefined} className={buttonVariants({ variant: billing === "MONTHLY" ? "primary" : "outline", size: "sm" })}>Monthly · {rupees(plan!.monthlyPaise)}</Link>
-          <Link href={`/checkout?plan=${plan!.slug}&billing=YEARLY`} aria-current={billing === "YEARLY" ? "page" : undefined} className={buttonVariants({ variant: billing === "YEARLY" ? "primary" : "outline", size: "sm" })}>Yearly · {rupees(plan!.yearlyPaise)}</Link>
-        </div>
-        <ul className="mt-5 space-y-1.5 border-t border-line pt-4 text-sm leading-relaxed text-ink-soft">
-          {plan!.deliverables.split("\n").filter(Boolean).slice(0, 4).map((x) => (
-            <li key={x} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />{x}</li>
-          ))}
-        </ul>
-        <dl className="mt-5 space-y-1.5 border-t border-line pt-4 text-sm text-ink-soft">
-          <div className="flex justify-between"><dt>{plan!.name} ({billing === "YEARLY" ? "1 year" : "1 month"})</dt><dd className="font-semibold text-ink">{rupees(amount)}</dd></div>
-          <div className="flex justify-between"><dt>Taxes, ad spend, message charges</dt><dd>Shown separately where they apply</dd></div>
-          <div className="flex justify-between"><dt>Active until</dt><dd className="font-semibold text-ink">{fmtDate(periodEnd)}</dd></div>
-          <div className="flex justify-between border-t border-line pt-2 text-base"><dt className="font-semibold text-ink">Total today</dt><dd className="font-display font-semibold text-ink">{rupees(amount)}</dd></div>
-        </dl>
-        {active && (
-          <p className="mt-4 rounded-md bg-accent-soft px-4 py-3 text-sm text-accent-deep">
-            {plan!.name} is already active until {fmtDate(sub!.currentPeriodEnd)}. Paying now extends it to {fmtDate(periodEnd)}.
-          </p>
-        )}
-        {user ? (
-          <form action={checkoutPlanAction} className="mt-6">
-            <IdemField />
-            <input type="hidden" name="plan" value={plan!.slug} />
-            <input type="hidden" name="billing" value={billing} />
-            <SubmitButton className="w-full py-3 text-base" pendingLabel="Processing payment…">
-              {`Pay ${rupees(amount)}`}
-            </SubmitButton>
-            <p className="mt-3 text-center text-sm text-ink-soft">
-              {active ? "Your service extends immediately and a new invoice appears in your dashboard."
-                : `${plan!.name} becomes Active in your dashboard immediately, with an invoice in Orders & invoices.`}
+      )}
+      <div className="mt-6 grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="panel p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-[15px] font-semibold tracking-tight">{plan!.name} · {billing === "YEARLY" ? "Yearly" : "Monthly"}</h2>
+              <p className="mt-1 text-sm text-ink-soft">Choose how often you are billed. You can cancel any time.</p>
+            </div>
+            <p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{rupees(amount)}</p>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface-2 p-1" role="group" aria-label="Billing period">
+            <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`} aria-current={billing === "MONTHLY" ? "page" : undefined}
+              className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2.5 text-center text-sm transition-colors ${billing === "MONTHLY" ? "bg-surface font-semibold text-ink shadow-[0_1px_3px_rgba(22,33,28,0.12)] ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
+              Monthly · <span className="tabular-nums">{rupees(plan!.monthlyPaise)}</span>
+            </Link>
+            <Link href={`/checkout?plan=${plan!.slug}&billing=YEARLY${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`} aria-current={billing === "YEARLY" ? "page" : undefined}
+              className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2.5 text-center text-sm transition-colors ${billing === "YEARLY" ? "bg-surface font-semibold text-ink shadow-[0_1px_3px_rgba(22,33,28,0.12)] ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
+              Yearly · <span className="tabular-nums">{rupees(plan!.yearlyPaise)}</span>
+            </Link>
+          </div>
+          <h3 className="mt-6 font-mono text-[11px] font-semibold tracking-[0.14em] text-ink-soft uppercase">What is included</h3>
+          <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-soft">
+            {plan!.deliverables.split("\n").filter(Boolean).map((x) => (
+              <li key={x} className={`flex gap-2.5 ${x.startsWith("Not included:") ? "text-ink-faint" : ""}`}>
+                  {x.startsWith("Not included:")
+                    ? <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-brick-soft"><X size={11} className="text-brick" aria-hidden /></span>
+                    : <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-accent-soft"><Check size={11} className="text-accent-deep" aria-hidden /></span>}
+                  {x}
+                </li>
+            ))}
+          </ul>
+          {!active && sub?.status === "PENDING_PAYMENT" && (
+            <p role="status" className="mt-5 rounded-xl border border-marigold/40 bg-warn-soft px-4 py-3 text-sm leading-relaxed text-marigold">
+              <strong>Pending payment:</strong> an earlier {plan!.name} order is still awaiting payment — nothing has been charged for it yet.
+              Paying here completes that order; you can also resume or cancel it from{" "}
+              <Link href="/dashboard/orders" className="font-semibold underline underline-offset-2">Orders &amp; invoices</Link>.
             </p>
-          </form>
-        ) : (
-          <div className="mt-6 space-y-3">
-            <Link href={`/signup?next=${encodeURIComponent(next)}`} className={`${buttonVariants({ size: "lg" })} w-full`}>Create account to continue</Link>
-            <p className="text-center text-sm text-ink-soft">
-              Already have an account?{" "}
-              <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-accent-deep underline">Log in</Link>
-              {" "}— your chosen plan stays selected.
+          )}
+          {active && (
+            <p className="mt-5 rounded-xl border border-accent/25 bg-accent-soft/60 px-4 py-3 text-sm leading-relaxed text-accent-deep">
+              {plan!.name} is already active until {fmtDate(sub!.currentPeriodEnd)}. Paying now extends it to {fmtDate(periodEnd)}.
+            </p>
+          )}
+        </section>
+
+        <section className="panel overflow-hidden md:sticky md:top-20">
+          <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">Order summary</h2>
+          <div className="px-5 py-4">
+            <dl className="space-y-2.5 text-sm text-ink-soft">
+              <div className="flex items-baseline justify-between gap-3"><dt>{plan!.name} ({billing === "YEARLY" ? "1 year" : "1 month"})</dt><dd className="font-semibold text-ink tabular-nums">{rupees(amount)}</dd></div>
+              {template && <div className="flex items-baseline justify-between gap-3"><dt>Template: {template.name}</dt><dd className="text-right">{template.tier === "PAID" ? `${rupees(template.pricePaise)} one-time, due at publish — not today` : "Included — ₹0 extra"}</dd></div>}
+              {templateDuePaise > 0 && <div className="flex items-baseline justify-between gap-3"><dt>First {billing === "YEARLY" ? "year" : "month"} total if you publish (plan + template{taxCharged(settings) && !settings.taxInclusive ? ` + ${settings.taxLabel || "GST"}` : ""})</dt><dd className="font-semibold text-ink tabular-nums">{rupees(dueTodayPaise + templatePayablePaise)}</dd></div>}
+              {taxPaise > 0
+                ? <div className="flex items-baseline justify-between gap-3"><dt>{settings.taxLabel || "GST"} @ {String(settings.taxRatePercent).replace(/\.0$/, "")}%{settings.taxInclusive ? " (included in the plan price)" : ""}</dt><dd className="font-semibold text-ink tabular-nums">{rupees(taxPaise)}</dd></div>
+                : <div className="flex items-baseline justify-between gap-3"><dt>{settings.taxLabel || "GST"}</dt><dd className="text-right">{tax.short}</dd></div>}
+              <div className="flex items-baseline justify-between gap-3"><dt>Ad spend, message charges</dt><dd className="text-right">Shown separately where they apply</dd></div>
+              <div className="flex items-baseline justify-between gap-3"><dt>Active until</dt><dd className="font-semibold text-ink tabular-nums">{fmtDate(periodEnd)}</dd></div>
+              {queued.length > 0 && (
+                <div className="border-t border-line pt-3 text-[13px] leading-relaxed">
+                  <dt className="font-semibold text-ink">Next in your checkout queue</dt>
+                  <dd className="mt-1">{queued.map((q) => `${q.name} · ${rupees(billing === "YEARLY" ? q.yearlyPaise : q.monthlyPaise)}`).join("  →  ")}
+                    <span className="block text-ink-soft">After this payment you go straight to {queued[0].name} checkout. Each service is paid and invoiced separately; you can stop after any step.</span>
+                    <span className="mt-1.5 block font-semibold text-ink tabular-nums">Total for all {queued.length + 1} steps: {rupees(dueTodayPaise + queuedTotalPaise)}{templateDuePaise > 0 ? `, plus ${rupees(templatePayablePaise)} template at publish` : ""}.</span>
+                  </dd>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3"><dt className="font-semibold text-ink">Due today — this step</dt><dd className="text-2xl leading-none font-semibold tracking-tight text-ink tabular-nums">{rupees(dueTodayPaise)}</dd></div>
+            </dl>
+            {user ? (
+              <form action={checkoutPlanAction} className="mt-5">
+                <IdemField />
+                <input type="hidden" name="plan" value={plan!.slug} />
+                <input type="hidden" name="billing" value={billing} />
+                {queue.length > 0 && <input type="hidden" name="queue" value={queue.join(",")} />}
+                <SubmitButton className="w-full rounded-full py-3 text-base tabular-nums" pendingLabel="Processing payment…">
+                  {`Pay ${rupees(dueTodayPaise)}`}
+                </SubmitButton>
+                <p className="mt-3 text-center text-[13px] leading-relaxed text-ink-soft">
+                  {active ? "Your service extends immediately and a new invoice appears in your dashboard."
+                    : `${plan!.name} becomes Active in your dashboard immediately, with an invoice in Orders & invoices.`}
+                </p>
+              </form>
+            ) : (
+              <div className="mt-5 space-y-3">
+                <Link href={`/signup?next=${encodeURIComponent(next)}`} className={`${buttonVariants({ size: "lg" })} w-full`}>Create account to continue</Link>
+                <p className="text-center text-sm text-ink-soft">
+                  Already have an account?{" "}
+                  <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-accent-deep underline-offset-2 hover:underline">Log in</Link>
+                  {" "}— your chosen plan stays selected.
+                </p>
+              </div>
+            )}
+            <p className="mt-4 flex items-start gap-2 border-t border-line pt-4 text-[13px] leading-relaxed text-ink-soft">
+              <ShieldCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+              <span>{razorpayConfigured()
+                ? "Payment is processed securely by Razorpay — your card details never touch Louis Agent. "
+                : "No card is charged on this page until online payment is connected. "}
+                Cancel any time; your invoice appears in your dashboard.</span>
+            </p>
+            <PaymentMarks configured={razorpayConfigured()} />
+            <p className="mt-3 text-xs leading-relaxed text-ink-soft">
+              By paying you agree to our <Link href="/terms" className="underline underline-offset-2">terms</Link>. Cancel any time from your dashboard; the plan stays active until the end of the paid period. If we cannot deliver a service you paid for, we refund it in full.
             </p>
           </div>
-        )}
-        <p className="mt-4 text-xs leading-relaxed text-ink-soft">
-          By paying you agree to our <Link href="/terms" className="underline">terms</Link>. Cancel any time from your dashboard; the plan stays active until the end of the paid period. If we cannot deliver a service you paid for, we refund it in full.
-        </p>
-      </Card>
+        </section>
+      </div>
+      <div className="panel mt-4 px-5 py-4">
+        <BuyerTrust variant="compact" />
+      </div>
     </div>
   );
 }

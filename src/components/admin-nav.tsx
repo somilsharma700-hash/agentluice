@@ -2,35 +2,56 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate } from "lucide-react";
+import {
+  LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate,
+  SquareKanban, ContactRound, Settings,
+} from "lucide-react";
 import { cn } from "@/components/cn";
 
+/* Role-aware nav: the server passes only the hrefs this staff role may open
+   (docs/48 matrix). Hiding is presentation only — every page and action
+   re-checks permission server-side. */
 const ITEMS = [
-  ["/admin", "Overview", LayoutDashboard],
-  ["/admin/crm", "CRM", Briefcase],
-  ["/admin/catalog", "Plans & Templates", LayoutTemplate],
-  ["/admin/users", "Users", Users],
-  ["/admin/support", "Support", LifeBuoy],
-  ["/admin/audit", "Audit Log", ScrollText],
+  ["/admin", "Overview", LayoutDashboard, null],
+  ["/admin/crm", "CRM", Briefcase, "newLeads"],
+  ["/admin/clients", "Clients", ContactRound, null],
+  ["/admin/delivery", "Delivery", SquareKanban, "deliveryOpen"],
+  ["/admin/catalog", "Plans & Templates", LayoutTemplate, null],
+  ["/admin/users", "Users", Users, null],
+  ["/admin/support", "Support", LifeBuoy, "openTickets"],
+  ["/admin/audit", "Audit Log", ScrollText, null],
+  ["/admin/settings", "Settings", Settings, null],
 ] as const;
 
-export function AdminNav() {
+export type AdminNavCounts = { newLeads: number; openTickets: number; deliveryOpen: number };
+
+export function AdminNav({ counts, allowed }: { counts?: AdminNavCounts; allowed?: string[] }) {
   const pathname = usePathname();
+  const items = allowed ? ITEMS.filter(([href]) => allowed.includes(href)) : ITEMS;
   return (
-    <nav aria-label="Admin" className="flex gap-1 overflow-x-auto border-b border-line pb-px text-sm font-medium">
-      {ITEMS.map(([href, label, Icon]) => {
+    <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-2 py-2 text-sm font-medium sm:px-3">
+      {items.map(([href, label, Icon, countKey]) => {
         const active = href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+        const count = countKey && counts ? counts[countKey] : 0;
         return (
           <Link
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
+            aria-label={count > 0 ? `${label}, ${count} ${countKey === "newLeads" ? "new leads" : countKey === "openTickets" ? "open tickets" : "open delivery items"}` : undefined}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 whitespace-nowrap",
-              active ? "border-accent text-accent-deep" : "border-transparent text-ink-soft hover:text-ink"
+              "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 whitespace-nowrap transition-colors",
+              active
+                ? "bg-accent-soft font-semibold text-accent-deep shadow-[inset_0_0_0_1px_rgba(12,90,76,0.18)]"
+                : "text-ink-soft hover:bg-paper-deep hover:text-ink"
             )}
           >
-            <Icon size={15} aria-hidden /> {label}
+            <Icon size={15} aria-hidden className={active ? "text-accent" : "text-ink-faint"} /> {label}
+            {count > 0 && (
+              <span aria-hidden className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white tabular-nums">
+                {count > 99 ? "99+" : count}
+              </span>
+            )}
           </Link>
         );
       })}

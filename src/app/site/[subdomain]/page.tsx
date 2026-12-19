@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Phone } from "lucide-react";
 import { notFound } from "next/navigation";
 import { db, safeJson } from "@/lib/db";
 import { isActive } from "@/lib/status";
@@ -16,10 +18,13 @@ export async function generateMetadata({ params }: { params: Promise<{ subdomain
   const { subdomain } = await params;
   const site = await loadSite(subdomain);
   if (!site) return { title: "Website not found" };
-  const content = safeJson<SiteContent>(site.publishedContent || site.content, {});
+  // Published snapshot only — draft content/basics never leak into metadata.
+  const basics = safeJson<Record<string, string>>(site.publishedBasics || "{}", {});
+  const content = safeJson<SiteContent>(site.publishedContent || "{}", {});
+  const name = basics.name || "Website";
   return {
-    title: `${site.name}${site.city ? ` — ${site.city}` : ""}`,
-    description: content.about?.slice(0, 160) || `${site.name}, ${site.category}${site.city ? ` in ${site.city}` : ""}.`,
+    title: `${name}${basics.city ? ` — ${basics.city}` : ""}`,
+    description: content.about?.slice(0, 160) || `${name}${basics.category ? `, ${basics.category}` : ""}${basics.city ? ` in ${basics.city}` : ""}.`,
   };
 }
 
@@ -31,28 +36,68 @@ export default async function Page({ params }: { params: Promise<{ subdomain: st
   const sub = await db.subscription.findFirst({
     where: { userId: site!.user.id, plan: { slug: "website" } },
   });
-  if (!isActive(sub)) {
+  // Premium template entitlement is re-checked live: refund/deactivation
+  // takes the site down even if it was published while entitled.
+  let templateEntitled = site!.template.active && site!.template.tier !== "PAID";
+  if (site!.template.active && site!.template.tier === "PAID") {
+    templateEntitled = Boolean(await db.templatePurchase.findUnique({
+      where: { userId_templateId: { userId: site!.user.id, templateId: site!.templateId } },
+    }));
+  }
+  // No publish snapshot = nothing was ever published through the snapshot
+  // path (legacy rows were backfilled by migration 20261219030000). Draft
+  // content is never served as a fallback.
+  const basics = safeJson<Record<string, string>>(site!.publishedBasics || "{}", {});
+  const hasSnapshot = Boolean(site!.publishedBasics && site!.publishedContent);
+  if (!isActive(sub) || !templateEntitled || !hasSnapshot) {
     return (
-      <div className="mx-auto max-w-xl py-16 text-center">
-        <h1 className="font-display text-3xl font-medium tracking-tight">{site!.name}</h1>
-        <p className="mt-3 leading-relaxed text-ink-soft">
-          This website is temporarily unavailable. If this is your business,
-          log in to your Louis Agent dashboard and renew the Website plan to
-          bring it back — your content and address are saved.
-        </p>
-        {site!.phone && <p className="mt-4 text-sm font-semibold">Call: {site!.phone}</p>}
+      <div className="published-site mx-auto max-w-xl py-16 sm:py-24">
+        <div className="panel px-6 py-12 text-center sm:px-10">
+          <p className="eyebrow">{site!.category}{site!.city ? ` · ${site!.city}` : ""}</p>
+          <h1 className="display-md mt-3">{site!.name}</h1>
+          <p className="mx-auto mt-4 max-w-md leading-relaxed text-ink-soft">
+            This website is temporarily unavailable. If this is your business,
+            log in to your Louis Agent dashboard and renew the Website plan to
+            bring it back — your content and address are saved.
+          </p>
+          {basics.phone && (
+            <p className="mt-6">
+              <a href={`tel:${basics.phone.replace(/[^+0-9]/g, "")}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink">
+                <Phone size={15} aria-hidden /> Call: {basics.phone}
+              </a>
+            </p>
+          )}
+          <p className="mt-6 text-sm">
+            <Link href="/login" className="font-semibold text-accent-deep underline underline-offset-4">
+              Log in to Louis Agent
+            </Link>
+          </p>
+        </div>
       </div>
     );
   }
-  const content = safeJson<SiteContent>(site!.publishedContent || site!.content, {});
+  const content = safeJson<SiteContent>(site!.publishedContent, {});
+  // Customer photos in publish-snapshot order: first is the hero, rest the
+  // gallery. Served publicly only while this site is live (/api/site-media).
+  // Photos/basic details come from the publish snapshot, not the draft:
+  // uploading, deleting or editing basics stays private until republish.
+  // No legacy fallback: pre-snapshot rows were backfilled by migration.
+  const snapIds = safeJson<string[]>(site!.publishedMedia || "[]", []);
+  const media = snapIds.map((id) => ({ id }));
   return (
-    <div className="py-10">
+    <div className="published-site w-full [&>div:first-child]:rounded-none [&>div:first-child]:border-x-0">
       <SitePreview
-        template={site!.template} name={site!.name} category={site!.category} city={site!.city}
-        phone={site!.phone} whatsapp={site!.whatsapp}
-        services={site!.publishedServices || site!.services} content={content}
+        template={site!.template} name={basics.name ?? ""} category={basics.category ?? ""} city={basics.city ?? ""}
+        phone={basics.phone ?? ""} whatsapp={basics.whatsapp ?? ""}
+        services={site!.publishedServices} content={content}
+        photos={media.map((m) => `/api/site-media/${m.id}`)} semanticHeadings
       />
-      <p className="mt-3 text-xs text-ink-soft">Published with Louis Agent.</p>
+      <p className="mt-5 flex items-center justify-center gap-2.5 text-center text-xs text-ink-faint">
+        <span aria-hidden className="h-px w-8 bg-line-strong" />
+        Published with Louis Agent.
+        <span aria-hidden className="h-px w-8 bg-line-strong" />
+      </p>
     </div>
   );
 }

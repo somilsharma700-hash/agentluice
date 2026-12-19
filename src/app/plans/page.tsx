@@ -1,42 +1,125 @@
-
-import Link from "next/link";
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
+import { Eyebrow } from "@/components/ui";
 import { rupees } from "@/lib/catalog";
-import { Card, buttonVariants } from "@/components/ui";
-import { Check } from "lucide-react";
-export const dynamic = "force-dynamic";
-export default async function Plans({ searchParams }: { searchParams: Promise<Record<string,string>> }) {
+import { PlansClient } from "./plans-client";
+import { BuyerTrust, TotalCostChecklist, loadPublicSettings, taxSummary } from "@/components/buyer-trust";
+export const revalidate = 60;
+export const metadata: Metadata = {
+  title: "Plans and pricing — Louis Agent",
+  description: "Monthly or yearly Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses. Starting prices shown up front; taxes, ad spend and message charges are shown separately before payment.",
+  alternates: { canonical: "/plans" },
+  openGraph: { title: "Plans and pricing — Louis Agent", description: "Monthly or yearly plans for your website, WhatsApp, social media and ads. You choose; cancel any time.", type: "website", url: "/plans" },
+};
+
+const notes: [string, string][] = [
+  ["Renewal and cancellation", "Renewal: your plan stays active until the end of the paid period. Renew from your dashboard at the price shown there — nothing is charged automatically. Cancel any time from your dashboard; cancellation takes effect at the end of the paid period."],
+  ["Refunds", "If we cannot deliver a service you paid for, we refund it in full. Contact support to ask."],
+];
+
+export default async function Plans({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
   const yearly = sp.billing === "YEARLY";
-  const plans = await db.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
+  const [plans, settings] = await Promise.all([
+    db.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    loadPublicSettings(),
+  ]);
+  const tax = taxSummary(settings);
+  const allNotes: [string, string][] = [
+    ["Taxes", `${tax.note} Ad spend and message charges, where they apply, are also shown separately before payment.`],
+    ...notes,
+  ];
   return (
-    <div className="py-12">
-      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Plans and pricing</p>
-      <h1 className="mt-3 font-display text-4xl font-medium tracking-tight">Monthly or yearly. You choose.</h1>
-      <p className="mt-3 max-w-2xl leading-relaxed text-ink-soft">Every plan is offered with monthly and yearly billing. Starting prices are shown below; anything extra is confirmed with you before payment.</p>
-      <div className="mt-6 inline-flex rounded-md border border-line-strong bg-surface p-1" role="group" aria-label="Billing period">
-        <Link href="/plans?billing=MONTHLY" className={`rounded px-4 py-2 text-sm font-semibold ${!yearly ? "bg-accent text-white" : "text-ink-soft"}`}>Monthly</Link>
-        <Link href="/plans?billing=YEARLY" className={`rounded px-4 py-2 text-sm font-semibold ${yearly ? "bg-accent text-white" : "text-ink-soft"}`}>Yearly</Link>
+    <div className="py-14 sm:py-20">
+      {/* ---------- Header ---------- */}
+      <div className="grid gap-8 md:grid-cols-12 md:items-end">
+        <div className="md:col-span-7">
+          <Eyebrow rule className="rise">Plans and pricing</Eyebrow>
+          <h1 className="rise rise-1 mt-6 font-display text-[clamp(2.2rem,10vw,5.2rem)] leading-[1.0] font-[560] tracking-[-0.025em]">
+            Monthly or yearly. <em className="text-accent-deep italic">You choose.</em>
+          </h1>
+        </div>
+        <div className="rise rise-2 md:col-span-5 md:pb-2">
+          <p className="lede max-w-md">
+            Every plan is offered with monthly and yearly billing. Starting prices are shown below; anything extra is confirmed with you before payment.
+          </p>
+          {plans[0] && (
+            <p className="mt-8 border-t border-line-strong pt-5">
+              <span className="meta-label block">
+                {plans[0].name} starts at
+              </span>
+              <span className="numeral mt-1 block text-[clamp(2.4rem,11vw,5rem)] text-accent-deep tabular-nums">
+                {rupees(plans[0].monthlyPaise)}
+                <span className="ml-2 align-baseline font-sans text-base font-medium tracking-normal text-ink-soft not-italic">/ month</span>
+              </span>
+            </p>
+          )}
+        </div>
       </div>
-      <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {plans.map(p=>(
-          <Card key={p.id} className="flex flex-col p-6">
-            <h2 className="font-display text-2xl font-semibold">{p.name}</h2>
-            <p className="mt-1 text-sm font-medium text-accent-deep">{p.tagline}</p>
-            <p className="mt-3 text-sm leading-relaxed text-ink-soft">{p.description}</p>
-            <ul className="mt-3 flex-1 space-y-1.5 text-sm leading-relaxed text-ink-soft">
-              {p.deliverables.split("\n").filter(Boolean).slice(0,4).map(x=>(<li key={x} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />{x}</li>))}
-            </ul>
-            <p className="mt-5"><span className="font-display text-3xl font-semibold">{rupees(yearly?p.yearlyPaise:p.monthlyPaise)}</span> <span className="text-sm text-ink-soft">/ {yearly?"year":"month"}</span></p>
-            <p className="mt-1 text-xs text-ink-soft">{yearly ? `${rupees(Math.round(p.yearlyPaise/12))} / month, billed yearly${p.yearlyPaise < p.monthlyPaise*12 ? ` · you save ${rupees(p.monthlyPaise*12-p.yearlyPaise)} a year` : ""}` : `${rupees(p.yearlyPaise)} / year if you switch`}</p>
-            <Link href={`/checkout?plan=${p.slug}&billing=${yearly?"YEARLY":"MONTHLY"}`} className={`${buttonVariants({size:"md"})} mt-4`}>Choose {p.name}</Link>
-          </Card>
+
+      <PlansClient
+        initialYearly={yearly}
+        taxNote={tax.short}
+        plans={plans.map((p) => ({
+          id: p.id, slug: p.slug, name: p.name, tagline: p.tagline, description: p.description,
+          monthlyPaise: p.monthlyPaise, yearlyPaise: p.yearlyPaise, deliverables: p.deliverables,
+        }))}
+      />
+
+      {/* ---------- Total cost, in one place ---------- */}
+      <div className="mt-14 grid gap-6">
+        <TotalCostChecklist
+          title="Your total cost, in one place"
+          intro="Everything you can be asked to pay, and when. Nothing else is added later without showing it to you first."
+          rows={[
+            {
+              label: "Plan you choose",
+              value: plans[0] ? `${plans[0].name} ${rupees(plans[0].monthlyPaise)}/month · ${rupees(plans[0].yearlyPaise)}/year` : "Priced above",
+              note: "Each service is its own plan with its own invoice. Prices for every plan are listed above.",
+            },
+            {
+              label: "Included template",
+              value: "₹0 extra",
+              note: "Included templates come with the Website plan — no separate template fee.",
+            },
+            {
+              label: "Premium template (optional)",
+              value: "One-time, at publish",
+              note: "Only if you choose one. Build and preview first; the one-time price on the template page is due only when you publish, never added to your plan total.",
+            },
+            {
+              label: "Domain",
+              value: "Registration fee separate",
+              note: "Publish on a Louis Agent address, or connect a domain you own. Registering a new domain costs its registration fee, shown before you confirm, and the domain stays in your name.",
+            },
+            {
+              label: settings.taxLabel || "GST",
+              value: tax.value,
+              note: tax.note,
+            },
+            {
+              label: "Ad spend and message charges",
+              value: "Separate, only if you use them",
+              note: "Ads and WhatsApp usage charges are paid separately and shown before you confirm. They are not part of the plan price.",
+            },
+            {
+              label: "Renewal",
+              value: "Manual — no auto-charge",
+              note: "Nothing is charged automatically. Renew from your dashboard at the price shown there, or cancel any time; the plan stays active until the end of the paid period.",
+            },
+          ]}
+        />
+        <BuyerTrust />
+      </div>
+
+      {/* ---------- Fine print ---------- */}
+      <div className="mt-14 grid gap-8 md:grid-cols-3">
+        {allNotes.map(([t, b]) => (
+          <div key={t} className="border-t border-line-strong pt-4">
+            <h2 className="meta-label text-ink">{t}</h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-ink-soft">{b}</p>
+          </div>
         ))}
-      </div>
-      <div className="mt-6 max-w-3xl space-y-2 text-sm leading-relaxed text-ink-soft">
-        <p>Taxes, ad spend and message charges, where they apply, are shown separately before payment.</p>
-        <p>Renewal: your plan stays active until the end of the paid period. Renew from your dashboard at the price shown there — nothing is charged automatically. Cancel any time from your dashboard; cancellation takes effect at the end of the paid period.</p>
-        <p>If we cannot deliver a service you paid for, we refund it in full. Contact support to ask.</p>
       </div>
     </div>
   );

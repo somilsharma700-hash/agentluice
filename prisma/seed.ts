@@ -1,5 +1,6 @@
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { mkdirSync, writeFileSync } from "fs";
@@ -14,7 +15,10 @@ import { PLAN_SEED, TEMPLATE_SEED } from "../src/lib/catalog";
 //   the seed without the env var does NOT rotate an existing admin password.
 // - Optional demo user: only when DEMO_SEED_EMAIL + DEMO_SEED_PASSWORD are
 //   both set in the environment (local development). Never seeded by default.
-const adapter = new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? "file:./dev.db" });
+const seedUrl = process.env.DATABASE_URL ?? "file:./dev.db";
+const adapter = /^postgres(ql)?:\/\//.test(seedUrl)
+  ? new PrismaPg({ connectionString: seedUrl })
+  : new PrismaBetterSqlite3({ url: seedUrl });
 const db = new PrismaClient({ adapter });
 
 const DEFAULT_SYSTEM_PROMPT =
@@ -28,16 +32,24 @@ async function main() {
   const envPassword = process.env.ADMIN_SEED_PASSWORD;
   const existingAdmin = await db.user.findUnique({ where: { email: adminEmail } });
   let admin = existingAdmin;
-  if (!existingAdmin || (envPassword && envPassword.length >= 12)) {
+  if (existingAdmin && existingAdmin.role !== "ADMIN" && process.env.ALLOW_ADMIN_PROMOTION !== "1") {
+    // Never silently promote a pre-registered account to ADMIN: an attacker
+    // who signed up with the admin email first would inherit admin + keep
+    // their live session. Owner must opt in explicitly.
+    console.log("Refusing to promote existing non-admin account to ADMIN. Set ALLOW_ADMIN_PROMOTION=1 only if this account is really yours.");
+  } else if (!existingAdmin || (envPassword && envPassword.length >= 12 && process.env.SEED_ROTATE_ADMIN === "1")) {
     const adminPassword = envPassword && envPassword.length >= 12
       ? envPassword
       : randomBytes(24).toString("base64url");
     const adminHash = await bcrypt.hash(adminPassword, 10);
     admin = await db.user.upsert({
       where: { email: adminEmail },
-      update: { role: "ADMIN", disabled: false, passwordHash: adminHash },
+      update: { role: "ADMIN", passwordHash: adminHash },
       create: { name: "Louis Agent Admin", email: adminEmail, passwordHash: adminHash, role: "ADMIN" },
     });
+    // Password/role change revokes every existing session + reset token.
+    await db.session.deleteMany({ where: { userId: admin.id } }).catch(() => {});
+    await db.passwordReset.updateMany({ where: { userId: admin.id, usedAt: null }, data: { usedAt: new Date() } }).catch(() => {});
     if (!envPassword || envPassword.length < 12) {
       const credPath = process.env.ADMIN_CREDENTIALS_FILE
         ?? join(process.cwd(), "..", "your_files", "louis-agent-admin-credentials.txt");
@@ -83,13 +95,13 @@ async function main() {
     });
   }
 
-  // Catalogue: create missing rows; refresh copy/layout/suggestions on
-  // existing rows without touching admin-edited prices or availability.
+  // Catalogue: create missing rows ONLY. Existing rows are admin-owned —
+  // a redeploy must never overwrite edited prices, deliverables or copy.
   for (const plan of PLAN_SEED) {
     const { monthlyPaise, ...rest } = plan;
     await db.plan.upsert({
       where: { slug: plan.slug },
-      update: { name: rest.name, tagline: rest.tagline, description: rest.description, deliverables: rest.deliverables, sortOrder: rest.sortOrder },
+      update: {},
       create: { ...rest, monthlyPaise, yearlyPaise: monthlyPaise * 10 },
     });
   }
@@ -97,10 +109,15 @@ async function main() {
     const { sections, suggestions, ...rest } = t;
     await db.template.upsert({
       where: { slug: t.slug },
+      // Catalogue-owned content tracks the catalogue on every seed, so
+      // template depth/copy improvements reach existing databases.
+      // Admin-owned fields — pricePaise, tier, active (the only template
+      // fields /admin/catalog edits, description included) — are never
+      // overwritten by a seed.
       update: {
-        name: rest.name, category: rest.category, palette: rest.palette, surface: rest.surface,
-        styleName: rest.styleName, layout: rest.layout, description: rest.description,
-        sections: JSON.stringify(sections), suggestions: JSON.stringify(suggestions), sortOrder: i + 1,
+        name: t.name, category: t.category, palette: t.palette, surface: t.surface,
+        styleName: t.styleName, layout: t.layout, sortOrder: i + 1,
+        sections: JSON.stringify(sections), suggestions: JSON.stringify(suggestions),
       },
       create: { ...rest, sortOrder: i + 1, sections: JSON.stringify(sections), suggestions: JSON.stringify(suggestions) },
     });

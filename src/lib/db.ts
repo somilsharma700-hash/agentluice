@@ -1,15 +1,19 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { copyFileSync, existsSync, mkdirSync } from "fs";
 import { dirname, join } from "path";
 
-// Database: SQLite file today (local ./dev.db; on Vercel a seeded copy in
-// /tmp). The /tmp copy is per-instance and can reset on cold start, so real
-// customer data needs the production PostgreSQL database — see
-// docs/41-production-fix-delivery.md for the one-step switch (DATABASE_URL
-// + provider change). The seed DB ships catalogue data only: no demo
-// account, no client data.
-function resolveUrl(): string {
+// Database, dual-mode:
+// - DATABASE_URL = postgres://…  → production PostgreSQL (permanent,
+//   shared across instances; schema pushed + seeded at build time by
+//   scripts/prepare-db.mjs). This is the one-step production switch.
+// - otherwise → SQLite file (local ./dev.db; on Vercel a seeded copy in
+//   /tmp). The /tmp copy is per-instance and can reset on cold start, so
+//   it is preview-only, never for real customer data.
+export const isPostgres = /^postgres(ql)?:\/\//.test(process.env.DATABASE_URL ?? "");
+
+function resolveSqliteUrl(): string {
   const url = process.env.DATABASE_URL ?? "file:./dev.db";
   if (url.startsWith("file:/tmp/")) {
     const target = url.slice("file:".length);
@@ -28,14 +32,16 @@ function resolveUrl(): string {
   return url;
 }
 
-const adapter = new PrismaBetterSqlite3({ url: resolveUrl() });
+const adapter = isPostgres
+  ? new PrismaPg({ connectionString: process.env.DATABASE_URL })
+  : new PrismaBetterSqlite3({ url: resolveSqliteUrl() });
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 export const db = globalForPrisma.prisma ?? new PrismaClient({ adapter });
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
 
-// Best-effort audit for ordinary actions. Admin content access does NOT use
-// this helper: it writes its audit row in the same transaction as the access
-// grant, fail-closed (see adminViewWorkspaceAction in actions.ts).
+// Best-effort audit for ordinary actions. Fail-closed access gates (client
+// profile view, admin media view) write their audit row directly and show
+// nothing if that write fails — they never use this helper.
 export async function audit(actor: string, action: string, detail = "", actorId?: string) {
   try {
     await db.auditLog.create({ data: { actor, action, detail: detail.slice(0, 500), actorId } });

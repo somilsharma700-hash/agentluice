@@ -1,3 +1,169 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, Check, X } from "lucide-react";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { rupees } from "@/lib/catalog";
+import { Badge, buttonVariants } from "@/components/ui";
+import { SitePreviewThumb, demoContent, sampleServices, sampleBusiness } from "@/components/site-preview";
+import { WebsiteProof } from "../service-page";
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Website builder — Louis Agent",
+  description: "Pick a template, answer a few business questions, use ready-made prompt suggestions, connect your domain and publish. Your domain stays in your name.",
+  alternates: { canonical: "/builder" },
+  openGraph: { title: "Website builder — Louis Agent", description: "Template-first website building for local businesses, with your own name, services, prices and photos.", type: "website", url: "/builder" },
+};
 
-import { ServicePage } from "../service-page";
-export default function Page(){ return <ServicePage slug="website" points={["Choose a template from the library first — basic templates are included, premium templates can be previewed before buying.","Answer a few business questions, then use ready-made prompt suggestions made for your template.","Review and refine the draft, connect your domain, and publish.","Your website service shows as Active in your dashboard sidebar."]} />; }
+const POINTS = [
+  "Choose a template from the library first — basic templates are included, premium templates can be previewed before buying.",
+  "Answer a few business questions, then use ready-made prompt suggestions made for your template.",
+  "Review and refine the draft, connect your domain, and publish.",
+  "Your website service shows as Active in your dashboard sidebar.",
+];
+
+export default async function Page() {
+  const [plan, templates] = await Promise.all([
+    db.plan.findUnique({ where: { slug: "website" } }),
+    db.template.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+  ]);
+  // One demo per trade, so the strip never repeats a sample business.
+  const demos = [...new Map(templates.map((t) => [t.category, t])).values()].slice(0, 3);
+  if (!plan || !plan.active) notFound();
+  return (
+    <div className="py-12 sm:py-16">
+      <div className="grid items-start gap-10 md:grid-cols-2">
+      <div className="rise max-w-3xl">
+        <p className="eyebrow">{plan!.name} plan</p>
+        <h1 className="display-xl mt-4">{plan!.tagline}</h1>
+        <p className="lede mt-5">{plan!.description}</p>
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY`} className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })}>
+            Choose {plan!.name} <ArrowRight size={16} aria-hidden />
+          </Link>
+          <Link href="/templates" className={buttonVariants({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}>
+            Browse templates
+          </Link>
+        </div>
+      </div>
+      <div className="rise rise-2 [&>figure]:mt-0">
+        <WebsiteProof />
+      </div>
+      </div>
+
+      {/* how the builder runs, step by step */}
+      <ol className="rise rise-1 mt-14 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 md:grid-cols-4">
+        {POINTS.map((point, i) => (
+          <li key={point} className="bg-surface p-6">
+            <p className="eyebrow">
+              STEP {String(i + 1).padStart(2, "0")}
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-ink-soft">{point}</p>
+          </li>
+        ))}
+      </ol>
+
+      {/* live template demos */}
+      <div className="mt-16 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">Template library</p>
+          <h2 className="display-md mt-2.5">Start from a designed template</h2>
+          <p className="mt-2 max-w-xl leading-relaxed text-ink-soft">
+            Every template is a complete one-page website — navigation, services with your prices, and WhatsApp booking built in.
+          </p>
+        </div>
+        <Link href="/templates" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-deep underline underline-offset-4">
+          All templates <ArrowRight size={14} aria-hidden />
+        </Link>
+      </div>
+      <div className="mt-7 grid items-start gap-6 md:grid-cols-3">
+        {demos.map((t) => (
+          <div key={t.id} className="group">
+            <Link href={`/templates/${t.slug}`} className="block" aria-label={`View ${t.name} template details`}>
+            <div className="browser-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_-20px_rgba(22,33,28,.35)]">
+              <div className="browser-bar">
+                <span className="browser-dot" aria-hidden />
+                <span className="browser-dot" aria-hidden />
+                <span className="browser-dot" aria-hidden />
+                <span className="browser-url">templates/{t.slug}</span>
+              </div>
+              <div className="bg-paper-deep/50 p-2.5">
+                <SitePreviewThumb template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
+              </div>
+            </div>
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm font-semibold">
+              {t.name}
+              <Badge tone={t.tier === "PAID" ? "premium" : "active"}>
+                {t.tier === "PAID" ? `Premium · ${rupees(t.pricePaise)} one-time` : "Included with Website plan"}
+              </Badge>
+              <span className="inline-flex items-center gap-1 font-semibold text-accent-deep">
+                View template <ArrowRight size={14} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </p>
+            </Link>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-16 grid items-start gap-6 md:grid-cols-[2fr_1fr]">
+        <div className="space-y-6">
+          <section className="panel p-6 sm:p-8">
+            <h2 className="display-md">What is included</h2>
+            <ul className="mt-5 grid gap-x-8 gap-y-3 text-sm leading-relaxed text-ink-soft sm:grid-cols-2">
+              {plan!.deliverables.split("\n").filter(Boolean).map((x) => (
+                <li key={x} className={`flex gap-2.5 ${x.startsWith("Not included:") ? "text-ink-faint" : ""}`}>
+                  {x.startsWith("Not included:") ? (
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brick-soft text-brick">
+                      <X size={12} aria-hidden />
+                    </span>
+                  ) : (
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-deep">
+                      <Check size={12} aria-hidden />
+                    </span>
+                  )}
+                  {x}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="panel p-6 sm:p-8">
+            <h2 className="display-md">Before you publish</h2>
+            <ul className="mt-5 space-y-4">
+              {[
+                ["Your address", "Publish on a Louis Agent address, buy a domain, or connect your own — your domain stays in your name."],
+                ["Premium templates", "Build with a premium template freely; you pay for it once, only when you publish."],
+                ["Your words stay yours", "Suggestion cards never overwrite text you edited yourself, and no invented reviews, prices or results go on your website."],
+              ].map(([title, body]) => (
+                <li key={title} className="flex gap-4 text-sm leading-relaxed text-ink-soft">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-deep">
+                    <Check size={13} aria-hidden />
+                  </span>
+                  <span><strong className="font-semibold text-ink">{title}.</strong> {body}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        <aside className="band-ink rounded-2xl p-6 sm:p-8 lg:sticky lg:top-24">
+          <p className="meta-label text-paper/60">Starting price</p>
+          <p className="mt-3">
+            <span className="text-5xl font-bold tracking-tight tabular-nums">{rupees(plan!.monthlyPaise)}</span>{" "}
+            <span className="text-sm text-paper/70">/ month</span>
+          </p>
+          <p className="mt-2 text-sm tabular-nums">or {rupees(plan!.yearlyPaise)} / year ({rupees(Math.round(plan!.yearlyPaise / 12))}/month billed yearly)</p>
+          <p className="mt-5 border-t border-white/15 pt-5 text-xs leading-relaxed">
+            Taxes, ad spend and message charges, where they apply, are shown separately before payment. Cancel any time from your dashboard; the plan stays active until the end of the paid period.
+          </p>
+          <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY`}
+            className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-paper px-5 py-3 text-sm font-semibold text-ink transition-transform hover:-translate-y-px">
+            Choose {plan!.name} <ArrowRight size={15} aria-hidden />
+          </Link>
+          <Link href="/contact" className="mt-4 block text-center text-sm font-semibold text-paper underline underline-offset-4">
+            Ask us first
+          </Link>
+        </aside>
+      </div>
+    </div>
+  );
+}
