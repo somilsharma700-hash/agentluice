@@ -1,32 +1,86 @@
-import { inquiryAction } from "@/lib/actions";
-import { Notice, inputCls, labelCls } from "@/components/ui";
-export default async function Contact({ searchParams }: { searchParams: Promise<{ done?: string; error?: string; interest?: string }> }) {
-  const sp = await searchParams;
+import { ContactForm } from "@/components/contact-form";
+import { inquiryAction } from "@/lib/pdf-actions";
+import {Notice, inputCls, Eyebrow} from "@/components/ui";
+import { IdemField, SubmitButton } from "@/components/client-bits";
+import { BuyerTrust, loadPublicSettings } from "@/components/buyer-trust";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Contact — Agent Louis",
+  description: "Send an inquiry about Agent Louis Website, WhatsApp, Social Media, Ads or GEO / AI plans for your local business.",
+  path: "/contact",
+});
+
+const labelCls = "meta-label block text-ink";
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const [sp, settings] = await Promise.all([searchParams, loadPublicSettings()]);
+  // Direct contact from Admin -> Settings; empty values are hidden,
+  // never replaced with a placeholder number.
+  const direct: [string, string, string][] = [
+    ...(settings.whatsapp ? [["WhatsApp", settings.whatsapp, `https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`] as [string, string, string]] : []),
+    ...(settings.phone ? [["Call", settings.phone, `tel:${settings.phone.replace(/[\s()-]/g, "")}`] as [string, string, string]] : []),
+    ...(settings.email ? [["Email", settings.email, `mailto:${settings.email}`] as [string, string, string]] : []),
+  ];
   return (
-    <div className="mx-auto max-w-xl py-10">
-      <h1 className="font-display text-4xl font-black">Baat karo</h1>
-      <p className="mt-2 text-ink-soft">Sawaal likho, team jawab degi. Koi zabardasti wala sales call nahi.</p>
-      {sp.done && <div className="mt-4"><Notice>Mil gaya. Team jald jawab degi.</Notice></div>}
-      {sp.error && <div className="mt-4"><Notice tone="err">Kuch adhoora hai — naam, sahi phone aur message zaroor likho.</Notice></div>}
-      <form action={inquiryAction} className="receipt mt-6 space-y-4 rounded-xl p-6">
-        <input type="text" name="website" className="hidden" tabIndex={-1} autoComplete="off" />
-        <div><label className={labelCls}>Tumhara naam</label><input name="name" required className={inputCls} /></div>
-        <div><label className={labelCls}>Phone / WhatsApp number</label><input name="phone" required className={inputCls} /></div>
-        <div><label className={labelCls}>Email (chaaho to)</label><input name="email" type="email" className={inputCls} /></div>
-        <div><label className={labelCls}>Dukaan ka naam</label><input name="business" className={inputCls} /></div>
-        <div><label className={labelCls}>Kisme interest hai?</label>
-          <select name="interest" className={inputCls} defaultValue={sp.interest ?? "general"}>
-            <option value="general">Bas jaanna hai</option>
-            <option value="bundle">Bundle</option>
-            <option value="website">Website</option>
-            <option value="whatsapp">WhatsApp</option>
-            <option value="social">Social Media</option>
-            <option value="ads">Ads</option>
-            <option value="geo">GEO / AI (aane wala hai)</option>
-          </select></div>
-        <div><label className={labelCls}>Message</label><textarea name="message" required rows={4} className={inputCls} /></div>
-        <button className="w-full rounded-full bg-brick px-6 py-3 font-bold text-white">Bhejo</button>
-      </form>
+    <div className="py-14 sm:py-20">
+      <div className="grid gap-12 md:grid-cols-12 md:gap-8 lg:gap-12">
+        {/* Editorial header */}
+        <div className="md:col-span-5">
+          <div className="md:sticky md:top-28">
+            <Eyebrow rule className="rise">Contact</Eyebrow>
+            <h1 className="display-lg rise rise-1 mt-6">Send an inquiry</h1>
+            <p className="lede rise rise-2 mt-5 max-w-md">
+              Tell us about your business and the service you are interested in. Your inquiry reaches our team, and we will get back to you.
+            </p>
+            <ol className="rise rise-3 mt-10 max-w-md">
+              {[
+                "Your inquiry reaches our team — no account or payment needed to ask.",
+                "We reply on the phone or WhatsApp number you share, with the right plan and the full price.",
+                "You approve before anything starts. Nothing is charged without your confirmation.",
+              ].map((x, i) => (
+                <li key={x} className="flex items-baseline gap-4 border-t border-line py-4 text-[15px] text-ink-soft">
+                  <span className="text-sm font-bold text-accent-deep">{String(i + 1).padStart(2, "0")}</span>
+                  {x}
+                </li>
+              ))}
+            </ol>
+            {direct.length > 0 && (
+              <div className="rise rise-3 mt-8 max-w-md">
+                <p className="meta-label text-ink">Or reach us directly</p>
+                <ul className="mt-2">
+                  {direct.map(([label, value, href]) => (
+                    <li key={label} className="border-t border-line">
+                      <a href={href} {...(label === "WhatsApp" ? { target: "_blank", rel: "noreferrer" } : {})}
+                        className="flex min-h-11 items-center justify-between gap-4 py-2 text-[15px] font-medium text-ink hover:text-accent-deep">
+                        <span>{label}</span>
+                        <span className="tabular-nums">{value}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                {settings.supportHours && (
+                  <p className="mt-2 text-sm text-ink-soft">Support hours: {settings.supportHours}</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Form */}
+        <div className="md:col-span-7">
+          <div className="space-y-3">
+            {sp.error && <Notice tone="err">{sp.error}</Notice>}
+            {sp.sent && <Notice>Thank you — your inquiry has reached our team.</Notice>}
+          </div>
+          <div className="panel mt-2 p-6 sm:p-9">
+            <ContactForm action={inquiryAction} />
+          </div>
+        </div>
+      </div>
+      <div className="mt-14">
+        <BuyerTrust />
+      </div>
     </div>
   );
 }

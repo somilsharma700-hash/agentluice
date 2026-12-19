@@ -1,12 +1,70 @@
 #!/usr/bin/env node
 const BASE = (process.env.BASE_URL || "http://localhost:3100").replace(/\/+$/, "");
 let p = 0, f = 0;
-for (const [path, marker] of [["/", "AgentLuice"], ["/login", "Demo login"], ["/signup", "idea"], ["/privacy", "Privacy"], ["/terms", "Terms"]]) {
+const pages = [
+  ["/", "one dashboard"], ["/plans", "Monthly or yearly"], ["/templates", "Website templates"],
+  ["/builder", "Website"], ["/whatsapp", "WhatsApp"], ["/social-media", "Social"],
+  ["/ads", "Ads"], ["/geo", "GEO"], ["/how-it-works", "How it works"],
+  ["/faq", "Common questions"], ["/contact", "Send an inquiry"], ["/trust", "Clear rules"],
+  ["/login", "Welcome back"], ["/signup", "Get started"], ["/forgot", "Forgot your password"],
+  ["/privacy", "Privacy"], ["/terms", "Terms"],
+];
+for (const [path, marker] of pages) {
   const r = await fetch(BASE + path); const t = await r.text();
   const okk = r.status === 200 && t.includes(marker);
   console.log(`${okk ? "PASS" : "FAIL"} ${path}`); okk ? p++ : f++;
+  // Copy gate: no testing-phase wording on any public screen.
+  const clean = !/test mode|phase 1|preview data|simulated/i.test(t);
+  console.log(`${clean ? "PASS" : "FAIL"} ${path} copy clean`); clean ? p++ : f++;
 }
+const loginHtml = await (await fetch(BASE + "/login")).text();
+const noAdmin = !loginHtml.includes("admin@louisagent.in") && !/Admin@/.test(loginHtml);
+console.log(`${noAdmin ? "PASS" : "FAIL"} /login has no admin credentials`); noAdmin ? p++ : f++;
 const dash = await fetch(BASE + "/dashboard", { redirect: "manual" });
-const okk = (dash.headers.get("location") || "").includes("/login");
-console.log(`${okk ? "PASS" : "FAIL"} /dashboard unauth redirect`); okk ? p++ : f++;
+const loc = dash.headers.get("location") || "";
+const okk = loc.includes("/login") && decodeURIComponent(loc).includes("next=/dashboard");
+console.log(`${okk ? "PASS" : "FAIL"} /dashboard unauth redirect with return-to`); okk ? p++ : f++;
+const nf = await fetch(BASE + "/no-such-page-xyz");
+console.log(`${nf.status === 404 ? "PASS" : "FAIL"} unknown page 404`); nf.status === 404 ? p++ : f++;
+const forgotPhish = await (await fetch(BASE + "/forgot?dev=https://example.com/phish")).text();
+const noPhish = !forgotPhish.includes("example.com/phish");
+console.log(`${noPhish ? "PASS" : "FAIL"} /forgot dev param cannot inject link`); noPhish ? p++ : f++;
+// Regression guards (19 Dec defect round): defects must not return silently.
+const guard = (name, okk) => { console.log(`${okk ? "PASS" : "FAIL"} guard: ${name}`); okk ? p++ : f++; };
+const plansHtml = await (await fetch(BASE + "/plans")).text();
+for (const slug of ["website", "whatsapp", "social", "ads", "geo"])
+  guard(`/plans has detailed card plan-${slug}`, plansHtml.includes(`id="plan-${slug}"`));
+guard("/plans numbering 01-05", ["01", "02", "03", "04", "05"].every((n) => plansHtml.includes(`>${n}<`)));
+guard("/plans no invented bundles", !/Growth|Complete/.test(plansHtml.replace(/Complete payment/g, "")));
+const templatesHtml = await (await fetch(BASE + "/templates")).text();
+guard("/templates premium price on card", /Premium · ₹[\d,]+ one-time/.test(templatesHtml));
+guard("/templates included label on card", templatesHtml.includes("Included with Website plan"));
+const loginGuardHtml = await (await fetch(BASE + "/login")).text();
+guard("/login divider label clear", loginGuardHtml.includes("or log in with email"));
+const faqHtml = await (await fetch(BASE + "/faq")).text();
+// HTML carries visible + JSON-LD + RSC payload copies (4); a real duplicate would exceed that.
+guard("/faq first question not duplicated visibly", (faqHtml.match(/How long does the website take\?/g) || []).length <= 4);
+const contactHtml = await (await fetch(BASE + "/contact")).text();
+guard("/contact explains what happens next", contactHtml.includes("Nothing is charged without your confirmation"));
+// (Mobile table-card label CSS ships in the authed-route chunk; that
+// mechanism is guarded statically by scripts/table-labels-test.mjs.)
+// Template sample photos must exist on the deployed origin (they were
+// missing from GitHub once: every preview photo 404'd live).
+for (const img of ["salon", "salon-signature", "restaurant", "clinic", "coaching", "boutique", "gym", "services"]) {
+  const r = await fetch(`${BASE}/samples/${img}.webp`);
+  guard(`/samples/${img}.webp served`, r.status === 200);
+}
+// Rendered-form guard: pages must reference sample photos directly
+// (unoptimized), never via /_next/image — the optimizer could not
+// fetch the /samples route handler on the deployed origin, so
+// previews broke live while the direct files loaded.
+guard("/templates references sample photos directly", templatesHtml.includes('src="/samples/salon.webp"') && templatesHtml.includes('src="/samples/salon-signature.webp"'));
+guard("/templates does not route sample photos via optimizer", !templatesHtml.includes("_next/image?url=%2Fsamples"));
+// No blanket black scrim over sample photos: the old h-2/5 from-black/45
+// overlay read as a solid black band across the bottom 40% live.
+guard("/templates photos have no blanket black band overlay", !templatesHtml.includes("h-2/5") && !templatesHtml.includes("from-black/45"));
+const refundHtml = await (await fetch(BASE + "/refund")).text();
+guard("/refund is its own page, not Terms duplicate", refundHtml.includes("Refunds,") && refundHtml.includes("If we cannot deliver"));
+const health = await (await fetch(BASE + "/api/health")).json().catch(() => ({}));
+guard("/api/health reports version", typeof health.version === "string" && health.version.length >= 3);
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

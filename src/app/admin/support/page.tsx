@@ -1,40 +1,113 @@
+import Link from "next/link";
+import { ci } from "@/lib/search";
+import { CheckCircle2 } from "lucide-react";
 import { db } from "@/lib/db";
-import { replyTicketAction, resolveTicketAction } from "@/lib/actions";
-import { inputCls, btnGhost } from "@/components/ui";
+import { requirePermission } from "@/lib/auth";
+import { can } from "@/lib/rbac";
+import { adminSupportReplyAction, adminResolveTicketWrapAction } from "@/lib/admin-actions";
+import { AdminSearch } from "@/components/admin-controls";
+import { inputCls, btnGhost, Badge, Notice, Eyebrow, MetaLabel } from "@/components/ui";
+export const dynamic = "force-dynamic";
 
-export default async function AdminSupport() {
-  const tickets = await db.supportTicket.findMany({
-    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
-    include: { user: { select: { email: true } }, workspace: { select: { title: true } }, replies: { orderBy: { createdAt: "asc" } } },
-  });
+export default async function AdminSupport({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const admin = await requirePermission("support:view");
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 120);
+  const status = ["OPEN", "REPLIED", "RESOLVED"].includes(sp.s) ? sp.s : "";
+  const where = {
+    ...(status ? { status } : {}),
+    ...(q ? { OR: [{ subject: ci(q) }, { body: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {}),
+  };
+  const [tickets, byStatus] = await Promise.all([
+    db.supportTicket.findMany({
+      where,
+      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      take: 100,
+      include: { user: { select: { id: true, name: true, email: true } }, workspace: { select: { title: true } }, replies: { orderBy: { createdAt: "asc" } } },
+    }),
+    db.supportTicket.groupBy({ by: ["status"], _count: { status: true } }),
+  ]);
+  const countOf = (s: string) => byStatus.find((r) => r.status === s)?._count.status ?? 0;
+  const editable = can(admin.role, "support:edit");
+  const chips: [string, string, number][] = [
+    ["", "All", byStatus.reduce((a, r) => a + r._count.status, 0)],
+    ["OPEN", "Open", countOf("OPEN")],
+    ["REPLIED", "Replied", countOf("REPLIED")],
+    ["RESOLVED", "Resolved", countOf("RESOLVED")],
+  ];
   return (
-    <div>
-      <h1 className="mt-6 font-display text-3xl font-black">Support queue</h1>
-      <div className="mt-4 space-y-4">
+    <div className="rise">
+      <div className="mt-5 border-b border-line pb-4">
+        <Eyebrow>Admin · Support</Eyebrow>
+        <h1 className="display-md mt-2">Support queue</h1>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Open tickets first (latest 100 shown). Tickets are visible to the support team so we can reply; replies appear in the customer&apos;s dashboard and notify them.</p>
+      </div>
+      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+        <AdminSearch action="/admin/support" q={q} placeholder="Subject, message, client…"
+          hidden={status ? { s: status } : undefined} />
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+          {chips.map(([v, l, n]) => (
+            <Link key={v || "all"}
+              href={`/admin/support${v || q ? `?${new URLSearchParams({ ...(v ? { s: v } : {}), ...(q ? { q } : {}) })}` : ""}`}
+              aria-current={status === v ? "true" : undefined}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium ${status === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
+              {l}<span className={`text-[11px] font-semibold tabular-nums ${status === v ? "text-white/85" : "text-ink-faint"}`}>{n}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+      <div className="mt-5 space-y-3">
         {tickets.map((t) => (
-          <article key={t.id} className="receipt rounded-xl p-4">
-            <p className="font-black">{t.subject} <span className="text-xs text-ink-soft">· {t.status}</span></p>
-            <p className="text-sm text-ink-soft">{t.user.email}{t.workspace ? ` · ${t.workspace.title}` : ""}</p>
-            <p className="mt-2 whitespace-pre-wrap text-sm">{t.body}</p>
-            {t.replies.map((r) => (
-              <p key={r.id} className="mt-2 whitespace-pre-wrap rounded bg-paper-deep px-3 py-2 text-sm">
-                <strong>{r.authorRole === "ADMIN" ? "Support team" : "Customer"}:</strong> {r.body}
+          <article key={t.id} className="panel overflow-hidden">
+            <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
+              <h2 className="text-sm font-semibold">{t.subject}</h2>
+              <Badge tone={t.status === "RESOLVED" ? "active" : "pending"}>{t.status}</Badge>
+              <p className="ml-auto text-xs text-ink-faint tabular-nums">
+                <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
+                {" · "}{t.user.email}{t.workspace ? ` · ${t.workspace.title}` : ""} · {t.createdAt.toLocaleString("en-IN")}
               </p>
+            </div>
+            <div className="px-4 py-3">
+            <MetaLabel as="p" className="text-ink-faint">Customer</MetaLabel>
+            <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{t.body}</p>
+            {t.replies.map((r) => (
+              <div key={r.id} className={`mt-3 rounded-xl border px-4 py-3 ${r.authorRole === "ADMIN" ? "border-accent/25 bg-accent-soft/60" : "border-line bg-surface-2"}`}>
+                <MetaLabel as="p" className={`${r.authorRole === "ADMIN" ? "text-accent-deep" : "text-ink-faint"}`}>
+                  {r.authorRole === "ADMIN" ? "Support team" : "Customer"}
+                </MetaLabel>
+                <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{r.body}</p>
+              </div>
             ))}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <form action={replyTicketAction} className="flex flex-1 gap-2">
-                <input type="hidden" name="id" value={t.id} />
-                <input name="body" required maxLength={4000} className={inputCls} placeholder="Jawab likho…" />
-                <button className={`${btnGhost} shrink-0`}>Jawab bhejo</button>
-              </form>
-              {t.status !== "RESOLVED" && (
-                <form action={resolveTicketAction}><input type="hidden" name="id" value={t.id} />
-                  <button className={btnGhost}>Resolve</button></form>
-              )}
+            {editable && (
+              <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
+                <form action={adminSupportReplyAction} className="flex flex-1 items-end gap-2">
+                  <input type="hidden" name="id" value={t.id} />
+                  <input type="hidden" name="returnTo" value="/admin/support" />
+                  <div className="flex-1">
+                    <label htmlFor={`admin-reply-${t.id}`} className="sr-only">Reply to ticket: {t.subject}</label>
+                    <input id={`admin-reply-${t.id}`} name="body" required maxLength={4000} className={inputCls} placeholder="Write a reply…" />
+                  </div>
+                  <button className={`${btnGhost} shrink-0 py-2.5`}>Send reply</button>
+                </form>
+                {t.status !== "RESOLVED" && (
+                  <form action={adminResolveTicketWrapAction}>
+                    <input type="hidden" name="id" value={t.id} />
+                    <input type="hidden" name="returnTo" value="/admin/support" />
+                    <button className={`${btnGhost} py-2.5`}><CheckCircle2 size={14} aria-hidden /> Resolve</button>
+                  </form>
+                )}
+              </div>
+            )}
             </div>
           </article>
         ))}
-        {tickets.length === 0 && <p className="text-ink-soft">Koi ticket nahi.</p>}
+        {tickets.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center">
+            <p className="font-display text-xl font-semibold tracking-tight">No tickets</p>
+            <p className="mt-1.5 text-sm text-ink-soft">{q || status ? "No tickets match this filter." : "When a customer writes to support, it will appear here."}</p>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,50 +1,296 @@
 import Link from "next/link";
+import { ArrowRight, ArrowUpRight, Check, Globe, MessageCircle, Share2, Megaphone, Sparkles, LayoutTemplate, Link2, ReceiptText, LifeBuoy } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { createWorkspaceAction } from "@/lib/actions";
-import { Notice, inputCls, btnCls } from "@/components/ui";
-import { sufficiency } from "@/lib/consultant";
-
+import { SERVICE_SIDEBAR, rupees } from "@/lib/catalog";
+import { isActive, inGrace, subState, label, ORDER_LABEL, DOMAIN_LABEL, TASK_LABEL, fmtDate } from "@/lib/status";
+import { Badge, EmptyState, Notice, buttonVariants, Eyebrow, MetaLabel } from "@/components/ui";
+export const dynamic = "force-dynamic";
+// One icon per service; GEO/AI is AI-answer visibility, so Sparkles —
+// not a template/layout glyph.
+const SERVICE_ICON: Record<string, typeof Globe> = {
+  website: Globe, whatsapp: MessageCircle, social: Share2, ads: Megaphone, geo: Sparkles,
+};
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const workspaces = await db.workspace.findMany({
-    where: { ownerId: user.id }, orderBy: { updatedAt: "desc" },
-    include: { facts: true, _count: { select: { messages: true } } },
-  });
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  const [subs, domains, sites, orders, tasks, plans, deliverables, tickets, paidAgg] = await Promise.all([
+    db.subscription.findMany({ where: { userId: user.id }, include: { plan: true } }),
+    db.domain.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
+    db.site.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, include: { template: { select: { name: true } } } }),
+    db.order.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5, include: { invoice: true } }),
+    db.serviceTask.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" } }),
+    db.plan.findMany({ where: { active: true }, select: { slug: true, monthlyPaise: true, yearlyPaise: true } }),
+    db.serviceDeliverable.findMany({ where: { userId: user.id, createdAt: { gte: monthStart } } }),
+    db.supportTicket.count({ where: { userId: user.id, status: { not: "RESOLVED" } } }),
+    db.order.aggregate({ where: { userId: user.id, status: "PAID", createdAt: { gte: monthStart } }, _sum: { amountPaise: true } }),
+  ]);
+  const bySlug = new Map(subs.map((s) => [s.plan.slug, s]));
+  const price = new Map(plans.map((p) => [p.slug, p]));
+  const activeCount = subs.filter((s) => isActive(s)).length;
+  const paidThisMonth = paidAgg._sum.amountPaise ?? 0; // customer-facing total: all paid orders this month
+  const waitingApproval = deliverables.filter((d) => d.status === "WAITING_APPROVAL").length;
+  const firstWaiting = deliverables.find((d) => d.status === "WAITING_APPROVAL");
+  const steps = [
+    { done: activeCount > 0, label: "Choose a plan (monthly or yearly)", href: "/plans" },
+    { done: domains.length > 0 || sites.some((s) => s.status === "PUBLISHED"), label: "Set up your website address or domain", href: "/dashboard/domain" },
+    { done: sites.length > 0, label: "Choose a template and build your website", href: "/dashboard/builder" },
+    { done: sites.some((s) => s.status === "PUBLISHED"), label: "Publish and go live", href: sites[0] ? `/dashboard/builder/${sites[0].id}` : "/dashboard/builder" },
+  ];
+  // The register's next entry: the one real thing waiting on the
+  // owner, in priority order. Every row links to where it is done.
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const pendingPayment = SERVICE_SIDEBAR.find((s) => subState(bySlug.get(s.slug)) === "pending-payment");
+  const graceService = SERVICE_SIDEBAR.find((s) => inGrace(bySlug.get(s.slug)));
+  const graceSub = graceService ? bySlug.get(graceService.slug) : undefined;
+  const expired = SERVICE_SIDEBAR.find((s) => subState(bySlug.get(s.slug)) === "expired");
+  const draftSite = sites.find((s) => s.status !== "PUBLISHED");
+  const liveSite = sites.find((s) => s.status === "PUBLISHED" && s.subdomain);
+  const nextEntry: { text: string; href: string; action: string } =
+    waitingApproval > 0
+      ? { text: `${waitingApproval} deliverable${waitingApproval === 1 ? "" : "s"} waiting for your approval.`, href: firstWaiting ? `/dashboard/service/${firstWaiting.service}` : "#services", action: "Review and approve" }
+      : graceService && graceSub?.graceUntil
+        ? { text: `${graceService.label} period ended ${fmtDate(graceSub.currentPeriodEnd)} — your service stays on until ${fmtDate(graceSub.graceUntil)}. Renew before then to keep it live.`, href: `/checkout?plan=${graceService.slug}&billing=${graceSub.billing}`, action: "Renew now" }
+        : pendingPayment
+        ? { text: `${pendingPayment.label} is awaiting payment.`, href: `/checkout?plan=${pendingPayment.slug}&billing=${bySlug.get(pendingPayment.slug)?.billing ?? "MONTHLY"}`, action: "Complete payment" }
+        : tickets > 0
+          ? { text: `${tickets} open support ${tickets === 1 ? "ticket" : "tickets"} to check.`, href: "/dashboard/support", action: "View support" }
+          : expired
+            ? { text: `${expired.label} has expired — renew to restart it.`, href: `/checkout?plan=${expired.slug}&billing=${bySlug.get(expired.slug)?.billing ?? "MONTHLY"}`, action: "Renew" }
+            : activeCount === 0
+              ? { text: "No service bought yet — start with one plan.", href: "/plans", action: "See plans" }
+              : draftSite
+                ? { text: `"${draftSite.name}" is still a draft.`, href: `/dashboard/builder/${draftSite.id}`, action: "Open builder" }
+                : liveSite
+                  ? { text: `"${liveSite.name}" is live at /site/${liveSite.subdomain}.`, href: `/site/${liveSite.subdomain}`, action: "View live website" }
+                  : domains.length === 0
+                  ? { text: "No website address set up yet — publish a website or set up a domain.", href: "/dashboard/domain", action: "Set up domain" }
+                  : { text: "Everything is in order. Services below show what is Active.", href: "#services", action: "Your services" };
   return (
-    <div className="py-8">
-      <h1 className="font-display text-3xl font-black">Namaste, {user.name.split(" ")[0]}</h1>
-      <p className="mt-1 text-ink-soft">Tumhare business ideas yahan hain. Har idea ki apni baat-cheet aur brief hai.</p>
-      <div className="mt-4 space-y-3">
-        {sp.error && <Notice tone="err">{sp.error}</Notice>}
-        {sp.ticket && <Notice>Support ticket ban gaya hai. Jawab yahin milega.</Notice>}
+    <div className="rise">
+      <Eyebrow>Overview</Eyebrow>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
+        <div>
+          <h1 className="display-md">{user.name.split(" ")[0]}, your dashboard</h1>
+          <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Set up your domain, build your website, and manage every service from here.</p>
+        </div>
+        <Link href="/plans" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          See plans <ArrowRight size={14} aria-hidden />
+        </Link>
       </div>
+      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
-      <form action={createWorkspaceAction} className="receipt mt-6 space-y-3 rounded-xl p-5">
-        <h2 className="font-display text-xl font-black">Naya idea shuru karo</h2>
-        <input name="title" required maxLength={120} className={inputCls} placeholder="Idea ka naam — jaise: Jaipur clothing brand" />
-        <textarea name="idea" rows={3} maxLength={1000} className={inputCls} placeholder="Ek-do line me idea batao. Consultant phir sawal poochega." />
-        <button className={btnCls}>Idea banao aur baat shuru karo</button>
-      </form>
-
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
-        {workspaces.map((ws) => (
-          <Link key={ws.id} href={`/dashboard/w/${ws.id}`} className="receipt block rounded-xl p-5 hover:ring-2 hover:ring-teal-deep/40">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="font-display text-lg font-black">{ws.title}</h3>
-              {ws.status === "ARCHIVED" && <span className="rounded bg-ink/10 px-2 py-0.5 text-xs font-bold">Archive</span>}
-            </div>
-            <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{ws.ideaSummary || "Idea abhi likhna baki hai"}</p>
-            <div className="mt-3 h-2 rounded bg-paper-deep">
-              <div className="h-2 rounded bg-teal-deep" style={{ width: `${Math.round(sufficiency(ws.facts) * 100)}%` }} />
-            </div>
-            <p className="mt-1 text-xs font-semibold text-ink-soft">
-              Jaankari {Math.round(sufficiency(ws.facts) * 100)}% · {ws._count.messages} messages
-            </p>
+      <nav aria-label="Quick actions" className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {[
+          { href: "/dashboard/builder", label: "Website builder", Icon: LayoutTemplate },
+          { href: "/dashboard/domain", label: "Domain setup", Icon: Link2 },
+          { href: "/dashboard/orders", label: "Orders & invoices", Icon: ReceiptText },
+          { href: "/dashboard/support", label: "Support", Icon: LifeBuoy },
+        ].map(({ href, label, Icon }) => (
+          <Link key={href} href={href}
+            className="panel panel-hover flex min-h-14 items-center gap-2.5 px-4 py-3 text-sm font-semibold">
+            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-deep">
+              <Icon size={16} />
+            </span>
+            <span className="min-w-0">{label}</span>
           </Link>
         ))}
-        {workspaces.length === 0 && <p className="text-ink-soft">Abhi koi idea nahi hai. Upar se pehla banao.</p>}
+      </nav>
+
+      <section aria-label="This month" className="panel mt-6 overflow-hidden">
+        <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+          <MetaLabel as="h2" className="text-ink-soft">
+            This month <span className="ml-2 hidden font-medium tracking-normal whitespace-nowrap text-ink-faint normal-case sm:inline">{today}</span>
+          </MetaLabel>
+          {tickets > 0 ? (
+            <p className="text-xs text-ink-soft">
+              {tickets} open support {tickets === 1 ? "ticket" : "tickets"} ·{" "}
+              <Link href="/dashboard/support" className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">View support</Link>
+            </p>
+          ) : (
+            <p className="text-xs text-ink-soft">No open support tickets.</p>
+          )}
+        </div>
+        <dl className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
+          {[
+            ["Active services", String(activeCount)],
+            ["Paid this month", rupees(paidThisMonth)],
+            ["Deliverables", String(deliverables.length)],
+            ["Waiting for your approval", String(waitingApproval)],
+          ].map(([dt, dd], i) => (
+            <div key={dt} className={`px-4 py-3.5 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
+              <dt className="text-xs font-medium text-ink-soft">{dt}</dt>
+              <dd className="mt-1 text-[26px] leading-none font-semibold tracking-tight tabular-nums">{dd}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line bg-accent-soft/50 px-4 py-4">
+          <div className="min-w-0">
+            <MetaLabel className="text-brass">Your next step</MetaLabel>
+            <p className="mt-1 text-[15px] font-semibold tracking-tight">{nextEntry.text}</p>
+          </div>
+          <Link href={nextEntry.href} className={`${buttonVariants({ size: "sm" })} ml-auto`}>
+            {nextEntry.action} <ArrowRight size={14} aria-hidden />
+          </Link>
+        </div>
+      </section>
+
+      <div id="services" className="mt-8 flex scroll-mt-24 items-baseline justify-between gap-3">
+        <h2 className="display-md text-[22px]">Your services</h2>
+        <MetaLabel as="p" className="hidden text-ink-faint sm:block">
+          {activeCount} of {SERVICE_SIDEBAR.length} active
+        </MetaLabel>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {SERVICE_SIDEBAR.map((s) => {
+          const sub = bySlug.get(s.slug);
+          const state = subState(sub);
+          const task = tasks.find((t) => t.service === s.slug);
+          const active = state === "active";
+          const grace = inGrace(sub);
+          const ServiceIcon = SERVICE_ICON[s.slug] ?? Globe;
+          return (
+            <section key={s.slug} className={`panel panel-hover flex flex-col p-5 ${active ? "" : "bg-surface-2/60"}`}>
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+                  <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? "bg-accent-soft text-accent-deep" : "bg-paper-deep text-ink-soft"}`}>
+                    <ServiceIcon size={16} />
+                  </span>
+                  {s.label}
+                </h3>
+                {grace ? <Badge tone="pending">Active · renew soon</Badge>
+                  : active ? <Badge tone="active"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />Active</Badge>
+                  : state === "expired" ? <Badge tone="expired">Expired</Badge>
+                  : state === "cancelled" ? <Badge>Cancelled</Badge>
+                  : state === "pending-payment" ? <Badge tone="pending">Pending payment</Badge>
+                  : <Badge>Inactive</Badge>}
+              </div>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-soft">
+                {grace && sub?.graceUntil
+                  ? `Your ${sub.billing === "YEARLY" ? "yearly" : "monthly"} period ended on ${fmtDate(sub.currentPeriodEnd)}. Your service stays on until ${fmtDate(sub.graceUntil)} — renew before then to keep it live.`
+                  : active && sub
+                  ? `${sub.billing === "YEARLY" ? "Yearly" : "Monthly"} plan · active until ${fmtDate(sub.currentPeriodEnd)}${sub.cancelAtPeriodEnd ? " · will not renew" : ""}${task ? ` · ${label(TASK_LABEL, task.status)}` : ""}`
+                  : state === "expired" && sub
+                    ? `Your plan ended on ${fmtDate(sub.currentPeriodEnd)}. Renew to restart the service.`
+                    : state === "pending-payment"
+                      ? "Your order is awaiting payment."
+                      : "Not purchased yet. It stays visible here so you can upgrade any time."}
+              </p>
+              <div className="mt-4 border-t border-line pt-4">
+                {grace && sub
+                  ? <span className="flex flex-wrap gap-2">
+                      <Link href={`/checkout?plan=${s.slug}&billing=${sub.billing}`} className={`${buttonVariants({ size: "sm" })} w-full sm:w-auto`}>Renew now <ArrowRight size={14} aria-hidden /></Link>
+                      <Link href={s.slug === "website" ? "/dashboard/builder" : `/dashboard/service/${s.slug}`} className={`${buttonVariants({ variant: "outline", size: "sm" })} w-full sm:w-auto`}>Open service</Link>
+                    </span>
+                  : active
+                  ? <Link href={s.slug === "website" ? "/dashboard/builder" : `/dashboard/service/${s.slug}`} className={`${buttonVariants({ variant: "outline", size: "sm" })} w-full sm:w-auto`}>Open service <ArrowRight size={14} aria-hidden /></Link>
+                  : <Link href={`/checkout?plan=${s.slug}&billing=${sub?.billing ?? "MONTHLY"}`} className={`${buttonVariants({ size: "sm" })} w-full tabular-nums sm:w-auto`}>
+                      {state === "expired" || state === "cancelled" ? "Renew" : "Upgrade"}{price.has(s.slug) ? (sub?.billing === "YEARLY" ? ` · ${rupees(price.get(s.slug)!.yearlyPaise)}/year` : ` · ${rupees(price.get(s.slug)!.monthlyPaise)}/month`) : ""}
+                    </Link>}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section className="panel flex flex-col p-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-[15px] font-semibold tracking-tight">Your domain</h2>
+            <Link href="/dashboard/domain" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
+              Set up domain <ArrowUpRight size={14} aria-hidden />
+            </Link>
+          </div>
+          {domains.length ? (
+            <ul className="mt-3 divide-y divide-line">
+              {domains.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
+                  <span className="font-mono text-[13px] font-medium">{d.kind === "SUBDOMAIN" ? `/site/${d.host.replace(/\.louisagent\.site$/, "")}` : d.host}</span>
+                  <Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-2 text-sm leading-relaxed text-ink-soft">No domain yet. Publish on your website link (/site/yourbusiness), ask us to register a domain in your name, or start assisted setup for your own domain.</p>}
+        </section>
+        <section className="panel flex flex-col p-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-[15px] font-semibold tracking-tight">Your websites</h2>
+            <Link href="/dashboard/builder" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
+              Open website builder <ArrowUpRight size={14} aria-hidden />
+            </Link>
+          </div>
+          {sites.length ? (
+            <ul className="mt-3 divide-y divide-line">
+              {sites.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
+                  <Link href={`/dashboard/builder/${s.id}`} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">{s.name}</Link>
+                  <Badge tone={s.status === "PUBLISHED" ? "active" : "neutral"}>{s.status === "PUBLISHED" ? "Published" : "Draft"}</Badge>
+                  <span className="text-ink-soft">{s.template.name}</span>
+                  {s.status === "PUBLISHED" && s.subdomain && <Link href={`/site/${s.subdomain}`} className="ml-auto inline-flex items-center gap-1 font-medium text-accent-deep tap-inline underline-offset-2 hover:underline">View live <ArrowUpRight size={13} aria-hidden /></Link>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-2 text-sm leading-relaxed text-ink-soft">No website yet. Choose a template and build your first draft.</p>}
+        </section>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section id="setup" className="panel scroll-mt-24 p-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-[15px] font-semibold tracking-tight">Getting started</h2>
+            <p className="text-sm font-semibold text-accent-deep tabular-nums">
+              {Math.round((steps.filter((x) => x.done).length / steps.length) * 100)}% · {steps.filter((x) => x.done).length}/{steps.length}
+            </p>
+          </div>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-paper-deep" role="progressbar"
+            aria-valuenow={Math.round((steps.filter((x) => x.done).length / steps.length) * 100)}
+            aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
+            <div className="h-full rounded-full bg-accent transition-[width]"
+              style={{ width: `${Math.round((steps.filter((x) => x.done).length / steps.length) * 100)}%` }} />
+          </div>
+          <ol className="mt-2 divide-y divide-line">
+            {steps.map((step, i) => (
+              <li key={step.label}>
+                <Link href={step.href} className="group flex items-center gap-3 py-3 text-sm">
+                  {step.done
+                    ? <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-soft"><Check size={12} className="text-accent-deep" aria-label="Done" /></span>
+                    : <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line-strong font-mono text-[11px] text-ink-soft">{i + 1}</span>}
+                  <span className={step.done ? "text-ink-soft line-through decoration-line-strong" : "font-medium text-ink group-hover:text-accent-deep"}>{step.label}</span>
+                  <ArrowRight size={14} aria-hidden className="ml-auto shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className="panel p-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-[15px] font-semibold tracking-tight">Recent orders</h2>
+            <Link href="/dashboard/orders" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
+              All orders &amp; invoices <ArrowUpRight size={14} aria-hidden />
+            </Link>
+          </div>
+          {orders.length ? (
+            <ul className="mt-2 divide-y divide-line">
+              {orders.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm first:pt-2 last:pb-0">
+                  <span className="font-medium">{o.itemName}</span>
+                  <Badge tone={o.status === "PAID" ? "active" : "pending"}>{label(ORDER_LABEL, o.status)}</Badge>
+                  {o.invoice && <span className="font-mono text-xs text-ink-soft">Invoice {o.invoice.number}</span>}
+                  <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-3 [&>div]:px-4 [&>div]:py-6">
+              <EmptyState title="No orders yet."
+                action={<Link href="/plans" className={buttonVariants({ size: "sm" })}>See plans</Link>}>
+                Choose a plan to get started.
+              </EmptyState>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

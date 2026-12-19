@@ -1,25 +1,133 @@
+import Link from "next/link";
+import { ci } from "@/lib/search";
+import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { fmtDate, serviceName, subscriptionState } from "@/lib/core";
+import { rupees } from "@/lib/catalog";
+import { isActive, fmtDate } from "@/lib/status";
+import { AdminSearch, AdminPagination } from "@/components/admin-controls";
+import { Badge, Notice, Table, Th, Td, Eyebrow } from "@/components/ui";
 export const dynamic = "force-dynamic";
-export default async function AdminClients() {
-  const rows = await db.user.findMany({
-    where: { role: "CLIENT" }, orderBy: { createdAt: "desc" },
-    include: { subscriptions: true, projects: true },
-  });
+const PAGE = 20;
+
+export default async function AdminClients({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const admin = await requirePermission("clients:view");
+  const { can } = await import("@/lib/rbac");
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 120);
+  const page = Math.max(1, Math.min(500, Number(sp.page) || 1));
+  const filter = ["active", "disabled", "no-plan"].includes(sp.f) ? sp.f : "";
+  const sort = ["name", "oldest"].includes(sp.sort) ? sp.sort : "newest";
+  const where = {
+    role: "CLIENT",
+    ...(filter === "disabled" ? { disabled: true } : {}),
+    ...(q ? { OR: [{ name: ci(q) }, { email: ci(q) }, { phone: ci(q) }] } : {}),
+  };
+  const [total, clients, activeCount, disabledCount] = await Promise.all([
+    db.user.count({ where }),
+    db.user.findMany({
+      where, orderBy: sort === "name" ? { name: "asc" } : { createdAt: sort === "oldest" ? "asc" : "desc" }, skip: (page - 1) * PAGE, take: PAGE,
+      select: {
+        id: true, name: true, email: true, phone: true, disabled: true, createdAt: true, emailVerifiedAt: true,
+        subscriptions: { select: { status: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
+        orders: { where: { status: "PAID", testMode: false }, select: { amountPaise: true } }, // real payments only; payment not takens are not revenue
+        _count: { select: { sites: true, tickets: true, domains: true } },
+      },
+    }),
+    db.subscription.count({ where: { status: "ACTIVE", OR: [{ currentPeriodEnd: { gt: new Date() } }, { graceUntil: { gt: new Date() }, cancelAtPeriodEnd: false }] } }),
+    db.user.count({ where: { role: "CLIENT", disabled: true } }),
+  ]);
+  // List minimisation: paid totals need invoices:view, phone needs a
+  // contact reason, ticket/domain counts need their module permission.
+  const scrubbed = clients.map((c) => ({
+    ...c,
+    phone: can(admin.role, "clients:edit") || can(admin.role, "support:edit") ? c.phone : null,
+    orders: can(admin.role, "invoices:view") ? c.orders : [],
+    _count: {
+      ...c._count,
+      tickets: can(admin.role, "support:view") ? c._count.tickets : 0,
+      domains: can(admin.role, "domains:view") ? c._count.domains : 0,
+    },
+  }));
+  const rows = scrubbed.filter((c) =>
+    filter === "active" ? c.subscriptions.some((s) => isActive(s))
+    : filter === "no-plan" ? !c.subscriptions.some((s) => isActive(s))
+    : true);
+  const chips: [string, string][] = [["", "All clients"], ["active", "Active plan"], ["no-plan", "No active plan"], ["disabled", `Disabled (${disabledCount})`]];
   return (
-    <div className="mt-6"><h1 className="font-display text-3xl font-black">Clients</h1>
-      <div className="mt-4 space-y-3">
-        {rows.map((u) => (
-          <article key={u.id} className="receipt rounded-xl p-4 text-sm">
-            <b>{u.name}</b> · {u.businessName ?? "-"} · {u.email} · {u.phone ?? "-"} · {fmtDate(u.createdAt)}
-            <p className="mt-1 text-ink-soft">
-              {u.subscriptions.length === 0 ? "Koi service chalu nahi" :
-                u.subscriptions.map((s) => `${serviceName(s.service)} (${subscriptionState(s)}, ${s.sourceLabel}, ${fmtDate(s.currentPeriodEnd)} tak)`).join(" · ")}
-            </p>
-            <p className="text-ink-soft">Websites: {u.projects.length}</p>
-          </article>
-        ))}
+    <div className="rise">
+      <div className="mt-5 border-b border-line pb-4">
+        <Eyebrow>Admin · Clients</Eyebrow>
+        <h1 className="display-md mt-2">Clients</h1>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+          Open any client for their full profile — services, orders, invoices, websites,
+          domains, support, leads and timeline, with actions on every record.
+          Paid totals count real payments only — payment not takens are excluded.
+          {" "}{activeCount} active plan{activeCount === 1 ? "" : "s"} right now.
+        </p>
       </div>
+      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+        <a href="/admin/export?type=clients" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export clients CSV</a>
+        <AdminSearch action="/admin/clients" q={q} placeholder="Name, email or phone…"
+          hidden={{ ...(filter ? { f: filter } : {}), ...(sort !== "newest" ? { sort } : {}) }} />
+        <form method="get" action="/admin/clients" className="flex items-end gap-2">
+          {q && <input type="hidden" name="q" value={q} />}
+          {filter && <input type="hidden" name="f" value={filter} />}
+          <label className="text-[13px] font-medium text-ink-soft">Sort
+            <select name="sort" defaultValue={sort} aria-label="Sort clients"
+              className="mt-1 block min-h-11 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium text-ink">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name">Name A–Z</option>
+            </select>
+          </label>
+          <button className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold">Apply</button>
+        </form>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter clients">
+          {chips.map(([v, l]) => (
+            <Link key={v || "all"} href={`/admin/clients${v || q ? `?${new URLSearchParams({ ...(v ? { f: v } : {}), ...(q ? { q } : {}) })}` : ""}`}
+              aria-current={filter === v ? "true" : undefined}
+              className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1 text-[13px] font-medium ${filter === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
+              {l}
+            </Link>
+          ))}
+        </div>
+      </div>
+      <section className="panel mt-4 overflow-hidden px-4 py-1.5">
+        <Table className="text-[13px] [&_td]:py-2 [&_th]:py-2">
+          <thead><tr>
+            <Th>Client</Th><Th>Active services</Th><Th className="text-right">Paid total (real)</Th>
+            <Th>Websites</Th><Th>Domains</Th><Th>Tickets</Th><Th>Joined</Th><Th>Profile</Th>
+          </tr></thead>
+          <tbody>
+            {rows.map((c) => {
+              const paid = c.orders.reduce((s, o) => s + o.amountPaise, 0);
+              const active = c.subscriptions.filter((s) => isActive(s));
+              return (
+                <tr key={c.id} className="transition-colors hover:bg-surface-2">
+                  <Td>
+                    <Link href={`/admin/clients/${c.id}`} className="font-semibold text-accent-deep underline-offset-2 hover:underline">{c.name}</Link>
+                    {c.disabled && <> <Badge tone="expired">Disabled</Badge></>}
+                    <br /><span className="text-xs text-ink-soft">{c.email}{c.phone ? ` · ${c.phone}` : ""}{c.emailVerifiedAt ? " · email verified" : " · email not verified"}</span>
+                  </Td>
+                  <Td>{active.length ? active.map((s) => s.currentPeriodEnd <= new Date() && s.graceUntil ? `${s.plan.name} (grace until ${fmtDate(s.graceUntil)}, renew soon)` : `${s.plan.name} (until ${fmtDate(s.currentPeriodEnd)}${s.cancelAtPeriodEnd ? ", cancelling" : ""})`).join(", ") : "—"}</Td>
+                  <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}</Td>
+                  <Td className="tabular-nums">{c._count.sites}</Td>
+                  <Td className="tabular-nums">{c._count.domains}</Td>
+                  <Td className="tabular-nums">{c._count.tickets}</Td>
+                  <Td className="whitespace-nowrap text-ink-soft tabular-nums">{fmtDate(c.createdAt)}</Td>
+                  <Td><Link href={`/admin/clients/${c.id}`} className="font-semibold text-accent-deep hover:underline">Open profile</Link></Td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && (
+              <tr><Td colSpan={8} className="py-8 text-center text-ink-soft">No clients match this filter.</Td></tr>
+            )}
+          </tbody>
+        </Table>
+        <AdminPagination base="/admin/clients" q={q} page={page} total={total} pageSize={PAGE}
+          extra={{ ...(filter ? { f: filter } : {}), ...(sort !== "newest" ? { sort } : {}) }} />
+      </section>
     </div>
   );
 }

@@ -1,32 +1,115 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { db } from "@/lib/db";
-import { TemplatePreview } from "@/components/ui";
-import { inr } from "@/lib/core";
-export const dynamic = "force-dynamic";
-export default async function Templates() {
-  const templates = await db.template.findMany({ where: { active: true }, orderBy: { pricePaise: "asc" } });
+import { rupees } from "@/lib/catalog";
+import { Badge, buttonVariants } from "@/components/ui";
+import { SitePreviewThumb, demoContent, sampleServices, sampleBusiness } from "@/components/site-preview";
+import { ExpandablePreview } from "./expandable-preview";
+import { currentUser } from "@/lib/auth";
+import { pageMetadata } from "@/lib/seo";
+export const revalidate = 60;
+export const metadata = pageMetadata({
+  title: "Website templates — Agent Louis",
+  description: "Browse website templates for salons, restaurants, clinics, coaching, boutiques, gyms and local services. Included templates come with the Website plan; premium templates are paid once, only when you publish.",
+  path: "/templates",
+  ogDescription: "See templates at desktop and mobile sizes, then build with your own business details.",
+});
+export default async function Templates({ searchParams }: { searchParams: Promise<Record<string,string>> }) {
+  const sp = await searchParams;
+  const all = await db.template.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
+  const cats = [...new Set(all.map(t=>t.category))];
+  const list = all.filter(t => (!sp.category || t.category===sp.category) && (!sp.tier || t.tier===sp.tier));
+  const user = await currentUser();
+  const filterHref = (cat?: string, tier?: string) => {
+    const q = new URLSearchParams();
+    if (cat) q.set("category", cat);
+    if (tier) q.set("tier", tier);
+    const s = q.toString();
+    return s ? `/templates?${s}` : "/templates";
+  };
+  const included = all.filter(t=>t.tier!=="PAID").length;
+  const premium = all.length - included;
+  // Chip counts respect the other active filter, so they never promise
+  // more templates than the click will show.
+  const inCat = all.filter(t=>!sp.category || t.category===sp.category);
+  const chipAll = inCat.length;
+  const chipIncluded = inCat.filter(t=>t.tier!=="PAID").length;
+  const chipPremium = chipAll - chipIncluded;
   return (
-    <div className="py-10">
-      <h1 className="font-display text-4xl font-black">Design ki dukaan</h1>
-      <p className="mt-2 text-ink-soft">Design chuno, taiyaar jawab do, website taiyaar. Free design plan ke saath, paid design ek baar khareedo — hamesha tumhara.</p>
-      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {templates.map((t) => (
-          <article key={t.id} className="receipt rounded-xl p-4">
-            <TemplatePreview palette={t.palette} layout={t.layout} name={t.name} headline={t.headline} />
-            <div className="mt-3 flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-display text-lg font-black">{t.name}</h2>
-                <p className="text-xs font-bold uppercase tracking-wide text-ink-soft">{t.businessType}</p>
+    <div className="py-8 sm:py-12">
+      <div className="rise max-w-3xl">
+        <h1 className="font-display text-[32px] leading-tight font-bold tracking-tight sm:text-[40px]">Website templates</h1>
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Pick the template for your trade and see exactly what your website will look like. Included templates come with the Website plan; premium templates are one-time, paid only when you publish.</p>
+      </div>
+
+
+
+      <div className="sticky top-[68px] z-30 mt-6 flex flex-nowrap md:top-[76px] items-center gap-x-4 overflow-x-auto rounded-2xl border border-line bg-paper px-3 py-2.5 shadow-[0_12px_28px_-18px_rgba(15,23,42,.35)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex shrink-0 flex-nowrap items-center gap-2" role="group" aria-label="Template tier">
+          <span className="meta-label mr-1">Tier</span>
+          <Link href="/templates" aria-current={!sp.category&&!sp.tier?"page":undefined} className={`${buttonVariants({variant:!sp.category&&!sp.tier?"primary":"outline",size:"sm"})} rounded-full`}>All · {all.length}</Link>
+          <Link href={filterHref(sp.category, "BASIC")} aria-current={sp.tier==="BASIC"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="BASIC"?"primary":"outline",size:"sm"})} rounded-full`}>Included · {chipIncluded}</Link>
+          <Link href={filterHref(sp.category, "PAID")} aria-current={sp.tier==="PAID"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="PAID"?"primary":"outline",size:"sm"})} rounded-full`}>Premium · {chipPremium}</Link>
+        </div>
+        <div className="flex shrink-0 flex-nowrap items-center gap-2" role="group" aria-label="Business category">
+          <span className="meta-label mr-1">For</span>
+          {cats.map(c=>(<Link key={c} href={filterHref(c, sp.tier)} aria-current={sp.category===c?"page":undefined} className={`${buttonVariants({variant:sp.category===c?"ink":"outline",size:"sm"})} rounded-full`}>{c} · {all.filter(t=>t.category===c && (!sp.tier || t.tier===sp.tier)).length}</Link>))}
+        </div>
+        <p className="ml-auto shrink-0 text-sm whitespace-nowrap text-ink-soft" role="status">
+          Showing {list.length} of {all.length}
+        </p>
+      </div>
+
+      <div className="mt-8 grid items-start gap-x-6 gap-y-12 md:grid-cols-2 lg:gap-x-8 ">
+        {list.map((t, i)=>(
+          <article key={t.id} className="rise group" style={{ animationDelay: `${Math.min(i, 3) * 0.07}s` }}>
+            <div className="browser-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[0_28px_56px_-24px_rgba(15,23,42,.35)]">
+              <div className="browser-bar">
+                <span className="browser-dot" aria-hidden />
+                <span className="browser-dot" aria-hidden />
+                <span className="browser-dot" aria-hidden />
+                <span className="browser-url">{t.name}</span>
+                
+                <span className="meta-label ml-auto hidden sm:block">{t.styleName}</span>
               </div>
-              {t.isPaid
-                ? <span className="stamp text-marigold">{inr(t.pricePaise)}</span>
-                : <span className="stamp text-teal-deep">Free</span>}
+              <div className="bg-paper-deep/50 p-3 sm:p-4">
+                <ExpandablePreview template={{ palette: t.palette, surface: t.surface, name: t.name, category: t.category, layout: t.layout, sections: t.sections, slug: t.slug }}>
+                  <SitePreviewThumb priority={i < 4} template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
+                </ExpandablePreview>
+              </div>
             </div>
-            <p className="mt-2 text-sm text-ink-soft">{t.description}</p>
-            <Link href={`/templates/${t.slug}`} className="mt-4 block rounded-full bg-ink px-5 py-2.5 text-center font-bold text-paper">Design dekho</Link>
+            <div className="mt-5 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="display-md"><Link href={`/templates/${t.slug}`} className="tap-link underline-offset-4 hover:underline">{t.name}</Link></h2>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <Badge>{t.category}</Badge>
+                  <Badge tone={t.tier==="PAID"?"premium":"active"}>{t.tier==="PAID"?`Premium · ${rupees(t.pricePaise)} one-time`:"Included with Website plan"}</Badge>
+                </div>
+              </div>
+              <span className="flex w-full flex-wrap gap-2 sm:w-auto sm:shrink-0">
+                <Link href={`/templates/${t.slug}`} aria-label={`View ${t.name} template details`} className={`${buttonVariants({variant:"outline",size:"md"})} max-sm:flex-1`}>
+                  View details
+                </Link>
+                <Link href={user ? `/dashboard/builder?template=${t.slug}` : `/signup?next=${encodeURIComponent(`/dashboard/builder?template=${t.slug}`)}`} aria-label={`Use the ${t.name} template`} className={`${buttonVariants({size:"md"})} max-sm:flex-1`}>
+                  Use this template <ArrowRight size={15} aria-hidden />
+                </Link>
+              </span>
+            </div>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">{t.description}{t.tier==="PAID" ? " Bought once, it stays on your account permanently." : ""}</p>
+            {(() => { let secs: string[] = []; try { secs = JSON.parse(t.sections) as string[]; } catch { secs = []; } return (
+              <p className="mt-2 text-[13px] leading-relaxed font-medium text-ink-soft">
+                {t.styleName} layout · {secs.length} sections{secs.length > 0 ? `: ${secs.slice(0, 4).join(", ")}${secs.length > 4 ? ` + ${secs.length - 4} more` : ""}` : ""}
+              </p> ); })()}
           </article>
         ))}
       </div>
+      {list.length===0 && (
+        <div className="panel mt-10 px-6 py-12 text-center">
+          <p className="display-md">No templates match that filter.</p>
+          <p className="mt-2 text-ink-soft">Try a different category, or browse the full library.</p>
+          <Link href="/templates" className={`${buttonVariants({size:"md"})} mt-5`}>See all templates</Link>
+        </div>
+      )}
     </div>
   );
 }

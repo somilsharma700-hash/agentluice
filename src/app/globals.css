@@ -1,56 +1,175 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #faf6ee;
-  --color-paper-deep: #f3ecdc;
-  --color-ink: #221c15;
-  --color-ink-soft: #5b5245;
-  --color-marigold: #d97706;
-  --color-brick: #b23a2e;
-  --color-teal-deep: #0f766e;
-  --color-line: #ddd2bd;
-  --font-display: var(--font-fraunces), Georgia, serif;
-  --font-body: var(--font-jakarta), system-ui, sans-serif;
+  --color-paper: #f8fafc;
+  --color-paper-deep: #eef2f7;
+  --color-surface: #ffffff;
+  --color-surface-2: #f8fafc;
+  --color-ink: #0b1220;
+  --color-ink-soft: #475569;
+  --color-ink-faint: #52657d; /* AA: >=5.3:1 small text on paper/surface/paper-deep/accent-soft */
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-accent: #2563eb;
+  --color-accent-deep: #1d4ed8;
+  --color-accent-soft: #eff6ff;
+  --color-brass: #2563eb; /* AA: >=4.5:1 small text incl. on brass-soft */
+  --color-brass-soft: #eff6ff;
+  --color-marigold: #b45309;
+  --color-brick: #b91c1c;
+  --color-brick-soft: #fef2f2;
+  --color-warn-soft: #fffbeb;
+  --color-paper-muted: #94a3b8;
+  /* Dark ink band (footer + auth brand panel) */
+  --color-ink-band: #0b1220;
+  --color-paper-band: #f8fafc;
+  --color-paper-soft: #cbd5e1;
+  --color-paper-faint: #94a3b8;
+  --color-mint: #bfdbfe;
+  --font-display: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --shadow-card: 0 1px 2px rgba(15,23,42,.05), 0 8px 24px -12px rgba(15,23,42,.14);
+  --shadow-lift: 0 2px 4px rgba(15,23,42,.06), 0 20px 44px -16px rgba(15,23,42,.24);
+  /* Spacing tokens: one section rhythm for public pages.
+     Usage: mt-section / py-section / gap-section (Tailwind spacing namespace). */
+  --spacing-section: 5rem;
+  --spacing-section-lg: 7rem;
+  --spacing-card: 1.75rem;
+}
+html, body { overflow-x: clip; }
+/* Grid items must be allowed to shrink below their min-content size,
+   otherwise one long word / preview sets the column width and the
+   page overflows at 320-360px (Framer/Shopify-style containment). */
+main .grid > * { min-width: 0; }
+main img { max-width: 100%; }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-feature-settings: "ss01","cv11"; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: var(--color-accent-soft); color: var(--color-accent-deep); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+/* Accent outline is ~2:1 on the ink band / dark site bands — light ring there. */
+.band-ink :focus-visible, .focus-on-dark :focus-visible, .focus-on-dark:focus-visible { outline-color: var(--color-paper-band); }
+input:focus, select:focus, textarea:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(37,99,235,.16); outline: none; }
+/* Skip link: hidden until keyboard focus, then a real 44px target.
+   Target <main id="main" tabIndex={-1}> receives focus on activation. */
+.skip-link { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link:focus-visible { position: absolute; top: .5rem; left: .5rem; z-index: 60; display: inline-flex; align-items: center; width: auto; height: auto; min-height: 44px; overflow: visible; clip-path: none; padding: .625rem 1rem; border-radius: 999px; background: var(--color-surface); color: var(--color-ink); font-size: .875rem; font-weight: 600; box-shadow: var(--shadow-lift); }
+main:focus { outline: none; }
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid Highlight; box-shadow: none; }
+  .stamp { border-color: CanvasText; }
+}
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
+.display-xl { font-family: var(--font-display); font-size: clamp(1.9rem,7vw,3.2rem); line-height: 1.04; letter-spacing: -0.02em; font-weight: 700; }
+.display-lg { font-family: var(--font-display); font-size: clamp(1.6rem,6vw,2.4rem); line-height: 1.1; letter-spacing: -0.018em; font-weight: 700; }
+.display-md { font-family: var(--font-display); font-size: clamp(1.45rem,2.2vw,1.8rem); line-height: 1.18; letter-spacing: -0.012em; font-weight: 700; }
+.eyebrow { font-family: var(--font-body); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-accent); }
+.lede { font-size: 1.05rem; line-height: 1.6; color: var(--color-ink-soft); }
+.panel { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255,255,255,.7); }
+.panel-hover { transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s, border-color .25s; }
+.panel-hover:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--color-line-strong); }
+.band-ink { background: var(--color-ink-band); color: var(--color-paper-band); }
+.band-ink p { color: var(--color-paper-soft); }
+.texture-dots { background-image: radial-gradient(rgba(37,99,235,.10) 1px, transparent 1px); background-size: 22px 22px; }
+.browser-frame { border: 1px solid var(--color-line-strong); border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--shadow-lift); }
+.browser-bar { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: var(--color-surface-2); border-bottom: 1px solid var(--color-line); }
+.browser-dot { width: 9px; height: 9px; border-radius: 999px; background: var(--color-line-strong); }
+.browser-url { margin-left: 8px; flex: 1; max-width: 320px; border: 1px solid var(--color-line); background: #fff; border-radius: 999px; padding: 2px 12px; font-family: var(--font-mono); font-size: 11px; color: var(--color-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes rise { from { opacity: 1; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .45s cubic-bezier(.22,1,.36,1) both; }
+.rise-1 { animation-delay: .08s; } .rise-2 { animation-delay: .16s; } .rise-3 { animation-delay: .24s; }
+@media print { header, footer, .no-print { display: none !important; } body { background: #fff; } main { max-width: none !important; padding: 0 !important; } }
+
+/* Loading skeleton (leaf-segment loading.tsx files, Skeleton primitive) */
+@keyframes skeleton-pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+.skeleton { background: var(--color-paper-deep); animation: skeleton-pulse 1.6s ease-in-out infinite; }
+
+/* Signature identity: shop register / counter motifs.
+   .stamp — rotated rubber-stamp label (borders + mono caps, no fill).
+   .ledger — ruled register lines behind a panel section.
+   .rule-double — the double rule under a register heading. */
+.stamp { display: inline-flex; align-items: center; gap: .35rem; border: 1.5px solid currentColor; border-radius: 4px; padding: .18rem .55rem; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;  }
+.ledger { background-image: none; }
+.rule-double { border-bottom: 3px double var(--color-line-strong); }
+.numeral { font-family: var(--font-display); font-style: normal; font-weight: 700; line-height: .9; letter-spacing: -0.02em; }
+
+/* Design-system canonical labels (docs/51 eyebrow/system debt).
+   In @layer components so Tailwind utilities (text-ink-soft, mt-4, …)
+   can still override colour/spacing at the call site.
+   - .eyebrow      page/section kicker (accent, .2em) — defined above
+   - .meta-label   small mono label for chips, table-ish rows, captions
+   - .section-index  numbered section marker (01 / 02 …) in brass
+   Do not hand-roll font-mono text-[11px] tracking-[…] uppercase clones;
+   use these (or <Eyebrow>/<MetaLabel> from components/ui). */
+@layer components {
+  .meta-label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--color-ink-faint); }
+  .section-index { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: .2em; color: var(--color-brass); }
+  .card-pad { padding: var(--spacing-card); }
+  /* 44px tap targets for inline links (Shopify/WCAG pattern):
+     .tap-link for standalone links, .tap-inline expands the hit
+     area of in-sentence links without shifting layout. */
+  .tap-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .tap-inline { padding-block: .85rem; margin-block: -.85rem; }
+  @media (max-width: 640px) { .card-pad { padding: 1.25rem; } }
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-body);
+@media (min-width: 640px) { .lede { font-size: 1.125rem; line-height: 1.65; } }
+
+@media (max-width: 639px) { input, select, textarea { font-size: 16px !important; } }
+.preview-scroll { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+
+/* Tablet range (768-1279px, docs/59: tablet was neglected).
+   Grids engage at md in the page files; these rules keep type,
+   section rhythm and the template preview proportionate between
+   phone and laptop instead of stretching the phone layout. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .display-xl { font-size: clamp(2.6rem, 6vw, 3.9rem); }
+  .display-lg { font-size: clamp(2rem, 4.6vw, 2.7rem); }
+  .mt-section { margin-top: 4rem; }
+  .preview-scroll { scrollbar-gutter: stable; }
+  .browser-url { max-width: 220px; }
+  html { scroll-padding-top: 104px; }
 }
 
-.ledger {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 31px,
-    rgba(34, 28, 21, 0.06) 31px,
-    rgba(34, 28, 21, 0.06) 32px
-  );
+/* CRM tables become stacked cards on phones: same rows and forms,
+   no horizontal scroll, no duplicated markup. Headers stay available
+   to assistive tech (clipped, not display:none). */
+@media (max-width: 767px) {
+  .crm-cards { min-width: 0 !important; }
+  .crm-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .crm-cards tbody { display: block; width: 100%; }
+  /* Compact 2-column card: label/value pairs sit side by side instead of
+     one tall stack with an empty right half (user screenshot 2026-12-20). */
+  .crm-cards tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 2px; border: 1px solid var(--color-line); border-radius: 14px; padding: 10px 14px; margin-top: 10px; background: var(--color-surface); }
+  .crm-cards td { display: block; min-width: 0; border-bottom: 0; padding: 3px 0; overflow-wrap: anywhere; text-align: left; }
+  .crm-cards td:first-child { grid-column: 1 / -1; font-size: 15px; }
+  .crm-cards td:empty { display: none; }
+  /* Column label above each value (data-label copied from thead by the
+     Table component / admin clients table) so a stacked card reads
+     without the clipped header row. */
+  .crm-cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 1px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
 }
 
-.stamp {
-  display: inline-block;
-  border: 2px solid currentColor;
-  border-radius: 4px;
-  padding: 1px 8px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-size: 0.72rem;
-  transform: rotate(-2deg);
+/* Smoothness: one transition timing everywhere (B Minimal SaaS).
+   Colour/shadow/border ease; press feedback is a 1px settle, never a jump.
+   Reduced-motion block above still wins. */
+a, button, summary, input, select, textarea, [role="button"] {
+  transition: color .18s ease, background-color .18s ease, border-color .18s ease,
+    box-shadow .18s ease, opacity .18s ease, transform .18s ease;
 }
-
-.receipt {
-  background: #fffdf7;
-  border: 1px solid var(--color-line);
-  box-shadow: 0 1px 0 var(--color-line), 0 10px 24px rgba(34, 28, 21, 0.07);
-}
-
-input, select, textarea {
-  outline: none;
-}
-input:focus, select:focus, textarea:focus {
-  border-color: var(--color-teal-deep) !important;
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
-}
+button:active, a:active { transform: translateY(1px); }
+details > summary { transition: color .18s ease; }
+details > summary:hover { color: var(--color-accent-deep); }
+img { transition: opacity .25s ease; }

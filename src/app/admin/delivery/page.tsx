@@ -1,0 +1,212 @@
+import Link from "next/link";
+import { requirePermission } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { can } from "@/lib/rbac";
+import { label, TASK_LABEL, DELIVERABLE_LABEL, fmtDate } from "@/lib/status";
+import { adminTaskAction, adminDeliverableWrapAction } from "@/lib/admin-actions";
+import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
+import { AdminSearch } from "@/components/admin-controls";
+export const dynamic = "force-dynamic";
+
+const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
+const TASK_COLS = ["SETUP", "IN_PROGRESS", "WAITING_CLIENT", "LIVE"] as const;
+const DEL_COLS = ["QUEUED", "IN_PROGRESS", "WAITING_APPROVAL", "CHANGES_REQUESTED", "APPROVED", "DELIVERED"] as const;
+// Only transitions the backend state machine accepts (adminDeliverableAction):
+// APPROVED/CHANGES_REQUESTED are client decisions; DELIVERED only from APPROVED.
+const DEL_MOVES: Record<string, [string, string][]> = {
+  QUEUED: [["IN_PROGRESS", "Start work"], ["WAITING_APPROVAL", "Send for approval"]],
+  IN_PROGRESS: [["QUEUED", "Back to queue"], ["WAITING_APPROVAL", "Send for approval"]],
+  WAITING_APPROVAL: [["IN_PROGRESS", "Back to work"]],
+  CHANGES_REQUESTED: [["IN_PROGRESS", "Rework"], ["WAITING_APPROVAL", "Resend for approval"]],
+  APPROVED: [["DELIVERED", "Mark delivered"]],
+  DELIVERED: [],
+};
+
+export default async function AdminDelivery({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const admin = await requirePermission("delivery:view");
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().toLowerCase().slice(0, 120);
+  const editable = can(admin.role, "delivery:edit");
+  const [tasks, deliverables, clients] = await Promise.all([
+    db.serviceTask.findMany({
+      orderBy: { updatedAt: "desc" }, take: 200,
+      include: { user: { select: { id: true, name: true, email: true } } },
+    }),
+    db.serviceDeliverable.findMany({
+      orderBy: { updatedAt: "desc" }, take: 200,
+      include: { user: { select: { id: true, name: true, email: true } } },
+    }),
+    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { name: "asc" }, take: 200, select: { id: true, name: true, email: true } }),
+  ]);
+  const overdue = (d: Date | null, done: boolean) => !!d && !done && d < new Date();
+  const match = (text: string) => !q || text.toLowerCase().includes(q);
+  const shownTasks = tasks.filter((t) => match(`${t.service} ${t.user.name} ${t.user.email} ${t.assignee} ${t.note}`));
+  const shownDeliverables = deliverables.filter((d) => match(`${d.title} ${d.service} ${d.user.name} ${d.user.email}`));
+
+  return (
+    <div className="rise">
+      <div className="mt-5 border-b border-line pb-4">
+        <Eyebrow>Admin · Delivery</Eyebrow>
+        <h1 className="display-md mt-2">Delivery queue</h1>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+          Move service tasks across the board, assign owners and due dates, and send
+          deliverables for client approval. Every move updates the client&apos;s dashboard
+          and notifies them; approval itself is always the client&apos;s decision.
+        </p>
+      </div>
+      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+
+      <h2 className="mt-6 text-[15px] font-semibold tracking-tight">
+        Service tasks <span className="text-ink-soft tabular-nums">({shownTasks.length}{q ? ` of ${tasks.length}` : ""})</span>
+      </h2>
+      <div className="mt-3 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {TASK_COLS.map((col) => {
+          const colTasks = shownTasks.filter((t) => t.status === col);
+          return (
+            <section key={col} aria-label={label(TASK_LABEL, col)} className="panel overflow-hidden">
+              <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">
+                {label(TASK_LABEL, col)}
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colTasks.length}</span>
+              </MetaLabel>
+              <div className="space-y-2.5 p-2.5">
+                {colTasks.map((t) => (
+                  <article key={t.id} className="rounded-xl border border-line bg-surface px-3.5 py-3">
+                    <p className="text-sm font-semibold capitalize">{t.service}</p>
+                    <p className="mt-0.5 text-[13px] text-ink-soft">
+                      <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
+                      {" · "}{t.user.email}
+                    </p>
+                    <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-ink-soft">
+                      <span>{t.assignee ? `Owner: ${t.assignee}` : "Unassigned"}</span>
+                      <span>{t.deliveryMode.replaceAll("_", " ").toLowerCase()}</span>
+                      {t.dueAt && <span className={overdue(t.dueAt, col === "LIVE") ? "font-semibold text-brick" : ""}>
+                        Due {fmtDate(t.dueAt)}{overdue(t.dueAt, col === "LIVE") ? " · overdue" : ""}</span>}
+                    </p>
+                    {editable && (
+                      <form action={adminTaskAction} className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+                        <input type="hidden" name="id" value={t.id} />
+                        <input type="hidden" name="returnTo" value="/admin/delivery" />
+                        <div className="flex flex-wrap gap-1.5">
+                          <select name="status" defaultValue={t.status} className={sel} aria-label="Move task to">
+                            {TASK_COLS.map((s) => <option key={s} value={s}>{label(TASK_LABEL, s)}</option>)}
+                          </select>
+                          <input name="assignee" defaultValue={t.assignee} placeholder="Assignee"
+                            className={`${inputCls} w-28 py-1.5 text-[13px]`} aria-label="Assignee" />
+                          <input name="dueAt" type="date" defaultValue={t.dueAt ? t.dueAt.toISOString().slice(0, 10) : ""}
+                            className={`${inputCls} w-36 py-1.5 text-[13px]`} aria-label="Due date" />
+                        </div>
+                        <select name="deliveryMode" defaultValue={t.deliveryMode} className={sel} aria-label="Who delivers this service">
+                          <option value="TEAM">Our team delivers</option><option value="OWNER">Owner delivers</option>
+                          <option value="PARTNER">Partner delivers</option><option value="SELF_SERVE">Client self-serve</option>
+                        </select>
+                        <input name="note" defaultValue={t.note} className={`${inputCls} py-1.5 text-[13px]`}
+                          aria-label="Note the client sees" />
+                        <button className={btnGhost}>Save & move</button>
+                      </form>
+                    )}
+                  </article>
+                ))}
+                {colTasks.length === 0 && <p className="px-1 py-3 text-center text-[13px] text-ink-faint">Nothing here.</p>}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      <h2 className="mt-8 text-[15px] font-semibold tracking-tight">
+        Deliverables for client approval <span className="text-ink-soft tabular-nums">({shownDeliverables.length}{q ? ` of ${deliverables.length}` : ""})</span>
+      </h2>
+      {editable && (
+        <form action={adminDeliverableWrapAction} className="panel mt-3 flex flex-wrap items-end gap-2 p-4">
+          <input type="hidden" name="returnTo" value="/admin/delivery" />
+          <div>
+            <MetaLabel as="label" htmlFor="del-client" className="block text-ink-soft">Client</MetaLabel>
+            <select id="del-client" name="userId" className={`${sel} mt-1`} required>
+              <option value="">Choose client</option>
+              {clients.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}
+            </select>
+          </div>
+          <div>
+            <MetaLabel as="label" htmlFor="del-service" className="block text-ink-soft">Service</MetaLabel>
+            <select id="del-service" name="service" className={`${sel} mt-1`}>
+              <option value="website">Website</option><option value="whatsapp">WhatsApp</option>
+              <option value="social">Social Media</option><option value="ads">Ads</option><option value="geo">GEO / AI</option>
+            </select>
+          </div>
+          <div className="min-w-0 flex-1 basis-56">
+            <MetaLabel as="label" htmlFor="del-title" className="block text-ink-soft">Title</MetaLabel>
+            <input id="del-title" name="title" required placeholder="For example: 12 social posts for January" className={`${inputCls} mt-1.5 py-1.5 text-[13px]`} />
+          </div>
+          <div>
+            <MetaLabel as="label" htmlFor="del-assignee" className="block text-ink-soft">Assignee</MetaLabel>
+            <input id="del-assignee" name="assignee" placeholder="Owner" className={`${inputCls} mt-1.5 w-28 py-1.5 text-[13px]`} />
+          </div>
+          <div>
+            <MetaLabel as="label" htmlFor="del-due" className="block text-ink-soft">Due</MetaLabel>
+            <input id="del-due" name="dueAt" type="date" className={`${inputCls} mt-1.5 w-36 py-1.5 text-[13px]`} />
+          </div>
+          <div>
+            <MetaLabel as="label" htmlFor="del-status" className="block text-ink-soft">Status</MetaLabel>
+            <select id="del-status" name="status" className={`${sel} mt-1`}>
+              <option value="QUEUED">In queue</option><option value="IN_PROGRESS">In progress</option>
+              <option value="WAITING_APPROVAL">Waiting for approval</option>
+            </select>
+          </div>
+          <button className={btnGhost}>Add deliverable</button>
+        </form>
+      )}
+      <div className="mt-3 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {DEL_COLS.map((col) => {
+          const colItems = shownDeliverables.filter((d) => d.status === col);
+          return (
+            <section key={col} aria-label={label(DELIVERABLE_LABEL, col)} className="panel overflow-hidden">
+              <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">
+                {label(DELIVERABLE_LABEL, col)}
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colItems.length}</span>
+              </MetaLabel>
+              <div className="space-y-2.5 p-2.5">
+                {colItems.map((d) => (
+                  <article key={d.id} className="rounded-xl border border-line bg-surface px-3.5 py-3">
+                    <p className="text-sm font-semibold">{d.title}</p>
+                    <p className="mt-0.5 text-[13px] text-ink-soft">
+                      <Link href={`/admin/clients/${d.user.id}`} className="font-medium text-accent-deep hover:underline">{d.user.name}</Link>
+                      {" · "}{d.service} · {fmtDate(d.createdAt)}
+                    </p>
+                    <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-ink-soft">
+                      <span>{d.assignee ? `Owner: ${d.assignee}` : "Unassigned"}</span>
+                      {d.dueAt && <span className={overdue(d.dueAt, col === "DELIVERED") ? "font-semibold text-brick" : ""}>
+                        Due {fmtDate(d.dueAt)}{overdue(d.dueAt, col === "DELIVERED") ? " · overdue" : ""}</span>}
+                    </p>
+                    {d.note && <p className="mt-1.5 text-[13px] text-ink-soft">{d.note}</p>}
+                    {d.clientNote && <p className="mt-1.5 rounded-lg bg-surface-2 px-2.5 py-1.5 text-[13px]">Client: “{d.clientNote}”</p>}
+                    {editable && DEL_MOVES[col].length > 0 && (
+                      <form action={adminDeliverableWrapAction} className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+                        <input type="hidden" name="id" value={d.id} />
+                        <input type="hidden" name="returnTo" value="/admin/delivery" />
+                        <div className="flex flex-wrap gap-1.5">
+                          <select name="status" defaultValue={DEL_MOVES[col][0][0]} className={sel} aria-label="Move deliverable to">
+                            {DEL_MOVES[col].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                          </select>
+                          <input name="assignee" defaultValue={d.assignee} placeholder="Assignee"
+                            className={`${inputCls} w-28 py-1.5 text-[13px]`} aria-label="Assignee" />
+                          <input name="dueAt" type="date" defaultValue={d.dueAt ? d.dueAt.toISOString().slice(0, 10) : ""}
+                            className={`${inputCls} w-36 py-1.5 text-[13px]`} aria-label="Due date" />
+                        </div>
+                        <input name="title" defaultValue={d.title} className={`${inputCls} py-1.5 text-[13px]`} aria-label="Deliverable title" />
+                        <input name="note" defaultValue={d.note} placeholder="Note the client sees"
+                          className={`${inputCls} py-1.5 text-[13px]`} aria-label="Note the client sees" />
+                        <button className={btnGhost}>Save & move</button>
+                      </form>
+                    )}
+                    {col === "WAITING_APPROVAL" && <p className="mt-2"><Badge tone="pending">Waiting on the client</Badge></p>}
+                  </article>
+                ))}
+                {colItems.length === 0 && <p className="px-1 py-3 text-center text-[13px] text-ink-faint">Nothing here.</p>}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

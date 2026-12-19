@@ -1,0 +1,151 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard, Globe, MessageCircle, Sparkles, Megaphone, Share2,
+  LayoutTemplate, Link2, Bell, ReceiptText, LifeBuoy, ShieldCheck,
+  KeyRound, LogOut, ChevronRight, type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/components/cn";
+import { logoutAction } from "@/lib/actions";
+
+export type DashNavItem = {
+  href: string;
+  label: string;
+  icon: string;
+  badge?: string;
+  badgeTone?: "active" | "upgrade" | "warn";
+};
+export type DashNavSection = { title: string; items: DashNavItem[] };
+
+const ICONS: Record<string, LucideIcon> = {
+  overview: LayoutDashboard,
+  website: Globe,
+  whatsapp: MessageCircle,
+  geo: Sparkles,
+  ads: Megaphone,
+  social: Share2,
+  builder: LayoutTemplate,
+  domain: Link2,
+  notifications: Bell,
+  orders: ReceiptText,
+  support: LifeBuoy,
+  security: ShieldCheck,
+  password: KeyRound,
+};
+
+export const badgeCls = {
+  active: "bg-accent-soft text-accent-deep",
+  warn: "bg-warn-soft text-marigold",
+  upgrade: "bg-brass-soft text-brass ring-1 ring-brass/40",
+} as const;
+
+export function isNavActive(pathname: string, href: string) {
+  if (href === "/dashboard") return pathname === "/dashboard";
+  const base = href.split("?")[0];
+  return pathname === base || pathname.startsWith(base + "/");
+}
+
+/** Desktop left sidebar nav: grouped sections, icon + label + badge,
+ *  clear active state. Same data drives the mobile drawer. */
+export function DashboardSidebarNav({ sections }: { sections: DashNavSection[] }) {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Dashboard" className="px-2 pb-2">
+      {sections.map((section) => (
+        <div key={section.title} className="pt-3 first:pt-1">
+          <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-faint uppercase">
+            {section.title}
+          </p>
+          <ul className="space-y-0.5">
+            {section.items.map((item) => {
+              const Icon = ICONS[item.icon] ?? LayoutDashboard;
+              const active = isNavActive(pathname, item.href);
+              return (
+                <li key={`${section.title}-${item.label}`}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors",
+                      active
+                        ? "bg-accent-soft font-semibold text-accent-deep"
+                        : "font-medium text-ink hover:bg-paper-deep"
+                    )}
+                  >
+                    <Icon size={17} aria-hidden className={cn("shrink-0", active ? "text-accent-deep" : "text-ink-soft")} />
+                    <span className="min-w-0 flex-1 leading-tight">{item.label}</span>
+                    {item.badge && (
+                      <span className={cn(
+                        "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap tabular-nums",
+                        badgeCls[item.badgeTone ?? "upgrade"]
+                      )}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      <form action={logoutAction} className="mt-3 border-t border-line px-1 pt-2">
+        <button className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink hover:bg-paper-deep">
+          <LogOut size={17} aria-hidden className="text-ink-soft" /> Log out
+        </button>
+      </form>
+    </nav>
+  );
+}
+
+/** Mobile drawer body: same sections as the desktop sidebar. */
+export function DashboardDrawerNav({ sections, onNavigate }: {
+  sections: DashNavSection[];
+  onNavigate: () => void;
+}) {
+  const pathname = usePathname();
+  return (
+    <div className="px-3 pb-3">
+      {sections.map((section) => (
+        <div key={section.title} className="pt-3 first:pt-1">
+          <p className="px-2 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-faint uppercase">
+            {section.title}
+          </p>
+          <ul className="space-y-0.5">
+            {section.items.map((item) => {
+              const Icon = ICONS[item.icon] ?? LayoutDashboard;
+              const active = isNavActive(pathname, item.href);
+              return (
+                <li key={`${section.title}-${item.label}`}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 text-sm",
+                      active ? "bg-accent-soft font-semibold text-accent-deep" : "font-medium text-ink hover:bg-surface-2"
+                    )}
+                  >
+                    <Icon size={18} aria-hidden className={cn("shrink-0", active ? "text-accent-deep" : "text-ink-soft")} />
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    {item.badge && (
+                      <span className={cn(
+                        "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap tabular-nums",
+                        badgeCls[item.badgeTone ?? "upgrade"]
+                      )}>
+                        {item.badge}
+                      </span>
+                    )}
+                    <ChevronRight size={15} aria-hidden className="shrink-0 text-ink-faint" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}

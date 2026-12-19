@@ -1,0 +1,473 @@
+import Link from "next/link";
+import { ci } from "@/lib/search";
+import { requireAdmin } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { rupees } from "@/lib/catalog";
+import {
+  adminLeadStatusAction, adminTaskStatusAction, adminInvoiceAction,
+  adminOrderAction, adminDomainAction, adminDeliverableAction,
+} from "@/lib/pdf-actions";
+import {
+  isActive, label, ORDER_LABEL, INVOICE_LABEL, DOMAIN_LABEL, TASK_LABEL, DELIVERABLE_LABEL, fmtDate,
+} from "@/lib/status";
+import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
+import nextDynamic from "next/dynamic";
+const ClientsTable = nextDynamic(() => import("@/components/admin-bits").then((m) => m.ClientsTable), { loading: () => <div aria-hidden className="skeleton mt-3 h-48 rounded-2xl" /> });
+import { AdminSearch } from "@/components/admin-controls";
+import { BulkLeadBar } from "./bulk-leads";
+import { can } from "@/lib/rbac";
+import { StepUpField } from "@/components/mfa-bits";
+import { adminCreateLeadAction } from "@/lib/admin-actions";
+export const dynamic = "force-dynamic";
+const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
+const dense = "crm-cards mt-2 text-[13px] [&_td]:py-2 [&_th]:py-2";
+const PAGE = 20;
+const pageOf = (v?: string) => Math.max(1, Math.min(500, Number(v) || 1));
+
+function Pager({ param, page, total, params }: {
+  param: string; page: number; total: number; params: Record<string, string>;
+}) {
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  if (pages <= 1) return <p className="mt-3 border-t border-line pt-3 font-mono text-xs text-ink-soft tabular-nums">{total} total</p>;
+  const href = (p: number) => `/admin/crm?${new URLSearchParams({ ...params, [param]: String(p) })}`;
+  return (
+    <nav aria-label="Pagination" className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-sm">
+      {page > 1 && <Link href={href(page - 1)} className={btnGhost}>Previous</Link>}
+      <span className="font-mono text-xs text-ink-soft tabular-nums">Page {page} of {pages} · {total} total</span>
+      {page < pages && <Link href={href(page + 1)} className={btnGhost}>Next</Link>}
+    </nav>
+  );
+}
+
+/** Status facet chips. State lives in searchParams so filters are
+ *  shareable/bookmarkable and survive search + pagination. */
+function FilterChips({ param, current, options, params, anchor }: {
+  param: string; current: string;
+  options: [string, string, number][];
+  params: Record<string, string>; anchor: string;
+}) {
+  const href = (value: string) => {
+    const next = { ...params };
+    if (value) next[param] = value; else delete next[param];
+    // Changing a facet resets that list to page 1.
+    delete next[{ ls: "lp", os: "op", ts: "tp" }[param] ?? ""];
+    const qs = new URLSearchParams(next).toString();
+    return `/admin/crm${qs ? `?${qs}` : ""}#${anchor}`;
+  };
+  return (
+    <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+      {options.map(([value, labelText, count]) => {
+        const active = current === value;
+        return (
+          <Link key={value || "all"} href={href(value)} aria-current={active ? "true" : undefined}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${active
+              ? "border-accent bg-accent text-white"
+              : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
+            {labelText}
+            <span className={`text-[11px] font-semibold tabular-nums ${active ? "text-white/85" : "text-ink-faint"}`}>{count}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const admin = await requireAdmin();
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 120);
+  const lp = pageOf(sp.lp), op = pageOf(sp.op), tp = pageOf(sp.tp), cp = pageOf(sp.cp), dp = pageOf(sp.dp), delp = pageOf(sp.delp);
+  const pick = (v: string | undefined, allowed: string[]) => (v && allowed.includes(v) ? v : "");
+  const ls = pick(sp.ls, ["NEW", "CONTACTED", "CONVERTED", "LOST"]);
+  const os = pick(sp.os, ["PENDING_PAYMENT", "PAID", "CANCELLED", "REFUNDED"]);
+  const ts = pick(sp.ts, ["SETUP", "IN_PROGRESS", "WAITING_CLIENT", "LIVE"]);
+  // Params preserved across search, chips and pagers.
+  const params: Record<string, string> = {
+    ...(q ? { q } : {}), ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}),
+  };
+  const leadSearch = q ? { OR: [{ name: ci(q) }, { email: ci(q) }, { business: ci(q) }, { phone: ci(q) }] } : {};
+  const leadWhere = { ...leadSearch, ...(ls ? { status: ls } : {}) };
+  const orderSearch = q ? { OR: [{ itemName: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {};
+  const orderWhere = { ...orderSearch, ...(os ? { status: os } : {}) };
+  const taskWhere = ts ? { status: ts } : {};
+  const clientWhere = { role: "CLIENT", ...(q ? { OR: [{ name: ci(q) }, { email: ci(q) }] } : {}) };
+  const domainWhere = q ? { host: ci(q) } : {};
+  let [
+    leads, leadTotal, orders, orderTotal, clients, clientTotal,
+    tasks, taskTotal, domains, domainTotal, deliverables, deliverableTotal, allClients,
+    leadByStatus, orderByStatus, taskByStatus,
+  ] = await Promise.all([
+    db.lead.findMany({ where: leadWhere, orderBy: { createdAt: "desc" }, skip: (lp - 1) * PAGE, take: PAGE }),
+    db.lead.count({ where: leadWhere }),
+    db.order.findMany({ where: orderWhere, orderBy: { createdAt: "desc" }, skip: (op - 1) * PAGE, take: PAGE, include: { invoice: true, user: { select: { id: true, name: true, email: true, phone: true } } } }),
+    db.order.count({ where: orderWhere }),
+    db.user.findMany({
+      where: clientWhere, orderBy: { createdAt: "desc" }, skip: (cp - 1) * PAGE, take: PAGE,
+      select: {
+        id: true, name: true, email: true, phone: true, createdAt: true, disabled: true,
+        subscriptions: { select: { status: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
+        _count: { select: { orders: true, sites: true } },
+      },
+    }),
+    db.user.count({ where: clientWhere }),
+    db.serviceTask.findMany({ where: taskWhere, orderBy: { updatedAt: "desc" }, skip: (tp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }),
+    db.serviceTask.count({ where: taskWhere }),
+    db.domain.findMany({ where: domainWhere, orderBy: { createdAt: "desc" }, skip: (dp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }),
+    db.domain.count({ where: domainWhere }),
+    db.serviceDeliverable.findMany({ orderBy: { createdAt: "desc" }, skip: (delp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }),
+    db.serviceDeliverable.count(),
+    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { name: "asc" }, take: 200, select: { id: true, name: true, email: true } }),
+    db.lead.groupBy({ by: ["status"], where: leadSearch, _count: { status: true } }),
+    db.order.groupBy({ by: ["status"], where: orderSearch, _count: { status: true } }),
+    db.serviceTask.groupBy({ by: ["status"], _count: { status: true } }),
+  ]);
+  // RBAC read gate (docs/48): sections a role cannot view are scrubbed
+  // server-side — no PII, counts or rows reach the HTML (direct URL safe).
+  if (!can(admin.role, "leads:view")) { leads = []; leadTotal = 0; leadByStatus = []; }
+  if (!can(admin.role, "orders:view")) { orders = []; orderTotal = 0; orderByStatus = []; }
+  if (!can(admin.role, "delivery:view")) { tasks = []; taskTotal = 0; taskByStatus = []; deliverables = []; deliverableTotal = 0; }
+  if (!can(admin.role, "domains:view")) { domains = []; domainTotal = 0; }
+  if (!can(admin.role, "clients:view")) { clients = []; clientTotal = 0; allClients = []; }
+  // Invoice detail needs invoices:view (SALES/DELIVERY see orders, not
+  // invoice numbers/PDFs); the deliverable client-picker (names+emails)
+  // is only for roles that can actually create deliverables.
+  const canInvoices = can(admin.role, "invoices:view");
+  const canInvoiceEdit = can(admin.role, "invoices:edit");
+  if (!can(admin.role, "delivery:edit")) allClients = [];
+  if (!canInvoices) orders = orders.map((o) => ({ ...o, invoice: null }));
+  // Client list minimisation: phone + order counts only with a reason
+  // (clients:edit / orders:view respectively).
+  if (!can(admin.role, "clients:edit"))
+    clients = clients.map((c) => ({ ...c, phone: null }));
+  if (!can(admin.role, "orders:view"))
+    clients = clients.map((c) => ({ ...c, _count: { ...c._count, orders: 0 } }));
+  const countOf = (rows: { status: string; _count: { status: number } }[], status: string) =>
+    rows.find((r) => r.status === status)?._count.status ?? 0;
+  const totalOf = (rows: { status: string; _count: { status: number } }[]) =>
+    rows.reduce((sum, r) => sum + r._count.status, 0);
+  return (
+    <div className="rise">
+      <div className="mt-5 border-b border-line pb-4">
+        <Eyebrow>Admin · CRM</Eyebrow>
+        <h1 className="display-md mt-2">CRM — leads, orders, delivery</h1>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+          Every inquiry and order from the website lands here. Confirm payments, deliver services,
+          manage domains and send deliverables for client approval from this screen. Open any client name for their full profile, or work the <Link href="/admin/delivery" className="font-semibold text-accent-deep underline">delivery board</Link>.
+        </p>
+      </div>
+      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <AdminSearch action="/admin/crm" q={q} placeholder="Name, email, business, domain…"
+          hidden={{ ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}) }} />
+        <span className="flex flex-wrap gap-2">
+          <a href="/admin/export?type=leads" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export leads CSV</a>
+          <a href="/admin/export?type=orders" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export orders CSV</a>
+        </span>
+      </div>
+
+      <nav aria-label="CRM sections"
+        className="sticky top-[4.5rem] z-30 mt-4 flex flex-wrap gap-1 rounded-3xl sm:rounded-full border border-line bg-surface p-1 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.25)]">
+        {[
+          ["leads", "Leads", leadTotal], ["orders", "Orders", orderTotal],
+          ["delivery", "Delivery", taskTotal], ["deliverables", "Deliverables", deliverableTotal],
+          ["domains", "Domains", domainTotal], ["clients", "Clients", clientTotal],
+        ].map(([id, labelText, count]) => (
+          <a key={id} href={`#${id}`}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-ink-soft transition-colors hover:bg-accent-soft hover:text-accent-deep">
+            {labelText}
+            <span className="text-[11px] font-semibold text-ink-faint tabular-nums">{count}</span>
+          </a>
+        ))}
+      </nav>
+
+      <section id="leads" className="panel mt-4 scroll-mt-44 sm:scroll-mt-36 p-4">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Leads & inquiries <span className="text-ink-soft tabular-nums">({leadTotal})</span></h2>
+        <FilterChips param="ls" current={ls} params={params} anchor="leads" options={[
+          ["", "All", totalOf(leadByStatus)],
+          ["NEW", "New", countOf(leadByStatus, "NEW")],
+          ["CONTACTED", "Contacted", countOf(leadByStatus, "CONTACTED")],
+          ["CONVERTED", "Converted", countOf(leadByStatus, "CONVERTED")],
+          ["LOST", "Lost", countOf(leadByStatus, "LOST")],
+        ]} />
+        {can(admin.role, "leads:create") && (
+          <details className="mt-3 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5">
+            <summary className="cursor-pointer text-[13px] font-semibold text-accent-deep">Add a lead manually (phone / walk-in)</summary>
+            <form action={adminCreateLeadAction} className="mt-3 flex flex-wrap items-end gap-2">
+              <input name="name" required placeholder="Name" aria-label="Lead name" className={`${inputCls} w-40 py-1.5 text-[13px]`} />
+              <input name="email" type="email" required placeholder="Email" aria-label="Lead email" className={`${inputCls} w-52 py-1.5 text-[13px]`} />
+              <input name="phone" placeholder="Phone" aria-label="Lead phone" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
+              <input name="business" placeholder="Business" aria-label="Lead business" className={`${inputCls} w-44 py-1.5 text-[13px]`} />
+              <input name="interest" placeholder="Interest" aria-label="Lead interest" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
+              <input name="assignee" placeholder="Assignee" aria-label="Lead assignee" className={`${inputCls} w-32 py-1.5 text-[13px]`} />
+              <input name="message" placeholder="What do they need?" aria-label="Lead message" className={`${inputCls} min-w-0 flex-1 basis-56 py-1.5 text-[13px]`} />
+              <button className={btnGhost}>Add lead</button>
+            </form>
+          </details>
+        )}
+        {leads.length ? (<>
+          <BulkLeadBar />
+          <Table className={dense}>
+            <thead><tr><Th><span className="sr-only">Select</span></Th><Th>Lead</Th><Th>Interest</Th><Th>Message</Th><Th>Status / assign</Th></tr></thead>
+            <tbody>
+              {leads.map((l) => (
+                <tr key={l.id} className="transition-colors hover:bg-surface-2">
+                  <Td>
+                    {l.status === "NEW" ? (
+                      <input type="checkbox" data-bulk-lead value={l.id}
+                        aria-label={`Select lead ${l.name}`}
+                        className="mt-0.5 h-4 w-4 accent-[#2563eb]" />
+                    ) : <span aria-hidden className="text-ink-faint">—</span>}
+                  </Td>
+                  <Td>
+                    {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <span className="font-medium">{l.name}</span>}<br />
+                    <span className="text-ink-soft">{l.business} · <a className="underline" href={`mailto:${l.email}`}>{l.email}</a>
+                      {l.phone && <> · <a className="underline" href={`tel:${l.phone}`}>{l.phone}</a>
+                      {" "}<a className="underline" href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`}>WhatsApp</a></>}
+                    </span><br />
+                    <span className="text-xs text-ink-soft">{fmtDate(l.createdAt)}{l.userId ? " · has account — open profile" : ""}</span>
+                  </Td>
+                  <Td>{l.interest}<br /><Badge tone={l.status === "NEW" ? "pending" : l.status === "CONVERTED" ? "active" : "neutral"}>{l.status.charAt(0) + l.status.slice(1).toLowerCase()}</Badge></Td>
+                  <Td className="max-w-xs">{l.message}</Td>
+                  <Td>
+                    <form action={adminLeadStatusAction} className="flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="id" value={l.id} />
+                      <select name="status" defaultValue={l.status} className={sel} aria-label="Lead status">
+                        <option value="NEW">New</option><option value="CONTACTED">Contacted</option>
+                        <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
+                      </select>
+                      <input name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                      <input name="notes" defaultValue={l.notes} placeholder="Notes" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
+                      <button className={btnGhost}>Save</button>
+                    </form>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </>) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No leads{q || ls ? " match this filter" : " yet"}.</p>}
+        <Pager param="lp" page={lp} total={leadTotal} params={params} />
+      </section>
+
+      <section id="orders" className="panel mt-3 scroll-mt-44 sm:scroll-mt-36 p-4">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({orderTotal})</span></h2>
+        <FilterChips param="os" current={os} params={params} anchor="orders" options={[
+          ["", "All", totalOf(orderByStatus)],
+          ["PENDING_PAYMENT", "Pending payment", countOf(orderByStatus, "PENDING_PAYMENT")],
+          ["PAID", "Paid", countOf(orderByStatus, "PAID")],
+          ["CANCELLED", "Cancelled", countOf(orderByStatus, "CANCELLED")],
+          ["REFUNDED", "Refunded", countOf(orderByStatus, "REFUNDED")],
+        ]} />
+        {orders.length ? (
+          <Table className={dense}>
+            <thead><tr><Th>Client</Th><Th>Item</Th><Th className="text-right">Amount</Th><Th>Status</Th><Th>Invoice</Th><Th>Actions</Th></tr></thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o.id} className="transition-colors hover:bg-surface-2">
+                  <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><br /><span className="text-ink-soft">{o.user.email}</span><br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · payment not taken" : ""}</span></Td>
+                  <Td>{o.itemName} · {o.billing === "ONE_TIME" ? "One-time" : o.billing.toLowerCase()}</Td>
+                  <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
+                  <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
+                  <Td>
+                    {!canInvoices ? <span className="text-ink-faint">—</span> : o.invoice ? (
+                      <span className="flex items-center gap-2">
+                        <span className="font-mono text-xs">{o.invoice.number}</span>
+                        <span className="text-ink-soft">{label(INVOICE_LABEL, o.invoice.status)}</span>
+                        <a href={`/admin/invoices/${o.invoice.id}`} className="font-semibold text-accent-deep hover:underline">View invoice PDF</a>
+                        {canInvoiceEdit && (
+                          <form action={adminInvoiceAction} className="flex items-center gap-2">
+                            <input type="hidden" name="orderId" value={o.id} />
+                            <select name="status" defaultValue={o.invoice.status} className={sel} aria-label="Invoice status">
+                              <option value="ISSUED">Issued</option><option value="PAID">Paid</option><option value="VOID">Void</option>
+                            </select>
+                            <button className={btnGhost}>Save</button>
+                          </form>
+                        )}
+                      </span>
+                    ) : canInvoiceEdit ? (
+                      <form action={adminInvoiceAction}><input type="hidden" name="orderId" value={o.id} /><button className={btnGhost}>Raise invoice</button></form>
+                    ) : <span className="text-ink-faint">—</span>}
+                  </Td>
+                  <Td>
+                    <div className="flex flex-wrap gap-1.5">
+                      {o.status === "PENDING_PAYMENT" && can(admin.role, "refunds:approve") && (
+                        <form action={adminOrderAction} className="flex flex-wrap items-center gap-1.5">
+                          <input type="hidden" name="orderId" value={o.id} />
+                          <StepUpField id={`stepup-markpaid-${o.id}`} />
+                          <button name="action" value="MARK_PAID" className={btnGhost}>Mark paid & activate</button>
+                        </form>
+                      )}
+                      {o.status === "PAID" && can(admin.role, "refunds:approve") && (
+                        <form action={adminOrderAction} className="flex flex-wrap items-center gap-1.5">
+                          <input type="hidden" name="orderId" value={o.id} />
+                          <StepUpField id={`stepup-refund-${o.id}`} />
+                          <button name="action" value="REFUND" className={btnGhost}>Refund & revoke</button>
+                        </form>
+                      )}
+                      {o.status === "PENDING_PAYMENT" && can(admin.role, "orders:edit") && (
+                        <form action={adminOrderAction}>
+                          <input type="hidden" name="orderId" value={o.id} />
+                          <button name="action" value="CANCEL" className={btnGhost}>Cancel</button>
+                        </form>
+                      )}
+                    </div>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : <p className="mt-3 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No orders{q || os ? " match this filter" : " yet"}.</p>}
+        <Pager param="op" page={op} total={orderTotal} params={params} />
+      </section>
+
+      <section id="delivery" className="panel mt-3 scroll-mt-44 sm:scroll-mt-36 p-4">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Service delivery queue <span className="text-ink-soft tabular-nums">({taskTotal})</span></h2>
+        <FilterChips param="ts" current={ts} params={params} anchor="delivery" options={[
+          ["", "All", totalOf(taskByStatus)],
+          ["SETUP", "Setting up", countOf(taskByStatus, "SETUP")],
+          ["IN_PROGRESS", "In progress", countOf(taskByStatus, "IN_PROGRESS")],
+          ["WAITING_CLIENT", "Waiting for client", countOf(taskByStatus, "WAITING_CLIENT")],
+          ["LIVE", "Live", countOf(taskByStatus, "LIVE")],
+        ]} />
+        {tasks.length ? (
+          <Table className={dense}>
+            <thead><tr><Th>Client</Th><Th>Service</Th><Th>Status / assign / client note</Th></tr></thead>
+            <tbody>
+              {tasks.map((t) => (
+                <tr key={t.id} className="transition-colors hover:bg-surface-2">
+                  <Td><Link href={`/admin/clients/${t.user.id}`} className="font-semibold text-accent-deep hover:underline">{t.user.name}</Link><br /><span className="text-ink-soft">{t.user.email}</span></Td>
+                  <Td>{t.service}</Td>
+                  <Td>
+                    <form action={adminTaskStatusAction} className="flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="id" value={t.id} />
+                      <select name="status" defaultValue={t.status} className={sel} aria-label="Delivery status">
+                        <option value="SETUP">Setting up</option><option value="IN_PROGRESS">In progress</option>
+                        <option value="WAITING_CLIENT">Waiting for client</option><option value="LIVE">Live</option>
+                      </select>
+                      <input name="assignee" defaultValue={t.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                      <select name="deliveryMode" defaultValue={t.deliveryMode} className={sel} aria-label="Who delivers this service">
+                        <option value="TEAM">Our team delivers</option><option value="OWNER">Owner delivers</option>
+                        <option value="PARTNER">Partner delivers</option><option value="SELF_SERVE">Client self-serve</option>
+                      </select>
+                      <input name="note" defaultValue={t.note} className={`${inputCls} w-64 py-1.5 text-[13px]`} aria-label="Note the client sees" />
+                      <button className={btnGhost}>Save</button>
+                    </form>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No service tasks{ts ? " match this filter" : " yet"}.</p>}
+        <Pager param="tp" page={tp} total={taskTotal} params={params} />
+      </section>
+
+      <section id="deliverables" className="panel mt-3 scroll-mt-44 sm:scroll-mt-36 p-4">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Deliverables for client approval <span className="text-ink-soft tabular-nums">({deliverableTotal})</span></h2>
+        {can(admin.role, "delivery:edit") && (
+        <form action={adminDeliverableAction} className="mt-3 flex flex-wrap items-end gap-2">
+          <div>
+            <MetaLabel as="label" htmlFor="del-client" className="block text-ink-soft">Client</MetaLabel>
+            <select id="del-client" name="userId" className={`${sel} mt-1`} required>
+              <option value="">Choose client</option>
+              {allClients.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}
+            </select>
+          </div>
+          <div>
+            <MetaLabel as="label" htmlFor="del-service" className="block text-ink-soft">Service</MetaLabel>
+            <select id="del-service" name="service" className={`${sel} mt-1`}>
+              <option value="website">Website</option><option value="whatsapp">WhatsApp</option>
+              <option value="social">Social Media</option><option value="ads">Ads</option><option value="geo">GEO / AI</option>
+            </select>
+          </div>
+          <div className="min-w-0 flex-1 basis-56">
+            <MetaLabel as="label" htmlFor="del-title" className="block text-ink-soft">Title</MetaLabel>
+            <input id="del-title" name="title" required placeholder="For example: 12 social posts for January" className={`${inputCls} mt-1.5 py-1.5 text-[13px]`} />
+          </div>
+          <div>
+            <MetaLabel as="label" htmlFor="del-status" className="block text-ink-soft">Status</MetaLabel>
+            <select id="del-status" name="status" className={`${sel} mt-1`}>
+              <option value="QUEUED">In queue</option><option value="IN_PROGRESS">In progress</option>
+              <option value="WAITING_APPROVAL">Waiting for approval</option>
+            </select>
+          </div>
+          <button className={btnGhost}>Add deliverable</button>
+        </form>
+        )}
+        {deliverables.length > 0 && (
+          <Table className={dense}>
+            <thead><tr><Th>Client</Th><Th>Deliverable</Th><Th>Status</Th></tr></thead>
+            <tbody>
+              {deliverables.map((d) => (
+                <tr key={d.id} className="transition-colors hover:bg-surface-2">
+                  <Td><Link href={`/admin/clients/${d.user.id}`} className="font-semibold text-accent-deep hover:underline">{d.user.name}</Link><br /><span className="text-ink-soft">{d.user.email}</span></Td>
+                  <Td>{d.title}<br /><span className="text-ink-soft">{d.service} · {fmtDate(d.createdAt)}{d.note ? ` · ${d.note}` : ""}</span></Td>
+                  <Td>
+                    <form action={adminDeliverableAction} className="flex items-center gap-2">
+                      <input type="hidden" name="id" value={d.id} />
+                      <input type="hidden" name="title" value={d.title} /><input type="hidden" name="note" value={d.note} /><input type="hidden" name="assignee" value={d.assignee} />
+                      <select name="status" defaultValue={["QUEUED","IN_PROGRESS","WAITING_APPROVAL","DELIVERED"].includes(d.status) ? d.status : "IN_PROGRESS"} className={sel} aria-label="Deliverable status">
+                        <option value="QUEUED">In queue</option><option value="IN_PROGRESS">In progress</option>
+                        <option value="WAITING_APPROVAL">Send for approval</option>
+                        {d.status === "APPROVED" && <option value="DELIVERED">Mark delivered</option>}
+                      </select>
+                      <button className={btnGhost}>Save</button>
+                    </form>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+        <Pager param="delp" page={delp} total={deliverableTotal} params={params} />
+      </section>
+
+      <section id="domains" className="panel mt-3 scroll-mt-44 sm:scroll-mt-36 p-4">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Domains ({domainTotal})</h2>
+        {domains.length ? (
+          <Table className={dense}>
+            <thead><tr><Th>Domain</Th><Th>Client</Th><Th>Status</Th><Th>Manage</Th></tr></thead>
+            <tbody>
+              {domains.map((d) => (
+                <tr key={d.id} className="transition-colors hover:bg-surface-2">
+                  <Td><span className="font-mono text-[13px] font-medium">{d.host}</span><br /><span className="text-ink-soft">{d.kind}{d.provider ? ` · ${d.provider}` : ""}{d.checkNote ? ` · ${d.checkNote}` : ""}</span></Td>
+                  <Td><Link href={`/admin/clients/${d.user.id}`} className="font-semibold text-accent-deep hover:underline">{d.user.name}</Link><br /><span className="text-ink-soft">{d.user.email}</span></Td>
+                  <Td><Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge></Td>
+                  <Td>
+                    <div className="flex flex-wrap gap-1.5">
+                      {d.status !== "ACTIVE" && (
+                        <form action={adminDomainAction}>
+                          <input type="hidden" name="id" value={d.id} />
+                          <button name="action" value="ACTIVE" className={btnGhost}>Activate</button>
+                        </form>
+                      )}
+                      {d.status === "ACTIVE" && d.kind !== "SUBDOMAIN" && (
+                        <form action={adminDomainAction}>
+                          <input type="hidden" name="id" value={d.id} />
+                          <button name="action" value="PENDING_DNS" className={btnGhost}>Deactivate</button>
+                        </form>
+                      )}
+                      <form action={adminDomainAction}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <button name="action" value="DELETE" className={btnGhost}>Release</button>
+                      </form>
+                    </div>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No domains{q ? " match that search" : " yet"}.</p>}
+        <Pager param="dp" page={dp} total={domainTotal} params={params} />
+      </section>
+
+      <section id="clients" className="panel mt-3 scroll-mt-44 sm:scroll-mt-36 p-4">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Clients <span className="text-ink-soft tabular-nums">({clientTotal})</span></h2>
+        {clients.length ? (
+          <div className="mt-2 text-[13px] [&_td]:py-2 [&_th]:py-2">
+            <ClientsTable rows={clients.map((c) => ({ id: c.id, name: c.name + (c.disabled ? " (disabled)" : ""), email: c.email + (c.phone ? ` · ${c.phone}` : ""), services: c.subscriptions.filter((x) => isActive(x)).map((x) => x.currentPeriodEnd <= new Date() ? `${x.plan.name} (grace, renew soon)` : x.plan.name).join(", ") || "—", orders: c._count.orders, sites: c._count.sites, joined: fmtDate(c.createdAt) }))} />
+          </div>
+        ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No clients{q ? " match that search" : " yet"}.</p>}
+        <Pager param="cp" page={cp} total={clientTotal} params={params} />
+      </section>
+    </div>
+  );
+}

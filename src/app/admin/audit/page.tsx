@@ -1,23 +1,86 @@
 import { db } from "@/lib/db";
+import { ci } from "@/lib/search";
+import { requirePermission } from "@/lib/auth";
+import { PAGE_SIZE, parsePage } from "@/lib/admin-metrics";
+import { AdminSearch, AdminPagination } from "@/components/admin-controls";
+import { Table, Th, Td, Eyebrow } from "@/components/ui";
+import { adminRequeueJobAction } from "@/lib/pdf-actions";
 
-export default async function AdminAudit() {
-  const logs = await db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 200 });
+export default async function AdminAudit({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const admin = await requirePermission("audit:view");
+  const { can } = await import("@/lib/rbac");
+  const canRequeue = can(admin.role, "audit:approve"); // Owner/Admin only
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 120);
+  const page = parsePage(sp);
+  const where = q
+    ? { OR: [{ actor: ci(q) }, { action: ci(q) }, { detail: ci(q) }] }
+    : {};
+  const deadJobs = await db.job.findMany({
+    where: { status: "DEAD" }, orderBy: { updatedAt: "desc" }, take: 20,
+    select: { id: true, kind: true, attempts: true, lastError: true, updatedAt: true },
+  }).catch(() => []);
+  const [total, logs] = await Promise.all([
+    db.auditLog.count({ where }),
+    db.auditLog.findMany({
+      where, orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE,
+    }),
+  ]);
   return (
-    <div>
-      <h1 className="mt-6 font-display text-3xl font-black">Audit log</h1>
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead><tr className="border-b border-line"><th className="py-1 pr-3">Samay</th><th className="pr-3">Actor</th><th className="pr-3">Action</th><th>Detail</th></tr></thead>
+    <div className="rise">
+      <div className="mt-5 border-b border-line pb-4">
+        <Eyebrow>Admin · Audit</Eyebrow>
+        <h1 className="display-md mt-2">Audit log</h1>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+          Orders, payments, catalog changes, domain actions, sign-ins and other team
+          actions — newest first.
+        </p>
+      </div>
+      {deadJobs.length > 0 && (
+        <section className="panel mt-5 p-5">
+          <h2 className="text-base font-semibold">Failed background jobs ({deadJobs.length})</h2>
+          <p className="mt-1 text-sm text-ink-soft">These emails or AI jobs failed after all retries. Fix the cause, then requeue.</p>
+          <ul className="mt-3 divide-y divide-line text-sm">
+            {deadJobs.map((j) => (
+              <li key={j.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                <span className="font-mono text-xs font-semibold">{j.kind}</span>
+                <span className="min-w-0 flex-1 truncate text-ink-soft">{j.lastError || "Unknown error"} · {j.attempts} attempts</span>
+                {canRequeue ? (
+                  <form action={adminRequeueJobAction}>
+                    <input type="hidden" name="id" value={j.id} />
+                    <button type="submit" className="font-semibold text-accent-deep underline underline-offset-4">Requeue</button>
+                  </form>
+                ) : <span className="text-xs text-ink-faint">Owner/Admin requeues</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div className="mt-5">
+        <AdminSearch action="/admin/audit" q={q} placeholder="Actor, action, or detail…" />
+      </div>
+      <section className="panel mt-4 overflow-hidden px-4 py-1.5">
+        <Table className="text-[13px] [&_td]:py-2 [&_th]:py-2">
+          <thead>
+            <tr><Th>Time</Th><Th>Actor</Th><Th>Action</Th><Th>Detail</Th></tr>
+          </thead>
           <tbody>
             {logs.map((l) => (
-              <tr key={l.id} className="border-b border-dashed border-line">
-                <td className="py-1 pr-3 whitespace-nowrap">{l.createdAt.toLocaleString("en-IN")}</td>
-                <td className="pr-3">{l.actor}</td><td className="pr-3 font-semibold">{l.action}</td><td>{l.detail}</td>
+              <tr key={l.id} className="transition-colors hover:bg-surface-2">
+                <Td className="font-mono text-xs whitespace-nowrap text-ink-soft tabular-nums">{l.createdAt.toLocaleString("en-IN")}</Td>
+                <Td className="font-medium">{l.actor}</Td>
+                <Td className="font-mono text-xs font-semibold">{l.action}</Td>
+                <Td className="text-ink-soft">{l.detail}</Td>
               </tr>
             ))}
+            {logs.length === 0 && (
+              <tr><Td colSpan={4} className="py-8 text-center text-ink-soft">No audit entries match{q ? ` “${q}”` : ""}.</Td></tr>
+            )}
           </tbody>
-        </table>
-      </div>
+        </Table>
+        <AdminPagination base="/admin/audit" q={q} page={page} total={total} pageSize={PAGE_SIZE} />
+      </section>
     </div>
   );
 }
