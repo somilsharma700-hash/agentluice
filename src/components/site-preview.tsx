@@ -64,6 +64,10 @@ const MOTIF_WORD: Record<string, string> = {
    WebP q72; 4.3MB -> 940KB total). Customer-uploaded photos
    (SitePreview `photos`) always win over sample/CSS art and are
    the only photos a published site ever shows. */
+// Sample photos are served by the /samples/[file] route handler.
+// next/image optimizer could not fetch them on the deployed origin
+// (direct /samples/*.webp loads, preview broken) — every sample
+// <Image> must stay unoptimized. Guarded in scripts/smoke.mjs.
 export const TEMPLATE_PHOTO: Record<string, string> = { "salon-signature": "/samples/salon-signature.webp" };
 export const SAMPLE_PHOTO: Record<string, string> = {
   "Salon & Spa": "/samples/salon.webp",
@@ -94,7 +98,7 @@ function Art({ category, palette, variant = 0, className = "", word = true, phot
           <img src={photoSrc} alt={photoAlt} loading={variant === 0 ? "eager" : "lazy"}
             className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: PHOTO_POSITION[v] }} />
         ) : (
-          <Image src={src} alt="" fill sizes="(max-width: 768px) 100vw, 640px" priority={priority}
+          <Image unoptimized src={src} alt="" fill sizes="(max-width: 768px) 100vw, 640px" priority={priority}
             className="object-cover" style={{ objectPosition: PHOTO_POSITION[v] }} />
         )}
         <span className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/45 to-transparent" />
@@ -739,7 +743,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={heroPhoto} alt={name} className="absolute inset-0 h-full w-full object-cover opacity-70" style={{ objectPosition: PHOTO_POSITION[1] }} />
               ) : (
-                <Image src={SAMPLE_PHOTO[cat]} alt="" fill sizes="480px" className="object-cover opacity-70" style={{ objectPosition: PHOTO_POSITION[1] }} />
+                <Image unoptimized src={SAMPLE_PHOTO[cat]} alt="" fill sizes="480px" className="object-cover opacity-70" style={{ objectPosition: PHOTO_POSITION[1] }} />
               )}
               <span className="absolute inset-0 bg-gradient-to-r from-ink via-ink/35 to-transparent" />
             </div>

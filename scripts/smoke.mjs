@@ -54,4 +54,10 @@ for (const img of ["salon", "salon-signature", "restaurant", "clinic", "coaching
   const r = await fetch(`${BASE}/samples/${img}.webp`);
   guard(`/samples/${img}.webp served`, r.status === 200);
 }
+// Rendered-form guard: pages must reference sample photos directly
+// (unoptimized), never via /_next/image — the optimizer could not
+// fetch the /samples route handler on the deployed origin, so
+// previews broke live while the direct files loaded.
+guard("/templates references sample photos directly", templatesHtml.includes('src="/samples/salon.webp"') && templatesHtml.includes('src="/samples/salon-signature.webp"'));
+guard("/templates does not route sample photos via optimizer", !templatesHtml.includes("_next/image?url=%2Fsamples"));
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);
