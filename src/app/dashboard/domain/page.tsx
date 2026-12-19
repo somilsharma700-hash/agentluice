@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               return (
                 <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5 text-sm">
                   <span className="font-mono text-[13px] font-semibold">{d.kind === "SUBDOMAIN" ? `/site/${sub}` : d.host}</span>
-                  <Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge>
+                  <Badge tone={d.status === "ACTIVE" && !(d.kind === "SUBDOMAIN" && linkedSite?.status !== "PUBLISHED") ? "active" : "pending"}>{d.kind === "SUBDOMAIN" && linkedSite?.status !== "PUBLISHED" ? "Saved — publish to go live" : label(DOMAIN_LABEL, d.status)}</Badge>
                   <span className="text-ink-soft">
                     {d.kind === "SUBDOMAIN" ? "Your website link" : d.kind === "BUY" ? "Registration requested" : `Own domain${d.provider ? ` · ${d.provider}` : ""}`}
                     {linkedSite ? ` · ${linkedSite.name}` : ""}

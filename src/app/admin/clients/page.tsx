@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ci } from "@/lib/search";
 import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
@@ -18,7 +19,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
   const where = {
     role: "CLIENT",
     ...(filter === "disabled" ? { disabled: true } : {}),
-    ...(q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }, { phone: { contains: q } }] } : {}),
+    ...(q ? { OR: [{ name: ci(q) }, { email: ci(q) }, { phone: ci(q) }] } : {}),
   };
   const [total, clients, activeCount, disabledCount] = await Promise.all([
     db.user.count({ where }),

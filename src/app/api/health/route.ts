@@ -7,7 +7,7 @@ export async function GET() {
   const started = Date.now();
   if (process.env.NODE_ENV === "production" && !isPostgres && process.env.ALLOW_SQLITE_PREVIEW !== "1")
     return NextResponse.json(
-      { ok: false, db: "sqlite-preview-not-allowed-in-production" },
+      { ok: false, db: "sqlite-preview-not-allowed-in-production", version: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7) },
       { status: 503, headers: { "cache-control": "no-store" } });
   try {
     await db.$queryRaw`SELECT 1`;
@@ -16,10 +16,10 @@ export async function GET() {
       db.job.count({ where: { status: "DEAD" } }).catch(() => -1),
     ]);
     return NextResponse.json(
-      { ok: true, db: isPostgres ? "postgres" : "sqlite-preview", latencyMs: Date.now() - started, jobs: { queued, dead } },
+      { ok: true, db: isPostgres ? "postgres" : "sqlite-preview", version: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7), latencyMs: Date.now() - started, jobs: { queued, dead } },
       { headers: { "cache-control": "no-store" } }
     );
   } catch {
-    return NextResponse.json({ ok: false, db: "unreachable" }, { status: 503, headers: { "cache-control": "no-store" } });
+    return NextResponse.json({ ok: false, db: "unreachable", version: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7) }, { status: 503, headers: { "cache-control": "no-store" } });
   }
 }

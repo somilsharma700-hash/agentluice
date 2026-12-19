@@ -25,6 +25,10 @@ const TABLES = [
   "plan", "template", "order", "subscription", "invoice",
   "lead", "domain", "site", "templatePurchase", "serviceTask",
   "serviceDeliverable", "event", "counter", "siteVersion", "notification", "job", "mediaAsset",
+  "appSetting", "webhookReceipt", "adminAccessGrant",
+  // Deliberately excluded: session, passkey, authChallenge, passwordReset,
+  // emailVerification, rateBucket — credential/transient material; users
+  // re-login and re-enroll passkeys after a restore.
   // mediaAsset bytes are exported base64 by JSON.stringify of Buffer;
   // restore script decodes them. Treat backup as secret (0600).
 ];

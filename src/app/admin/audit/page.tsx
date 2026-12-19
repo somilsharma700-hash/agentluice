@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { ci } from "@/lib/search";
 import { requirePermission } from "@/lib/auth";
 import { PAGE_SIZE, parsePage } from "@/lib/admin-metrics";
 import { AdminSearch, AdminPagination } from "@/components/admin-controls";
@@ -13,7 +14,7 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
   const q = (sp.q ?? "").trim().slice(0, 120);
   const page = parsePage(sp);
   const where = q
-    ? { OR: [{ actor: { contains: q } }, { action: { contains: q } }, { detail: { contains: q } }] }
+    ? { OR: [{ actor: ci(q) }, { action: ci(q) }, { detail: ci(q) }] }
     : {};
   const deadJobs = await db.job.findMany({
     where: { status: "DEAD" }, orderBy: { updatedAt: "desc" }, take: 20,

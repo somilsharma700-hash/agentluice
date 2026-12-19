@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ci } from "@/lib/search";
 import { CheckCircle2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
@@ -15,7 +16,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   const status = ["OPEN", "REPLIED", "RESOLVED"].includes(sp.s) ? sp.s : "";
   const where = {
     ...(status ? { status } : {}),
-    ...(q ? { OR: [{ subject: { contains: q } }, { body: { contains: q } }, { user: { email: { contains: q } } }, { user: { name: { contains: q } } }] } : {}),
+    ...(q ? { OR: [{ subject: ci(q) }, { body: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {}),
   };
   const [tickets, byStatus] = await Promise.all([
     db.supportTicket.findMany({

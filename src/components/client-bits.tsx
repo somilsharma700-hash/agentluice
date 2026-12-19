@@ -351,10 +351,10 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#eef2f7] bg-white">
       <a href="#main" className="skip-link">Skip to content</a>
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-1.5 px-2 py-3 min-[400px]:px-3 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Agent Louis home">
-          <LogoMark className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
-          <LogoWordmark />
+          <LogoMark className="h-7 w-7 shrink-0 min-[400px]:h-8 min-[400px]:w-8 sm:h-9 sm:w-9" />
+          <LogoWordmark className="text-[15px] min-[400px]:text-[19px] sm:text-[21px]" />
         </Link>
         <DesktopNav />
         <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">

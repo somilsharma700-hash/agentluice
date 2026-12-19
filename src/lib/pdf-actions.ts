@@ -1323,3 +1323,17 @@ export async function adminRequeueJobAction(fd: FormData) {
   await audit(admin.email, "job-requeue", str(fd, "id"), admin.id);
   redirect(note("/admin/audit", r.count ? "Job requeued. It will run on the next cron or action." : "That job is not in the dead-letter list any more."));
 }
+
+/* ---------- Profile settings (name + phone; email is the login id) ---------- */
+export async function updateProfileAction(fd: FormData) {
+  const user = await requireUser();
+  const name = str(fd, "name").slice(0, 80);
+  const phoneRaw = str(fd, "phone").replace(/[\s()-]/g, "");
+  if (name.length < 2) redirect(err("/dashboard/security", "Please enter your name (at least 2 characters)."));
+  if (phoneRaw && !/^\+?\d{10,15}$/.test(phoneRaw))
+    redirect(err("/dashboard/security", "That phone number does not look right. Use 10–15 digits, with country code if outside India."));
+  await db.user.update({ where: { id: user.id }, data: { name, phone: phoneRaw || null } });
+  await audit(user.email, "profile-updated", name, user.id);
+  revalidatePath("/dashboard");
+  redirect(note("/dashboard/security", "Profile saved."));
+}

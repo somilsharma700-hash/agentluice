@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ci } from "@/lib/search";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
@@ -84,13 +85,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const params: Record<string, string> = {
     ...(q ? { q } : {}), ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}),
   };
-  const leadSearch = q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }, { business: { contains: q } }, { phone: { contains: q } }] } : {};
+  const leadSearch = q ? { OR: [{ name: ci(q) }, { email: ci(q) }, { business: ci(q) }, { phone: ci(q) }] } : {};
   const leadWhere = { ...leadSearch, ...(ls ? { status: ls } : {}) };
-  const orderSearch = q ? { OR: [{ itemName: { contains: q } }, { user: { email: { contains: q } } }, { user: { name: { contains: q } } }] } : {};
+  const orderSearch = q ? { OR: [{ itemName: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {};
   const orderWhere = { ...orderSearch, ...(os ? { status: os } : {}) };
   const taskWhere = ts ? { status: ts } : {};
-  const clientWhere = { role: "CLIENT", ...(q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] } : {}) };
-  const domainWhere = q ? { host: { contains: q } } : {};
+  const clientWhere = { role: "CLIENT", ...(q ? { OR: [{ name: ci(q) }, { email: ci(q) }] } : {}) };
+  const domainWhere = q ? { host: ci(q) } : {};
   let [
     leads, leadTotal, orders, orderTotal, clients, clientTotal,
     tasks, taskTotal, domains, domainTotal, deliverables, deliverableTotal, allClients,

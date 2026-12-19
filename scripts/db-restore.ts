@@ -28,7 +28,7 @@ const ORDER = [
   "auditLog", "feedback", "authAttempt", "lead", "order", "invoice",
   "subscription", "domain", "site", "siteVersion", "templatePurchase",
   "serviceTask", "serviceDeliverable", "notification", "job",
-  "mediaAsset", "event",
+  "mediaAsset", "event", "appSetting", "webhookReceipt", "adminAccessGrant",
 ];
 const DATE_FIELDS = /At$|currentPeriodEnd|expiresAt|dueAt|runAfter|lastCheckedAt/;
 

@@ -63,4 +63,8 @@ guard("/templates does not route sample photos via optimizer", !templatesHtml.in
 // No blanket black scrim over sample photos: the old h-2/5 from-black/45
 // overlay read as a solid black band across the bottom 40% live.
 guard("/templates photos have no blanket black band overlay", !templatesHtml.includes("h-2/5") && !templatesHtml.includes("from-black/45"));
+const refundHtml = await (await fetch(BASE + "/refund")).text();
+guard("/refund is its own page, not Terms duplicate", refundHtml.includes("Refunds,") && refundHtml.includes("If we cannot deliver"));
+const health = await (await fetch(BASE + "/api/health")).json().catch(() => ({}));
+guard("/api/health reports version", typeof health.version === "string" && health.version.length >= 3);
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

@@ -26,7 +26,8 @@
     "test:security": "node scripts/security-regression.mjs",
     "test:live-preview": "node scripts/live-preview-test.mjs",
     "test:table-labels": "node scripts/table-labels-test.mjs",
-    "test:builder-timing": "node scripts/builder-timing-test.mjs"
+    "test:builder-timing": "node scripts/builder-timing-test.mjs",
+    "test:logic": "tsx scripts/logic-test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

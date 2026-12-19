@@ -16,6 +16,6 @@ export function AuthButtons({ hideHomeLink = false, compactMobile = false }: { h
   </span>);
   return (<>
     <span className="hidden sm:contents"><Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>Log in</Link></span>
-    <Link href="/signup" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] px-4 text-sm font-semibold text-white transition hover:bg-[#1d4ed8]">Get started</Link>
+    <Link href="/signup" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] px-2.5 text-[13px] min-[400px]:px-4 min-[400px]:text-sm font-semibold text-white transition hover:bg-[#1d4ed8]">Get started</Link>
   </>);
 }

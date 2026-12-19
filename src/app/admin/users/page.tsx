@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { ci } from "@/lib/search";
 import { requireAdmin } from "@/lib/auth";
 import { toggleUserDisabledAction, adminResetUserPasswordAction, adminSendPasswordResetLinkAction } from "@/lib/actions";
 import { PAGE_SIZE, parsePage } from "@/lib/admin-metrics";
@@ -16,7 +17,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 120);
   const page = parsePage(sp);
-  const search = q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] } : {};
+  const search = q ? { OR: [{ name: ci(q) }, { email: ci(q) }] } : {};
   const where = can(admin.role, "team:view") ? search : { ...search, role: "CLIENT" };
   const [total, rawUsers] = await Promise.all([
     db.user.count({ where }),

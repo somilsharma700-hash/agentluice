@@ -2,13 +2,36 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { AddPasskey, RevokePasskey, UnlinkGoogle } from "@/components/easy-login";
 import { googleConfigured } from "@/lib/easy-auth";
-export default async function Security() {
+import Link from "next/link";
+import { updateProfileAction } from "@/lib/pdf-actions";
+import { Notice, inputCls } from "@/components/ui";
+import { SubmitButton } from "@/components/client-bits";
+export default async function Security({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const sp = await searchParams;
   const user = await requireUser();
   const passkeys = await db.passkey.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
-  const me = await db.user.findUnique({ where: { id: user.id }, select: { googleSub: true } });
+  const me = await db.user.findUnique({ where: { id: user.id }, select: { googleSub: true, name: true, phone: true, email: true } });
   return (
     <div className="mx-auto max-w-2xl py-8">
-      <h1 className="display-md">Easy, safe login</h1>
+      <h1 className="display-md">Your profile &amp; login</h1>
+      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      {sp.notice && <div className="mt-4"><Notice tone="ok">{sp.notice}</Notice></div>}
+      <section className="panel mt-6 p-6">
+        <h2 className="text-[15px] font-semibold tracking-tight">Profile</h2>
+        <form action={updateProfileAction} className="mt-4 grid gap-3">
+          <label className="grid gap-1 text-sm font-medium">Your name
+            <input name="name" defaultValue={me?.name ?? ""} required maxLength={80} className={inputCls} autoComplete="name" />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">Phone (for service updates)
+            <input name="phone" defaultValue={me?.phone ?? ""} inputMode="tel" className={inputCls} autoComplete="tel" placeholder="+91 …" />
+          </label>
+          <p className="text-sm text-ink-soft">Login email: <span className="font-semibold text-ink">{me?.email}</span> — this stays your login ID.</p>
+          <SubmitButton className="w-fit rounded-full px-5 py-2.5" pendingLabel="Saving…">Save profile</SubmitButton>
+        </form>
+        <p className="mt-5 border-t border-line pt-4 text-sm">
+          <Link href="/dashboard/change-password" className="font-semibold text-accent-deep underline">Change your password</Link>
+        </p>
+      </section>
       <p className="mt-2 text-[15px] text-ink-soft">Add Face ID / passkey on this device and you will not need to type your password here again. Your password still works everywhere else.</p>
       <section className="panel mt-6 space-y-4 p-6">
         <AddPasskey />
