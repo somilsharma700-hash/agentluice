@@ -1,4 +1,4 @@
-import { SERVICES } from "./catalog";
+import { PLAN_SEED } from "./catalog";
 
 export function inr(paise: number): string {
   const rupees = paise / 100;
@@ -13,7 +13,7 @@ export function parseJson<T>(value: string | null | undefined, fallback: T): T {
 
 export function serviceName(key: string | null | undefined): string {
   if (!key) return "Service";
-  const found = SERVICES.find((s) => s.key === key);
+  const found = PLAN_SEED.find((s) => s.slug === key);
   if (found) return found.name;
   return key.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
