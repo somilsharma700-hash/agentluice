@@ -101,7 +101,9 @@ function Art({ category, palette, variant = 0, className = "", word = true, phot
           <Image unoptimized src={src} alt="" fill sizes="(max-width: 768px) 100vw, 640px" priority={priority}
             className="object-cover" style={{ objectPosition: PHOTO_POSITION[v] }} />
         )}
-        <span className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/45 to-transparent" />
+        {/* Scrim only behind the word label; a blanket 40% black
+            gradient read as a solid black band on live photos. */}
+        {word && <span className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black/35 to-transparent" />}
         {word && (
           <span aria-hidden className="absolute bottom-[7%] left-[7%] font-display text-[clamp(1.05rem,3.4cqw,1.5rem)] text-white italic">
             {label}

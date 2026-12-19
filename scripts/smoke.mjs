@@ -60,4 +60,7 @@ for (const img of ["salon", "salon-signature", "restaurant", "clinic", "coaching
 // previews broke live while the direct files loaded.
 guard("/templates references sample photos directly", templatesHtml.includes('src="/samples/salon.webp"') && templatesHtml.includes('src="/samples/salon-signature.webp"'));
 guard("/templates does not route sample photos via optimizer", !templatesHtml.includes("_next/image?url=%2Fsamples"));
+// No blanket black scrim over sample photos: the old h-2/5 from-black/45
+// overlay read as a solid black band across the bottom 40% live.
+guard("/templates photos have no blanket black band overlay", !templatesHtml.includes("h-2/5") && !templatesHtml.includes("from-black/45"));
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);
