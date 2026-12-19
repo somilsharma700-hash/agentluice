@@ -35,8 +35,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </p>
             <ol className="rise rise-3 mt-10 max-w-md">
               {[
-                "Your inquiry reaches our team.",
-                "Our team gets back to you.",
+                "Your inquiry reaches our team — no account or payment needed to ask.",
+                "We reply on the phone or WhatsApp number you share, with the right plan and the full price.",
+                "You approve before anything starts. Nothing is charged without your confirmation.",
               ].map((x, i) => (
                 <li key={x} className="flex items-baseline gap-4 border-t border-line py-4 text-[15px] text-ink-soft">
                   <span className="text-sm font-bold text-accent-deep">{String(i + 1).padStart(2, "0")}</span>

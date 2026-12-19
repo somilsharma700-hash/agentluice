@@ -72,7 +72,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLElement>)
 export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
     <div className="overflow-x-auto">
-      <table className={cn("w-full min-w-[640px] text-left text-sm", className)} {...props} />
+      <table className={cn("crm-cards w-full min-w-[640px] text-left text-sm", className)} {...props} />
     </div>
   );
 }

@@ -50,7 +50,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ];
   const initials = user.name.split(" ").map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
   return (
-    <div className="grid gap-6 py-5 pb-24 sm:py-7 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-8 lg:pb-8">
+    <div className="grid gap-6 py-5 pb-28 sm:py-7 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-8 lg:pb-8">
       <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start">
         <div className="panel overflow-hidden">
           <div className="hidden items-center gap-3 border-b border-line px-4 py-4 lg:flex">

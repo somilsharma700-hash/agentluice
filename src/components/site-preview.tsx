@@ -207,7 +207,7 @@ function GalleryTiles({ category, palette, captions, photo = false, photos, name
           className="aspect-[16/8] w-full rounded-xl @lg:aspect-[21/8]" />
         {captions.length > 0 && (
           <figcaption className="mt-2.5 flex flex-wrap gap-1.5">
-            {captions.slice(0, 4).map((cap) => (
+            {[...new Set(captions.filter(Boolean))].slice(0, 4).map((cap) => (
               <span key={cap} className="rounded-full border px-2.5 py-1 text-xs font-medium text-ink-soft" style={{ borderColor: `color-mix(in srgb, ${palette} 28%, white)` }}>{cap}</span>
             ))}
           </figcaption>
@@ -215,7 +215,8 @@ function GalleryTiles({ category, palette, captions, photo = false, photos, name
       </figure>
     );
   }
-  const tiles = [0, 1, 2, 3].map((i) => captions[i % Math.max(captions.length, 1)] ?? category);
+  const tiles = [...new Set(captions.filter(Boolean))].slice(0, 4);
+  if (tiles.length === 0) return null;
   return (
     <div className="grid grid-cols-2 gap-2.5 @lg:grid-cols-4">
       {tiles.map((cap, i) => (
@@ -471,7 +472,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             </ul>
           )}
           <div className="mt-5">
-            <GalleryTiles category={cat} palette={P} photo={demo} photos={galleryPhotos} name={name} slug={template.slug} captions={galleryPhotos.length ? galleryPhotos.map(() => name) : serviceList.map((s) => s.label)} />
+            <GalleryTiles category={cat} palette={P} photo={demo} photos={galleryPhotos} name={name} slug={template.slug} captions={galleryPhotos.length ? galleryPhotos.map(() => "") : serviceList.map((s) => s.label)} />
           </div>
         </section>
       );
@@ -613,7 +614,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   ) : null;
 
   const artBand = !hasGalleryBlock && (serviceList.length > 0 || galleryPhotos.length > 0) ? (
-    <GalleryTiles category={cat} palette={P} photo={demo} photos={galleryPhotos} name={name} slug={template.slug} captions={galleryPhotos.length ? galleryPhotos.map(() => name) : serviceList.map((s) => s.label)} />
+    <GalleryTiles category={cat} palette={P} photo={demo} photos={galleryPhotos} name={name} slug={template.slug} captions={galleryPhotos.length ? galleryPhotos.map(() => "") : serviceList.map((s) => s.label)} />
   ) : null;
 
   const verb = cat === "Restaurant & Café" ? "book a table"
@@ -702,8 +703,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
               </p>
             </div>
             <div className="relative">
-              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="aspect-[4/3] w-full rounded-t-[999px] rounded-b-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[420px]" />
-              <p className="absolute right-4 bottom-4 rounded-full bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
+              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-t-[999px] rounded-b-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[420px]" />
+              <p className="absolute right-4 bottom-4 max-w-[calc(100%-2rem)] truncate rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
                 {name}{city ? ` · ${city}` : ""}
               </p>
             </div>

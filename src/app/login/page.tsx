@@ -49,7 +49,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
         {sp.reset && <Notice>Your password has been changed. Log in with the new one.</Notice>}
       </div>
       <div className="mt-6"><EasyLogin google={googleConfigured()} next={safeNext(sp.next)} />
-      <p className="my-4 flex items-center gap-3 text-xs text-ink-faint"><span className="h-px flex-1 bg-line"/>or with email<span className="h-px flex-1 bg-line"/></p></div>
+      <p className="my-4 flex items-center gap-3 text-xs text-ink-faint"><span className="h-px flex-1 bg-line"/>or log in with email<span className="h-px flex-1 bg-line"/></p></div>
       <section className="panel">
         <form action={loginAction} className="space-y-4 p-6">
           <input type="hidden" name="next" value={safeNext(sp.next)} />

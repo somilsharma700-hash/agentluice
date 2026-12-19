@@ -29,4 +29,21 @@ console.log(`${nf.status === 404 ? "PASS" : "FAIL"} unknown page 404`); nf.statu
 const forgotPhish = await (await fetch(BASE + "/forgot?dev=https://example.com/phish")).text();
 const noPhish = !forgotPhish.includes("example.com/phish");
 console.log(`${noPhish ? "PASS" : "FAIL"} /forgot dev param cannot inject link`); noPhish ? p++ : f++;
+// Regression guards (19 Dec defect round): defects must not return silently.
+const guard = (name, okk) => { console.log(`${okk ? "PASS" : "FAIL"} guard: ${name}`); okk ? p++ : f++; };
+const plansHtml = await (await fetch(BASE + "/plans")).text();
+for (const slug of ["website", "whatsapp", "social", "ads", "geo"])
+  guard(`/plans has detailed card plan-${slug}`, plansHtml.includes(`id="plan-${slug}"`));
+guard("/plans numbering 01-05", ["01", "02", "03", "04", "05"].every((n) => plansHtml.includes(`>${n}<`)));
+guard("/plans no invented bundles", !/Growth|Complete/.test(plansHtml.replace(/Complete payment/g, "")));
+const templatesHtml = await (await fetch(BASE + "/templates")).text();
+guard("/templates premium price on card", /Premium · ₹[\d,]+ one-time/.test(templatesHtml));
+guard("/templates included label on card", templatesHtml.includes("Included with Website plan"));
+const loginGuardHtml = await (await fetch(BASE + "/login")).text();
+guard("/login divider label clear", loginGuardHtml.includes("or log in with email"));
+const faqHtml = await (await fetch(BASE + "/faq")).text();
+// HTML carries visible + JSON-LD + RSC payload copies (4); a real duplicate would exceed that.
+guard("/faq first question not duplicated visibly", (faqHtml.match(/How long does the website take\?/g) || []).length <= 4);
+const contactHtml = await (await fetch(BASE + "/contact")).text();
+guard("/contact explains what happens next", contactHtml.includes("Nothing is charged without your confirmation"));
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

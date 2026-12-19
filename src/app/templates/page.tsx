@@ -44,14 +44,14 @@ export default async function Templates({ searchParams }: { searchParams: Promis
 
 
 
-      <div className="z-30 mt-6 flex md:sticky md:top-[76px] items-center gap-x-4 gap-y-2 overflow-x-auto rounded-2xl border border-line bg-paper/90 px-3 py-2.5 shadow-[0_12px_28px_-18px_rgba(15,23,42,.35)] backdrop-blur-xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex shrink-0 items-center gap-2" role="group" aria-label="Template tier">
+      <div className="z-30 mt-6 flex flex-wrap md:sticky md:top-[76px] items-center gap-x-4 gap-y-2 md:flex-nowrap md:overflow-x-auto rounded-2xl border border-line bg-paper/90 px-3 py-2.5 shadow-[0_12px_28px_-18px_rgba(15,23,42,.35)] backdrop-blur-xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Template tier">
           <span className="meta-label mr-1">Tier</span>
           <Link href="/templates" aria-current={!sp.category&&!sp.tier?"page":undefined} className={`${buttonVariants({variant:!sp.category&&!sp.tier?"primary":"outline",size:"sm"})} rounded-full`}>All · {all.length}</Link>
           <Link href={filterHref(sp.category, "BASIC")} aria-current={sp.tier==="BASIC"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="BASIC"?"primary":"outline",size:"sm"})} rounded-full`}>Included · {chipIncluded}</Link>
           <Link href={filterHref(sp.category, "PAID")} aria-current={sp.tier==="PAID"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="PAID"?"primary":"outline",size:"sm"})} rounded-full`}>Premium · {chipPremium}</Link>
         </div>
-        <div className="flex shrink-0 items-center gap-2" role="group" aria-label="Business category">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Business category">
           <span className="meta-label mr-1">For</span>
           {cats.map(c=>(<Link key={c} href={filterHref(c, sp.tier)} aria-current={sp.category===c?"page":undefined} className={`${buttonVariants({variant:sp.category===c?"ink":"outline",size:"sm"})} rounded-full`}>{c} · {all.filter(t=>t.category===c && (!sp.tier || t.tier===sp.tier)).length}</Link>))}
         </div>
@@ -74,7 +74,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
               </div>
               <div className="bg-paper-deep/50 p-3 sm:p-4">
                 <ExpandablePreview template={{ palette: t.palette, surface: t.surface, name: t.name, category: t.category, layout: t.layout, sections: t.sections, slug: t.slug }}>
-                  <SitePreviewThumb priority={i === 0} template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
+                  <SitePreviewThumb priority={i < 4} template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
                 </ExpandablePreview>
               </div>
             </div>
