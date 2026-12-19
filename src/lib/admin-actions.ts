@@ -132,7 +132,7 @@ export async function adminCreateLeadAction(fd: FormData) {
       phone: str(fd, "phone").slice(0, 20), business: str(fd, "business").slice(0, 80),
       interest: str(fd, "interest").slice(0, 60) || "General",
       message: str(fd, "message").slice(0, 1000), status: "NEW",
-      assignee: str(fd, "assignee").slice(0, 60),
+      assignee: str(fd, "assignee").slice(0, 60), source: str(fd, "source").slice(0, 60) || "Manual",
     },
   });
   await audit(admin.email, "lead-create-manual", lead.id, admin.id);

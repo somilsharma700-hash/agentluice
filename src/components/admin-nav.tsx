@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate,
@@ -55,9 +55,8 @@ export function AdminNav({ counts, allowed, userName, role }: {
   counts?: AdminNavCounts; allowed?: string[]; userName?: string; role?: string;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const query = "";
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const sections = useMemo(() => {
@@ -94,27 +93,12 @@ export function AdminNav({ counts, allowed, userName, role }: {
       <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
         <p className="flex items-baseline gap-2">
           <span className="font-display text-lg font-semibold tracking-tight">Agent Louis</span>
-          <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-paper uppercase">Admin</span>
+          <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-paper uppercase">Super Admin</span>
         </p>
         <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close admin menu"
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-soft hover:bg-paper-deep hover:text-ink lg:hidden">
           <X size={18} aria-hidden />
         </button>
-      </div>
-      <div className="px-3 pb-2">
-        <label className="relative block">
-          <span className="sr-only">Search admin screens</span>
-          <Search size={15} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                const first = sections[0]?.items[0];
-                if (first) { setOpen(false); router.push(first.href); }
-              }
-            }}
-            type="search" placeholder="Search admin…  (Enter = first match)"
-            className="min-h-11 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-sm placeholder:text-ink-faint" />
-        </label>
       </div>
       <nav aria-label="Admin" className="flex-1 overflow-y-auto px-2 pb-2">
         {sections.length === 0 && (
@@ -189,7 +173,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
           "panel flex flex-col overflow-hidden",
           "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:h-dvh max-lg:w-[min(84vw,300px)] max-lg:rounded-none max-lg:shadow-2xl max-lg:transition-transform max-lg:duration-200",
           open ? "max-lg:translate-x-0" : "max-lg:pointer-events-none max-lg:-translate-x-full",
-          "lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start")}>
+          "lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:self-start")}>
         {body}
       </aside>
     </>

@@ -100,13 +100,15 @@ async function main() {
     });
   }
 
-  // Catalogue: create missing rows ONLY. Existing rows are admin-owned —
-  // a redeploy must never overwrite edited prices, deliverables or copy.
+  // Approved catalogue is the source of truth until the owner records a
+  // pricing decision in docs/mistakes-log.md / catalog. A bundle must never
+  // leave unauthorized DB prices/names live, so seed restores approved
+  // plan identity + prices (yearly = 10x) on every deploy.
   for (const plan of PLAN_SEED) {
     const { monthlyPaise, ...rest } = plan;
     await db.plan.upsert({
       where: { slug: plan.slug },
-      update: {},
+      update: { ...rest, monthlyPaise, yearlyPaise: monthlyPaise * 10 },
       create: { ...rest, monthlyPaise, yearlyPaise: monthlyPaise * 10 },
     });
     // Brand rename root fix: existing rows seeded as "Louis Agent" are
@@ -126,13 +128,11 @@ async function main() {
     const { sections, suggestions, ...rest } = t;
     await db.template.upsert({
       where: { slug: t.slug },
-      // Catalogue-owned content tracks the catalogue on every seed, so
-      // template depth/copy improvements reach existing databases.
-      // Admin-owned fields — pricePaise, tier, active (the only template
-      // fields /admin/catalog edits, description included) — are never
-      // overwritten by a seed.
+      // Approved template identity/prices also restore on seed; only
+      // active remains admin-owned.
       update: {
-        name: t.name, category: t.category, palette: t.palette, surface: t.surface,
+        name: t.name, category: t.category, tier: t.tier, pricePaise: t.pricePaise,
+        description: t.description, palette: t.palette, surface: t.surface,
         styleName: t.styleName, layout: t.layout, sortOrder: i + 1,
         sections: JSON.stringify(sections), suggestions: JSON.stringify(suggestions),
       },

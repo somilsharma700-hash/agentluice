@@ -57,7 +57,7 @@ export async function siteEnquiryAction(fd: FormData) {
   const lead = await db.lead.create({
     data: {
       name, email, phone, userId: site!.user.id, idemKey: key,
-      business, interest: "Website enquiry",
+      business, interest: "Website enquiry", source: "Published website",
       message: [service ? `Interested in: ${service}` : "", message].filter(Boolean).join("\n") || "Enquiry from the published website.",
       notes: emailRaw ? `From published site /site/${subdomain}` : `From published site /site/${subdomain} — no email shared, contact by phone/WhatsApp.`,
     },

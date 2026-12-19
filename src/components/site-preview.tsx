@@ -266,7 +266,7 @@ const parseService = (s: string) => {
   return h ? { label: h[1], price: h[2] } : { label: s, price: "" };
 };
 
-export function SitePreview({ template, name, category, city, phone, whatsapp, services, content, demo, photos, semanticHeadings = false, editorEmptyHints = false, subdomain, enquiryAction, enquiryState }: {
+export function SitePreview({ template, name, category, city, phone, whatsapp, services, content, demo, photos, semanticHeadings = false, editorEmptyHints = false, subdomain, enquiryAction, enquiryState, enquiryDemo = false }: {
   template: TemplateLike;
   name: string; category?: string; city?: string; phone?: string; whatsapp?: string;
   services?: string; content: SiteContent; demo?: boolean;
@@ -284,6 +284,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   subdomain?: string;
   enquiryAction?: (formData: FormData) => Promise<void>;
   enquiryState?: { sent?: boolean; error?: string };
+  enquiryDemo?: boolean;
 }) {
   const published = semanticHeadings && !demo;
   /* Sample photography: template previews + the labelled demo site.
@@ -333,7 +334,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           style={{ background: tone === "light" ? "#fff" : P, color: tone === "light" ? dark : "#fff" }}>
           <MessageCircle size={15} aria-hidden /> {content.cta || "Book on WhatsApp"}
         </a>
-      ) : demo ? (
+      ) : demo || enquiryDemo ? (
         <span className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-sm"
           style={{ background: tone === "light" ? "#fff" : P, color: tone === "light" ? dark : "#fff" }}>
           <MessageCircle size={15} aria-hidden /> {content.cta || "Book on WhatsApp"}
@@ -705,7 +706,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       {sectionHead(2 + blocks.length, `How to ${verb}`)}
       <ol className="mt-5 grid gap-3 @md:grid-cols-3">
         {[
-          ["Message or call", wa || demo ? "Tap the WhatsApp button and tell us what you need." : "Call us and tell us what you need."],
+          ["Message or call", wa || demo || enquiryDemo ? "Tap the WhatsApp button and tell us what you need." : "Call us and tell us what you need."],
           ["We confirm", "We reply with the time, price and anything to bring — before you commit."],
           ["Visit us", city ? `Come to ${name} in ${city} at the confirmed time.` : `Come to ${name} at the confirmed time.`],
         ].map(([title, text], i) => (
@@ -728,7 +729,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   const enquiryBlock = published && enquiryAction && subdomain ? (
     <section id="enquiry" className="scroll-mt-6" aria-label={`Send an enquiry to ${name}`}>
       {sectionHead(2 + blocks.length + (hasHowTo ? 1 : 0), "Send an enquiry",
-        "Tell us what you need — we reply on your phone or WhatsApp.")}
+        enquiryDemo ? "Demo form — submitting shows the visitor experience; no lead is created and nobody is contacted." : "Tell us what you need — we reply on your phone or WhatsApp.")}
       <div className="mt-5">
         <EnquiryForm action={enquiryAction} subdomain={subdomain} businessName={name}
           services={serviceList.map((sv) => sv.label)} palette={P}
@@ -772,7 +773,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             style={{ background: P }}>
             <MessageCircle size={13} aria-hidden /><span className="@md:hidden">WhatsApp</span><span className="hidden @md:inline">{content.cta || "Book on WhatsApp"}</span>
           </a>
-        ) : demo ? (
+        ) : demo || enquiryDemo ? (
           <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold text-white" style={{ background: P }}>
             <MessageCircle size={13} aria-hidden /><span className="@md:hidden">WhatsApp</span><span className="hidden @md:inline">{content.cta || "Book on WhatsApp"}</span>
           </span>
@@ -900,7 +901,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <nav aria-label={`${name} footer`} className="flex flex-col">
             {navItems.map((item) => navLink(item, "light"))}
           </nav>
-          {(wa || demo) && (
+          {(wa || demo || enquiryDemo) && (
             <div>
               <p className="text-sm leading-relaxed text-white/70">Questions, bookings and<br className="hidden @lg:block" /> orders — message us.</p>
               <div className="[&>div]:mt-3">{ctaRow("light")}</div>

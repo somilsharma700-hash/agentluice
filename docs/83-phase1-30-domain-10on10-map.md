@@ -74,3 +74,13 @@ prices, domain serving — ye paanch band hue bina Phase 2 nahi.
 | 36 | Hindi/i18n | 3 | English only abhi; Hindi later gate |
 | 37 | Account deletion/data export self-serve | 4 | Manual promise hai; product flow baki |
 | 38 | Migrations/vendor exit/incident comms | 5 | Backup hai; status page/runbook baki |
+
+## Round 2026-12-20 (this push) — domain checklist delta
+Frontend/UX: single shell, footer compact, mobile dashboard header, admin Today/trend/queues.
+Backend/DB: Lead source+followUpAt migration; seed restores approved catalog.
+Algorithms/logic: logic 13/13, pricing guard 18/18, super-admin guard 9/9, security 41/41, smoke 63/63.
+Security/RBAC: client->admin blocked evidence; entitlement isActive server guards (publish/service).
+Ops: mistakes-log repo, mockup gap doc87, sweep doc88, super-admin doc86.
+Explicit later: Razorpay keys/KYC, domain serving, email keys, legal/GST, social connect,
+support assignee, saved views, impersonation, Hindi/dark/PWA. No domain silently skipped:
+remaining 38-domain statuses unchanged from map above where not listed here.

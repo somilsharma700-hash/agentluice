@@ -20,8 +20,8 @@ const ITEMS = [
  *  The desktop sidebar is hidden below lg, so "Menu" opens a drawer with
  *  the same sections — every service, domain, orders, support, security
  *  and password page stays reachable on mobile. */
-export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0, setupTotal = 4 }: {
-  sections?: DashNavSection[]; setupPct?: number; setupDone?: number; setupTotal?: number;
+export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0, setupTotal = 4, userName = "", statusLabel = "", unread = 0 }: {
+  sections?: DashNavSection[]; setupPct?: number; setupDone?: number; setupTotal?: number; userName?: string; statusLabel?: string; unread?: number;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -76,7 +76,7 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Dashboard menu">
           <button type="button" aria-label="Close menu" onClick={close}
             className="absolute inset-0 bg-ink/45" />
-          <div ref={sheetRef} className="absolute inset-x-0 bottom-0 max-h-[82dvh] overflow-y-auto rounded-t-3xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-16px_40px_rgba(15,23,42,0.22)]">
+          <div ref={sheetRef} className="absolute inset-y-0 left-0 h-dvh w-[min(86vw,320px)] overflow-y-auto border-r border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl">
             <div className="flex items-center justify-between px-5 pt-4 pb-2">
               <h2 className="text-[15px] font-semibold tracking-tight">Dashboard menu</h2>
               <button type="button" onClick={close} aria-label="Close"
@@ -108,37 +108,24 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
           </div>
         </div>
       )}
-      <nav
-        aria-label="Dashboard"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
-      >
-        <ul className="mx-auto grid max-w-lg grid-cols-5">
-          <li>
-            <Link href="/dashboard" aria-current={overviewActive ? "page" : undefined} className={cell(overviewActive)}>
-              <span className={iconPill(overviewActive)}><House size={18} aria-hidden /></span>
-              Overview
-            </Link>
-          </li>
-          <li>
-            <button ref={triggerRef} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
-              className={cell(servicesActive)}>
-              <span className={iconPill(servicesActive)}><Menu size={18} aria-hidden /></span>
-              Menu
-            </button>
-          </li>
-          {ITEMS.map(({ href, label, Icon }) => {
-            const active = pathname.startsWith(href);
-            return (
-              <li key={href}>
-                <Link href={href} aria-current={active ? "page" : undefined} className={cell(active)}>
-                  <span className={iconPill(active)}><Icon size={18} aria-hidden /></span>
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <div className="sticky top-0 z-40 -mx-4 border-b border-line bg-surface/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+        <div className="flex min-h-14 items-center gap-3">
+          <button ref={triggerRef} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label="Open dashboard menu"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface">
+            <Menu size={20} aria-hidden />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold">{userName || "Your dashboard"}</p>
+            <p className="text-xs text-ink-soft">{statusLabel} · Setup {setupPct}%</p>
+          </div>
+          <Link href="/dashboard/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-line-strong bg-surface">
+            <LifeBuoy size={18} aria-hidden />{unread > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{unread}</span>}
+          </Link>
+        </div>
+        <nav aria-label="Dashboard" className="-mb-px flex gap-1 overflow-x-auto">
+          {[{href:"/dashboard",label:"Overview"},...ITEMS].map(({href,label})=>{const active=href==="/dashboard"?overviewActive:pathname.startsWith(href);return <Link key={href} href={href} aria-current={active?"page":undefined} className={cn("inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium",active?"border-accent font-semibold text-accent-deep":"border-transparent text-ink-soft")}>{label}</Link>})}
+        </nav>
+      </div>
     </>
   );
 }

@@ -89,83 +89,38 @@ export function TotalCostChecklist({
    appear only when the owner has entered them in Admin -> Settings. */
 export async function SiteFooter() {
   const s = await loadPublicSettings();
-  const phone = orNull(s.phone);
-  const whatsapp = orNull(s.whatsapp);
-  const email = orNull(s.email);
-  const supportHours = orNull(s.supportHours);
-  const col = "flex flex-col font-medium [&_a]:inline-flex [&_a]:min-h-11 [&_a]:w-fit [&_a]:items-center [&_a]:rounded-full [&_a]:pr-2 [&_a:hover]:text-paper";
-  const head = "meta-label mb-1 text-paper-muted";
-  const contactLink = "inline-flex min-h-11 items-center hover:text-paper";
+  const phone = orNull(s.phone), whatsapp = orNull(s.whatsapp), email = orNull(s.email);
+  const col = "flex flex-col text-sm text-ink-soft [&_a]:inline-flex [&_a]:min-h-9 [&_a]:w-fit [&_a]:items-center [&_a:hover]:text-accent-deep";
+  const head = "mb-1.5 text-[11px] font-semibold tracking-[0.14em] text-ink-faint uppercase";
   return (
-    <footer className="band-ink mt-24">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 text-sm sm:px-6 md:grid-cols-[2fr_1fr_1fr] lg:px-8">
-        <div>
-          <p className="flex items-center gap-2.5">
-            <LogoMark className="h-9 w-9 shrink-0" tone="paper" />
-            <LogoWordmark className="text-2xl" dark />
-          </p>
-          <p className="mt-2 max-w-md leading-relaxed">
-            Websites, WhatsApp, social media and ads for local businesses —
-            choose a plan, set up your domain, and manage every service from
-            one dashboard.
-          </p>
-          {(phone || whatsapp || email) && (
-            <p className="mt-3 flex flex-wrap gap-x-5 font-medium">
-              {whatsapp && (
-                <a href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className={contactLink}>
-                  WhatsApp <span className="ml-1.5 tabular-nums">{whatsapp}</span>
-                </a>
-              )}
-              {phone && (
-                <a href={`tel:${phone.replace(/[\s()-]/g, "")}`} className={contactLink}>
-                  Call <span className="ml-1.5 tabular-nums">{phone}</span>
-                </a>
-              )}
-              {email && (
-                <a href={`mailto:${email}`} className={contactLink}>{email}</a>
-              )}
+    <footer className="mt-16 border-t border-line bg-surface">
+      <div className="mx-auto grid max-w-7xl grid-cols-3 gap-x-4 gap-y-6 px-4 py-8 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1fr] lg:px-8">
+        <div className="col-span-3 md:col-span-1">
+          <p className="flex items-center gap-2"><LogoMark className="h-8 w-8" /><LogoWordmark className="text-xl" /></p>
+          <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">Your AI Business Co-Founder — website, WhatsApp, social media and ads for local businesses, from one dashboard.</p>
+          {(phone || whatsapp || email) ? (
+            <p className="mt-3 flex flex-wrap gap-x-4 text-sm font-medium">
+              {whatsapp && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp {whatsapp}</a>}
+              {phone && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`tel:${phone.replace(/[\s()-]/g, "")}`}>Call {phone}</a>}
+              {email && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`mailto:${email}`}>{email}</a>}
             </p>
-          )}
-          <p className="mt-3 flex flex-wrap gap-x-5 font-medium [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a:hover]:text-paper">
-            <Link href="/contact">Contact</Link>
-            <Link href="/trust">Trust &amp; support</Link>
-            <Link href="/dashboard/support">Customer support</Link>
-          </p>
-          <p className="mt-3 max-w-md text-[13px] leading-relaxed">
-            Questions before you buy?
-            {phone || whatsapp || email ? " Reach us above, or" : ""} send an inquiry
-            from the contact page and our team will get back to you.
-            {supportHours ? ` Support hours: ${supportHours}.` : ""}
-          </p>
+          ) : <p className="mt-3 text-sm text-ink-soft">Questions? <Link href="/contact" className="font-semibold text-accent-deep underline">Send an inquiry</Link> — our team replies.</p>}
         </div>
-        <nav aria-label="Services" className={col}>
-          <p className={head}>Services</p>
-          <Link href="/builder">Website Builder</Link>
-          <Link href="/templates">Templates</Link>
-          <Link href="/plans">Plans</Link>
-          <Link href="/whatsapp">WhatsApp</Link>
-          <Link href="/social-media">Social Media</Link>
-          <Link href="/ads">Ads</Link>
-          <Link href="/geo">GEO / AI</Link>
+        <nav aria-label="Product" className={col}><p className={head}>Product</p>
+          <Link href="/builder">Website Builder</Link><Link href="/templates">Templates</Link><Link href="/plans">Plans</Link><Link href="/site/demo">Demo website</Link>
         </nav>
-        <nav aria-label="Company" className={col}>
-          <p className={head}>Company</p>
-          <Link href="/how-it-works">How it works</Link>
-          <Link href="/faq">FAQ</Link>
-          <Link href="/contact">Contact</Link>
-          <Link href="/trust">Trust &amp; support</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/login">Log in</Link>
-          <Link href="/signup">Get started</Link>
+        <nav aria-label="Services" className={col}><p className={head}>Services</p>
+          <Link href="/whatsapp">WhatsApp</Link><Link href="/social-media">Social Media</Link><Link href="/ads">Ads</Link><Link href="/geo">GEO / AI</Link>
+        </nav>
+        <nav aria-label="Company" className={col}><p className={head}>Company</p>
+          <Link href="/how-it-works">How it works</Link><Link href="/faq">FAQ</Link><Link href="/contact">Contact</Link><Link href="/trust">Trust &amp; support</Link>
         </nav>
       </div>
-      <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 px-4 py-2 font-mono text-[11px] tracking-wider text-paper-muted uppercase sm:px-6 lg:px-8 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
+      <div className="border-t border-line">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 px-4 py-1 text-xs text-ink-soft sm:px-6 lg:px-8 [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center [&_a:hover]:text-accent-deep">
           <span>© {new Date().getFullYear()} Agent Louis</span>
-          <Link href="/privacy" className="hover:text-paper">Privacy</Link>
-          <Link href="/terms" className="hover:text-paper">Terms</Link>
-          <Link href="/contact" className="hover:text-paper">Contact</Link>
+          <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refund">Refunds</Link>
+          <span className="ml-auto hidden sm:inline">Made for local businesses in India</span>
         </div>
       </div>
     </footer>

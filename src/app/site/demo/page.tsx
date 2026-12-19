@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SitePreview, type SiteContent } from "@/components/site-preview";
 import { DemoGuard } from "./demo-guard";
+import { demoEnquiryAction } from "./actions";
 
 /* Public demo website (code route, no DB row needed): a realistic sample
    business so visitors see a full published site — services with prices,
@@ -41,7 +42,8 @@ const content: SiteContent = {
     "Demo website by Agent Louis — Glow Studio Salon is a sample business and these details are illustrative. Your business gets its own name, photos, prices and number.",
 };
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ enquiry?: string }> }) {
+  const sp = await searchParams;
   return (
     <div className="published-site w-full [&>div:first-child]:rounded-none [&>div:first-child]:border-x-0">
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-ink px-4 py-2.5 text-center text-[13px] text-white">
@@ -70,14 +72,18 @@ export default function Page() {
           name="Glow Studio Salon"
           category="Salon & Spa"
           city="Jaipur"
-          phone="+91 98290 44556"
-          whatsapp="+91 98290 44556"
+          phone=""
+          whatsapp=""
           services={
             "Haircut & styling — ₹499\nGlobal hair colour — ₹1,999\nBalayage — ₹3,499\nFacial & clean-up — ₹999\nHydra facial — ₹2,499\nHair spa — ₹1,299\nKeratin treatment — ₹4,999\nParty makeup — ₹1,499\nBridal makeup — ₹7,999"
           }
           content={content}
           photos={["/samples/salon.webp", "/samples/salon-signature.webp"]}
           semanticHeadings
+          subdomain="demo"
+          enquiryAction={demoEnquiryAction}
+          enquiryState={{ sent: sp.enquiry === "sent" }}
+          enquiryDemo
         />
       </DemoGuard>
     </div>

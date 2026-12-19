@@ -344,7 +344,9 @@ model Lead {
   business String @default("")
   interest String @default("General")
   message String @default("")
-  status String @default("NEW") // NEW | CONTACTED | CONVERTED | LOST
+  status String @default("NEW") // NEW | CONTACTED | QUALIFIED | PROPOSAL | CONVERTED | LOST
+  source String @default("Website")
+  followUpAt DateTime?
   assignee String @default("")
   notes String @default("")
   createdAt DateTime @default(now())

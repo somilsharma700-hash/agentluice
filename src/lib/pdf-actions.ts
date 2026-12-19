@@ -1064,7 +1064,9 @@ export async function adminLeadStatusAction(fd: FormData) {
   await db.lead.update({
     where: { id: lead!.id },
     data: {
-      status: allow(str(fd, "status"), ["NEW", "CONTACTED", "CONVERTED", "LOST"], lead!.status),
+      status: allow(str(fd, "status"), ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "CONVERTED", "LOST"], lead!.status),
+      source: str(fd, "source").slice(0, 60) || lead!.source,
+      followUpAt: str(fd, "followUpAt") && !Number.isNaN(Date.parse(str(fd, "followUpAt"))) ? new Date(str(fd, "followUpAt")) : null,
       assignee: str(fd, "assignee").slice(0, 60), notes: str(fd, "notes").slice(0, 500),
     },
   });

@@ -26,7 +26,7 @@ export default async function AdminOverview() {
     leads7, leads30, newLeads, orders30, paidOrders, pendingOrders,
     subs, sitesPublished, sitesTotal, clients, openTickets, recentOrders,
     recentLeads, events30, domainsPending,
-    leadsPrev7, ordersPrev30, paidPrev30, clients30,
+    leadsPrev7, ordersPrev30, paidPrev30, clients30, followUpsDue, deadJobs, queuedJobs, trendLeads, trendOrders, todayTasks, recentAudit,
   ] = await Promise.all([
     db.lead.count({ where: { createdAt: { gte: d7 } } }),
     db.lead.count({ where: { createdAt: { gte: d30 } } }),
@@ -47,6 +47,13 @@ export default async function AdminOverview() {
     db.order.count({ where: { createdAt: { gte: d60, lt: d30 } } }),
     db.order.findMany({ where: { status: "PAID", testMode: false, createdAt: { gte: d60, lt: d30 } }, select: { amountPaise: true } }),
     db.user.count({ where: { role: "CLIENT", createdAt: { gte: d30 } } }),
+    db.lead.count({ where: { followUpAt: { lte: now }, status: { notIn: ["CONVERTED", "LOST"] } } }),
+    db.job.count({ where: { status: "DEAD" } }),
+    db.job.count({ where: { status: { in: ["QUEUED", "RUNNING"] } } }),
+    db.lead.findMany({ where: { createdAt: { gte: d14 } }, select: { createdAt: true } }),
+    db.order.findMany({ where: { status: "PAID", testMode: false, createdAt: { gte: d14 } }, select: { createdAt: true, amountPaise: true } }),
+    db.serviceTask.findMany({ where: { status: { not: "LIVE" } }, orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }], take: 6, include: { user: { select: { id: true, name: true } } } }),
+    db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
   ]);
   // RBAC read gate: every count/list is scrubbed server-side per
   // permission — direct URL never renders data the role cannot view.
@@ -58,12 +65,15 @@ export default async function AdminOverview() {
   const canDomains = can(admin.role, "domains:view");
   const canSettings = can(admin.role, "settings:view");
   const canAudit = can(admin.role, "audit:view");
-  if (!canLeads) { leads7 = 0; leads30 = 0; newLeads = 0; recentLeads = []; leadsPrev7 = 0; }
+  if (!canLeads) { leads7 = 0; leads30 = 0; newLeads = 0; recentLeads = []; leadsPrev7 = 0; followUpsDue = 0; }
+  if (!canAudit) { deadJobs = 0; queuedJobs = 0; recentAudit = []; }
+  if (!canLeads) trendLeads = []; if (!canMoney) trendOrders = [];
   if (!canMoney) { paidOrders = []; paidPrev30 = []; }
   if (!canOrders) { orders30 = 0; pendingOrders = 0; ordersPrev30 = 0; recentOrders = []; }
   if (!canClients) { clients = 0; clients30 = 0; sitesPublished = 0; sitesTotal = 0; subs = []; }
   if (!canSupport) openTickets = 0;
   if (!canDomains) domainsPending = 0;
+  if (!can(admin.role, "delivery:view")) todayTasks = [];
   if (!canAudit) events30 = [];
   const activeSubs = subs.filter((s) => isActive(s, now));
   // MRR counts only subscriptions activated by a real payment — test
@@ -111,20 +121,28 @@ export default async function AdminOverview() {
     ...(canOrders ? [{ label: "Pending payments", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
     ...(canSupport ? [{ label: "Open tickets", count: openTickets, note: "Support waiting on the team", href: "/admin/support", action: "Support queue" }] : []),
     ...(canDomains ? [{ label: "Domains pending", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm#domains", action: "View domains" }] : []),
+    ...(canLeads ? [{ label: "Follow-ups due", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm#leads", action: "Work follow-ups" }] : []),
+    ...(canAudit ? [{ label: "Failed jobs", count: deadJobs, note: `${queuedJobs} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
     ...(canClients ? [{ label: "Expiring in 7 days", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=active", action: "View clients" }] : []),
   ];
+  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now.getTime() - (13 - i) * 86400000); return d.toISOString().slice(0, 10); });
+  const leadByDay = days.map((d) => trendLeads.filter((l) => l.createdAt.toISOString().slice(0, 10) === d).length);
+  const revByDay = days.map((d) => trendOrders.filter((o) => o.createdAt.toISOString().slice(0, 10) === d).reduce((a, o) => a + o.amountPaise, 0));
+  const maxLead = Math.max(1, ...leadByDay), maxRev = Math.max(1, ...revByDay);
+  const points = (vals: number[], max: number) => vals.map((v, i) => `${(i / 13) * 560},${86 - (v / max) * 72}`).join(" ");
   return (
     <div className="rise">
       <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
         <div>
-          <Eyebrow>Admin · Control room</Eyebrow>
-          <h1 className="display-md mt-2">Overview</h1>
+          <Eyebrow>Super Admin · Agency OS</Eyebrow>
+          <h1 className="display-md mt-2">Today</h1>
           <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-            Leads, orders, active services and delivery for Agent Louis. Work the queues in the CRM.
+            {now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })} — leads, revenue, delivery and everything needing attention.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/crm" className={buttonVariants({ size: "sm" })}>Open CRM</Link>
+          <Link href="/admin/crm#leads" className={buttonVariants({ size: "sm" })}>+ New lead</Link>
+          <Link href="/admin/crm" className={buttonVariants({ variant: "outline", size: "sm" })}>Open CRM</Link>
           <Link href="/admin/catalog" className={buttonVariants({ variant: "outline", size: "sm" })}>Plans &amp; templates</Link>
           <Link href="/admin/delivery" className={buttonVariants({ variant: "outline", size: "sm" })}>Delivery board</Link>
           <Link href="/admin/support" className={buttonVariants({ variant: "outline", size: "sm" })}>Support queue</Link>
@@ -136,6 +154,22 @@ export default async function AdminOverview() {
           Move to the production database before onboarding customers.
         </p>
       )}
+      <section aria-label="14 day trend" className="panel mt-4 p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold">Leads & revenue — last 14 days</h2><p className="text-xs text-ink-soft"><span className="font-semibold text-accent-deep">— Leads</span> · <span className="font-semibold text-emerald-700">— Revenue (real paid)</span></p></div>
+        <svg viewBox="0 0 560 96" className="mt-3 h-28 w-full" role="img" aria-label={`Leads per day: ${leadByDay.join(", ")}. Revenue paise per day: ${revByDay.join(", ")}`}>
+          <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={points(leadByDay, maxLead)} />
+          <polyline fill="none" stroke="#047857" strokeWidth="2.5" points={points(revByDay, maxRev)} />
+        </svg>
+        <p className="text-xs text-ink-soft tabular-nums">{days[0]} → {days[13]} · {leadByDay.reduce((a,b)=>a+b,0)} leads · {rupees(revByDay.reduce((a,b)=>a+b,0))} real revenue</p>
+      </section>
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+        <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Today queue</h2>
+          {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex flex-wrap gap-x-2 py-2.5 text-sm"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{t.service} · {t.status.replaceAll("_"," ")}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtDate(t.dueAt)}` : "No due date"}{t.assignee ? ` · ${t.assignee}` : ""}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open delivery tasks. Queue is clear.</p>}
+        </section>
+        <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent activity</h2>
+          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex flex-wrap gap-x-2 py-2.5 text-sm"><span className="font-medium">{a.action}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
+        </section>
+      </div>
       <section aria-label="Work queues" className="panel mt-4 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2.5">
           <MetaLabel as="h2" className="text-ink-soft">Control room · Queues</MetaLabel>

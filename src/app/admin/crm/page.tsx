@@ -78,7 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const q = (sp.q ?? "").trim().slice(0, 120);
   const lp = pageOf(sp.lp), op = pageOf(sp.op), tp = pageOf(sp.tp), cp = pageOf(sp.cp), dp = pageOf(sp.dp), delp = pageOf(sp.delp);
   const pick = (v: string | undefined, allowed: string[]) => (v && allowed.includes(v) ? v : "");
-  const ls = pick(sp.ls, ["NEW", "CONTACTED", "CONVERTED", "LOST"]);
+  const ls = pick(sp.ls, ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "CONVERTED", "LOST"]);
   const os = pick(sp.os, ["PENDING_PAYMENT", "PAID", "CANCELLED", "REFUNDED"]);
   const ts = pick(sp.ts, ["SETUP", "IN_PROGRESS", "WAITING_CLIENT", "LIVE"]);
   // Params preserved across search, chips and pagers.
@@ -186,6 +186,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           ["", "All", totalOf(leadByStatus)],
           ["NEW", "New", countOf(leadByStatus, "NEW")],
           ["CONTACTED", "Contacted", countOf(leadByStatus, "CONTACTED")],
+          ["QUALIFIED", "Qualified", countOf(leadByStatus, "QUALIFIED")],
+          ["PROPOSAL", "Proposal", countOf(leadByStatus, "PROPOSAL")],
           ["CONVERTED", "Converted", countOf(leadByStatus, "CONVERTED")],
           ["LOST", "Lost", countOf(leadByStatus, "LOST")],
         ]} />
@@ -198,6 +200,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <input name="phone" placeholder="Phone" aria-label="Lead phone" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
               <input name="business" placeholder="Business" aria-label="Lead business" className={`${inputCls} w-44 py-1.5 text-[13px]`} />
               <input name="interest" placeholder="Interest" aria-label="Lead interest" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
+              <input name="source" placeholder="Source" aria-label="Lead source" className={`${inputCls} w-32 py-1.5 text-[13px]`} />
               <input name="assignee" placeholder="Assignee" aria-label="Lead assignee" className={`${inputCls} w-32 py-1.5 text-[13px]`} />
               <input name="message" placeholder="What do they need?" aria-label="Lead message" className={`${inputCls} min-w-0 flex-1 basis-56 py-1.5 text-[13px]`} />
               <button className={btnGhost}>Add lead</button>
@@ -224,7 +227,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       {l.phone && <> · <a className="underline" href={`tel:${l.phone}`}>{l.phone}</a>
                       {" "}<a className="underline" href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`}>WhatsApp</a></>}
                     </span><br />
-                    <span className="text-xs text-ink-soft">{fmtDate(l.createdAt)}{l.userId ? " · has account — open profile" : ""}</span>
+                    <span className="text-xs text-ink-soft">{fmtDate(l.createdAt)} · Source: {l.source}{l.followUpAt ? ` · Follow up ${fmtDate(l.followUpAt)}${l.followUpAt < new Date() && !["CONVERTED","LOST"].includes(l.status) ? " · OVERDUE" : ""}` : ""}{l.userId ? " · has account — open profile" : ""}</span>
                   </Td>
                   <Td>{l.interest}<br /><Badge tone={l.status === "NEW" ? "pending" : l.status === "CONVERTED" ? "active" : "neutral"}>{l.status.charAt(0) + l.status.slice(1).toLowerCase()}</Badge></Td>
                   <Td className="max-w-xs">{l.message}</Td>
@@ -232,10 +235,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <form action={adminLeadStatusAction} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="id" value={l.id} />
                       <select name="status" defaultValue={l.status} className={sel} aria-label="Lead status">
-                        <option value="NEW">New</option><option value="CONTACTED">Contacted</option>
+                        <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="QUALIFIED">Qualified</option><option value="PROPOSAL">Proposal sent</option>
                         <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
                       </select>
                       <input name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                      <input name="source" defaultValue={l.source} placeholder="Source" aria-label="Lead source" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                      <input name="followUpAt" type="date" defaultValue={l.followUpAt ? l.followUpAt.toISOString().slice(0,10) : ""} aria-label="Follow-up date" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
                       <input name="notes" defaultValue={l.notes} placeholder="Notes" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
                       <button className={btnGhost}>Save</button>
                     </form>
