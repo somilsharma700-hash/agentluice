@@ -11,6 +11,7 @@ import { toast, Toaster } from "sonner";
 import { AuthButtons } from "@/components/auth-buttons";
 import { LogoMark, LogoWordmark } from "@/components/logo";
 import { CommandPalette, PaletteHint } from "@/components/palette";
+import { FunnelBeacon } from "@/components/funnel-beacon";
 
 /* ---------- Route-aware shell (docs/47 slice A) ----------
    Marketing routes get the marketing header/footer. App routes
@@ -74,6 +75,7 @@ export function Shell({ children, footer }: { children: React.ReactNode; footer?
       <main id="main" tabIndex={-1} className={pathname === "/" ? "w-full flex-1 bg-white" : "mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8"}>{children}</main>
       {kind === "marketing" && footer}
       <CommandPalette />
+      <FunnelBeacon />
       <Toaster position="bottom-right" offset={24} mobileOffset={{ bottom: 104, left: 16, right: 16 }} toastOptions={{ style: { borderRadius: 12, border: "1px solid var(--color-line)", background: "var(--color-surface)", color: "var(--color-ink)" } }} />
     </>
   );

@@ -10,7 +10,7 @@ t("active inside paid period", isActive(base, now));
 t("cancel-scheduled stays active until period end", isActive({ ...base, cancelAtPeriodEnd: true }, now));
 const grace = { ...base, currentPeriodEnd: new Date(now.getTime() - day) };
 t("grace window active", isActive(grace, now) && inGrace(grace, now));
-t("REGRESSION grace survives cancel-scheduling", isActive({ ...grace, cancelAtPeriodEnd: true }, now));
+t("cancel in grace ends service (policy: grace=renewal window)", !isActive({ ...grace, cancelAtPeriodEnd: true }, now));
 t("after grace inactive", !isActive({ ...grace, graceUntil: new Date(now.getTime() - 1) }, now));
 t("cancelled status inactive", !isActive({ ...base, status: "CANCELLED" }, now));
 t("ci contains query", ci("Rahul").contains === "Rahul");

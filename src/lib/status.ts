@@ -13,7 +13,7 @@ export type SubLike = {
 export function isActive(sub: SubLike, now = new Date()): boolean {
   if (!sub || sub.status !== "ACTIVE") return false;
   if (sub.currentPeriodEnd > now) return true;
-  return !!sub.graceUntil && sub.graceUntil > now; // grace survives cancel-scheduling: cancel stops renewal, never cuts paid/grace time short
+  return !sub.cancelAtPeriodEnd && !!sub.graceUntil && sub.graceUntil > now; // grace is a renewal window; cancelling ends at period end (terms + renewals agree)
 }
 
 /** True only during the post-period grace window (renewal still possible). */

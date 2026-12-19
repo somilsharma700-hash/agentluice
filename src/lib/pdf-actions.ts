@@ -292,7 +292,7 @@ export async function cancelSubscriptionAction(fd: FormData) {
   if (isActive(sub)) {
     await db.subscription.update({ where: { id: sub!.id }, data: { cancelAtPeriodEnd: true } });
     await audit(user.email, "subscription-cancel-scheduled", plan!.slug, user.id);
-    redirect(note("/dashboard", `${plan!.name} will stay active until ${sub!.currentPeriodEnd.toLocaleDateString("en-IN")} and will not renew after that.`));
+    redirect(note("/dashboard", sub!.currentPeriodEnd > new Date() ? `${plan!.name} will stay active until ${sub!.currentPeriodEnd.toLocaleDateString("en-IN")} and will not renew after that.` : `${plan!.name} has ended. You can restart it any time from Plans.`));
   }
   await db.subscription.update({
     where: { id: sub!.id },

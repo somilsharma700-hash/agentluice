@@ -9,16 +9,16 @@ Code se 10 declare karna jhooth hai; ye map gap band karne ka rasta hai.
 |---|---|---|---|
 | 1 | Product/UX (customer ko samajh aaye kya milega) | 7/10 | Real-user 10-sec test baki |
 | 2 | UI design system (har screen ek jaisi premium) | 7.5 | Template depth, user ka apna score baki |
-| 3 | Frontend (pages/buttons kaam karein) | 8 | Form click-level fresh evidence partial |
+| 3 | Frontend (pages/buttons kaam karein) | 7.5 | Form click-level fresh evidence partial |
 | 4 | Mobile/responsive (phone par sahi) | 7.5 | Auth screens fresh 390 evidence partial |
 | 5 | Accessibility (sabke liye usable) | 7 | Keyboard journey proof baki |
 | 6 | Content/SEO/GEO (Google/AI me sahi dikhe) | 7.5 | Real domain + proof baki (user) |
-| 7 | Backend/API (peeche ka logic) | 8 | Email/domain/payment connections (user keys) |
-| 8 | Database (data safe, sahi sambandh) | 8 | Neon PITR console setting (user account) |
-| 9 | DSA/logic (search/slug/state sahi) | 8 | Grace-cancel fix+logic test 7/7 is round |
+| 7 | Backend/API (peeche ka logic) | 7.5 | Email/domain/payment connections (user keys) |
+| 8 | Database (data safe, sahi sambandh) | 7.5 | Neon PITR console setting (user account) |
+| 9 | DSA/logic | — | Domain 31 Algorithms me merged (double-count nahi) |
 | 10 | Auth/identity (login surakshit aasan) | 7.5 | Google/passkey real-device proof, admin seed (user env) |
-| 11 | RBAC/ownership (koi dusre ka data na dekhe) | 8.5 | Live admin role walkthrough admin login ke baad |
-| 12 | Security OWASP/headers/rate-limit | 8 | Pentest re-run launch se pehle |
+| 11 | RBAC/ownership (koi dusre ka data na dekhe) | 7.5 | Live admin role walkthrough admin login ke baad |
+| 12 | Security OWASP/headers/rate-limit | 7.5 | Pentest re-run launch se pehle |
 | 13 | Privacy (data ka sahi istemal) | 7 | Legal review (user/CA-lawyer) |
 | 14 | Payments/billing/tax | 3 | Razorpay KYC+keys+test OFF (USER-ONLY), GST later |
 | 15 | Domain/DNS/SSL | 4 | Wildcard serving + brand domain (user purchase) |
@@ -30,7 +30,7 @@ Code se 10 declare karna jhooth hai; ye map gap band karne ka rasta hai.
 | 21 | Observability (error dikhe, alert aaye) | 5 | Health+version is round; Sentry/alerts keys baki |
 | 22 | Reliability/backup/restore | 7 | Backup tables complete + restore drill PASS is round; scheduled backup evidence baki |
 | 23 | Performance/CWV | 6 | Lighthouse fresh numbers baki |
-| 24 | Testing/QA | 8 | Smoke 63, edge 39, security 41, logic 7; e2e click suite partial |
+| 24 | Testing/QA | 7.5 | Smoke 63, edge 39, security 41, logic 7; e2e click suite partial |
 | 25 | DevOps/CI-CD/rollback | 6 | CI workflow permission, rollback drill baki |
 | 26 | Legal/compliance | 6 | Refund page is round; GST/legal sign-off (user) |
 | 27 | Support/onboarding | 6 | Contact details khali (user), help content partial |
@@ -40,8 +40,10 @@ Code se 10 declare karna jhooth hai; ye map gap band karne ka rasta hai.
 | 31 | ALGORITHMS (search ranking, slug uniqueness, suggestion matching, pricing/tax, entitlement, invoice numbering, queue scheduling, dedupe, sort/pagination, template recommendation) | 8 | Search ranking simple contains (no relevance ranking yet); template recommendation = trade filter, no ML claim; baaki correctness tested (logic-test), complexity: DB-indexed lookups O(log n), lists paginated; edge cases: grace/cancel, tax inclusive/exclusive, paise rounding, Indian grouping |
 
 ## Is round ke fixes (evidence ke saath)
-- Grace-cancel trust bug: cancel dabane par grace turant band hota tha.
-  Fix status.ts + logic-test regression guard 7/7.
+- Grace-cancel copy truth: grace me cancel dabane par message past date
+  dikhata tha. Policy ek truth: grace = renewal window, cancel = period
+  end par band (status/renewals/terms/admin count sab agree), copy fix +
+  logic-test 13/13. Independent checker ne aadha-fix pakda, sudhara.
 - Admin search case-insensitive (Postgres mode, SQLite safe) — 5 pages sweep.
 - Backup tables: appSetting/webhookReceipt/adminAccessGrant add;
   credential tables deliberate exclude documented. Restore drill PASS
@@ -64,3 +66,11 @@ User-eye 7/10 FAIL, code 7.5/10 FAIL, real-money 3/10 FAIL.
 10/10 tabhi jab real customers renew karein + 2 clean independent audits.
 Phase 2 se pehle Phase 1 launch gate: admin login, real payment, contact,
 prices, domain serving — ye paanch band hue bina Phase 2 nahi.
+
+| 32 | Trust & Safety/abuse (hosted sites spam/phishing, lead abuse) | 5 | Rate limits hai; content moderation/report flow baki |
+| 33 | AI safety (prompt injection, generated content) | 5 | Delimited input hai; moderation gate baki |
+| 34 | Service-delivery ops/SLA capacity | 5 | Queue hai; capacity/SLA measure baki |
+| 35 | GTM/sales | 4 | Client-send caveat ready; pipeline baki (user) |
+| 36 | Hindi/i18n | 3 | English only abhi; Hindi later gate |
+| 37 | Account deletion/data export self-serve | 4 | Manual promise hai; product flow baki |
+| 38 | Migrations/vendor exit/incident comms | 5 | Backup hai; status page/runbook baki |
