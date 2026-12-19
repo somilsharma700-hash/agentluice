@@ -44,7 +44,7 @@ async function main() {
     const adminHash = await bcrypt.hash(adminPassword, 10);
     admin = await db.user.upsert({
       where: { email: adminEmail },
-      update: { role: "ADMIN", passwordHash: adminHash },
+      update: { role: "ADMIN", passwordHash: adminHash, name: "Agent Louis Admin" },
       create: { name: "Agent Louis Admin", email: adminEmail, passwordHash: adminHash, role: "ADMIN" },
     });
     // Password/role change revokes every existing session + reset token.
@@ -74,6 +74,9 @@ async function main() {
     }
   } else {
     console.log("Admin already exists; password unchanged.");
+    // Brand rename root fix for the seeded admin display name.
+    if (existingAdmin && /Louis Agent/.test(existingAdmin.name))
+      await db.user.update({ where: { id: existingAdmin.id }, data: { name: existingAdmin.name.replaceAll("Louis Agent", "Agent Louis") } });
   }
 
   // Optional env-only demo user for local development. No seeded data.

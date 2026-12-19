@@ -44,14 +44,14 @@ export default async function Templates({ searchParams }: { searchParams: Promis
 
 
 
-      <div className="z-30 mt-6 flex flex-wrap md:sticky md:top-[76px] items-center gap-x-4 gap-y-2 md:flex-nowrap md:overflow-x-auto rounded-2xl border border-line bg-paper/90 px-3 py-2.5 shadow-[0_12px_28px_-18px_rgba(15,23,42,.35)] backdrop-blur-xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Template tier">
+      <div className="sticky top-[68px] z-30 mt-6 flex flex-nowrap md:top-[76px] items-center gap-x-4 overflow-x-auto rounded-2xl border border-line bg-paper px-3 py-2.5 shadow-[0_12px_28px_-18px_rgba(15,23,42,.35)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex shrink-0 flex-nowrap items-center gap-2" role="group" aria-label="Template tier">
           <span className="meta-label mr-1">Tier</span>
           <Link href="/templates" aria-current={!sp.category&&!sp.tier?"page":undefined} className={`${buttonVariants({variant:!sp.category&&!sp.tier?"primary":"outline",size:"sm"})} rounded-full`}>All · {all.length}</Link>
           <Link href={filterHref(sp.category, "BASIC")} aria-current={sp.tier==="BASIC"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="BASIC"?"primary":"outline",size:"sm"})} rounded-full`}>Included · {chipIncluded}</Link>
           <Link href={filterHref(sp.category, "PAID")} aria-current={sp.tier==="PAID"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="PAID"?"primary":"outline",size:"sm"})} rounded-full`}>Premium · {chipPremium}</Link>
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Business category">
+        <div className="flex shrink-0 flex-nowrap items-center gap-2" role="group" aria-label="Business category">
           <span className="meta-label mr-1">For</span>
           {cats.map(c=>(<Link key={c} href={filterHref(c, sp.tier)} aria-current={sp.category===c?"page":undefined} className={`${buttonVariants({variant:sp.category===c?"ink":"outline",size:"sm"})} rounded-full`}>{c} · {all.filter(t=>t.category===c && (!sp.tier || t.tier===sp.tier)).length}</Link>))}
         </div>

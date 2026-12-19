@@ -1,3 +1,4 @@
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import Link from "next/link";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/components/cn";
@@ -69,10 +70,69 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLElement>)
   );
 }
 
-export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
+/* Mobile stacked-card labels, root fix: the thead labels are copied onto
+   each body cell as data-label, and globals.css renders them above the
+   value on phones (where the thead itself is clipped). Every dashboard /
+   admin table gets understandable cards without per-page markup. */
+function textOf(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join(" ");
+  if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children);
+  return "";
+}
+function isCell(el: ReactElement, kind: "th" | "td") {
+  return el.type === kind || el.type === (kind === "th" ? Th : Td);
+}
+function headerLabels(children: ReactNode): string[] {
+  let labels: string[] = [];
+  const walk = (node: ReactNode) => {
+    Children.forEach(node, (child) => {
+      if (!isValidElement(child)) return;
+      if (child.type === "thead") {
+        const cells: string[] = [];
+        const collect = (n: ReactNode) => Children.forEach(n, (c) => {
+          if (!isValidElement(c)) return;
+          if (isCell(c, "th")) cells.push(textOf((c.props as { children?: ReactNode }).children).trim());
+          else collect((c.props as { children?: ReactNode }).children);
+        });
+        collect((child.props as { children?: ReactNode }).children);
+        if (cells.length) labels = cells;
+      } else walk((child.props as { children?: ReactNode }).children);
+    });
+  };
+  walk(children);
+  return labels;
+}
+function labelRows(children: ReactNode, labels: string[]): ReactNode {
+  if (!labels.length) return children;
+  return Children.map(children, (child) => {
+    if (!isValidElement(child)) return child;
+    const props = child.props as { children?: ReactNode; "data-label"?: string };
+    if (child.type === "thead") return child;
+    if (child.type === "tr") {
+      let i = 0;
+      const cells = Children.map(props.children, (cell) => {
+        if (!isValidElement(cell) || !isCell(cell, "td")) return cell;
+        const label = labels[i++];
+        const cellProps = cell.props as { "data-label"?: string; colSpan?: number };
+        if (cellProps.colSpan && cellProps.colSpan > 1) return cell; // empty-state row: no column label
+        return label && !cellProps["data-label"]
+          ? cloneElement(cell as ReactElement<Record<string, unknown>>, { "data-label": label })
+          : cell;
+      });
+      return cloneElement(child as ReactElement<Record<string, unknown>>, {}, cells);
+    }
+    if (props.children) return cloneElement(child as ReactElement<Record<string, unknown>>, {}, labelRows(props.children, labels));
+    return child;
+  });
+}
+
+export function Table({ className, children, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
     <div className="overflow-x-auto">
-      <table className={cn("crm-cards w-full min-w-[640px] text-left text-sm", className)} {...props} />
+      <table className={cn("crm-cards w-full min-w-[640px] text-left text-sm", className)} {...props}>
+        {labelRows(children, headerLabels(children))}
+      </table>
     </div>
   );
 }

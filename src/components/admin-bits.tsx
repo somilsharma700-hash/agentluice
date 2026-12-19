@@ -37,7 +37,7 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
         <tbody>{table.getRowModel().rows.map((r) => (
           <tr key={r.id} className="transition-colors hover:bg-surface-2">
             {r.getVisibleCells().map((c) => (
-              <td key={c.id} className="border-b border-line py-3 pr-4 align-top tabular-nums">{flexRender(c.column.columnDef.cell, c.getContext())}</td>
+              <td key={c.id} data-label={typeof c.column.columnDef.header === "string" ? c.column.columnDef.header : undefined} className="border-b border-line py-3 pr-4 align-top tabular-nums">{flexRender(c.column.columnDef.cell, c.getContext())}</td>
             ))}
           </tr>))}
         </tbody>

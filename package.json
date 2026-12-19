@@ -1,7 +1,7 @@
 {
   "name": "agentluice",
   "version": "0.1.0",
-  "description": "Agent Louis — Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses, with a template-first website builder, client dashboard and admin CRM.",
+  "description": "Agent Louis \u2014 Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses, with a template-first website builder, client dashboard and admin CRM.",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -24,7 +24,9 @@
     "test:rbac": "tsx scripts/rbac-test.ts",
     "test:mfa": "tsx scripts/mfa-test.ts",
     "test:security": "node scripts/security-regression.mjs",
-    "test:live-preview": "node scripts/live-preview-test.mjs"
+    "test:live-preview": "node scripts/live-preview-test.mjs",
+    "test:table-labels": "node scripts/table-labels-test.mjs",
+    "test:builder-timing": "node scripts/builder-timing-test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

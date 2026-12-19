@@ -46,4 +46,12 @@ const faqHtml = await (await fetch(BASE + "/faq")).text();
 guard("/faq first question not duplicated visibly", (faqHtml.match(/How long does the website take\?/g) || []).length <= 4);
 const contactHtml = await (await fetch(BASE + "/contact")).text();
 guard("/contact explains what happens next", contactHtml.includes("Nothing is charged without your confirmation"));
+// (Mobile table-card label CSS ships in the authed-route chunk; that
+// mechanism is guarded statically by scripts/table-labels-test.mjs.)
+// Template sample photos must exist on the deployed origin (they were
+// missing from GitHub once: every preview photo 404'd live).
+for (const img of ["salon", "salon-signature", "restaurant", "clinic", "coaching", "boutique", "gym", "services"]) {
+  const r = await fetch(`${BASE}/samples/${img}.webp`);
+  guard(`/samples/${img}.webp served`, r.status === 200);
+}
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

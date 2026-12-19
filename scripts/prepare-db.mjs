@@ -5,8 +5,8 @@
 //      copy of the schema; the committed schema stays sqlite for local dev),
 //   2. applies versioned migrations (prisma-postgres/migrations) with
 //      `migrate deploy` — never db push against production,
-//   3. seeds catalogue + admin (idempotent upserts; admin password only
-//      rotates when ADMIN_SEED_PASSWORD is set).
+//   3. seeds catalogue + admin (idempotent upserts; admin password rotates only
+//      when ADMIN_SEED_PASSWORD (>=12) AND SEED_ROTATE_ADMIN=1 are set).
 // Otherwise (local/preview) it keeps the SQLite preview-seed flow.
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";

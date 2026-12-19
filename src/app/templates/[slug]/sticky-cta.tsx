@@ -48,7 +48,7 @@ export function TemplateStickyCta({
       )}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-line-strong bg-surface/95 p-3 shadow-[var(--shadow-lift)] backdrop-blur">
+      <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-line-strong bg-surface p-3 shadow-[var(--shadow-lift)]">
         <p className="min-w-0 flex-1 text-sm">
           <span className="block truncate font-semibold">{name}</span>
           <span className="block truncate text-ink-soft tabular-nums">{priceLine}</span>

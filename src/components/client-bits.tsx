@@ -40,7 +40,7 @@ function AppTopbar({ pathname }: { pathname: string }) {
   const home = pathname.startsWith("/admin") ? "/admin"
     : pathname.startsWith("/dashboard") ? "/dashboard" : "/";
   return (
-    <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/95 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-line bg-paper">
       <a href="#main" className="skip-link">Skip to content</a>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2.5 sm:px-6 lg:px-8">
         <Link href={home} className="flex min-h-11 shrink-0 items-center gap-2" aria-label={`Agent Louis ${label}`}>
@@ -349,7 +349,7 @@ export function PreviewToggle({ children, initialMobile = false, onModeChange }:
 export function Header() {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-40 border-b border-[#eef2f7] bg-white/95 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-[#eef2f7] bg-white">
       <a href="#main" className="skip-link">Skip to content</a>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Agent Louis home">
@@ -360,7 +360,7 @@ export function Header() {
         <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
           <PaletteHint />
           <MobileNav />
-          <AuthButtons />
+          <AuthButtons compactMobile />
         </div>
       </div>
     </header>

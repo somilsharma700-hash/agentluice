@@ -161,7 +161,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </div>
 
       <nav aria-label="CRM sections"
-        className="sticky top-[4.5rem] z-30 mt-4 flex flex-wrap gap-1 rounded-3xl sm:rounded-full border border-line bg-surface/95 p-1 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.25)] backdrop-blur">
+        className="sticky top-[4.5rem] z-30 mt-4 flex flex-wrap gap-1 rounded-3xl sm:rounded-full border border-line bg-surface p-1 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.25)]">
         {[
           ["leads", "Leads", leadTotal], ["orders", "Orders", orderTotal],
           ["delivery", "Delivery", taskTotal], ["deliverables", "Deliverables", deliverableTotal],
