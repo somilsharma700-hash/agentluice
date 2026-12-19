@@ -1,5 +1,7 @@
 import Image from "next/image";
-import { Phone, MessageCircle, ArrowUpRight, Plus, Clock, MapPin } from "lucide-react";
+import { Phone, MessageCircle, ArrowUpRight, Plus, Clock, MapPin, Navigation, BadgePercent } from "lucide-react";
+import { waLink, offerWaLink, directionsLink, mapsEmbedSrc } from "@/lib/site-visit";
+import { OpenNowBadge, GalleryLightbox, EnquiryForm, StickyVisitBar } from "@/components/site-visit-bits";
 
 // One renderer, genuinely different layouts per template:
 //  classic    — split hero with art panel, priced service rows (included)
@@ -18,6 +20,8 @@ export type SiteContent = {
   headline?: string; about?: string; servicesIntro?: string; offers?: string;
   faq?: { q: string; a: string }[]; cta?: string;
   blocks?: Record<string, string>; manual?: string[]; priceList?: boolean; sectionOrder?: string[];
+  /** Set only on the seeded Agent Louis demo site: honest demo label. */
+  demoLabel?: string;
 };
 type TemplateLike = {
   palette: string; surface: string; name: string; category: string;
@@ -57,9 +61,8 @@ const MOTIF_WORD: Record<string, string> = {
 };
 
 /* Sample photography per category — all 7 categories photographed.
-   Template previews only, labelled once per preview ("Sample photo"
-   chip in the demo footer, not on every tile). Published sites never
-   show it (a real customer's site must not wear stock imagery).
+   Template previews and the labelled demo site only. A real
+   customer's published site never shows it (must not wear stock).
    Sources recompressed 2026-12-19 to <250KB each (max 1600px,
    WebP q72; 4.3MB -> 940KB total). Customer-uploaded photos
    (SitePreview `photos`) always win over sample/CSS art and are
@@ -78,6 +81,16 @@ export const SAMPLE_PHOTO: Record<string, string> = {
   "Gym & Fitness": "/samples/gym.webp",
   "Home & Local Services": "/samples/services.webp",
 };
+/* Muddy legacy palettes (user verdict 2026-12-20: brown = ganda) remapped
+   at render so live DB template rows update without a reseed. */
+const LEGACY_PALETTE: Record<string, string> = {
+  "#7a4a2b": "#17493a", "#8f3b2c": "#7f1d2d", "#9a5b00": "#0f4c81",
+};
+const LEGACY_SURFACE: Record<string, string> = {
+  "#fffaf3": "#f6f4ec", "#fffaf5": "#fbf7f2", "#fffdf5": "#f5f8fc",
+};
+const paletteOf = (t: TemplateLike) => LEGACY_PALETTE[t.palette.toLowerCase()] ?? t.palette;
+const surfaceOf = (t: TemplateLike) => LEGACY_SURFACE[t.surface.toLowerCase()] ?? t.surface;
 const PHOTO_POSITION = ["50% 50%", "50% 22%", "32% 60%", "68% 38%"];
 
 function Art({ category, palette, variant = 0, className = "", word = true, photo = false, photoSrc, photoAlt = "", slug, priority = false }: {
@@ -183,18 +196,23 @@ function Art({ category, palette, variant = 0, className = "", word = true, phot
   );
 }
 
-function GalleryTiles({ category, palette, captions, photo = false, photos, name = "", slug }: {
+function GalleryTiles({ category, palette, captions, photo = false, photos, name = "", slug, interactive = false }: {
   category: string; palette: string; captions: string[]; photo?: boolean; photos?: string[]; name?: string; slug?: string;
+  /** Published site only: customer photos open in a lightbox. */
+  interactive?: boolean;
 }) {
+  if (photos?.length && interactive) {
+    return <GalleryLightbox photos={photos} name={name} palette={palette} />;
+  }
   if (photos?.length) {
     // The customer's own photos (hero photo excluded by caller).
     return (
       <div className="grid grid-cols-2 gap-2.5 @lg:grid-cols-4">
         {photos.slice(0, 8).map((src, i) => (
-          <figure key={src} className={i % 2 ? "@lg:mt-6" : ""}>
+          <figure key={src} className={photos.length === 1 ? "col-span-2 @lg:col-span-4" : i % 2 ? "@lg:mt-6" : ""}>
             <Art category={category} palette={palette} variant={i + 1} word={false} photoSrc={src}
               photoAlt={name ? `${name} — photo ${i + 2}` : `Business photo ${i + 2}`}
-              className={`w-full rounded-xl ${i % 2 ? "aspect-[4/5]" : "aspect-[4/4.4]"}`} />
+              className={`w-full rounded-xl ${photos.length === 1 ? "aspect-[16/10] @lg:aspect-[21/8]" : i % 2 ? "aspect-[4/5]" : "aspect-[4/4.4]"}`} />
             <figcaption className="mt-1.5 flex items-baseline justify-between gap-2 text-xs font-medium text-ink-soft">
               <span className="truncate">{captions[i] ?? name}</span>
               <span aria-hidden className="font-mono text-[11px]" style={{ color: palette }}>{String(i + 2).padStart(2, "0")}</span>
@@ -248,7 +266,7 @@ const parseService = (s: string) => {
   return h ? { label: h[1], price: h[2] } : { label: s, price: "" };
 };
 
-export function SitePreview({ template, name, category, city, phone, whatsapp, services, content, demo, photos, semanticHeadings = false, editorEmptyHints = false }: {
+export function SitePreview({ template, name, category, city, phone, whatsapp, services, content, demo, photos, semanticHeadings = false, editorEmptyHints = false, subdomain, enquiryAction, enquiryState }: {
   template: TemplateLike;
   name: string; category?: string; city?: string; phone?: string; whatsapp?: string;
   services?: string; content: SiteContent; demo?: boolean;
@@ -262,20 +280,28 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   /** Builder only: labelled hints where a section is still empty, so a
       blank draft never looks broken. Never set on published/demo. */
   editorEmptyHints?: boolean;
+  /** Published site only: enquiry form posts here (-> CRM lead). */
+  subdomain?: string;
+  enquiryAction?: (formData: FormData) => Promise<void>;
+  enquiryState?: { sent?: boolean; error?: string };
 }) {
+  const published = semanticHeadings && !demo;
+  /* Sample photography: template previews + the labelled demo site.
+     A real customer's published site still never wears stock imagery. */
+  const samplePhotos = demo || Boolean(content.demoLabel);
   const HeroHeading = semanticHeadings ? "h1" : "p";
   const SectionHeadingTag = semanticHeadings ? "h2" : "p";
   const headingHidden = semanticHeadings ? undefined : true;
   const heroPhoto = photos?.[0];
   const galleryPhotos = photos?.slice(1) ?? [];
   const layout = template.layout ?? "classic";
-  const P = template.palette;
+  const P = paletteOf(template);
   const cat = category || template.category;
   const mix = (pct: number, base = "white") => `color-mix(in srgb, ${P} ${pct}%, ${base})`;
   const dark = mix(84, "black");
   const serviceList = (services || "").split("\n").map((x) => x.trim()).filter(Boolean).map(parseService);
   const wa = (whatsapp || phone || "").replace(/[^0-9]/g, "");
-  const waText = encodeURIComponent(`Hello ${name}, I found your website and want to enquire.`);
+  const waHref = waLink(whatsapp || phone || "", name, cat);
   const sections: string[] = (() => {
     try { return template.sections ? JSON.parse(template.sections) : []; } catch { return []; }
   })();
@@ -286,6 +312,10 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
     .map((s) => ({ title: s, text: content.blocks?.[s]?.trim() || (demo ? SAMPLE_BLOCKS[s] : "") }))
     .filter((b) => b.text);
   const hasGalleryBlock = blocks.some((b) => b.title === "Gallery");
+  const timingLines = (blocks.find((b) => b.title === "Timings & location")?.text ?? "")
+    .split("\n").map((x) => x.trim()).filter(Boolean);
+  const addressLine = timingLines.filter((l) => !/\d\s*(?::\d{2})?\s*(?:am|pm)\b/i.test(l) && !/\b(?:mon|tue|wed|thu|fri|sat|sun)(?:day)?\b/i.test(l)).join(" ");
+  const directions = directionsLink(name, addressLine, city ?? "");
   const navItems = [...new Set(["Services", "About", ...blocks.map((b) => b.title).slice(0, 2), "Contact"])];
 
   const navLink = (item: string, tone: "dark" | "light" = "dark") => {
@@ -298,7 +328,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   const ctaRow = (tone: "dark" | "light" = "dark") => (
     <div className="mt-6 flex flex-wrap items-center gap-2.5">
       {wa ? (
-        <a href={`https://wa.me/${wa}?text=${waText}`}
+        <a href={waHref} target="_blank" rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-transform hover:-translate-y-px"
           style={{ background: tone === "light" ? "#fff" : P, color: tone === "light" ? dark : "#fff" }}>
           <MessageCircle size={15} aria-hidden /> {content.cta || "Book on WhatsApp"}
@@ -348,6 +378,9 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         </p>
       )}
       {ctaRow(tone)}
+      {published && timingLines.length > 0 && (
+        <p className="mt-4"><OpenNowBadge lines={timingLines} palette={P} /></p>
+      )}
     </div>
   );
 
@@ -359,7 +392,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         </p>
         <SectionHeadingTag aria-hidden={headingHidden} className="mt-1 font-display text-[clamp(1.4rem,3.6cqw,2rem)] leading-tight font-semibold text-ink">{title}</SectionHeadingTag>
       </div>
-      {note && <p className="max-w-[240px] text-right text-xs leading-relaxed text-ink-soft">{note}</p>}
+      {note && <p className="max-w-[280px] text-left text-xs leading-relaxed text-ink-soft @md:text-right">{note}</p>}
     </div>
   );
 
@@ -392,7 +425,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <ul className="mt-5 grid grid-cols-2 gap-3 @lg:grid-cols-4">
           {serviceList.map((s, i) => (
             <li key={`${s.label}-${i}`} className="overflow-hidden rounded-xl border bg-white" style={{ borderColor: mix(20) }}>
-              <Art category={cat} palette={P} variant={i + 1} word={false} className="aspect-[4/3] w-full"
+              <Art category={cat} palette={P} variant={i + 1} word={false} photo={samplePhotos} slug={template.slug} className="aspect-[4/3] w-full"
                 photoSrc={galleryPhotos.length ? galleryPhotos[i % galleryPhotos.length] : undefined} photoAlt={name} />
               <div className="px-3.5 py-3">
                 <p className="font-display text-[15px] leading-snug font-semibold text-ink">{s.label}</p>
@@ -446,13 +479,31 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
     </section>
   );
 
+  const offerClaim = content.offers?.trim() ? offerWaLink(whatsapp || phone || "", name, content.offers) : "";
   const offersBlock = content.offers?.trim() ? (
-    <div data-edit-section="Offers" className="flex items-start gap-3.5 rounded-xl px-5 py-4 text-[15px] text-ink" style={{ background: mix(13) }}>
-      <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white" style={{ background: P }}>
-        <Plus size={14} />
-      </span>
-      <p className="leading-relaxed"><strong className="font-semibold">Offers:</strong> {content.offers}</p>
-    </div>
+    <section data-edit-section="Offers" aria-label={`Current offer at ${name}`}
+      className="overflow-hidden rounded-2xl border" style={{ borderColor: mix(32), background: mix(10) }}>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-5 @lg:px-7">
+        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white" style={{ background: P }}>
+          <BadgePercent size={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.2em] uppercase" style={{ color: P }}>Current offer</p>
+          <p className="mt-1 font-display text-lg leading-snug font-semibold text-ink @lg:text-xl">{content.offers}</p>
+        </div>
+        {offerClaim ? (
+          <a href={offerClaim} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-transform hover:-translate-y-px"
+            style={{ background: P }}>
+            <MessageCircle size={15} aria-hidden /> Claim on WhatsApp
+          </a>
+        ) : published && enquiryAction ? (
+          <a href="#enquiry" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-sm" style={{ background: P }}>
+            Claim this offer
+          </a>
+        ) : null}
+      </div>
+    </section>
   ) : null;
 
   /* Distinct section treatments per block type, so templates differ in
@@ -478,7 +529,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             </ul>
           )}
           <div className="mt-5">
-            <GalleryTiles category={cat} palette={P} photo={demo} photos={galleryPhotos} name={name} slug={template.slug} captions={galleryPhotos.length ? galleryPhotos.map(() => "") : serviceList.map((s) => s.label)} />
+            <GalleryTiles category={cat} palette={P} photo={samplePhotos} photos={galleryPhotos} name={name} slug={template.slug} captions={galleryPhotos.length ? galleryPhotos.map(() => "") : serviceList.map((s) => s.label)} interactive={published} />
           </div>
         </section>
       );
@@ -515,8 +566,9 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           {sectionHead(index, b.title)}
           <div className="mt-5 grid gap-3 @md:grid-cols-2">
             <div className="rounded-xl border bg-white px-5 py-4" style={{ borderColor: mix(20) }}>
-              <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
                 <Clock size={15} aria-hidden style={{ color: P }} /> Opening hours
+                {published && <OpenNowBadge lines={lines} palette={P} />}
               </p>
               <ul className="mt-2.5 space-y-1.5 text-[15px] text-ink-soft">
                 {lines.filter(isHours).map((l, i) => <li key={`${l}-${i}`}>{l}</li>)}
@@ -529,9 +581,30 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
               <p className="mt-2.5 text-[15px] leading-relaxed text-ink-soft">
                 {lines.filter((l) => !isHours(l)).join(" ") || `${cat}${city ? ` in ${city}` : ""} — message us for directions.`}
               </p>
-              {ctaRow()}
+              {published ? (
+                <p className="mt-4 flex flex-wrap gap-2.5">
+                  <a href={directions} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-transform hover:-translate-y-px"
+                    style={{ background: P }}>
+                    <Navigation size={15} aria-hidden /> Get directions
+                  </a>
+                  {phone && (
+                    <a href={`tel:${phone.replace(/[^+0-9]/g, "")}`}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-5 py-2.5 text-sm font-semibold text-ink">
+                      <Phone size={15} aria-hidden /> Call
+                    </a>
+                  )}
+                </p>
+              ) : ctaRow()}
             </div>
           </div>
+          {published && (
+            <div className="mt-3 overflow-hidden rounded-xl border" style={{ borderColor: mix(20) }}>
+              <iframe title={`Map — ${name}${city ? `, ${city}` : ""}`} loading="lazy"
+                src={mapsEmbedSrc(name, lines.filter((l) => !isHours(l)).join(" "), city ?? "")}
+                className="h-64 w-full border-0 @lg:h-72" referrerPolicy="no-referrer-when-downgrade" />
+            </div>
+          )}
         </section>
       );
     }
@@ -586,7 +659,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       <section key={b.title} {...anchor} className="scroll-mt-6">
         {sectionHead(index, b.title)}
         <div className="mt-4 grid gap-4 @lg:grid-cols-[1fr_2fr]">
-          <Art category={cat} palette={P} variant={index} word={false} className="hidden aspect-[4/3] w-full rounded-xl @lg:block"
+          <Art category={cat} palette={P} variant={index} word={false} photo={samplePhotos} slug={template.slug} className="aspect-[4/3] w-full rounded-xl"
             photoSrc={galleryPhotos.length > 2 ? galleryPhotos[(index - 2 + galleryPhotos.length) % galleryPhotos.length] : undefined} photoAlt={name} />
           <ul className="space-y-3">
             {blockLines(b.text).map((l, i) => (
@@ -604,7 +677,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   const hasHowTo = Boolean(wa || phone || demo);
   const faqBlock = content.faq?.length ? (
     <section>
-      {sectionHead(2 + blocks.length + (hasHowTo ? 1 : 0), "Common questions")}
+      {sectionHead(2 + blocks.length + (hasHowTo ? 1 : 0) + (published && enquiryAction ? 1 : 0), "Common questions")}
       <div className="mt-3 divide-y" style={{ borderColor: mix(18) }}>
         {content.faq.map((f, i) => (
           <details key={`${f.q}-${i}`} className="group py-1" style={{ borderColor: mix(16) }}>
@@ -620,7 +693,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   ) : null;
 
   const artBand = !hasGalleryBlock && (serviceList.length > 0 || galleryPhotos.length > 0) ? (
-    <GalleryTiles category={cat} palette={P} photo={demo} photos={galleryPhotos} name={name} slug={template.slug} captions={galleryPhotos.length ? galleryPhotos.map(() => "") : serviceList.map((s) => s.label)} />
+    <GalleryTiles category={cat} palette={P} photo={samplePhotos} photos={galleryPhotos} name={name} slug={template.slug} captions={galleryPhotos.length ? galleryPhotos.map(() => "") : serviceList.map((s) => s.label)} interactive={published} />
   ) : null;
 
   const verb = cat === "Restaurant & Café" ? "book a table"
@@ -652,6 +725,17 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       <p className="mt-1 text-sm leading-relaxed text-ink-soft">{text} This hint shows only in the builder; visitors never see it.</p>
     </section>
   );
+  const enquiryBlock = published && enquiryAction && subdomain ? (
+    <section id="enquiry" className="scroll-mt-6" aria-label={`Send an enquiry to ${name}`}>
+      {sectionHead(2 + blocks.length + (hasHowTo ? 1 : 0), "Send an enquiry",
+        "Tell us what you need — we reply on your phone or WhatsApp.")}
+      <div className="mt-5">
+        <EnquiryForm action={enquiryAction} subdomain={subdomain} businessName={name}
+          services={serviceList.map((sv) => sv.label)} palette={P}
+          sent={enquiryState?.sent} error={enquiryState?.error} />
+      </div>
+    </section>
+  ) : null;
   const body = (
     <div className="space-y-10 px-5 py-9 @lg:px-10 @lg:py-12">
       {editorEmptyHints && serviceList.length === 0 &&
@@ -661,13 +745,14 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       {blocks.map((b, i) => blockSection(b, i + 2))}
       {artBand}
       {howTo}
+      {enquiryBlock}
       {faqBlock}
     </div>
   );
 
   return (
     <div className="@container overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,.06),0_18px_40px_-18px_rgba(15,23,42,.28)]"
-      style={{ background: template.surface, borderColor: mix(24) }}>
+      style={{ background: surfaceOf(template), borderColor: mix(24) }}>
       {/* site nav */}
       <div className={`flex items-center justify-between gap-4 border-b px-5 py-3.5 @lg:px-10 ${layout === "bold" ? "focus-on-dark border-white/10 bg-ink text-paper" : "bg-white/70"}`}
         style={layout === "bold" ? undefined : { borderColor: mix(18) }}>
@@ -682,14 +767,14 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           {navItems.map((item) => navLink(item, layout === "bold" ? "light" : "dark"))}
         </nav>
         {wa ? (
-          <a href={`https://wa.me/${wa}?text=${waText}`}
+          <a href={waHref} target="_blank" rel="noopener noreferrer"
             className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold text-white"
             style={{ background: P }}>
-            <MessageCircle size={13} aria-hidden /> {content.cta || "Book on WhatsApp"}
+            <MessageCircle size={13} aria-hidden /><span className="@md:hidden">WhatsApp</span><span className="hidden @md:inline">{content.cta || "Book on WhatsApp"}</span>
           </a>
         ) : demo ? (
           <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold text-white" style={{ background: P }}>
-            <MessageCircle size={13} aria-hidden /> {content.cta || "Book on WhatsApp"}
+            <MessageCircle size={13} aria-hidden /><span className="@md:hidden">WhatsApp</span><span className="hidden @md:inline">{content.cta || "Book on WhatsApp"}</span>
           </span>
         ) : phone ? (
           <a href={`tel:${phone.replace(/[^+0-9]/g, "")}`} className="shrink-0 text-[13px] font-semibold" style={{ color: P }}>{phone}</a>
@@ -708,8 +793,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
                 {phone && <span>{phone}</span>}
               </p>
             </div>
-            <div className="relative">
-              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-t-[999px] rounded-b-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[420px]" />
+            <div className="relative order-first @lg:order-none">
+              <Art category={cat} palette={P} photo={samplePhotos} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-t-[999px] rounded-b-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[420px]" />
               <p className="absolute right-4 bottom-4 max-w-[calc(100%-2rem)] truncate rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
                 {name}{city ? ` · ${city}` : ""}
               </p>
@@ -720,7 +805,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <div className="px-5 pt-10 @lg:px-10 @lg:pt-14">
           <div className="grid items-end gap-6 @lg:grid-cols-[7fr_5fr]">
             {heroCopy()}
-            <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={2} className="aspect-[4/3] w-full rounded-2xl" />
+            <Art category={cat} palette={P} photo={samplePhotos} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={2} className="aspect-[4/3] w-full rounded-2xl" />
           </div>
         </div>
       ) : layout === "menu" ? (
@@ -735,11 +820,11 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             {content.about && <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-ink-soft @lg:text-base">{content.about}</p>}
             <div className="flex justify-center [&>div]:justify-center">{ctaRow()}</div>
           </div>
-          <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="mt-9 aspect-[21/8] w-full rounded-2xl @lg:aspect-[21/6]" />
+          <Art category={cat} palette={P} photo={samplePhotos} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="mt-9 aspect-[21/8] w-full rounded-2xl @lg:aspect-[21/6]" />
         </div>
       ) : layout === "bold" ? (
         <div className="focus-on-dark relative overflow-hidden bg-ink px-5 py-12 text-paper @lg:px-10 @lg:py-16">
-          {heroPhoto || (demo && SAMPLE_PHOTO[cat]) ? (
+          {heroPhoto || (samplePhotos && SAMPLE_PHOTO[cat]) ? (
             <div className="absolute inset-y-0 right-0 hidden w-[38%] @lg:block">
               {heroPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -769,10 +854,10 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <div className="px-5 pt-10 @lg:px-10 @lg:pt-14">
           <div className="grid items-stretch gap-8 @lg:grid-cols-2 @lg:gap-12">
             <div className="flex flex-col justify-center">{heroCopy()}</div>
-            <div className="grid grid-cols-2 gap-3">
-              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={0} className="aspect-[4/5] w-full rounded-2xl" />
+            <div className="order-first grid grid-cols-2 gap-3 @lg:order-none">
+              <Art category={cat} palette={P} photo={samplePhotos} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={0} className="aspect-[4/5] w-full rounded-2xl" />
               <div className="flex flex-col gap-3 pt-8">
-                <Art category={cat} palette={P} variant={1} word={false} className="aspect-square w-full rounded-2xl"
+                <Art category={cat} palette={P} variant={1} word={false} photo={samplePhotos} slug={template.slug} className="aspect-square w-full rounded-2xl"
                   photoSrc={galleryPhotos[0]} photoAlt={name} />
                 <div className="flex flex-1 flex-col justify-center rounded-2xl px-5 py-4 text-white" style={{ background: dark }}>
                   <p className="font-display text-lg leading-snug font-semibold">{cat}{city ? ` in ${city}` : ""}</p>
@@ -787,8 +872,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <div className="px-5 pt-10 @lg:px-10 @lg:pt-14">
           <div className="grid items-stretch gap-8 @lg:grid-cols-[6fr_5fr] @lg:gap-12">
             <div className="flex flex-col justify-center py-2">{heroCopy()}</div>
-            <div className="relative">
-              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[380px]" />
+            <div className="relative order-first @lg:order-none">
+              <Art category={cat} palette={P} photo={samplePhotos} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[380px]" />
               <p className="absolute bottom-4 left-4 max-w-[calc(100%-2rem)] truncate rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
                 {cat}{city ? ` · ${city}` : ""}
               </p>
@@ -833,6 +918,16 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <span>Your business name, services and details replace this text.</span>
         </p>
       )}
+      {published && content.demoLabel && (
+        <p className="border-t border-line bg-white/70 px-5 py-3 text-xs text-ink-soft @lg:px-10">{content.demoLabel}</p>
+      )}
+      {published && (
+        <>
+          {/* Spacer so the sticky bar never covers footer content. */}
+          <div aria-hidden className="h-[68px] @lg:hidden" />
+          <StickyVisitBar phone={phone} waHref={waHref || undefined} directionsHref={directions} palette={P} showEnquire={Boolean(enquiryAction && subdomain)} />
+        </>
+      )}
     </div>
   );
 }
@@ -846,13 +941,13 @@ export function SitePreviewThumb({ template, name, category, services, content, 
   template: TemplateLike; name: string; category?: string; services?: string; content: SiteContent; priority?: boolean;
 }) {
   const layout = template.layout ?? "classic";
-  const P = template.palette;
+  const P = paletteOf(template);
   const cat = category || template.category;
   const mix = (pct: number, base = "white") => `color-mix(in srgb, ${P} ${pct}%, ${base})`;
   const rows = (services || "").split("\n").map((x) => x.trim()).filter(Boolean).map(parseService).slice(0, 3);
   const dark = layout === "bold";
   return (
-    <div className="overflow-hidden rounded-xl border" style={{ background: dark ? "#111827" : template.surface, borderColor: mix(24) }}>
+    <div className="overflow-hidden rounded-xl border" style={{ background: dark ? "#111827" : surfaceOf(template), borderColor: mix(24) }}>
       <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${dark ? "border-white/10" : "bg-white/70"}`} style={dark ? undefined : { borderColor: mix(18) }}>
         <p className="flex min-w-0 items-center gap-2">
           <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-display text-xs font-semibold text-white" style={{ background: P }}>
@@ -881,7 +976,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
           <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[0, 1, 2].map((v) => (
-              <Art key={v} category={cat} palette={P} photo={v === 0} slug={template.slug} variant={v} word={false} priority={priority && v === 0} className="aspect-[3/4] w-full rounded-lg" />
+              <Art key={v} category={cat} palette={P} photo slug={template.slug} variant={v} word={false} priority={priority && v === 0} className="aspect-[3/4] w-full rounded-lg" />
             ))}
           </div>
         </div>

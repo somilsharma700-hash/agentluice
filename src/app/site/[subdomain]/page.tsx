@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { db, safeJson } from "@/lib/db";
 import { isActive } from "@/lib/status";
 import { SitePreview, type SiteContent } from "@/components/site-preview";
+import { siteEnquiryAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 async function loadSite(subdomain: string) {
@@ -27,8 +28,9 @@ export async function generateMetadata({ params }: { params: Promise<{ subdomain
   return { title, description, openGraph: { title, description, type: "website" } };
 }
 
-export default async function Page({ params }: { params: Promise<{ subdomain: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ subdomain: string }>; searchParams: Promise<{ enquiry?: string; msg?: string }> }) {
   const { subdomain } = await params;
+  const sp = await searchParams;
   const site = await loadSite(subdomain);
   if (!site || site!.user.disabled) notFound();
   // The website stays live only while the owner's Website plan is active.
@@ -93,6 +95,8 @@ export default async function Page({ params }: { params: Promise<{ subdomain: st
         phone={basics.phone ?? ""} whatsapp={basics.whatsapp ?? ""}
         services={site!.publishedServices} content={content}
         photos={media.map((m) => `/api/site-media/${m.id}`)} semanticHeadings
+        subdomain={subdomain} enquiryAction={siteEnquiryAction}
+        enquiryState={{ sent: sp.enquiry === "sent", error: sp.enquiry === "error" ? (sp.msg ?? "Please check the form and try again.") : undefined }}
       />
     </div>
   );

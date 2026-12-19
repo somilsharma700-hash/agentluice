@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Globe, MessageCircle, Share2, Megaphone, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Globe, MessageCircle, Share2, Megaphone, Sparkles, LayoutTemplate, Link2, ReceiptText, LifeBuoy } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SERVICE_SIDEBAR, rupees } from "@/lib/catalog";
@@ -81,6 +81,23 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
+
+      <nav aria-label="Quick actions" className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {[
+          { href: "/dashboard/builder", label: "Website builder", Icon: LayoutTemplate },
+          { href: "/dashboard/domain", label: "Domain setup", Icon: Link2 },
+          { href: "/dashboard/orders", label: "Orders & invoices", Icon: ReceiptText },
+          { href: "/dashboard/support", label: "Support", Icon: LifeBuoy },
+        ].map(({ href, label, Icon }) => (
+          <Link key={href} href={href}
+            className="panel panel-hover flex min-h-14 items-center gap-2.5 px-4 py-3 text-sm font-semibold">
+            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-deep">
+              <Icon size={16} />
+            </span>
+            <span className="min-w-0">{label}</span>
+          </Link>
+        ))}
+      </nav>
 
       <section aria-label="This month" className="panel mt-6 overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
@@ -220,8 +237,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="panel p-5">
-          <h2 className="text-[15px] font-semibold tracking-tight">Getting started</h2>
+        <section id="setup" className="panel scroll-mt-24 p-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-[15px] font-semibold tracking-tight">Getting started</h2>
+            <p className="text-sm font-semibold text-accent-deep tabular-nums">
+              {Math.round((steps.filter((x) => x.done).length / steps.length) * 100)}% · {steps.filter((x) => x.done).length}/{steps.length}
+            </p>
+          </div>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-paper-deep" role="progressbar"
+            aria-valuenow={Math.round((steps.filter((x) => x.done).length / steps.length) * 100)}
+            aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
+            <div className="h-full rounded-full bg-accent transition-[width]"
+              style={{ width: `${Math.round((steps.filter((x) => x.done).length / steps.length) * 100)}%` }} />
+          </div>
           <ol className="mt-2 divide-y divide-line">
             {steps.map((step, i) => (
               <li key={step.label}>

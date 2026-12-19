@@ -1,66 +1,197 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate,
-  SquareKanban, ContactRound, Settings, LogOut,
+  SquareKanban, ContactRound, Settings, LogOut, Menu, X, Search,
+  ShoppingBag, ReceiptText, ShieldCheck, Globe,
 } from "lucide-react";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
 
-/* Role-aware nav: the server passes only the hrefs this staff role may open
-   (docs/48 matrix). Hiding is presentation only — every page and action
-   re-checks permission server-side. */
-const ITEMS = [
-  ["/admin", "Overview", LayoutDashboard, null],
-  ["/admin/crm", "CRM", Briefcase, "newLeads"],
-  ["/admin/clients", "Clients", ContactRound, null],
-  ["/admin/delivery", "Delivery", SquareKanban, "deliveryOpen"],
-  ["/admin/catalog", "Plans & Templates", LayoutTemplate, null],
-  ["/admin/users", "Users", Users, null],
-  ["/admin/support", "Support", LifeBuoy, "openTickets"],
-  ["/admin/audit", "Audit Log", ScrollText, null],
-  ["/admin/settings", "Settings", Settings, null],
-] as const;
+/* Role-aware left sidebar (Shopify/Stripe pattern): the server passes only
+   the hrefs this staff role may open (docs/48 matrix). Hiding is
+   presentation only — every page and action re-checks permission
+   server-side. Mobile: top bar + slide-in drawer with overlay, Escape,
+   scroll lock and close-on-navigation (the drawer is width-capped to the
+   viewport so it can never sit off-screen). */
+type Item = {
+  href: string; label: string; icon: typeof LayoutDashboard;
+  countKey?: keyof AdminNavCounts; countLabel?: string; keywords: string;
+};
+const SECTIONS: { title: string; items: Item[] }[] = [
+  { title: "Main", items: [
+    { href: "/admin", label: "Overview", icon: LayoutDashboard, keywords: "home metrics revenue queues" },
+  ]},
+  { title: "Sales", items: [
+    { href: "/admin/crm#leads", label: "CRM · Leads", icon: Briefcase, countKey: "newLeads", countLabel: "new leads", keywords: "leads enquiry pipeline follow up" },
+    { href: "/admin/crm#orders", label: "Orders", icon: ShoppingBag, countKey: "pendingOrders", countLabel: "pending payments", keywords: "orders payments pending" },
+    { href: "/admin/crm#orders", label: "Invoices", icon: ReceiptText, keywords: "invoices billing gst pdf" },
+    { href: "/admin/crm#domains", label: "Domains", icon: Globe, keywords: "domains dns registration" },
+  ]},
+  { title: "Clients & delivery", items: [
+    { href: "/admin/clients", label: "Clients", icon: ContactRound, keywords: "clients customers profile websites" },
+    { href: "/admin/delivery", label: "Delivery", icon: SquareKanban, countKey: "deliveryOpen", countLabel: "open delivery items", keywords: "delivery tasks queue board" },
+    { href: "/admin/support", label: "Support", icon: LifeBuoy, countKey: "openTickets", countLabel: "open tickets", keywords: "support tickets help" },
+  ]},
+  { title: "Catalog", items: [
+    { href: "/admin/catalog", label: "Plans & Templates", icon: LayoutTemplate, keywords: "plans pricing templates catalog" },
+  ]},
+  { title: "System", items: [
+    { href: "/admin/users", label: "Users", icon: Users, keywords: "users accounts disable" },
+    { href: "/admin/settings#team", label: "Team & Roles", icon: ShieldCheck, keywords: "roles permissions team staff rbac" },
+    { href: "/admin/audit", label: "Audit Log", icon: ScrollText, keywords: "audit log activity history" },
+    { href: "/admin/settings", label: "Settings", icon: Settings, keywords: "settings business connections security mfa" },
+  ]},
+];
 
-export type AdminNavCounts = { newLeads: number; openTickets: number; deliveryOpen: number };
+export type AdminNavCounts = {
+  newLeads: number; openTickets: number; deliveryOpen: number; pendingOrders: number;
+};
 
-export function AdminNav({ counts, allowed }: { counts?: AdminNavCounts; allowed?: string[] }) {
+export function AdminNav({ counts, allowed, userName, role }: {
+  counts?: AdminNavCounts; allowed?: string[]; userName?: string; role?: string;
+}) {
   const pathname = usePathname();
-  const items = allowed ? ITEMS.filter(([href]) => allowed.includes(href)) : ITEMS;
-  return (
-    <nav aria-label="Admin" className="flex flex-wrap gap-1 px-2 py-2 text-sm font-medium sm:px-3">
-      {items.map(([href, label, Icon, countKey]) => {
-        const active = href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
-        const count = countKey && counts ? counts[countKey] : 0;
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            aria-label={count > 0 ? `${label}, ${count} ${countKey === "newLeads" ? "new leads" : countKey === "openTickets" ? "open tickets" : "open delivery items"}` : undefined}
-            className={cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 whitespace-nowrap transition-colors",
-              active
-                ? "bg-accent-soft font-semibold text-accent-deep shadow-[inset_0_0_0_1px_rgba(37,99,235,0.18)]"
-                : "text-ink-soft hover:bg-paper-deep hover:text-ink"
-            )}
-          >
-            <Icon size={15} aria-hidden className={active ? "text-accent" : "text-ink-faint"} /> {label}
-            {count > 0 && (
-              <span aria-hidden className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white tabular-nums">
-                {count > 99 ? "99+" : count}
-              </span>
-            )}
-          </Link>
-        );
-      })}
-      <form action={logoutAction} className="ml-auto">
-        <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 whitespace-nowrap text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink">
-          <LogOut size={15} aria-hidden /> Log out
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const sections = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return SECTIONS
+      .map((s) => ({
+        ...s,
+        items: s.items.filter((i) =>
+          (!allowed || allowed.includes(i.href)) &&
+          (!q || `${i.label} ${i.keywords}`.toLowerCase().includes(q))),
+      }))
+      .filter((s) => s.items.length > 0);
+  }, [allowed, query]);
+
+  // Close on navigation; lock scroll + Escape while the drawer is open.
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
+  }, [open ]);
+
+  const isActive = (href: string) => {
+    const path = href.split("#")[0];
+    return path === "/admin" ? pathname === "/admin" : pathname.startsWith(path);
+  };
+
+  const body = (
+    <>
+      <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+        <p className="flex items-baseline gap-2">
+          <span className="font-display text-lg font-semibold tracking-tight">Agent Louis</span>
+          <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-paper uppercase">Admin</span>
+        </p>
+        <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close admin menu"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-soft hover:bg-paper-deep hover:text-ink lg:hidden">
+          <X size={18} aria-hidden />
         </button>
-      </form>
-    </nav>
+      </div>
+      <div className="px-3 pb-2">
+        <label className="relative block">
+          <span className="sr-only">Search admin screens</span>
+          <Search size={15} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                const first = sections[0]?.items[0];
+                if (first) { setOpen(false); router.push(first.href); }
+              }
+            }}
+            type="search" placeholder="Search admin…  (Enter = first match)"
+            className="min-h-11 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-sm placeholder:text-ink-faint" />
+        </label>
+      </div>
+      <nav aria-label="Admin" className="flex-1 overflow-y-auto px-2 pb-2">
+        {sections.length === 0 && (
+          <p className="px-3 py-4 text-sm text-ink-soft">No admin screen matches “{query}”.</p>
+        )}
+        {sections.map((section) => (
+          <div key={section.title} className="mt-3 first:mt-1">
+            <p className="px-3 pb-1 font-mono text-[11px] font-semibold tracking-[0.08em] text-ink-faint uppercase">{section.title}</p>
+            <ul className="space-y-0.5">
+              {section.items.map((item) => {
+                const active = isActive(item.href);
+                const count = item.countKey && counts ? counts[item.countKey] : 0;
+                const Icon = item.icon;
+                return (
+                  <li key={`${item.href}-${item.label}`}>
+                    <Link href={item.href} onClick={() => setOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      aria-label={count > 0 ? `${item.label}, ${count} ${item.countLabel}` : undefined}
+                      className={cn(
+                        "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors",
+                        active
+                          ? "bg-accent-soft font-semibold text-accent-deep shadow-[inset_0_0_0_1px_rgba(37,99,235,0.18)]"
+                          : "font-medium text-ink-soft hover:bg-paper-deep hover:text-ink")}>
+                      <Icon size={16} aria-hidden className={active ? "shrink-0 text-accent" : "shrink-0 text-ink-faint"} />
+                      <span className="flex-1">{item.label}</span>
+                      {count > 0 && (
+                        <span aria-hidden className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white tabular-nums">
+                          {count > 99 ? "99+" : count}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+      <div className="border-t border-line px-4 py-3">
+        {userName && (
+          <p className="truncate text-sm font-semibold">{userName}
+            {role && <span className="ml-2 rounded-full bg-paper-deep px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-ink-soft uppercase">{role}</span>}
+          </p>
+        )}
+        <form action={logoutAction} className="mt-1">
+          <button className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink">
+            <LogOut size={15} aria-hidden /> Log out
+          </button>
+        </form>
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      {/* Mobile top bar */}
+      <div className="panel mb-4 flex items-center gap-2 px-3 py-2 lg:hidden">
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={open}
+          aria-label="Open admin menu"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-paper-deep">
+          <Menu size={18} aria-hidden /> Admin menu
+        </button>
+        <span className="ml-auto truncate text-sm text-ink-soft">{userName}{role ? ` · ${role}` : ""}</span>
+      </div>
+      {/* Mobile drawer */}
+      {open && (
+        <button type="button" aria-label="Close admin menu" onClick={() => setOpen(false)}
+          className="fixed inset-0 z-40 bg-ink/45 lg:hidden" />
+      )}
+      <aside aria-label="Admin sidebar"
+        className={cn(
+          "panel flex flex-col overflow-hidden",
+          "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:h-dvh max-lg:w-[min(84vw,300px)] max-lg:rounded-none max-lg:shadow-2xl max-lg:transition-transform max-lg:duration-200",
+          open ? "max-lg:translate-x-0" : "max-lg:pointer-events-none max-lg:-translate-x-full",
+          "lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start")}>
+        {body}
+      </aside>
+    </>
   );
 }

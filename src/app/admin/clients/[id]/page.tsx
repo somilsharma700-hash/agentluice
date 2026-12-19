@@ -12,7 +12,7 @@ import {
   adminLeadAction, adminTaskAction, adminOrderWrapAction, adminInvoiceWrapAction,
   adminDomainWrapAction, adminDeliverableWrapAction, adminToggleUserAction,
   adminResetPasswordWrapAction, adminSendResetLinkWrapAction, adminResolveTicketWrapAction,
-  adminSupportReplyAction, adminClientNoteAction,
+  adminSupportReplyAction, adminClientNoteAction, adminSubscriptionAction,
 } from "@/lib/admin-actions";
 import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, buttonVariants, Eyebrow, MetaLabel } from "@/components/ui";
 import {
@@ -21,6 +21,7 @@ import {
 } from "@/lib/client-profile";
 import { realPaidTotal, testPaidTotal } from "@/lib/revenue";
 import { StepUpField } from "@/components/mfa-bits";
+import { ConfirmButton } from "@/components/admin-confirm";
 export const dynamic = "force-dynamic";
 
 const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
@@ -223,7 +224,7 @@ export default async function ClientProfile({
               <form action={adminToggleUserAction} className="flex items-center gap-1.5">
                 <input type="hidden" name="id" value={c.id} /><input type="hidden" name="returnTo" value={back} />
                 <StepUpField id="stepup-toggle-user" />
-                <button className={btnGhost}>{c.disabled ? "Enable account" : "Disable account"}</button>
+                <ConfirmButton className={btnGhost} message={c.disabled ? "Enable this account? The client will be able to sign in again." : "Disable this account? The client is signed out and cannot sign in until re-enabled."}>{c.disabled ? "Enable account" : "Disable account"}</ConfirmButton>
               </form>
             )}
             <p className="max-w-md text-xs leading-relaxed text-ink-soft">
@@ -241,7 +242,7 @@ export default async function ClientProfile({
           <h2 className={h2}>Services & delivery</h2>
           {c.subscriptions.length ? (
             <Table className={dense}>
-              <thead><tr><Th>Plan</Th><Th>Billing</Th><Th>Status</Th><Th>Period ends</Th></tr></thead>
+              <thead><tr><Th>Plan</Th><Th>Billing</Th><Th>Status</Th><Th>Period ends</Th><Th>Operate</Th></tr></thead>
               <tbody>{c.subscriptions.map((s) => (
                 <tr key={s.id}>
                   <Td className="font-medium">{s.plan.name}</Td>
@@ -249,6 +250,25 @@ export default async function ClientProfile({
                   <Td><Badge tone={isActive(s) ? "active" : "pending"}>{isActive(s) ? "Active" : s.status.replaceAll("_", " ").toLowerCase()}</Badge>
                     {s.cancelAtPeriodEnd && <span className="ml-1.5 text-ink-soft">cancels at period end</span>}</Td>
                   <Td className="tabular-nums">{fmtDate(s.currentPeriodEnd)}</Td>
+                  <Td>
+                    {can(role, "orders:edit") ? (
+                      <form action={adminSubscriptionAction} className="flex flex-wrap items-center gap-1.5">
+                        <input type="hidden" name="id" value={s.id} /><input type="hidden" name="returnTo" value={back} />
+                        <select name="action" defaultValue="EXTEND" className={sel} aria-label="Subscription action">
+                          <option value="EXTEND">Extend</option>
+                          <option value="PAUSE">Pause at period end</option>
+                          <option value="RESUME">Resume</option>
+                        </select>
+                        <input name="days" type="number" min="1" max="365" defaultValue="30"
+                          className={`${inputCls} w-20 py-1.5 text-[13px]`} aria-label="Extension days" />
+                        <StepUpField id={`stepup-sub-${s.id}`} />
+                        <ConfirmButton className={btnGhost}
+                          message="Apply this subscription change? The client is notified and it is written to the audit log.">
+                          Apply
+                        </ConfirmButton>
+                      </form>
+                    ) : <span className="text-ink-faint">—</span>}
+                  </Td>
                 </tr>))}
               </tbody>
             </Table>

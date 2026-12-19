@@ -1,0 +1,13 @@
+import { chromium } from "@playwright/test";
+const b = await chromium.launch({args:["--no-sandbox"]});
+const ctx = await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+const p = await ctx.newPage();
+await p.goto("http://127.0.0.1:3130/login",{waitUntil:"networkidle"});
+await p.fill('input[name="email"]', process.argv[2]);
+await p.fill('input[name="password"]', "SliceTest!2345");
+await p.click('button[type="submit"]'); await p.waitForTimeout(2500);
+await p.goto("http://127.0.0.1:3130/dashboard/orders",{waitUntil:"networkidle"});
+await p.waitForTimeout(400);
+await p.screenshot({path:"docs/screenshots/slice-abc/orders-card-390.png"});
+console.log(p.url(), await p.locator("text=LA-2026-9001").count(), await p.locator("text=Share on WhatsApp").count());
+await b.close();

@@ -15,7 +15,7 @@ import { Badge, Notice, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { type SiteContent } from "@/components/site-preview";
 import { NoticeToast } from "./notice-toast";
-import { AutosaveWatcher, MediaUpload, BuilderPreview, MediaDelete, MediaMakeMain, ClickToEdit, LiveSitePreview } from "./builder-tools";
+import { AutosaveWatcher, MediaUpload, BuilderPreview, MediaDelete, MediaMakeMain, ClickToEdit, LiveSitePreview, SeoScore } from "./builder-tools";
 import { fmtDate } from "@/lib/status";
 export const dynamic = "force-dynamic";
 
@@ -356,6 +356,7 @@ export default async function Page({
               phone={site!.phone} whatsapp={site!.whatsapp} services={site!.services} content={content}
               photos={media.map((m) => `/api/media/${m.id}`)} />
           </BuilderPreview></ClickToEdit>
+          <SeoScore />
         </div>
       </div>
       {published && (

@@ -332,3 +332,62 @@ export function ClickToEdit({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+// Live SEO readiness score for the draft: plain checks on the owner's
+// own words (headline, about, services, city, phone, WhatsApp, offers).
+// Updates as they type; it is guidance, not a Google ranking promise.
+export function SeoScore() {
+  const [checks, setChecks] = useState<{ label: string; ok: boolean; tip: string }[]>([]);
+  useEffect(() => {
+    const val = (id: string) =>
+      (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value?.trim() ?? "";
+    const compute = () => {
+      const head = val("s-head"), about = val("s-about"), services = val("d-services");
+      const city = val("d-city"), phone = val("d-phone"), wa = val("d-wa"), offers = val("s-offers");
+      const name = val("d-name"), cat = val("d-cat");
+      setChecks([
+        { label: "Business name and category", ok: name.length >= 2 && cat.length >= 2, tip: "Add your business name and what you do." },
+        { label: "Headline says what and where", ok: head.length >= 25 && (!city || head.toLowerCase().includes(city.toLowerCase()) || cat.length > 0), tip: "Write a clear headline, e.g. best salon in your city." },
+        { label: "About text is detailed", ok: about.length >= 120, tip: "Write 2-3 lines about your business and experience." },
+        { label: "Services listed with prices", ok: services.split("\n").filter(Boolean).length >= 3, tip: "List at least 3 services, one per line." },
+        { label: "City added for local search", ok: city.length >= 2, tip: "Add your city so nearby customers find you." },
+        { label: "Phone number added", ok: phone.replace(/\D/g, "").length >= 10, tip: "Add a 10-digit phone number." },
+        { label: "WhatsApp number added", ok: wa.replace(/\D/g, "").length >= 10, tip: "Add WhatsApp so customers can message you." },
+        { label: "Offer or highlight added", ok: offers.length >= 10, tip: "Add a current offer or your best highlight." },
+      ]);
+    };
+    compute();
+    document.addEventListener("input", compute);
+    return () => document.removeEventListener("input", compute);
+  }, []);
+  const done = checks.filter((c) => c.ok).length;
+  const pct = checks.length ? Math.round((done / checks.length) * 100) : 0;
+  return (
+    <section aria-label="SEO readiness" className="panel mt-4 p-5">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-[15px] font-semibold tracking-tight">Google readiness score</h2>
+        <p className="text-sm font-semibold text-accent-deep tabular-nums">{pct}/100</p>
+      </div>
+      <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-paper-deep" role="progressbar"
+        aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Google readiness score">
+        <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
+      </div>
+      <ul className="mt-3 space-y-2">
+        {checks.map((c) => (
+          <li key={c.label} className="flex items-start gap-2.5 text-sm">
+            <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${c.ok ? "bg-accent-soft text-accent-deep" : "border border-line-strong text-ink-faint"}`}>
+              {c.ok ? "✓" : "!"}
+            </span>
+            <span>
+              <span className={c.ok ? "font-medium" : "font-semibold"}>{c.label}</span>
+              {!c.ok && <span className="block text-[13px] text-ink-soft">{c.tip}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs leading-relaxed text-ink-soft">
+        This checks your own words and details. It helps Google understand your website; it does not promise a ranking.
+      </p>
+    </section>
+  );
+}

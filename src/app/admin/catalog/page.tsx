@@ -6,15 +6,19 @@ import { rupees, monthlyEquivalent } from "@/lib/catalog";
 import { adminPlanPriceAction, adminTemplateAction } from "@/lib/pdf-actions";
 import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
 import { StepUpField } from "@/components/mfa-bits";
+import { AdminSearch } from "@/components/admin-controls";
 export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const admin = await requirePermission("catalog:view");
   const editable = can(admin.role, "catalog:edit");
   const sp = await searchParams;
+  const q = (sp.q ?? "").trim().toLowerCase().slice(0, 120);
   const [plans, templates] = await Promise.all([
     db.plan.findMany({ orderBy: { sortOrder: "asc" } }),
     db.template.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
+  const shownPlans = plans.filter((p) => !q || `${p.name} ${p.slug}`.toLowerCase().includes(q));
+  const shownTemplates = templates.filter((t) => !q || `${t.name} ${t.slug} ${t.category}`.toLowerCase().includes(q));
   return (
     <div className="rise">
       <div className="mt-5 border-b border-line pb-4">
@@ -27,9 +31,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
+      <div className="mt-4"><AdminSearch action="/admin/catalog" q={sp.q ?? ""} placeholder="Plan or template name…" /></div>
+      {q && shownPlans.length === 0 && shownTemplates.length === 0 && (
+        <p className="panel mt-4 p-5 text-sm text-ink-soft">No plan or template matches “{sp.q}”.</p>
+      )}
       <h2 className="mt-8 flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">Plans <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{plans.length}</span></h2>
       <div className="mt-3 space-y-4">
-        {plans.map((p) => (
+        {shownPlans.map((p) => (
           <section key={p.id} className="panel overflow-hidden">
             <form action={adminPlanPriceAction} className="space-y-3.5 p-4">
               <input type="hidden" name="slug" value={p.slug} />
@@ -78,7 +86,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       <h2 className="mt-10 flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">Template library <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{templates.length}</span></h2>
       <div className="mt-3 space-y-4">
-        {templates.map((t) => (
+        {shownTemplates.map((t) => (
           <section key={t.id} className="panel overflow-hidden">
             <form action={adminTemplateAction} className="space-y-3.5 p-4">
               <input type="hidden" name="slug" value={t.slug} />

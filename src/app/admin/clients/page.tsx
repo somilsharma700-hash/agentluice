@@ -16,6 +16,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
   const q = (sp.q ?? "").trim().slice(0, 120);
   const page = Math.max(1, Math.min(500, Number(sp.page) || 1));
   const filter = ["active", "disabled", "no-plan"].includes(sp.f) ? sp.f : "";
+  const sort = ["name", "oldest"].includes(sp.sort) ? sp.sort : "newest";
   const where = {
     role: "CLIENT",
     ...(filter === "disabled" ? { disabled: true } : {}),
@@ -24,7 +25,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
   const [total, clients, activeCount, disabledCount] = await Promise.all([
     db.user.count({ where }),
     db.user.findMany({
-      where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE, take: PAGE,
+      where, orderBy: sort === "name" ? { name: "asc" } : { createdAt: sort === "oldest" ? "asc" : "desc" }, skip: (page - 1) * PAGE, take: PAGE,
       select: {
         id: true, name: true, email: true, phone: true, disabled: true, createdAt: true, emailVerifiedAt: true,
         subscriptions: { select: { status: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
@@ -66,8 +67,22 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+        <a href="/admin/export?type=clients" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export clients CSV</a>
         <AdminSearch action="/admin/clients" q={q} placeholder="Name, email or phone…"
-          hidden={filter ? { f: filter } : undefined} />
+          hidden={{ ...(filter ? { f: filter } : {}), ...(sort !== "newest" ? { sort } : {}) }} />
+        <form method="get" action="/admin/clients" className="flex items-end gap-2">
+          {q && <input type="hidden" name="q" value={q} />}
+          {filter && <input type="hidden" name="f" value={filter} />}
+          <label className="text-[13px] font-medium text-ink-soft">Sort
+            <select name="sort" defaultValue={sort} aria-label="Sort clients"
+              className="mt-1 block min-h-11 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium text-ink">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name">Name A–Z</option>
+            </select>
+          </label>
+          <button className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold">Apply</button>
+        </form>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter clients">
           {chips.map(([v, l]) => (
             <Link key={v || "all"} href={`/admin/clients${v || q ? `?${new URLSearchParams({ ...(v ? { f: v } : {}), ...(q ? { q } : {}) })}` : ""}`}
@@ -111,7 +126,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
           </tbody>
         </Table>
         <AdminPagination base="/admin/clients" q={q} page={page} total={total} pageSize={PAGE}
-          extra={filter ? { f: filter } : undefined} />
+          extra={{ ...(filter ? { f: filter } : {}), ...(sort !== "newest" ? { sort } : {}) }} />
       </section>
     </div>
   );

@@ -131,7 +131,7 @@ html { scroll-behavior: smooth; }
   .mt-section { margin-top: 4rem; }
   .preview-scroll { scrollbar-gutter: stable; }
   .browser-url { max-width: 220px; }
-  html { scroll-padding-top: 88px; }
+  html { scroll-padding-top: 104px; }
 }
 
 /* CRM tables become stacked cards on phones: same rows and forms,
@@ -140,9 +140,12 @@ html { scroll-behavior: smooth; }
 @media (max-width: 767px) {
   .crm-cards { min-width: 0 !important; }
   .crm-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .crm-cards tbody, .crm-cards tr, .crm-cards td { display: block; width: 100%; }
-  .crm-cards tr { border: 1px solid var(--color-line); border-radius: 14px; padding: 10px 14px; margin-top: 10px; background: var(--color-surface); }
-  .crm-cards td { border-bottom: 0; padding: 4px 0; overflow-wrap: anywhere; text-align: left; }
+  .crm-cards tbody { display: block; width: 100%; }
+  /* Compact 2-column card: label/value pairs sit side by side instead of
+     one tall stack with an empty right half (user screenshot 2026-12-20). */
+  .crm-cards tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 2px; border: 1px solid var(--color-line); border-radius: 14px; padding: 10px 14px; margin-top: 10px; background: var(--color-surface); }
+  .crm-cards td { display: block; min-width: 0; border-bottom: 0; padding: 3px 0; overflow-wrap: anywhere; text-align: left; }
+  .crm-cards td:first-child { grid-column: 1 / -1; font-size: 15px; }
   .crm-cards td:empty { display: none; }
   /* Column label above each value (data-label copied from thead by the
      Table component / admin clients table) so a stacked card reads

@@ -249,3 +249,48 @@ export async function adminSaveBusinessSettingsAction(fd: FormData) {
   revalidatePath("/admin/settings");
   redirect(`/admin/settings?notice=${encodeURIComponent("Business, tax and contact settings saved. New invoices and the public contact details use these values; already-issued invoices keep their original snapshot.")}#business`);
 }
+
+/** Operate a client's subscription from the profile: extend the period
+ *  (goodwill / offline payment), pause at period end, or resume.
+ *  orders:edit + step-up (free time is money-adjacent), audited, client
+ *  notified. Never creates revenue — MRR still counts real payments only. */
+export async function adminSubscriptionAction(fd: FormData) {
+  const admin = await requirePermission("orders:edit");
+  const to = returnTo(fd, "/admin/clients");
+  await assertStepUp(admin, fd, to);
+  const sub = await db.subscription.findUnique({
+    where: { id: str(fd, "id") },
+    include: { plan: { select: { name: true } } },
+  });
+  if (!sub) redirect(`${to}${to.includes("?") ? "&" : "?"}error=${encodeURIComponent("Subscription not found.")}`);
+  const action = str(fd, "action");
+  const now = new Date();
+  let notice = "";
+  if (action === "EXTEND") {
+    const days = Math.min(365, Math.max(1, Number(fd.get("days")) || 0));
+    if (!days) redirect(`${to}${to.includes("?") ? "&" : "?"}error=${encodeURIComponent("Enter extension days between 1 and 365.")}`);
+    const base = sub!.currentPeriodEnd > now ? sub!.currentPeriodEnd : now;
+    const end = new Date(base.getTime() + days * 86400000);
+    await db.subscription.update({
+      where: { id: sub!.id },
+      data: { status: "ACTIVE", cancelAtPeriodEnd: false, currentPeriodEnd: end, graceUntil: null },
+    });
+    notice = `${sub!.plan.name} extended by ${days} day${days === 1 ? "" : "s"} — now active until ${end.toISOString().slice(0, 10)}.`;
+  } else if (action === "PAUSE") {
+    await db.subscription.update({ where: { id: sub!.id }, data: { cancelAtPeriodEnd: true } });
+    notice = `${sub!.plan.name} will pause at period end (${sub!.currentPeriodEnd.toISOString().slice(0, 10)}). The client keeps access until then.`;
+  } else if (action === "RESUME") {
+    if (sub!.currentPeriodEnd <= now)
+      redirect(`${to}${to.includes("?") ? "&" : "?"}error=${encodeURIComponent("This period has already ended — use Extend to switch the service back on.")}`);
+    await db.subscription.update({
+      where: { id: sub!.id }, data: { status: "ACTIVE", cancelAtPeriodEnd: false },
+    });
+    notice = `${sub!.plan.name} resumed — it will no longer pause at period end.`;
+  } else {
+    redirect(`${to}${to.includes("?") ? "&" : "?"}error=${encodeURIComponent("Unknown subscription action.")}`);
+  }
+  await audit(admin.email, `subscription-${action.toLowerCase()}`, `${sub!.id}:${sub!.plan.name}`, admin.id);
+  await notifyUser(sub!.userId, "service-status", notice, "", "/dashboard").catch(() => {});
+  revalidatePath(to);
+  redirect(`${to}${to.includes("?") ? "&" : "?"}notice=${encodeURIComponent(notice)}`);
+}

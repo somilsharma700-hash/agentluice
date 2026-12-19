@@ -5,6 +5,7 @@ import { can } from "@/lib/rbac";
 import { label, TASK_LABEL, DELIVERABLE_LABEL, fmtDate } from "@/lib/status";
 import { adminTaskAction, adminDeliverableWrapAction } from "@/lib/admin-actions";
 import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
+import { AdminSearch } from "@/components/admin-controls";
 export const dynamic = "force-dynamic";
 
 const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
@@ -24,6 +25,7 @@ const DEL_MOVES: Record<string, [string, string][]> = {
 export default async function AdminDelivery({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const admin = await requirePermission("delivery:view");
   const sp = await searchParams;
+  const q = (sp.q ?? "").trim().toLowerCase().slice(0, 120);
   const editable = can(admin.role, "delivery:edit");
   const [tasks, deliverables, clients] = await Promise.all([
     db.serviceTask.findMany({
@@ -37,6 +39,9 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
     db.user.findMany({ where: { role: "CLIENT" }, orderBy: { name: "asc" }, take: 200, select: { id: true, name: true, email: true } }),
   ]);
   const overdue = (d: Date | null, done: boolean) => !!d && !done && d < new Date();
+  const match = (text: string) => !q || text.toLowerCase().includes(q);
+  const shownTasks = tasks.filter((t) => match(`${t.service} ${t.user.name} ${t.user.email} ${t.assignee} ${t.note}`));
+  const shownDeliverables = deliverables.filter((d) => match(`${d.title} ${d.service} ${d.user.name} ${d.user.email}`));
 
   return (
     <div className="rise">
@@ -52,11 +57,11 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
 
       <h2 className="mt-6 text-[15px] font-semibold tracking-tight">
-        Service tasks <span className="text-ink-soft tabular-nums">({tasks.length})</span>
+        Service tasks <span className="text-ink-soft tabular-nums">({shownTasks.length}{q ? ` of ${tasks.length}` : ""})</span>
       </h2>
       <div className="mt-3 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
         {TASK_COLS.map((col) => {
-          const colTasks = tasks.filter((t) => t.status === col);
+          const colTasks = shownTasks.filter((t) => t.status === col);
           return (
             <section key={col} aria-label={label(TASK_LABEL, col)} className="panel overflow-hidden">
               <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">
@@ -109,7 +114,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       </div>
 
       <h2 className="mt-8 text-[15px] font-semibold tracking-tight">
-        Deliverables for client approval <span className="text-ink-soft tabular-nums">({deliverables.length})</span>
+        Deliverables for client approval <span className="text-ink-soft tabular-nums">({shownDeliverables.length}{q ? ` of ${deliverables.length}` : ""})</span>
       </h2>
       {editable && (
         <form action={adminDeliverableWrapAction} className="panel mt-3 flex flex-wrap items-end gap-2 p-4">
@@ -152,7 +157,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       )}
       <div className="mt-3 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {DEL_COLS.map((col) => {
-          const colItems = deliverables.filter((d) => d.status === col);
+          const colItems = shownDeliverables.filter((d) => d.status === col);
           return (
             <section key={col} aria-label={label(DELIVERABLE_LABEL, col)} className="panel overflow-hidden">
               <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">

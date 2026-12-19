@@ -157,7 +157,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       </section>
 
       {canTeam && (
-        <section className="panel mt-4 p-4">
+        <section id="team" className="panel mt-4 scroll-mt-24 p-4">
           <h2 className={h2}>Team & roles <span className="text-ink-soft tabular-nums">({staff.length})</span></h2>
           <Table className="mt-2 text-[13px] [&_td]:py-2 [&_th]:py-2">
             <thead><tr><Th>Team member</Th><Th>Role</Th><Th>Can open</Th><Th>Actions</Th></tr></thead>

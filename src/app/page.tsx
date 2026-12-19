@@ -114,6 +114,7 @@ export default async function Home() {
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
               <Link href="/plans" className={btnPrimary}>See plans and prices <ArrowRight size={17} aria-hidden /></Link>
               <Link href="/templates" className={btnGhost}>See website templates</Link>
+              <Link href="/site/demo" className={btnGhost}>See a demo website</Link>
             </div>
             <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[13px] font-medium text-[#475569]">
               {["Monthly or yearly", "Cancel anytime", "Domain in your name"].map((x) => (

@@ -59,6 +59,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                           <span className="font-mono text-xs">{o.invoice.number}</span>
                           <span className="text-ink-soft">{o.testMode ? "Invoice" : label(INVOICE_LABEL, o.invoice.status)}</span>
                           <a href={`/dashboard/orders/invoice/${o.invoice.id}`} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Download PDF</a>
+                          <a href={`https://wa.me/?text=${encodeURIComponent(`Agent Louis invoice ${o.invoice.number} — ${o.itemName}, ${rupees(o.amountPaise)} (${fmtDate(o.createdAt)}). The PDF is in my Agent Louis dashboard under Orders & invoices.`)}`}
+                            target="_blank" rel="noopener noreferrer"
+                            className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Share on WhatsApp</a>
                         </span>
                       ) : <span className="text-ink-faint">—</span>}
                     </Td>

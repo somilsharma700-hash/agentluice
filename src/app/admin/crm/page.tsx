@@ -156,9 +156,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
-      <div className="mt-4">
+      <div className="mt-4 flex flex-wrap items-end gap-3">
         <AdminSearch action="/admin/crm" q={q} placeholder="Name, email, business, domain…"
           hidden={{ ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}) }} />
+        <span className="flex flex-wrap gap-2">
+          <a href="/admin/export?type=leads" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export leads CSV</a>
+          <a href="/admin/export?type=orders" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export orders CSV</a>
+        </span>
       </div>
 
       <nav aria-label="CRM sections"

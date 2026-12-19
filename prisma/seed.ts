@@ -139,6 +139,68 @@ async function main() {
       create: { ...rest, sortOrder: i + 1, sections: JSON.stringify(sections), suggestions: JSON.stringify(suggestions) },
     });
   }
+  // Optional published demo site (env-gated, never default): a realistic
+  // sample business so the published-site experience can be shown without
+  // a QA/test row or a placeholder phone number. No phone/WhatsApp is
+  // seeded — inventing a contact number would misdirect real visitors;
+  // the enquiry form and directions carry the demo. Honest demo label
+  // renders in the site footer.
+  if (process.env.DEMO_SITE_SEED === "1" && demoEmail && demoPassword && demoPassword.length >= 12) {
+    const demoUser = await db.user.findUnique({ where: { email: demoEmail } });
+    const template = await db.template.findUnique({ where: { slug: "salon-classic" } });
+    const websitePlan = await db.plan.findUnique({ where: { slug: "website" } });
+    if (demoUser && template && websitePlan) {
+      const basics = { name: "Glow Studio Salon", category: "Salon & Spa", city: "Jaipur", phone: "", whatsapp: "" };
+      const services = "Haircut & styling — ₹499\nHair colour — ₹1,999\nFacial & clean-up — ₹999\nHair spa — ₹1,299\nBridal makeup — ₹7,999\nParty makeup — ₹1,499";
+      const content = {
+        headline: "Hair, skin and bridal — done calmly, priced clearly",
+        about: "A neighbourhood salon in Malviya Nagar for haircuts, colour, facials and bridal work. Prices are listed before you book, chairs are kept ready for appointments, and walk-ins are welcome when a chair is free.",
+        servicesIntro: "Services & prices",
+        offers: "First visit: 20% off a hair spa, Monday to Thursday.",
+        cta: "Book on WhatsApp",
+        faq: [
+          { q: "Do I need an appointment?", a: "Walk-ins are welcome, but an enquiry or booking means your chair and stylist are kept ready before you arrive." },
+          { q: "Where are you located?", a: "Shop 12, Calgeri Marg, Malviya Nagar, Jaipur. Tap Get directions on this page for the exact route." },
+          { q: "Do you take bridal bookings?", a: "Yes — a trial session comes first, then the full look on the day. Wedding-season dates fill early, so enquire with your date." },
+        ],
+        blocks: {
+          "Bridal": "Bridal makeup, hair and draping — trial session before the day.\nParty makeup for family and guests.\nBook your date early in wedding season.",
+          "Gallery": "Haircuts, colour and bridal work from our chairs.",
+          "Timings & location": "Mon–Sat · 10 am – 8 pm\nSunday · 11 am – 6 pm\nShop 12, Calgeri Marg, Malviya Nagar, Jaipur",
+        },
+        demoLabel: "Demo website by Agent Louis — Glow Studio Salon is a sample business and these details are illustrative. Your business gets its own name, photos, prices and number.",
+      };
+      const data = {
+        userId: demoUser.id, templateId: template.id, name: basics.name,
+        category: basics.category, city: basics.city, phone: "", whatsapp: "",
+        services, content: JSON.stringify(content), status: "PUBLISHED",
+        publishedContent: JSON.stringify(content), publishedServices: services,
+        publishedBasics: JSON.stringify(basics), publishedMedia: "[]", publishedVersion: 1,
+      };
+      await db.site.upsert({
+        where: { subdomain: "glow-studio-jaipur" },
+        update: data,
+        create: { ...data, subdomain: "glow-studio-jaipur" },
+      });
+      // Keep the demo live: active Website subscription for the demo user
+      // only (create once; never extends an existing real subscription).
+      const existingSub = await db.subscription.findUnique({
+        where: { userId_planId: { userId: demoUser.id, planId: websitePlan.id } },
+      });
+      if (!existingSub) {
+        await db.subscription.create({
+          data: {
+            userId: demoUser.id, planId: websitePlan.id, billing: "MONTHLY",
+            status: "ACTIVE", currentPeriodEnd: new Date(Date.now() + 365 * 86400000),
+          },
+        });
+      }
+      console.log("Demo site seeded: /site/glow-studio-jaipur");
+    } else {
+      console.log("Demo site skipped: demo user/template/plan missing.");
+    }
+  }
+
   console.log("Seeded catalogue:", PLAN_SEED.length, "plans,", TEMPLATE_SEED.length, "templates. Admin:", admin?.email);
 }
 main().finally(() => db.$disconnect());
