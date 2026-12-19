@@ -418,3 +418,11 @@ export async function changePasswordAction(fd: FormData) {
   await createSession(user.id, user.role);
   redirect(note("/dashboard", "Password changed. Other sessions were signed out."));
 }
+
+import { checkoutAction, domainAction, profileAction } from "./pdf-actions";
+
+export async function payOrderAction(fd: FormData) { return checkoutAction(fd); }
+export async function buyDomainAction(fd: FormData) { fd.set("mode", "buy"); fd.set("intent", "buy"); return domainAction(fd); }
+export async function connectDomainAction(fd: FormData) { fd.set("mode", "connect"); fd.set("intent", "connect"); return domainAction(fd); }
+export async function verifyDomainAction(fd: FormData) { fd.set("mode", "verify"); fd.set("intent", "verify"); return domainAction(fd); }
+export async function settingsAction(fd: FormData) { return profileAction(fd); }
