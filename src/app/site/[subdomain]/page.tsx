@@ -22,10 +22,9 @@ export async function generateMetadata({ params }: { params: Promise<{ subdomain
   const basics = safeJson<Record<string, string>>(site.publishedBasics || "{}", {});
   const content = safeJson<SiteContent>(site.publishedContent || "{}", {});
   const name = basics.name || "Website";
-  return {
-    title: `${name}${basics.city ? ` — ${basics.city}` : ""}`,
-    description: content.about?.slice(0, 160) || `${name}${basics.category ? `, ${basics.category}` : ""}${basics.city ? ` in ${basics.city}` : ""}.`,
-  };
+  const title = `${name}${basics.city ? ` — ${basics.city}` : ""}`;
+  const description = content.about?.slice(0, 160) || `${name}${basics.category ? `, ${basics.category}` : ""}${basics.city ? ` in ${basics.city}` : ""}.`;
+  return { title, description, openGraph: { title, description, type: "website" } };
 }
 
 export default async function Page({ params }: { params: Promise<{ subdomain: string }> }) {
@@ -38,8 +37,10 @@ export default async function Page({ params }: { params: Promise<{ subdomain: st
   });
   // Premium template entitlement is re-checked live: refund/deactivation
   // takes the site down even if it was published while entitled.
-  let templateEntitled = site!.template.active && site!.template.tier !== "PAID";
-  if (site!.template.active && site!.template.tier === "PAID") {
+  // Deactivation stops new sales; published sites stay up. Paid
+  // entitlement still requires the purchase row (refund takes it down).
+  let templateEntitled = site!.template.tier !== "PAID";
+  if (site!.template.tier === "PAID") {
     templateEntitled = Boolean(await db.templatePurchase.findUnique({
       where: { userId_templateId: { userId: site!.user.id, templateId: site!.templateId } },
     }));
@@ -57,7 +58,7 @@ export default async function Page({ params }: { params: Promise<{ subdomain: st
           <h1 className="display-md mt-3">{site!.name}</h1>
           <p className="mx-auto mt-4 max-w-md leading-relaxed text-ink-soft">
             This website is temporarily unavailable. If this is your business,
-            log in to your Louis Agent dashboard and renew the Website plan to
+            log in to your Agent Louis dashboard and renew the Website plan to
             bring it back — your content and address are saved.
           </p>
           {basics.phone && (
@@ -69,8 +70,8 @@ export default async function Page({ params }: { params: Promise<{ subdomain: st
             </p>
           )}
           <p className="mt-6 text-sm">
-            <Link href="/login" className="font-semibold text-accent-deep underline underline-offset-4">
-              Log in to Louis Agent
+            <Link href="/login" className="font-semibold text-accent-deep underline tap-inline underline-offset-4">
+              Log in to Agent Louis
             </Link>
           </p>
         </div>
@@ -93,11 +94,6 @@ export default async function Page({ params }: { params: Promise<{ subdomain: st
         services={site!.publishedServices} content={content}
         photos={media.map((m) => `/api/site-media/${m.id}`)} semanticHeadings
       />
-      <p className="mt-5 flex items-center justify-center gap-2.5 text-center text-xs text-ink-faint">
-        <span aria-hidden className="h-px w-8 bg-line-strong" />
-        Published with Louis Agent.
-        <span aria-hidden className="h-px w-8 bg-line-strong" />
-      </p>
     </div>
   );
 }

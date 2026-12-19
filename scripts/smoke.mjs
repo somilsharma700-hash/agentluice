@@ -2,7 +2,7 @@
 const BASE = (process.env.BASE_URL || "http://localhost:3100").replace(/\/+$/, "");
 let p = 0, f = 0;
 const pages = [
-  ["/", "one dashboard"], ["/plans", "Monthly or yearly"], ["/templates", "Template library"],
+  ["/", "one dashboard"], ["/plans", "Monthly or yearly"], ["/templates", "Website templates"],
   ["/builder", "Website"], ["/whatsapp", "WhatsApp"], ["/social-media", "Social"],
   ["/ads", "Ads"], ["/geo", "GEO"], ["/how-it-works", "How it works"],
   ["/faq", "Common questions"], ["/contact", "Send an inquiry"], ["/trust", "Clear rules"],

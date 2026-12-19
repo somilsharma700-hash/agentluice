@@ -2,7 +2,7 @@ import { requirePermission } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import Link from "next/link";
 import { db, safeJson } from "@/lib/db";
-import { rupees } from "@/lib/catalog";
+import { rupees, monthlyEquivalent } from "@/lib/catalog";
 import { adminPlanPriceAction, adminTemplateAction } from "@/lib/pdf-actions";
 import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
 import { StepUpField } from "@/components/mfa-bits";
@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Eyebrow>Admin · Catalog</Eyebrow>
         <h1 className="display-md mt-2">Plans &amp; templates</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Prices, deliverables and availability update the website immediately. Preview the live <Link href="/plans" className="font-semibold text-accent-deep underline">plans page</Link> and <Link href="/templates" className="font-semibold text-accent-deep underline">template library</Link>.{editable ? "" : " Your role can view the catalog but not change prices."}
+          Prices, deliverables and availability update the website immediately. See the live <Link href="/plans" className="font-semibold text-accent-deep underline">plans page</Link> and <Link href="/templates" className="font-semibold text-accent-deep underline">template library</Link>.{editable ? "" : " Your role can view the catalog but not change prices."}
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 {p.name}
                 <Badge tone={p.active ? "active" : "neutral"}>{p.active ? "Selling" : "Hidden"}</Badge>
                 <span className="ml-auto text-sm font-normal text-ink-soft tabular-nums">
-                  {rupees(p.monthlyPaise)}/month · {rupees(p.yearlyPaise)}/year ({rupees(Math.round(p.yearlyPaise / 12))}/month billed yearly)
+                  {rupees(p.monthlyPaise)}/month · {rupees(p.yearlyPaise)}/year ({monthlyEquivalent(p.yearlyPaise)}/month billed yearly)
                 </span>
               </p>
               <div className="flex flex-wrap items-end gap-3">
@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     defaultValue={Math.round(p.yearlyPaise / 100)} className={`${inputCls} mt-1.5 w-32 py-1.5 tabular-nums`} />
                 </div>
                 <label className="flex min-h-11 items-center gap-1.5 text-sm font-medium">
-                  <input type="checkbox" name="active" defaultChecked={p.active} className="h-4 w-4 accent-[#0c5a4c]" /> Selling
+                  <input type="checkbox" name="active" defaultChecked={p.active} className="h-4 w-4 accent-[#2563eb]" /> Selling
                 </label>
                 {editable && <StepUpField id={`stepup-plan-${p.slug}`} />}
                 <button className={btnGhost} disabled={!editable}>Save plan</button>
@@ -107,7 +107,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     defaultValue={Math.round(t.pricePaise / 100)} className={`${inputCls} mt-1.5 w-32 py-1.5 tabular-nums`} />
                 </div>
                 <label className="flex min-h-11 items-center gap-1.5 text-sm font-medium">
-                  <input type="checkbox" name="active" defaultChecked={t.active} className="h-4 w-4 accent-[#0c5a4c]" /> Selling
+                  <input type="checkbox" name="active" defaultChecked={t.active} className="h-4 w-4 accent-[#2563eb]" /> Selling
                 </label>
                 {editable && <StepUpField id={`stepup-template-${t.slug}`} />}
                 <button className={btnGhost} disabled={!editable}>Save template</button>

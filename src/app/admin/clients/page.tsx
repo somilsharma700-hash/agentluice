@@ -26,12 +26,12 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
       where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE, take: PAGE,
       select: {
         id: true, name: true, email: true, phone: true, disabled: true, createdAt: true, emailVerifiedAt: true,
-        subscriptions: { select: { status: true, currentPeriodEnd: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
-        orders: { where: { status: "PAID", testMode: false }, select: { amountPaise: true } }, // real payments only; test payments are not revenue
+        subscriptions: { select: { status: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
+        orders: { where: { status: "PAID", testMode: false }, select: { amountPaise: true } }, // real payments only; payment not takens are not revenue
         _count: { select: { sites: true, tickets: true, domains: true } },
       },
     }),
-    db.subscription.count({ where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date() } } }),
+    db.subscription.count({ where: { status: "ACTIVE", OR: [{ currentPeriodEnd: { gt: new Date() } }, { graceUntil: { gt: new Date() }, cancelAtPeriodEnd: false }] } }),
     db.user.count({ where: { role: "CLIENT", disabled: true } }),
   ]);
   // List minimisation: paid totals need invoices:view, phone needs a
@@ -59,7 +59,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
           Open any client for their full profile — services, orders, invoices, websites,
           domains, support, leads and timeline, with actions on every record.
-          Paid totals count real payments only — test payments are excluded.
+          Paid totals count real payments only — payment not takens are excluded.
           {" "}{activeCount} active plan{activeCount === 1 ? "" : "s"} right now.
         </p>
       </div>
@@ -94,7 +94,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
                     {c.disabled && <> <Badge tone="expired">Disabled</Badge></>}
                     <br /><span className="text-xs text-ink-soft">{c.email}{c.phone ? ` · ${c.phone}` : ""}{c.emailVerifiedAt ? " · email verified" : " · email not verified"}</span>
                   </Td>
-                  <Td>{active.length ? active.map((s) => `${s.plan.name} (until ${fmtDate(s.currentPeriodEnd)}${s.cancelAtPeriodEnd ? ", cancelling" : ""})`).join(", ") : "—"}</Td>
+                  <Td>{active.length ? active.map((s) => s.currentPeriodEnd <= new Date() && s.graceUntil ? `${s.plan.name} (grace until ${fmtDate(s.graceUntil)}, renew soon)` : `${s.plan.name} (until ${fmtDate(s.currentPeriodEnd)}${s.cancelAtPeriodEnd ? ", cancelling" : ""})`).join(", ") : "—"}</Td>
                   <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}</Td>
                   <Td className="tabular-nums">{c._count.sites}</Td>
                   <Td className="tabular-nums">{c._count.domains}</Td>

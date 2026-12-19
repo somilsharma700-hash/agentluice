@@ -2,12 +2,20 @@ import Link from "next/link";
 import { Eyebrow } from "@/components/ui";
 import { ArrowUpRight } from "lucide-react";
 import { FaqAccordion } from "@/components/library-bits";
+import { pageMetadata, faqJsonLd } from "@/lib/seo";
+import { JsonLd } from "@/components/json-ld";
+
+export const metadata = pageMetadata({
+  title: "FAQ — Agent Louis",
+  description: "Straight answers on Agent Louis plans: how long the website takes, what the Website plan includes, domain ownership, prices, renewal, cancellation and refunds.",
+  path: "/faq",
+});
 
 const faqs: [string, string][] = [
-  ["How long does the website take?", "Choose a template, add your business details, review and refine the draft, then publish. Connecting your own domain can take longer because DNS changes need time to spread — your site can stay live on a Louis Agent address meanwhile."],
-  ["What is included in the Website plan?", "The builder, included templates, publishing, hosting while the plan is active, and help connecting your domain. Premium templates are bought separately, after building with your own details."],
+  ["How long does the website take?", "Choose a template, add your business details, review and refine the draft, then publish on your Agent Louis website link (/site/yourbusiness). Custom-domain setup is assisted by our team and can take longer because DNS changes need time to spread — your website link stays live meanwhile."],
+  ["What is included in the Website plan?", "The builder, included templates, publishing on a website link, hosting while the plan is active, and assisted custom-domain setup. Premium templates are bought separately, after building with your own details."],
   ["Who owns my domain?", "You do. Domains we register for you are set up in your name, and you can take your domain with you."],
-  ["Are prices final?", "Prices shown are starting prices. Anything extra — taxes, ad spend, message charges — is shown separately before payment."],
+  ["Are prices final?", "Prices shown are starting prices. Anything extra — ad spend and message charges — is shown separately before payment."],
   ["How do renewal and cancellation work?", "Your plan stays active until the end of the paid period. Renew from your dashboard at the price shown there; nothing is charged automatically. Cancel any time from your dashboard and the plan ends when the paid period ends."],
   ["What is your refund rule?", "If we cannot deliver a service you paid for, we refund it in full. Contact support to ask."],
   ["Can I start with one service?", "Yes. Buy one plan, see it marked Active in your dashboard, and upgrade WhatsApp, Social Media, Ads or GEO / AI whenever you are ready."],
@@ -16,6 +24,7 @@ const faqs: [string, string][] = [
 export default function Page() {
   return (
     <div className="py-14 sm:py-20">
+      <JsonLd data={faqJsonLd(faqs)} />
       <div className="grid gap-12 md:grid-cols-12">
         {/* Sticky editorial header */}
         <div className="md:col-span-4">

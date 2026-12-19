@@ -104,7 +104,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       where: clientWhere, orderBy: { createdAt: "desc" }, skip: (cp - 1) * PAGE, take: PAGE,
       select: {
         id: true, name: true, email: true, phone: true, createdAt: true, disabled: true,
-        subscriptions: { select: { status: true, currentPeriodEnd: true, plan: { select: { name: true } } } },
+        subscriptions: { select: { status: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
         _count: { select: { orders: true, sites: true } },
       },
     }),
@@ -161,7 +161,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </div>
 
       <nav aria-label="CRM sections"
-        className="sticky top-[4.25rem] z-30 mt-4 flex gap-1 overflow-x-auto rounded-full border border-line bg-surface/95 p-1 shadow-[0_8px_24px_-12px_rgba(22,33,28,0.25)] backdrop-blur">
+        className="sticky top-[4.5rem] z-30 mt-4 flex flex-wrap gap-1 rounded-3xl sm:rounded-full border border-line bg-surface/95 p-1 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.25)] backdrop-blur">
         {[
           ["leads", "Leads", leadTotal], ["orders", "Orders", orderTotal],
           ["delivery", "Delivery", taskTotal], ["deliverables", "Deliverables", deliverableTotal],
@@ -175,7 +175,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         ))}
       </nav>
 
-      <section id="leads" className="panel mt-4 scroll-mt-36 p-4">
+      <section id="leads" className="panel mt-4 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Leads & inquiries <span className="text-ink-soft tabular-nums">({leadTotal})</span></h2>
         <FilterChips param="ls" current={ls} params={params} anchor="leads" options={[
           ["", "All", totalOf(leadByStatus)],
@@ -210,7 +210,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     {l.status === "NEW" ? (
                       <input type="checkbox" data-bulk-lead value={l.id}
                         aria-label={`Select lead ${l.name}`}
-                        className="mt-0.5 h-4 w-4 accent-[#0c5a4c]" />
+                        className="mt-0.5 h-4 w-4 accent-[#2563eb]" />
                     ) : <span aria-hidden className="text-ink-faint">—</span>}
                   </Td>
                   <Td>
@@ -243,7 +243,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="lp" page={lp} total={leadTotal} params={params} />
       </section>
 
-      <section id="orders" className="panel mt-3 scroll-mt-36 p-4">
+      <section id="orders" className="panel mt-3 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({orderTotal})</span></h2>
         <FilterChips param="os" current={os} params={params} anchor="orders" options={[
           ["", "All", totalOf(orderByStatus)],
@@ -258,7 +258,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id} className="transition-colors hover:bg-surface-2">
-                  <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><br /><span className="text-ink-soft">{o.user.email}</span><br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · test payment" : ""}</span></Td>
+                  <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><br /><span className="text-ink-soft">{o.user.email}</span><br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · payment not taken" : ""}</span></Td>
                   <Td>{o.itemName} · {o.billing === "ONE_TIME" ? "One-time" : o.billing.toLowerCase()}</Td>
                   <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
                   <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
@@ -314,7 +314,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="op" page={op} total={orderTotal} params={params} />
       </section>
 
-      <section id="delivery" className="panel mt-3 scroll-mt-36 p-4">
+      <section id="delivery" className="panel mt-3 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Service delivery queue <span className="text-ink-soft tabular-nums">({taskTotal})</span></h2>
         <FilterChips param="ts" current={ts} params={params} anchor="delivery" options={[
           ["", "All", totalOf(taskByStatus)],
@@ -355,7 +355,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="tp" page={tp} total={taskTotal} params={params} />
       </section>
 
-      <section id="deliverables" className="panel mt-3 scroll-mt-36 p-4">
+      <section id="deliverables" className="panel mt-3 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Deliverables for client approval <span className="text-ink-soft tabular-nums">({deliverableTotal})</span></h2>
         {can(admin.role, "delivery:edit") && (
         <form action={adminDeliverableAction} className="mt-3 flex flex-wrap items-end gap-2">
@@ -415,7 +415,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="delp" page={delp} total={deliverableTotal} params={params} />
       </section>
 
-      <section id="domains" className="panel mt-3 scroll-mt-36 p-4">
+      <section id="domains" className="panel mt-3 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Domains ({domainTotal})</h2>
         {domains.length ? (
           <Table className={dense}>
@@ -454,11 +454,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="dp" page={dp} total={domainTotal} params={params} />
       </section>
 
-      <section id="clients" className="panel mt-3 scroll-mt-36 p-4">
+      <section id="clients" className="panel mt-3 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Clients <span className="text-ink-soft tabular-nums">({clientTotal})</span></h2>
         {clients.length ? (
           <div className="mt-2 text-[13px] [&_td]:py-2 [&_th]:py-2">
-            <ClientsTable rows={clients.map((c) => ({ id: c.id, name: c.name + (c.disabled ? " (disabled)" : ""), email: c.email + (c.phone ? ` · ${c.phone}` : ""), services: c.subscriptions.filter((x) => isActive(x)).map((x) => x.plan.name).join(", ") || "—", orders: c._count.orders, sites: c._count.sites, joined: fmtDate(c.createdAt) }))} />
+            <ClientsTable rows={clients.map((c) => ({ id: c.id, name: c.name + (c.disabled ? " (disabled)" : ""), email: c.email + (c.phone ? ` · ${c.phone}` : ""), services: c.subscriptions.filter((x) => isActive(x)).map((x) => x.currentPeriodEnd <= new Date() ? `${x.plan.name} (grace, renew soon)` : x.plan.name).join(", ") || "—", orders: c._count.orders, sites: c._count.sites, joined: fmtDate(c.createdAt) }))} />
           </div>
         ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No clients{q ? " match that search" : " yet"}.</p>}
         <Pager param="cp" page={cp} total={clientTotal} params={params} />

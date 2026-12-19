@@ -19,11 +19,11 @@ import { AutosaveWatcher, MediaUpload, BuilderPreview, MediaDelete, MediaMakeMai
 import { fmtDate } from "@/lib/status";
 export const dynamic = "force-dynamic";
 
-function StepRail() {
+function StepRail({ basicsDone }: { basicsDone: boolean }) {
   const steps = [
     { label: "Choose a template", state: "done" },
-    { label: "Your business basics", state: "done" },
-    { label: "Suggestions, review and publish", state: "current" },
+    { label: "Your business basics", state: basicsDone ? "done" : "current" },
+    { label: "Suggestions, review and publish", state: basicsDone ? "current" : "todo" },
   ] as const;
   return (
     <ol className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-2" aria-label="Builder progress">
@@ -33,10 +33,12 @@ function StepRail() {
             className={`inline-flex items-center gap-2 rounded-full border py-1.5 pr-3.5 pl-1.5 text-[13px] font-semibold ${
               step.state === "current"
                 ? "border-accent bg-accent text-white"
-                : "border-accent/40 bg-accent-soft text-accent-deep"
+                : step.state === "done"
+                  ? "border-accent/40 bg-accent-soft text-accent-deep"
+                  : "border-line bg-surface text-ink-faint"
             }`}>
             <span className={`flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-semibold ${
-              step.state === "current" ? "bg-white/20 text-white" : "bg-accent text-white"
+              step.state === "current" ? "bg-white/20 text-white" : step.state === "done" ? "bg-accent text-white" : "bg-paper-deep text-ink-faint"
             }`}>
               {step.state === "done" ? <Check size={12} aria-hidden /> : i + 1}
             </span>
@@ -79,7 +81,7 @@ export default async function Page({
   return (
     <div>
       <p className="text-sm">
-        <Link href="/dashboard/builder" className="inline-flex items-center gap-1.5 font-semibold text-accent-deep underline-offset-4 hover:underline">
+        <Link href="/dashboard/builder" className="inline-flex items-center gap-1.5 font-semibold text-accent-deep tap-inline underline-offset-4 hover:underline">
           <ArrowLeft size={14} aria-hidden /> Website builder
         </Link>
       </p>
@@ -94,13 +96,13 @@ export default async function Page({
         {published && site!.subdomain && (
           <>
             <span aria-hidden className="h-1 w-1 rounded-full bg-line-strong" />
-            <Link href={`/site/${site!.subdomain}`} className="font-semibold text-accent-deep underline underline-offset-4">
+            <Link href={`/site/${site!.subdomain}`} className="font-semibold text-accent-deep underline tap-inline underline-offset-4">
               {appUrl().replace("https://", "")}/site/{site!.subdomain}
             </Link>
           </>
         )}
       </p>
-      <StepRail />
+      <StepRail basicsDone={Boolean(site!.name?.trim() && site!.category?.trim() && (site!.city?.trim() || site!.phone?.trim()))} />
       {/* Publish prerequisites come before the sticky publish bar, so the
           requirements are read before the button that acts on them. */}
       <section aria-labelledby="publish-prereqs" className="panel mt-6 px-4 py-4 sm:px-5">
@@ -111,7 +113,7 @@ export default async function Page({
               {websiteActive ? <Check size={11} /> : <span className="font-mono text-[10px] font-semibold">1</span>}
             </span>
             <span><strong className="font-semibold text-ink">Website plan:</strong>{" "}
-              {websiteActive ? "Active." : <>not active — <Link href="/checkout?plan=website&billing=MONTHLY" className="font-semibold text-accent-deep underline underline-offset-4">choose the Website plan</Link>.</>}
+              {websiteActive ? "Active." : <>not active — <Link href="/checkout?plan=website&billing=MONTHLY" className="font-semibold text-accent-deep underline tap-inline underline-offset-4">choose the Website plan</Link>.</>}
             </span>
           </li>
           <li className="flex gap-2.5">
@@ -127,15 +129,15 @@ export default async function Page({
           <li className="flex gap-2.5">
             <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line-strong font-mono text-[10px] font-semibold text-ink-faint">3</span>
             <span><strong className="font-semibold text-ink">Address:</strong>{" "}
-              publish on a Louis Agent address, or set up your own domain on the{" "}
-              <Link href="/dashboard/domain" className="font-semibold text-accent-deep underline underline-offset-4">Domain page</Link>.
+              publish on your website link (/site/yourbusiness), or start assisted custom-domain setup on the{" "}
+              <Link href="/dashboard/domain" className="font-semibold text-accent-deep underline tap-inline underline-offset-4">Domain page</Link>.
             </span>
           </li>
         </ul>
       </section>
-      <div className="panel sticky top-[4.75rem] z-40 mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 shadow-[0_16px_36px_-20px_rgba(22,33,28,.45)] sm:px-5">
+      <div className="panel sticky top-[4.75rem] z-40 mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 shadow-[0_16px_36px_-20px_rgba(15,23,42,.45)] sm:px-5">
         <span className="flex min-w-0 items-center gap-2.5 text-sm">
-          <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${published ? "bg-accent" : "bg-brass"}`} />
+          <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${published ? "bg-accent" : "bg-line-strong"}`} />
           <strong className="truncate font-semibold">{site!.name}</strong>
           <span className="shrink-0 text-ink-soft">{published ? "Published" : "Draft — not live yet"}</span>
         </span>
@@ -143,6 +145,11 @@ export default async function Page({
           <Link href="#preview" className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent-deep">
             Preview
           </Link>
+          {published && site!.subdomain && (
+            <Link href={`/site/${site!.subdomain}`} className="inline-flex min-h-11 items-center rounded-full border border-accent bg-accent-soft px-4 py-2 text-sm font-semibold text-accent-deep transition-colors hover:bg-accent hover:text-white">
+              View live website
+            </Link>
+          )}
           <form action={publishSiteAction}>
             <input type="hidden" name="siteId" value={site!.id} />
             <SubmitButton pendingLabel="Publishing…">{published ? "Republish" : "Publish website"}</SubmitButton>
@@ -153,6 +160,13 @@ export default async function Page({
       <div className="mt-5 space-y-3">
         {bannerError && <Notice tone="err">{bannerError}</Notice>}
         {sp.notice && <Notice>{sp.notice}</Notice>}
+        {published && site!.subdomain && (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <span className="font-semibold text-ink">Your website is live.</span>
+            <Link href={`/site/${site!.subdomain}`} className="font-semibold text-accent-deep underline tap-inline underline-offset-4">Open /site/{site!.subdomain}</Link>
+            <Link href="/dashboard" className="font-semibold text-accent-deep underline tap-inline underline-offset-4">Go to dashboard</Link>
+          </p>
+        )}
       </div>
 
       {/* DOM order is forms first, preview second — matching the desktop
@@ -167,6 +181,12 @@ export default async function Page({
           Ready-made prompts made for this template. Each card says exactly what it changes.
           Applying cards never overwrites text you edited yourself.
         </p>
+        {suggestions.length === 0 && (
+          <p className="mt-6 rounded-xl border border-line bg-paper-deep/50 px-4 py-3 text-sm leading-relaxed text-ink-soft">
+            This template has no suggestion cards. Write your headline and about text under
+            {" "}<strong className="font-semibold text-ink">Review and refine</strong> below — the live view updates as you type.
+          </p>
+        )}
         <form action={applySuggestionsAction} className="mt-6">
           <input type="hidden" name="siteId" value={site!.id} />
           <div className="grid gap-3 sm:grid-cols-2">
@@ -176,7 +196,7 @@ export default async function Page({
                 <label key={s.id}
                   className={`group relative flex cursor-pointer gap-3.5 rounded-xl border p-5 transition-colors has-checked:border-accent has-checked:bg-accent-soft/50 hover:border-accent ${isApplied ? "border-accent/50 bg-accent-soft/30" : "border-line bg-surface"}`}>
                   <input type="checkbox" name="suggestion" value={s.id} defaultChecked={isApplied}
-                    className="mt-0.5 h-4.5 w-4.5 shrink-0 accent-[#0c5a4c]" />
+                    className="mt-0.5 h-4.5 w-4.5 shrink-0 accent-[#2563eb]" />
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="text-[15px] font-semibold">{s.label}</span>
@@ -198,22 +218,23 @@ export default async function Page({
       <section className="panel p-6 sm:p-8">
         <Eyebrow>Your words</Eyebrow>
         <h2 className="display-md mt-2.5">Review and refine</h2>
-        <div className="mt-2"><AutosaveWatcher siteId={site!.id} /></div>
+        <div className="mt-2"><AutosaveWatcher siteId={site!.id} initialUpdatedAt={site!.updatedAt.toISOString()} /></div>
         <form action={saveSiteTextAction} className="mt-6 space-y-5">
           <input type="hidden" name="siteId" value={site!.id} />
+          <input type="hidden" name="baseUpdatedAt" value={site!.updatedAt.toISOString()} />
           <div>
             <label htmlFor="s-head" className="block text-sm font-semibold">Headline</label>
             <input id="s-head" name="headline" required maxLength={160} defaultValue={content.headline || ""}
               aria-invalid={textFieldError ? true : undefined}
               aria-describedby={textFieldError ? "s-head-error" : undefined}
-              className={`${inputCls} mt-1.5 ${textFieldError ? "border-brick" : ""}`} />
+              className={`${inputCls} mt-1.5 scroll-mt-48 ${textFieldError ? "border-brick" : ""}`} />
             {textFieldError && <p id="s-head-error" role="alert" className="mt-1.5 text-[13px] font-medium text-brick">{textFieldError}</p>}
           </div>
           <div>
             <label htmlFor="s-about" className="block text-sm font-semibold">About</label>
             <textarea id="s-about" name="about" rows={4} required maxLength={1200} defaultValue={content.about || ""}
               aria-invalid={textFieldError ? true : undefined}
-              className={`${inputCls} mt-1.5 ${textFieldError ? "border-brick" : ""}`} />
+              className={`${inputCls} mt-1.5 scroll-mt-48 ${textFieldError ? "border-brick" : ""}`} />
           </div>
           <div>
             <label htmlFor="s-offers" className="block text-sm font-semibold">Offers <span className="font-normal text-ink-soft">(leave empty if you have none)</span></label>
@@ -225,7 +246,7 @@ export default async function Page({
                 {name} <span className="font-normal text-ink-soft">(leave empty to hide this section)</span>
               </label>
               <textarea id={`s-block-${name.toLowerCase().replace(/[^a-z]+/g, "-")}`} name={`block__${name}`} rows={3}
-                defaultValue={content.blocks?.[name] || ""} maxLength={800} className={`${inputCls} mt-1.5`}
+                defaultValue={content.blocks?.[name] || ""} maxLength={800} className={`${inputCls} mt-1.5 scroll-mt-48`}
                 placeholder={`Describe ${name.toLowerCase()} in your words`} />
             </div>
           ))}
@@ -239,7 +260,7 @@ export default async function Page({
       <section className="panel p-6 sm:p-8" aria-labelledby="section-order">
         <Eyebrow>Section order</Eyebrow>
         <h2 id="section-order" className="display-md mt-2.5">Arrange your sections</h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft">Click a section name to edit its words, or use the arrows to move it up or down. The preview updates after each move; republish to make it live.</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">Click a section name to edit its words, or use the arrows to move it up or down. The live view updates after each move; republish to make it live.</p>
         <ol className="mt-5 divide-y divide-line border-y border-line">
           {blockNames.map((name, i) => (
             <li key={name} className="flex flex-wrap items-center gap-2 py-2.5">
@@ -266,8 +287,13 @@ export default async function Page({
       <section className="panel p-6 sm:p-8">
         <Eyebrow>On the site</Eyebrow>
         <h2 className="display-md mt-2.5">Business details</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+          These details show in the live view as you type, but they are saved only when you press
+          {" "}<strong className="font-semibold text-ink">Save business details</strong>. Publishing is paused while they are unsaved, so your live website always matches the preview.
+        </p>
         <form action={saveSiteBasicsAction} className="mt-6 grid gap-5 sm:grid-cols-2">
           <input type="hidden" name="siteId" value={site!.id} />
+          <input type="hidden" name="baseUpdatedAt" value={site!.updatedAt.toISOString()} />
           <div>
             <label htmlFor="d-name" className="block text-sm font-semibold">Business name</label>
             <input id="d-name" name="name" required minLength={2} maxLength={80} defaultValue={site!.name}
@@ -296,7 +322,7 @@ export default async function Page({
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="d-services" className="block text-sm font-semibold">Services, one per line</label>
-            <textarea id="d-services" name="services" rows={4} maxLength={1200} defaultValue={site!.services} className={`${inputCls} mt-1.5`} />
+            <textarea id="d-services" name="services" rows={4} maxLength={1200} defaultValue={site!.services} className={`${inputCls} mt-1.5 scroll-mt-48`} />
             <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">Write a price after a dash to show it on the site, for example: Haircut — ₹499</p>
           </div>
           <div className="border-t border-line pt-5 sm:col-span-2">
@@ -307,12 +333,12 @@ export default async function Page({
 
       </div>
 
-      <aside aria-label="Website preview" className="order-1 min-w-0 xl:sticky xl:top-24 xl:order-2 xl:max-h-[calc(100vh-7.5rem)] xl:overflow-y-auto xl:pr-1">
+      <aside aria-label="Your website, live view" className="order-1 min-w-0 xl:sticky xl:top-24 xl:order-2 xl:max-h-[calc(100vh-7.5rem)] xl:overflow-y-auto xl:pr-1">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 className="display-md">Preview</h2>
-        <p className="text-sm text-ink-soft">Type in any field and this preview updates instantly, on desktop and mobile. Visitors see the last published version until you publish again.</p>
+        <h2 className="display-md">Live view</h2>
+        <p className="text-sm text-ink-soft">Type in any field and this view updates instantly, on desktop and mobile. Visitors see the last published version until you publish again.</p>
       </div>
-      <div id="preview" className="browser-frame mt-4 scroll-mt-24">
+      <div id="preview" className="browser-frame mt-4 scroll-mt-48 xl:scroll-mt-40">
         <div className="browser-bar">
           <span className="browser-dot" aria-hidden />
           <span className="browser-dot" aria-hidden />
@@ -334,7 +360,7 @@ export default async function Page({
       </div>
       {published && (
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          This preview is your draft. Your live website shows the last published version until you republish.
+          This is your working copy. Your live website shows the last published version until you republish.
         </p>
       )}
       </aside>
@@ -346,7 +372,7 @@ export default async function Page({
         <h2 className="display-md mt-2.5">Your photos</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
           JPG, PNG or WebP up to 512 KB. Your first photo becomes the main photo on your website and the
-          rest form its gallery — you can see them in the preview above. Photos stay private until you
+          rest form its gallery — you can see them in the live view above. Photos stay private until you
           publish, and come offline if you unpublish.
         </p>
         <div className="mt-4"><MediaUpload siteId={site!.id} /></div>
@@ -358,7 +384,7 @@ export default async function Page({
                   <span className="ml-2 text-xs font-normal text-ink-soft">{i === 0 ? "Main photo" : `Gallery photo ${i}`}</span>
                 </span>
                 <span className="text-ink-soft">{Math.max(1, Math.round(m.size / 1024))} KB · {fmtDate(m.createdAt)}</span>
-                <a href={`/api/media/${m.id}`} className="font-semibold text-accent-deep underline underline-offset-4">View</a>
+                <a href={`/api/media/${m.id}`} className="font-semibold text-accent-deep underline tap-inline underline-offset-4">View</a>
                 <MediaMakeMain id={m.id} /> <MediaDelete id={m.id} />
               </li>
             ))}
@@ -392,13 +418,13 @@ export default async function Page({
               <form action={restoreSiteVersionAction}>
                 <input type="hidden" name="siteId" value={site!.id} />
                 <input type="hidden" name="versionId" value={v.id} />
-                <button type="submit" className="font-semibold text-accent-deep underline underline-offset-4">Restore to draft</button>
+                <button type="submit" className="font-semibold text-accent-deep underline tap-inline underline-offset-4">Restore to draft</button>
               </form>
               {v.kind === "PUBLISHED" && published && v.version !== site!.publishedVersion && (
                 <form action={rollbackPublishAction}>
                   <input type="hidden" name="siteId" value={site!.id} />
                   <input type="hidden" name="versionId" value={v.id} />
-                  <button type="submit" className="font-semibold text-accent-deep underline underline-offset-4">Make live (rollback)</button>
+                  <button type="submit" className="font-semibold text-accent-deep underline tap-inline underline-offset-4">Make live (rollback)</button>
                 </form>
               )}
             </li>
@@ -417,7 +443,7 @@ export default async function Page({
             <span className="font-semibold text-paper">Website plan:</span>
             {websiteActive
               ? <Badge tone="active">Active</Badge>
-              : <span>not active — <Link href="/checkout?plan=website&billing=MONTHLY" className="font-semibold text-paper underline underline-offset-4">choose the Website plan</Link></span>}
+              : <span>not active — <Link href="/checkout?plan=website&billing=MONTHLY" className="font-semibold text-paper underline tap-inline underline-offset-4">choose the Website plan</Link></span>}
           </li>
           <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-4">
             <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${owned ? "bg-accent text-white" : "border border-white/30 text-paper/60"}`}>
@@ -426,13 +452,13 @@ export default async function Page({
             <span className="font-semibold text-paper">Template:</span>
             {owned
               ? <Badge tone="active">{site!.template.tier === "PAID" ? "Purchased" : "Included"}</Badge>
-              : <span>{site!.template.name} is a premium template ({rupees(site!.template.pricePaise)} one-time). Preview and build free; purchase to publish.</span>}
+              : <span>{site!.template.name} is a premium template ({rupees(site!.template.pricePaise)} one-time). Build free; purchase to publish.</span>}
           </li>
           <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-4">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/30 font-mono text-[11px] font-semibold text-paper/60">3</span>
             <span className="font-semibold text-paper">Address:</span>
-            <span>publish on a Louis Agent address, or set up your own domain on the{" "}
-              <Link href="/dashboard/domain" className="font-semibold text-paper underline underline-offset-4">Domain page</Link>.
+            <span>publish on your website link (/site/yourbusiness), or start assisted custom-domain setup on the{" "}
+              <Link href="/dashboard/domain" className="font-semibold text-paper underline tap-inline underline-offset-4">Domain page</Link>.
             </span>
           </li>
         </ul>

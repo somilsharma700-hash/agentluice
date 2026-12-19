@@ -1,13 +1,18 @@
 // MFA TOTP + step-up behavioural tests (docs/51 gap).
 // Run: npx tsx scripts/mfa-test.ts
-// Uses a throwaway copy of dev.db; test users are deleted afterwards.
-import { copyFileSync, readFileSync, rmSync } from "fs";
+// Uses a throwaway fresh-migrated DB (copying dev.db broke when its
+// schema lagged, doc65); test users are deleted afterwards.
+import { readFileSync, rmSync } from "fs";
+import { execSync } from "node:child_process";
 import { randomBytes } from "crypto";
 
 process.env.MFA_ENCRYPTION_KEY = randomBytes(32).toString("hex");
 const TEST_DB = "/tmp/louis-mfa-test.db";
-copyFileSync("dev.db", TEST_DB);
+rmSync(TEST_DB, { force: true });
 process.env.DATABASE_URL = `file:${TEST_DB}`;
+execSync("npx prisma db push --schema prisma/schema.prisma", {
+  stdio: "pipe", env: { ...process.env },
+});
 
 let pass = 0, fail = 0;
 const t = (name: string, cond: boolean) => {

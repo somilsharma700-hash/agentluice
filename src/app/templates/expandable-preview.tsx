@@ -8,7 +8,7 @@ import type { TemplatePreviewData } from "./full-preview";
 const FullPreview = dynamic(() => import("./full-preview"), {
   loading: () => (
     <p className="panel px-5 py-10 text-center text-sm text-ink-soft" role="status">
-      Loading full preview…
+      Loading the full website…
     </p>
   ),
 });
@@ -22,16 +22,16 @@ export function ExpandablePreview({ template, children }: {
   const regionId = useId();
   return (
     <div>
-      <div id={regionId} role="region" aria-label={`${template.name} sample preview`}>
+      <div id={regionId} role="region" aria-label={`${template.name} website`}>
         {open ? <FullPreview template={template} /> : children}
       </div>
       <button
         type="button" aria-expanded={open} aria-controls={regionId}
-        aria-label={open ? `Show ${template.name} thumbnail` : `Preview the full ${template.name} sample site`}
+        aria-label={open ? `Show ${template.name} thumbnail` : `See the full ${template.name} website`}
         onClick={() => setOpen(!open)}
         className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent-deep"
       >
-        {open ? "Show thumbnail" : "Preview full site"}
+        {open ? "Show thumbnail" : "See full website"}
         <ChevronDown size={15} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
     </div>

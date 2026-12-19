@@ -1,10 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, CalendarDays, Check, CheckCheck, MessageCircle, SearchCheck, Sparkles, X } from "lucide-react";
+import { CalendarDays, Check, CheckCheck, MessageCircle, SearchCheck, Sparkles, X } from "lucide-react";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { rupees } from "@/lib/catalog";
+import { rupees, monthlyEquivalent } from "@/lib/catalog";
 import { Eyebrow, MetaLabel, SectionHeading, buttonVariants } from "@/components/ui";
+import { PlanCta } from "@/components/plan-cta";
 export const revalidate = 60;
 
 /* Per-service layouts (docs/51): each service gets its own page shape —
@@ -22,7 +23,7 @@ async function loadPlan(slug: string): Promise<Plan> {
 }
 
 function splitDeliverables(plan: Plan) {
-  const lines = plan.deliverables.split("\n").filter(Boolean);
+  const lines = plan.deliverables.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis").split("\n").filter(Boolean);
   return {
     included: lines.filter((x) => !x.startsWith("Not included:")),
     notIncluded: lines.filter((x) => x.startsWith("Not included:")),
@@ -48,15 +49,14 @@ function PricePanel({ plan, sticky = false }: { plan: Plan; sticky?: boolean }) 
         <span className="text-ink-soft">/ month</span>
       </p>
       <p className="mt-2 text-sm text-ink-soft tabular-nums">
-        or {rupees(plan.yearlyPaise)} / year ({rupees(Math.round(plan.yearlyPaise / 12))}/month billed yearly)
+        or {rupees(plan.yearlyPaise)} / year ({monthlyEquivalent(plan.yearlyPaise)}/month billed yearly)
       </p>
       <p className="mt-5 border-t border-line pt-5 text-xs leading-relaxed text-ink-soft">
-        Taxes, ad spend and message charges, where they apply, are shown separately before payment. Cancel any time from your dashboard; the plan stays active until the end of the paid period.
+        Ad spend and message charges, where they apply, are shown separately before payment. Cancel any time from your dashboard; the plan stays active until the end of the paid period.
       </p>
-      <Link href={`/checkout?plan=${plan.slug}&billing=MONTHLY`} className={`${buttonVariants({ size: "lg" })} mt-6 w-full`}>
-        Choose {plan.name} <ArrowRight size={16} aria-hidden />
-      </Link>
-      <Link href="/contact" className="mt-4 block text-center text-sm font-semibold text-accent-deep underline underline-offset-4">
+      <PlanCta checkoutPath={`/checkout?plan=${plan.slug}&billing=MONTHLY`} planName={plan.name} iconSize={16}
+        className={`${buttonVariants({ size: "lg" })} mt-6 w-full`} />
+      <Link href="/contact" className="mt-4 block text-center text-sm font-semibold text-accent-deep underline tap-inline underline-offset-4">
         Ask us first
       </Link>
     </div>
@@ -87,7 +87,7 @@ function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <div className="md:col-span-7">
           <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
           <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
-          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description}</p>
+          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
           <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
           <div className="rise rise-3 mt-8 max-w-xl">
             <PricePanel plan={plan} />
@@ -101,7 +101,7 @@ function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
             </div>
           </div>
           <p className="mt-3 text-center text-xs text-ink-soft">
-            Sample conversation — your customers message your business number.
+            Your customers message your business number.
           </p>
         </div>
       </div>
@@ -142,34 +142,17 @@ function SocialLayout({ plan, points }: { plan: Plan; points: string[] }) {
   const { included, notIncluded } = splitDeliverables(plan);
   return (
     <div className="py-10 sm:py-14">
-      {/* Ink band hero — the only dark service hero */}
-      <div className="band-ink rise rounded-3xl px-6 py-10 sm:px-10 sm:py-14">
-        <p className="meta-label flex items-center gap-3 text-mint">
-          <span className="inline-block h-px w-10 bg-brass" aria-hidden />
-          {plan.name} plan
-        </p>
-        <div className="mt-6 grid items-end gap-10 md:grid-cols-12">
-          <div className="md:col-span-8">
-            <h1 className="display-xl max-w-2xl">{plan.tagline}</h1>
-            <p className="lede mt-5 max-w-xl">{plan.description}</p>
-            <BillingStrip className="mt-8 text-paper-faint" />
-          </div>
-          <div className="md:col-span-4">
-            <MetaLabel className="text-paper-faint">Starting price</MetaLabel>
-            <p className="mt-2">
-              <span className="text-5xl font-bold tracking-tight tabular-nums">{rupees(plan.monthlyPaise)}</span>{" "}
-              <span className="text-paper-soft">/ month</span>
-            </p>
-            <p className="mt-1.5 text-sm text-paper-soft tabular-nums">
-              or {rupees(plan.yearlyPaise)} / year billed yearly
-            </p>
-            <Link href={`/checkout?plan=${plan.slug}&billing=MONTHLY`} className={`${buttonVariants({ size: "lg" })} mt-5 w-full sm:w-auto`}>
-              Choose {plan.name} <ArrowRight size={16} aria-hidden />
-            </Link>
-            <p className="mt-3 text-xs leading-relaxed text-paper-faint">
-              Taxes and ad spend, where they apply, are shown separately before payment. Cancel any time.
-            </p>
-          </div>
+      {/* Same white family hero as the other service pages (user-eye
+          2026-12-19: the dark slab broke the family). */}
+      <div className="grid items-start gap-10 md:grid-cols-12">
+        <div className="md:col-span-7">
+          <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
+          <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
+          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
+          <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
+        </div>
+        <div className="rise rise-2 md:col-span-5">
+          <PricePanel plan={plan} sticky />
         </div>
       </div>
 
@@ -232,7 +215,7 @@ function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <div className="md:col-span-7">
           <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
           <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
-          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description}</p>
+          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
           <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
         </div>
         <div className="rise rise-2 md:col-span-5">
@@ -249,7 +232,7 @@ function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <SectionHeading index="01" title="Two separate amounts" />
         <div className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
           <div className="bg-surface p-7">
-            <MetaLabel>Paid to Louis Agent</MetaLabel>
+            <MetaLabel>Paid to Agent Louis</MetaLabel>
             <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">
               {rupees(plan.monthlyPaise)} <span className="text-base font-medium text-ink-soft">/ month plan fee</span>
             </p>
@@ -306,7 +289,7 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
       <div className="rise max-w-3xl">
         <Eyebrow rule>{plan.name} plan</Eyebrow>
         <h1 className="display-xl mt-6">{plan.tagline}</h1>
-        <p className="lede mt-6 max-w-xl">{plan.description}</p>
+        <p className="lede mt-6 max-w-xl">{plan.description.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
         <BillingStrip className="mt-8 border-t border-line pt-5 text-ink-faint" />
       </div>
 
@@ -324,7 +307,7 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <SectionHeading index="01" title="Same facts, every source" />
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-soft">
           Search and AI tools quote what they can find. The work is making every source say the
-          same true thing about your business — sample register below, using your details.
+          same true thing about your business — register below, using your details.
         </p>
         <div className="panel mt-6 overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-sm">
@@ -352,7 +335,7 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
           </table>
         </div>
         <p className="mt-3 text-xs text-ink-soft">
-          Sample register shape. No ranking or placement result is promised — accuracy is the deliverable.
+          Register shape. No ranking or placement result is promised — accuracy is the deliverable.
         </p>
       </section>
 
@@ -399,20 +382,11 @@ export async function ServicePage({ slug, points }: { slug: string; points: stri
    calendar, an AI answer, a browser. No invented results — the caption
    under each says it is a sample of the shape, not a promise. */
 
-function SampleChip() {
-  return (
-    <span className="rounded-full border border-line-strong bg-surface px-2 py-0.5 font-mono text-[9px] font-semibold tracking-[0.14em] text-ink-soft uppercase">
-      Sample
-    </span>
-  );
-}
-
 function ProofShell({ title, caption, children }: { title: string; caption: string; children: React.ReactNode }) {
   return (
     <figure className="panel overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-5 py-3">
         <p className="text-sm font-semibold">{title}</p>
-        <SampleChip />
       </div>
       <div className="px-5 py-5">{children}</div>
       <figcaption className="border-t border-line px-5 py-3 text-xs leading-relaxed text-ink-soft">{caption}</figcaption>
@@ -442,15 +416,14 @@ function WhatsAppProof({ bare = false }: { bare?: boolean }) {
       <figure className="bg-paper">
         <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-5 py-3.5">
           <p className="text-sm font-semibold">Your Business</p>
-          <SampleChip />
-        </div>
+          </div>
         <div className="px-4 py-5">{chat}</div>
       </figure>
     );
   }
   return (
     <ProofShell title="How a booking conversation looks"
-      caption="Sample conversation. Your customers message your business number; bookings and enquiries land in one place.">
+      caption="Your customers message your business number; bookings and enquiries land in one place.">
       {chat}
     </ProofShell>
   );
@@ -460,7 +433,7 @@ function AdsProof() {
   const bars = [52, 38, 64, 44, 58, 36, 62, 48];
   return (
     <ProofShell title="How your monthly report looks"
-      caption="Sample report shape — bars only, no promised numbers. Weeks go up and down; you see what was run, what it cost, and what came in.">
+      caption="Report shape — bars only, no promised numbers. Weeks go up and down; you see what was run, what it cost, and what came in.">
       <div aria-hidden>
         <div className="flex items-end gap-2" role="presentation">
           {bars.map((h, i) => (
@@ -484,7 +457,7 @@ function SocialProof() {
   const posts: Record<number, string> = { 2: "Offer post", 6: "New arrival", 11: "Customer story", 16: "Festival post", 21: "Behind the counter", 26: "Weekend offer" };
   return (
     <ProofShell title="How your month of posts is planned"
-      caption="Sample calendar. Posts are planned for the month and you approve each one before it is published.">
+      caption="Posts are planned for the month and you approve each one before it is published.">
       <div aria-hidden>
         <p className="flex items-center gap-2 text-sm font-semibold"><CalendarDays size={15} className="text-accent" /> One month, planned ahead</p>
         <div className="mt-4 grid grid-cols-7 gap-1.5">
@@ -507,7 +480,7 @@ function SocialProof() {
 function GeoProof() {
   return (
     <ProofShell title="How an AI answer about your business looks"
-      caption="Sample answer shape. We make your name, hours, services and prices consistent everywhere, so search and AI tools quote you correctly. No ranking is promised.">
+      caption="We make your name, hours, services and prices consistent everywhere, so search and AI tools quote you correctly. No ranking is promised.">
       <div aria-hidden>
         <p className="flex items-center gap-2.5 rounded-full border border-line-strong bg-surface px-4 py-2.5 text-sm text-ink-soft">
           <SearchCheck size={15} className="shrink-0 text-accent" />
@@ -537,11 +510,11 @@ function GeoProof() {
 export function WebsiteProof() {
   return (
     <ProofShell title="How your finished website looks"
-      caption="Sample website with a sample photo. Your business name, services, prices and WhatsApp button replace the sample content.">
+      caption="Your business name, services, prices and WhatsApp button go here.">
       <div className="browser-frame" aria-hidden>
         <div className="browser-bar">
           <span className="browser-dot" /><span className="browser-dot" /><span className="browser-dot" />
-          <span className="browser-url">yourbusiness — sample</span>
+          <span className="browser-url">yourbusiness</span>
         </div>
         <div className="grid sm:grid-cols-2">
           <div className="px-5 py-5">
@@ -562,9 +535,6 @@ export function WebsiteProof() {
           </div>
           <div className="relative min-h-48">
             <Image src="/samples/salon.webp" alt="" fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
-            <span className="absolute top-2.5 right-2.5 rounded-full bg-black/50 px-2 py-0.5 font-mono text-[9px] font-semibold tracking-[0.14em] text-white uppercase">
-              Sample photo
-            </span>
           </div>
         </div>
       </div>

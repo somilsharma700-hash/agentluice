@@ -81,7 +81,7 @@ export async function signupAction(fd: FormData) {
     await db.emailVerification.create({
       data: { userId: user!.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 86400000) },
     }).catch(() => {});
-    await sendEmail(email, "Verify your Louis Agent email",
+    await sendEmail(email, "Verify your Agent Louis email",
       `Confirm this email to activate checkout, publishing and domain setup:\n${appUrl()}/verify/${token}\n\nLink valid for 24 hours.`).catch(() => false);
   }
   await createSession(user!.id, user!.role);
@@ -186,7 +186,7 @@ export async function forgotAction(fd: FormData) {
     });
     await audit(email, "password-reset-requested", "", user.id);
     if (emailConfigured()) {
-      await sendEmail(email, "Reset your Louis Agent password",
+      await sendEmail(email, "Reset your Agent Louis password",
         `Use this link within one hour to set a new password:\n${appUrl()}/reset/${token}\n\nIf you did not ask for this, ignore this email.`).catch(() => false);
     } else {
       // No email provider yet: alert the team so support can reset manually.
@@ -353,7 +353,7 @@ export async function adminSendPasswordResetLinkAction(fd: FormData) {
   if (!emailConfigured())
     redirect(err("/admin/users",
       `Reset link created for ${target!.email}, but email is not connected so it could not be sent. Ask the Owner/Admin to set a temporary password, or connect email first.`));
-  const sent = await sendEmail(target!.email, "Reset your Louis Agent password",
+  const sent = await sendEmail(target!.email, "Reset your Agent Louis password",
     `Our support team asked us to send you this link. Use it within one hour to set a new password:\n${appUrl()}/reset/${token}\n\nIf you did not ask for this, ignore this email — your password stays unchanged.`).catch(() => false);
   redirect(sent
     ? "/admin/users?notice=" + encodeURIComponent(`Password reset link emailed to ${target!.email}. It works for one hour; nobody on our team can see the new password.`)
@@ -387,7 +387,7 @@ export async function resendVerificationAction() {
   await db.emailVerification.create({
     data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 86400000) },
   });
-  await sendEmail(user.email, "Verify your Louis Agent email",
+  await sendEmail(user.email, "Verify your Agent Louis email",
     `Confirm this email to activate checkout, publishing and domain setup:\n${appUrl()}/verify/${token}\n\nLink valid for 24 hours.`).catch(() => false);
   redirect(note("/dashboard", "Verification email sent. Check your inbox."));
 }
@@ -418,11 +418,3 @@ export async function changePasswordAction(fd: FormData) {
   await createSession(user.id, user.role);
   redirect(note("/dashboard", "Password changed. Other sessions were signed out."));
 }
-
-import { checkoutAction, domainAction, profileAction } from "./pdf-actions";
-
-export async function payOrderAction(fd: FormData) { return checkoutAction(fd); }
-export async function buyDomainAction(fd: FormData) { fd.set("mode", "buy"); fd.set("intent", "buy"); return domainAction(fd); }
-export async function connectDomainAction(fd: FormData) { fd.set("mode", "connect"); fd.set("intent", "connect"); return domainAction(fd); }
-export async function verifyDomainAction(fd: FormData) { fd.set("mode", "verify"); fd.set("intent", "verify"); return domainAction(fd); }
-export async function settingsAction(fd: FormData) { return profileAction(fd); }

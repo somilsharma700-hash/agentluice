@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui";
 import { SitePreviewThumb, type SiteContent } from "@/components/site-preview";
+import { PlanCta } from "@/components/plan-cta";
 
 const rupees = (paise: number) => "₹" + Math.round(paise / 100).toLocaleString("en-IN");
 
@@ -39,11 +39,11 @@ export function HeroCounter({ items, websitePlan }: {
       <div className="flex items-baseline justify-between gap-3 border-b border-line px-5 py-3.5">
         <p className="font-display text-lg font-semibold tracking-tight">At the counter</p>
         <p className="font-mono text-[10px] font-semibold tracking-[0.18em] text-ink-faint uppercase">
-          Live sample · pick your trade
+          Pick your trade
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 px-5 pt-4" role="group" aria-label="Sample business category">
+      <div className="flex flex-wrap gap-1.5 px-5 pt-4" role="group" aria-label="Business category">
         {items.map((t, i) => (
           <button
             key={t.slug}
@@ -89,12 +89,11 @@ export function HeroCounter({ items, websitePlan }: {
         </div>
         <div className="mt-4 flex flex-wrap gap-2.5">
           {websitePlan && (
-            <Link
-              href={`/checkout?plan=${websitePlan.slug}&billing=MONTHLY&template=${item.slug}`}
+            <PlanCta
+              checkoutPath={`/checkout?plan=${websitePlan.slug}&billing=MONTHLY&template=${item.slug}`}
+              planName={websitePlan.name}
               className={buttonVariants({ size: "md" })}
-            >
-              Choose {websitePlan.name} <ArrowRight size={15} aria-hidden />
-            </Link>
+            />
           )}
           <Link
             href={`/templates/${item.slug}`}
@@ -106,11 +105,11 @@ export function HeroCounter({ items, websitePlan }: {
         {websitePlan && (
           <p className="mt-3 text-sm text-ink-soft">
             First month total: <strong className="text-ink">{rupees(websitePlan.monthlyPaise + (item.tier === "PAID" ? item.pricePaise : 0))}</strong>
-            {item.tier === "PAID" ? ` (${rupees(websitePlan.monthlyPaise)} plan + ${rupees(item.pricePaise)} template, one-time)` : " (template included)"} plus taxes where they apply.
+            {item.tier === "PAID" ? ` (${rupees(websitePlan.monthlyPaise)} plan + ${rupees(item.pricePaise)} template, one-time)` : " (template included)"}.
           </p>
         )}
         <p className="mt-3 text-xs leading-relaxed text-ink-faint">
-          Sample business and photo. Your name, services and prices replace this text in the builder.
+          Your name, services and prices replace this text in the builder.
         </p>
       </div>
     </div>

@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
+import { siteUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = (process.env.APP_URL ?? "https://agentluice.vercel.app").replace(/\/$/, "");
+  const base = siteUrl();
   const pages = ["", "/plans", "/templates", "/builder", "/whatsapp", "/social-media", "/ads", "/geo", "/how-it-works", "/faq", "/contact", "/trust", "/privacy", "/terms"];
   let templatePages: string[] = [];
   try {

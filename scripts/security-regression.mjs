@@ -48,8 +48,10 @@ check("retired workspace exports deleted", !/export async function (createWorksp
 const webhook = read("src/app/api/webhooks/razorpay/route.ts");
 check("refund dedupe atomic receipt in tx", webhook.includes("webhookReceipt.create") && webhook.includes("eventKey: `refund:${refund.id}`") && read("prisma/schema.prisma").includes("model WebhookReceipt"));
 check("refund missing id/amount never revokes", webhook.includes("refund-unusable"));
-check("refundedPaise set on webhook full refund", webhook.includes("refundedPaise: fresh.amountPaise"));
-check("refundedPaise set on admin refund", read("src/lib/pdf-actions.ts").includes("refundedPaise: order!.amountPaise"));
+// Full-refund finalize moved to orders.finalizeFullRefundTx (shared by
+// webhook + admin); assert that shared path, not the old inline strings.
+check("refundedPaise set on webhook full refund", webhook.includes("finalizeFullRefundTx(tx, fresh, refundId)"));
+check("refundedPaise set on admin refund", read("src/lib/orders.ts").includes("refundedPaise: order.amountPaise") && read("src/lib/pdf-actions.ts").includes("refundOrder(order!.id"));
 check("renewal refund scope helper", read("src/lib/orders.ts").includes("revokeOrderEntitlement") && read("src/lib/orders.ts").includes("reducedEnd"));
 check("rollback restores publishedBasics/Media", read("src/lib/pdf-actions.ts").includes("publishedBasics: version!.publishedBasics") && read("prisma/schema.prisma").includes("publishedMedia String"));
 check("no legacy publish fallback", !read("src/app/site/[subdomain]/page.tsx").includes("publishedContent || site") && !read("src/app/api/site-media/[id]/route.ts").includes("keep serving until"));

@@ -1,16 +1,16 @@
-import type { Metadata } from "next";
+import Link from "next/link";
 import { db } from "@/lib/db";
-import { Eyebrow } from "@/components/ui";
 import { rupees } from "@/lib/catalog";
 import { PlansClient } from "./plans-client";
-import { BuyerTrust, TotalCostChecklist, loadPublicSettings, taxSummary } from "@/components/buyer-trust";
+import { BuyerTrust, TotalCostChecklist } from "@/components/buyer-trust";
+import { pageMetadata } from "@/lib/seo";
 export const revalidate = 60;
-export const metadata: Metadata = {
-  title: "Plans and pricing — Louis Agent",
-  description: "Monthly or yearly Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses. Starting prices shown up front; taxes, ad spend and message charges are shown separately before payment.",
-  alternates: { canonical: "/plans" },
-  openGraph: { title: "Plans and pricing — Louis Agent", description: "Monthly or yearly plans for your website, WhatsApp, social media and ads. You choose; cancel any time.", type: "website", url: "/plans" },
-};
+export const metadata = pageMetadata({
+  title: "Plans and pricing — Agent Louis",
+  description: "Monthly or yearly Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses. Prices shown up front, with ad spend and message charges kept separate.",
+  path: "/plans",
+  ogDescription: "Monthly or yearly plans for your website, WhatsApp, social media and ads. You choose; cancel any time.",
+});
 
 const notes: [string, string][] = [
   ["Renewal and cancellation", "Renewal: your plan stays active until the end of the paid period. Renew from your dashboard at the price shown there — nothing is charged automatically. Cancel any time from your dashboard; cancellation takes effect at the end of the paid period."],
@@ -20,46 +20,37 @@ const notes: [string, string][] = [
 export default async function Plans({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
   const yearly = sp.billing === "YEARLY";
-  const [plans, settings] = await Promise.all([
-    db.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
-    loadPublicSettings(),
-  ]);
-  const tax = taxSummary(settings);
+  const plans = await db.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
   const allNotes: [string, string][] = [
-    ["Taxes", `${tax.note} Ad spend and message charges, where they apply, are also shown separately before payment.`],
+    ["Separate charges", "Ad spend and WhatsApp message charges, where they apply, are paid separately and shown before you confirm. They are not part of the plan price."],
     ...notes,
   ];
   return (
-    <div className="py-14 sm:py-20">
-      {/* ---------- Header ---------- */}
-      <div className="grid gap-8 md:grid-cols-12 md:items-end">
-        <div className="md:col-span-7">
-          <Eyebrow rule className="rise">Plans and pricing</Eyebrow>
-          <h1 className="rise rise-1 mt-6 font-display text-[clamp(2.2rem,10vw,5.2rem)] leading-[1.0] font-[560] tracking-[-0.025em]">
-            Monthly or yearly. <em className="text-accent-deep italic">You choose.</em>
-          </h1>
-        </div>
-        <div className="rise rise-2 md:col-span-5 md:pb-2">
-          <p className="lede max-w-md">
-            Every plan is offered with monthly and yearly billing. Starting prices are shown below; anything extra is confirmed with you before payment.
-          </p>
-          {plans[0] && (
-            <p className="mt-8 border-t border-line-strong pt-5">
-              <span className="meta-label block">
-                {plans[0].name} starts at
+    <div className="py-8 sm:py-12">
+      {/* ---------- Header: services + prices in the first screen ---------- */}
+      <h1 className="rise font-display text-[32px] leading-tight font-bold tracking-tight sm:text-[40px]">
+        Services and prices
+      </h1>
+      <p className="rise rise-1 mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+        Each service is priced separately — monthly or yearly, cancel any time. Tap a service to see what is included; extra charges, where they apply, are shown before payment.
+      </p>
+      <ul className="rise rise-2 mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="All services and starting prices">
+        {plans.map((p) => (
+          <li key={p.id}>
+            <Link href={`#plan-${p.slug}`} className="block min-h-11 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-accent">
+              <span className="block text-sm font-semibold">{p.name}</span>
+              <span className="mt-0.5 block text-lg leading-tight font-bold tracking-tight text-accent-deep tabular-nums">
+                {rupees(p.monthlyPaise)}
+                <span className="text-[13px] font-medium text-ink-soft"> /month</span>
               </span>
-              <span className="numeral mt-1 block text-[clamp(2.4rem,11vw,5rem)] text-accent-deep tabular-nums">
-                {rupees(plans[0].monthlyPaise)}
-                <span className="ml-2 align-baseline font-sans text-base font-medium tracking-normal text-ink-soft not-italic">/ month</span>
-              </span>
-            </p>
-          )}
-        </div>
-      </div>
+              <span className="block text-[13px] text-ink-soft tabular-nums">or {rupees(p.yearlyPaise)} /year</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
 
       <PlansClient
         initialYearly={yearly}
-        taxNote={tax.short}
         plans={plans.map((p) => ({
           id: p.id, slug: p.slug, name: p.name, tagline: p.tagline, description: p.description,
           monthlyPaise: p.monthlyPaise, yearlyPaise: p.yearlyPaise, deliverables: p.deliverables,
@@ -85,17 +76,12 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
             {
               label: "Premium template (optional)",
               value: "One-time, at publish",
-              note: "Only if you choose one. Build and preview first; the one-time price on the template page is due only when you publish, never added to your plan total.",
+              note: "Only if you choose one. Build first; the one-time price on the template page is due only when you publish, never added to your plan total.",
             },
             {
               label: "Domain",
               value: "Registration fee separate",
-              note: "Publish on a Louis Agent address, or connect a domain you own. Registering a new domain costs its registration fee, shown before you confirm, and the domain stays in your name.",
-            },
-            {
-              label: settings.taxLabel || "GST",
-              value: tax.value,
-              note: tax.note,
+              note: "Publish on your Agent Louis website link (/site/yourbusiness). Custom-domain setup is assisted by our team. Registering a new domain costs its registration fee, shown before you confirm, and the domain stays in your name.",
             },
             {
               label: "Ad spend and message charges",

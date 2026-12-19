@@ -6,6 +6,7 @@ import { verifyMfaLoginAction } from "@/lib/mfa-actions";
 import { MfaEnrollPanel } from "@/components/mfa-bits";
 import { Notice, inputCls, btnGhost } from "@/components/ui";
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Two-factor sign-in — Agent Louis", robots: { index: false, follow: false } };
 
 /* Second-factor screen. Reached only with an MFA-pending session (password
    already proven). Enrolled accounts enter a code; accounts past their
@@ -21,7 +22,7 @@ export default async function LoginMfa({ searchParams }: { searchParams: Promise
     : await claimPendingSecret(pending!.id);
   return (
     <div className="rise mx-auto w-full max-w-md py-10">
-      <p className="eyebrow">Louis Agent · Sign-in</p>
+      <p className="eyebrow">Agent Louis · Sign-in</p>
       <h1 className="display-md mt-3">{enrolled ? "Enter your code" : "Set up two-factor authentication"}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
         {enrolled

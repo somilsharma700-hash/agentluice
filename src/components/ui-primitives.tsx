@@ -5,12 +5,12 @@ import { cn } from "@/components/cn";
 /* ---------- Primitives ---------- */
 
 export const buttonVariants = cva(
-  "inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-full text-sm whitespace-nowrap font-semibold tracking-[-0.01em] transition-all duration-200 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
+  "inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-xl text-center text-sm leading-tight font-semibold tracking-[-0.01em] transition-all duration-200 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] [&>svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-accent text-white shadow-[0_8px_20px_-8px_rgba(12,90,76,.55)] hover:bg-accent-deep hover:-translate-y-px",
-        ink: "bg-ink text-paper shadow-[0_8px_20px_-8px_rgba(22,33,28,.5)] hover:-translate-y-px",
+        primary: "bg-accent text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,.55)] hover:bg-accent-deep hover:-translate-y-px",
+        ink: "bg-ink text-paper shadow-[0_8px_20px_-8px_rgba(15,23,42,.5)] hover:-translate-y-px",
         outline: "border border-line-strong bg-surface text-ink hover:border-ink hover:-translate-y-px",
         ghost: "text-ink-soft hover:bg-paper-deep hover:text-ink",
       },
@@ -56,7 +56,7 @@ export function EvidenceBadge({ value }: { value: string }) {
 }
 
 export const inputCls =
-  "w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(22,33,28,.04)] transition placeholder:text-ink-faint";
+  "w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-ink-faint";
 export const btnCls = buttonVariants({ variant: "primary", size: "md" });
 export const btnGhost = buttonVariants({ variant: "outline", size: "sm" });
 

@@ -71,7 +71,7 @@ export function invoicePdf(
   const add = (text: string, size = 11, bold = false, gap = 18) => {
     lines.push({ text, size, bold, y }); y -= gap;
   };
-  add(invoice.sellerName || "Louis Agent", 22, true, 30);
+  add(invoice.sellerName || "Agent Louis", 22, true, 30);
   for (const l of wrap(invoice.sellerAddress)) add(l, 10, false, 14);
   if (invoice.sellerGstin) add(`GSTIN: ${invoice.sellerGstin}`, 10, false, 14);
   y -= 8;

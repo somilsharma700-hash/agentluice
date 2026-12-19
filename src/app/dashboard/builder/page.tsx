@@ -9,7 +9,7 @@ import { HONEST } from "@/lib/status";
 import { aiCopyConfigured } from "@/lib/integrations";
 import { Badge, Notice, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
-import { SitePreview, SAMPLE_PHOTO, demoContent, sampleServices, sampleBusiness } from "@/components/site-preview";
+import { SitePreview, SAMPLE_PHOTO, TEMPLATE_PHOTO, demoContent, sampleServices, sampleBusiness } from "@/components/site-preview";
 export const dynamic = "force-dynamic";
 
 function StepRail({ current }: { current: number }) {
@@ -56,15 +56,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const selected = templates.find((t) => t.slug === sp.template) ?? templates[0];
   return (
     <div>
-      <Eyebrow>Louis Agent · Website</Eyebrow>
+      <Eyebrow>Agent Louis · Website</Eyebrow>
       <h1 className="display-lg mt-3">Website builder</h1>
       <p className="lede mt-3 max-w-2xl">
         Choose a template, add your business basics, then use the suggestion cards made for your template. Review, refine and publish.
       </p>
-      <StepRail current={1} />
+      <StepRail current={sp.template && selected?.slug === sp.template ? 2 : 1} />
       <div className="mt-5 space-y-3">
         {sp.error && <Notice tone="err">{sp.error}</Notice>}
         {sp.notice && <Notice>{sp.notice}</Notice>}
+        {sp.template && selected?.slug === sp.template && (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-accent-soft/60 px-4 py-3 text-sm" role="status">
+            <span><strong className="font-semibold">{selected.name}</strong> is selected. Add your business basics to create your draft, or pick a different template below.</span>
+            <a href="#business-basics" className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 font-semibold text-white transition-colors hover:bg-accent-deep">
+              Continue to business basics <ArrowRight size={14} aria-hidden />
+            </a>
+          </p>
+        )}
       </div>
 
       {sites.length > 0 && (
@@ -77,12 +85,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             {sites.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3.5 text-sm">
                 <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${s.status === "PUBLISHED" ? "bg-accent" : "bg-line-strong"}`} />
-                <Link href={`/dashboard/builder/${s.id}`} className="font-display text-[17px] font-semibold text-ink underline-offset-4 hover:underline">{s.name}</Link>
+                <Link href={`/dashboard/builder/${s.id}`} className="font-display text-[17px] font-semibold text-ink tap-inline underline-offset-4 hover:underline">{s.name}</Link>
                 <Badge tone={s.status === "PUBLISHED" ? "active" : "neutral"}>{s.status === "PUBLISHED" ? "Published" : "Draft"}</Badge>
                 <span className="text-ink-soft">{s.template.name}</span>
                 <span className="ml-auto flex items-center gap-4">
                   {s.status === "PUBLISHED" && s.subdomain && (
-                    <Link href={`/site/${s.subdomain}`} className="font-semibold text-accent-deep underline underline-offset-4">View live</Link>
+                    <Link href={`/site/${s.subdomain}`} className="font-semibold text-accent-deep underline tap-inline underline-offset-4">View live</Link>
                   )}
                   <Link href={`/dashboard/builder/${s.id}`} className="inline-flex items-center gap-1 font-semibold text-accent-deep">
                     Open <ArrowRight size={13} aria-hidden />
@@ -98,6 +106,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <h2 className="display-md"><span className="mr-2 font-mono text-sm font-semibold text-accent">01</span>Choose a template</h2>
         <p className="text-sm text-ink-soft">Premium templates can be built with freely — payment is due only when you publish.</p>
       </div>
+      {templates.length === 0 && (
+        <div className="panel mt-4 px-6 py-10 text-center">
+          <p className="display-md">No templates are available right now.</p>
+          <p className="mt-2 text-ink-soft">Your existing websites above are unaffected. Please check back shortly, or contact us from the dashboard.</p>
+        </div>
+      )}
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Templates">
         {templates.map((t) => {
           const isSelected = selected?.id === t.id;
@@ -108,12 +122,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               aria-current={isSelected ? "page" : undefined}
               className={`panel panel-hover block overflow-hidden ${isSelected ? "border-accent ring-2 ring-accent/30" : ""}`}
             >
-              {SAMPLE_PHOTO[t.category] ? (
+              {(TEMPLATE_PHOTO[t.slug] ?? SAMPLE_PHOTO[t.category]) ? (
                 <span className="relative block h-28 overflow-hidden">
-                  <Image src={SAMPLE_PHOTO[t.category]} alt="" fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
-                  <span className="absolute top-2 right-2 rounded-full bg-black/50 px-2 py-0.5 font-mono text-[9px] font-semibold tracking-[0.14em] text-white uppercase">
-                    Sample photo
-                  </span>
+                  <Image src={TEMPLATE_PHOTO[t.slug] ?? SAMPLE_PHOTO[t.category]} alt="" fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
                 </span>
               ) : (
                 <span aria-hidden className="flex h-28">
@@ -143,7 +154,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       {selected && (
         <>
-          <div className="browser-frame mt-6">
+          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <span><strong className="font-semibold">{selected.name}</strong> preview below — sample text, replaced by your details.</span>
+            <a href="#business-basics" className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 font-semibold text-white transition-colors hover:bg-accent-deep">
+              Continue to business basics <ArrowRight size={14} aria-hidden />
+            </a>
+          </p>
+          <div className="browser-frame mt-4">
             <div className="browser-bar">
               <span className="browser-dot" aria-hidden />
               <span className="browser-dot" aria-hidden />
@@ -151,7 +168,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <span className="browser-url">templates/{selected.slug}</span>
               <MetaLabel className="ml-auto hidden text-ink-faint sm:block">{selected.styleName}</MetaLabel>
             </div>
-            <div className="bg-paper-deep/50 p-3 sm:p-5">
+            <div className="preview-scroll max-h-[68vh] overflow-y-auto bg-paper-deep/50 p-3 sm:p-5" tabIndex={0} aria-label={`${selected.name} preview, scroll inside to see the full page`}>
               <SitePreview template={selected} name={sampleBusiness(selected.category, selected.slug).name} services={sampleServices(selected.category, selected.slug)} content={demoContent(selected)} demo />
             </div>
           </div>
@@ -164,13 +181,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <span className="text-ink-soft">
               {selected.description} Sections: {safeJson<string[]>(selected.sections, []).join(", ")}.
             </span>
+            <a href="#business-basics" className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-deep">
+              Continue with {selected.name} <ArrowRight size={14} aria-hidden />
+            </a>
           </div>
 
-          <section className="panel mt-10 p-6 sm:p-8">
+          <section id="business-basics" className="panel mt-10 scroll-mt-24 p-6 sm:p-8">
             <h2 className="display-md"><span className="mr-2 font-mono text-sm font-semibold text-accent">02</span>Your business basics — {selected.name}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">
               {selected.tier === "PAID" && !owned.has(selected.id)
-                ? "Premium template: preview and build freely. Purchase is needed only to publish."
+                ? "Premium template: build freely. Purchase is needed only to publish."
                 : "This template is ready to use."}
             </p>
             <form action={createSiteAction} className="mt-6 grid gap-5 sm:grid-cols-2">
@@ -178,7 +198,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <input type="hidden" name="template" value={selected.slug} />
               <div>
                 <label htmlFor="b-name" className="block text-sm font-semibold">Business name</label>
-                <input id="b-name" name="name" required className={`${inputCls} mt-1.5`} placeholder="For example: Sharma Salon" />
+                <input id="b-name" name="name" required minLength={2} maxLength={80} className={`${inputCls} mt-1.5`} placeholder="For example: Sharma Salon" />
               </div>
               <div>
                 <label htmlFor="b-cat" className="block text-sm font-semibold">Business type</label>
@@ -190,18 +210,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </div>
               <div>
                 <label htmlFor="b-phone" className="block text-sm font-semibold">Phone</label>
-                <input id="b-phone" name="phone" type="tel" autoComplete="tel" className={`${inputCls} mt-1.5`} />
+                <input id="b-phone" name="phone" type="tel" autoComplete="tel" required maxLength={20}
+                  pattern="[+0-9][0-9 ()-]{6,19}" title="Enter a valid phone number, for example +91 98765 43210"
+                  placeholder="+91 98765 43210" className={`${inputCls} mt-1.5`} />
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">Shown on your website so customers can call you. Needed to publish.</p>
               </div>
               <div>
                 <label htmlFor="b-wa" className="block text-sm font-semibold">WhatsApp number</label>
-                <input id="b-wa" name="whatsapp" type="tel" autoComplete="tel" className={`${inputCls} mt-1.5`} />
+                <input id="b-wa" name="whatsapp" type="tel" autoComplete="tel" maxLength={20}
+                  pattern="[+0-9][0-9 ()-]{6,19}" title="Enter a valid WhatsApp number, for example +91 98765 43210"
+                  placeholder="Same as phone, if you use WhatsApp" className={`${inputCls} mt-1.5`} />
                 <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">The booking button on your website opens a chat to this number.</p>
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="b-services" className="block text-sm font-semibold">
                   Services, one per line <span className="font-normal text-ink-soft">(add prices only if you want them shown)</span>
                 </label>
-                <textarea id="b-services" name="services" rows={4} className={`${inputCls} mt-1.5`} placeholder={"Haircut\nHair colour\nFacial"} />
+                <textarea id="b-services" name="services" rows={4} required maxLength={1200} className={`${inputCls} mt-1.5`} placeholder={"Haircut\nHair colour\nFacial"} />
                 <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">Write a price after a dash to show it on the site, for example: Haircut — ₹499</p>
               </div>
               <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5 sm:col-span-2">

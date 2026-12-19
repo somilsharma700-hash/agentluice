@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" role="img" aria-label="C · Open Signal logo direction sheet">
+<title>C · Open Signal — Agent Louis logo direction</title>
+<defs><g id="symC" fill="none" stroke-linecap="round">
+<path d="M22 82 C22 50 36 30 50 16 C64 30 78 50 78 82" style="stroke:var(--bg)" stroke-width="10"/>
+<path d="M12 64 Q50 82 88 52" style="stroke:var(--ac)" stroke-width="5.5"/>
+<path d="M50 2 L52.4 8.6 L59 11 L52.4 13.4 L50 20 L47.6 13.4 L41 11 L47.6 8.6 Z" style="fill:var(--ac)" stroke="none"/>
+</g></defs>
+<rect width="1280" height="860" fill="#F4F1EA"/>
+<text x="56" y="58" font-family="Inter,Helvetica,Arial,sans-serif" font-size="15" letter-spacing="4" fill="#6B6B63">DIRECTION C</text>
+<text x="56" y="96" font-family="Georgia,serif" font-size="36" fill="#14201B">C · Open Signal</text>
+<text x="56" y="124" font-family="Inter,Helvetica,Arial,sans-serif" font-size="15" fill="#55554E">No container: A drawn as two converging arcs, orbit swoosh as crossbar, sparkle as node; lowercase humanist wordmark.</text>
+<g><rect x="56" y="156" width="568" height="248" rx="18" fill="#FBF7EE" stroke="#D8D2C4"/><text x="80" y="190" font-family="Inter,Helvetica,Arial,sans-serif" font-size="11" letter-spacing="3" fill="#0C2E25" opacity="0.62">PRIMARY — LIGHT</text>
+<g style="--bg:#0C2E25;--fg:#FBF7EE;--ac:#B98A1B" transform="translate(100,228) scale(1.18)"><use href="#symC"/></g>
+<text x="244" y="288" font-family="Inter,Helvetica,Arial,sans-serif" font-weight="650" letter-spacing="-0.5" font-size="40" fill="#0C2E25">agent louis</text>
+<text x="246" y="320" font-family="Inter,Helvetica,Arial,sans-serif" letter-spacing="0.4" font-size="11" fill="#0C2E25" opacity="0.72">Your AI business co-founder</text>
+</g>
+<g><rect x="656" y="156" width="568" height="248" rx="18" fill="#0C2E25" stroke="#D8D2C4"/><text x="680" y="190" font-family="Inter,Helvetica,Arial,sans-serif" font-size="11" letter-spacing="3" fill="#F3E9D2" opacity="0.62">PRIMARY — DARK</text>
+<g style="--bg:#F3E9D2;--fg:#0C2E25;--ac:#D9B44A" transform="translate(700,228) scale(1.18)"><use href="#symC"/></g>
+<text x="844" y="288" font-family="Inter,Helvetica,Arial,sans-serif" font-weight="650" letter-spacing="-0.5" font-size="40" fill="#F3E9D2">agent louis</text>
+<text x="846" y="320" font-family="Inter,Helvetica,Arial,sans-serif" letter-spacing="0.4" font-size="11" fill="#F3E9D2" opacity="0.72">Your AI business co-founder</text>
+</g>
+<g><rect x="56" y="436" width="568" height="248" rx="18" fill="#FFFFFF" stroke="#D8D2C4"/><text x="80" y="470" font-family="Inter,Helvetica,Arial,sans-serif" font-size="11" letter-spacing="3" fill="#111111" opacity="0.62">MONO — BLACK ON WHITE</text>
+<g style="--bg:#111111;--fg:#FFFFFF;--ac:#111111" transform="translate(100,508) scale(1.18)"><use href="#symC"/></g>
+<text x="244" y="568" font-family="Inter,Helvetica,Arial,sans-serif" font-weight="650" letter-spacing="-0.5" font-size="40" fill="#111111">agent louis</text>
+<text x="246" y="600" font-family="Inter,Helvetica,Arial,sans-serif" letter-spacing="0.4" font-size="11" fill="#111111" opacity="0.72">Your AI business co-founder</text>
+</g>
+<g><rect x="656" y="436" width="568" height="248" rx="18" fill="#FBF7EE" stroke="#D8D2C4"/><text x="680" y="470" font-family="Inter,Helvetica,Arial,sans-serif" font-size="11" letter-spacing="3" fill="#0C2E25" opacity="0.62">SMALL SIZE — SYMBOL + LOCKUP</text>
+<g style="--bg:#0C2E25;--fg:#FBF7EE;--ac:#B98A1B" transform="translate(688,540) scale(0.16)"><use href="#symC"/></g>
+<text x="688" y="578" font-family="Inter,Helvetica,Arial,sans-serif" font-size="11" fill="#0C2E25">16px</text>
+<g style="--bg:#0C2E25;--fg:#FBF7EE;--ac:#B98A1B" transform="translate(738,532) scale(0.24)"><use href="#symC"/></g>
+<text x="738" y="578" font-family="Inter,Helvetica,Arial,sans-serif" font-size="11" fill="#0C2E25">24px</text>
+<g style="--bg:#0C2E25;--fg:#FBF7EE;--ac:#B98A1B" transform="translate(796,524) scale(0.32)"><use href="#symC"/></g>
+<text x="796" y="578" font-family="Inter,Helvetica,Arial,sans-serif" font-size="11" fill="#0C2E25">32px</text>
+<g style="--bg:#0C2E25;--fg:#FBF7EE;--ac:#B98A1B" transform="translate(862,508) scale(0.48)"><use href="#symC"/></g>
+<text x="862" y="578" font-family="Inter,Helvetica,Arial,sans-serif" font-size="11" fill="#0C2E25">48px</text>
+<g style="--bg:#0C2E25;--fg:#FBF7EE;--ac:#B98A1B" transform="translate(688,612) scale(0.36)"><use href="#symC"/></g>
+<text x="738" y="638" font-family="Inter,Helvetica,Arial,sans-serif" font-weight="650" letter-spacing="-0.5" font-size="21" fill="#0C2E25">agent louis</text>
+</g>
+</svg>

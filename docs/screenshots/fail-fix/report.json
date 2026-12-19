@@ -1,0 +1,50 @@
+[
+  {
+    "name": "plans",
+    "viewport": "390",
+    "status": 200,
+    "overflow": 0,
+    "h1": "Services and prices",
+    "consoleErrors": []
+  },
+  {
+    "name": "checkout",
+    "viewport": "390",
+    "status": 200,
+    "overflow": 0,
+    "h1": "Website plan",
+    "consoleErrors": []
+  },
+  {
+    "name": "social",
+    "viewport": "390",
+    "status": 200,
+    "overflow": 0,
+    "h1": "Regular posts, planned with our team.",
+    "consoleErrors": []
+  },
+  {
+    "name": "plans",
+    "viewport": "1440",
+    "status": 200,
+    "overflow": 0,
+    "h1": "Services and prices",
+    "consoleErrors": []
+  },
+  {
+    "name": "checkout",
+    "viewport": "1440",
+    "status": 200,
+    "overflow": 0,
+    "h1": "Website plan",
+    "consoleErrors": []
+  },
+  {
+    "name": "social",
+    "viewport": "1440",
+    "status": 200,
+    "overflow": 0,
+    "h1": "Regular posts, planned with our team.",
+    "consoleErrors": []
+  }
+]

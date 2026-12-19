@@ -183,6 +183,19 @@ async function main() {
   ok("domain buy creates no order/invoice", !pdf.includes('makeOrder(tx, user.id, "DOMAIN"'));
   ok("pending resume/cancel actions exist",
     pdf.includes("resumePendingOrderAction") && pdf.includes("cancelPendingOrderAction"));
+  ok("domain basic caps wired (10 total / 3 subdomains)",
+    pdf.includes("domainCapReached") && pdf.includes("total >= 10") && pdf.includes("subs >= 3"));
+  // Flow basics: period-end month clamp + exact paise display
+  const jan31 = orders.addMonthsClamped(new Date(2027, 0, 31), 1);
+  const feb29 = orders.addMonthsClamped(new Date(2028, 1, 29), 12);
+  ok("addMonthsClamped 31Jan+1=28Feb, 29Feb+12=28Feb",
+    jan31.getMonth() === 1 && jan31.getDate() === 28 &&
+    feb29.getFullYear() === 2029 && feb29.getMonth() === 1 && feb29.getDate() === 28,
+    `${jan31} ${feb29}`);
+  const { rupees } = await import("../src/lib/catalog");
+  ok("rupees exact paise, whole rupees clean",
+    rupees(99900) === "₹999" && rupees(117882) === "₹1,178.82" && rupees(50) === "₹0.50",
+    `${rupees(99900)} ${rupees(117882)} ${rupees(50)}`);
   const mig = readFileSync("prisma/migrations/20261219050000_backend_persona/migration.sql", "utf8");
   const migPg = readFileSync("prisma-postgres/migrations/20261219050000_backend_persona/migration.sql", "utf8");
   ok("both migrations present + legacy zero domain cleanup",

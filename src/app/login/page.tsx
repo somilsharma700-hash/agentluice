@@ -6,7 +6,8 @@ import { Notice } from "@/components/ui";
 import { PasswordField } from "./password-field";
 import { EasyLogin } from "@/components/easy-login";
 import { googleConfigured } from "@/lib/easy-auth";
-const pillCls = "w-full rounded-full border border-line-strong bg-surface px-5 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(22,33,28,.04)] transition placeholder:text-ink-faint";
+export const metadata = { title: "Log in — Agent Louis", robots: { index: false, follow: false } };
+const pillCls = "w-full rounded-xl border border-line-strong bg-surface px-5 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-ink-faint";
 
 export default async function Login({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
@@ -19,7 +20,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
     <div className="mx-auto grid max-w-5xl gap-6 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
       <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-8 lg:flex lg:flex-col">
         <p className="font-display text-[22px] font-semibold tracking-tight">
-          Louis<span className="text-mint"> Agent</span>
+          Agent<span className="text-mint"> Louis</span>
         </p>
         <div className="mt-auto">
           <p className="display-md max-w-sm text-paper-band">
@@ -37,7 +38,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
             ))}
           </ul>
         </div>
-        <p className="mt-10 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">Louis Agent</p>
+        <p className="mt-10 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">Agent Louis</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
         <p className="eyebrow">Log in</p>
@@ -54,7 +55,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
           <input type="hidden" name="next" value={safeNext(sp.next)} />
           <div>
             <label htmlFor="login-email" className="block text-[13px] font-semibold">Email</label>
-            <input id="login-email" name="email" type="email" required autoComplete="email"
+            <input id="login-email" name="email" type="email" required autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
               aria-invalid={credentialError ? true : undefined}
               aria-describedby={credentialError ? "login-password-error" : undefined}
               className={`${pillCls} mt-1.5 ${credentialError ? "border-brick" : ""}`} placeholder="you@example.com" />
@@ -62,17 +63,17 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
           <PasswordField id="login-password" name="password" label="Password"
             autoComplete="current-password" error={credentialError} />
           <label className="flex items-center gap-2.5 text-sm text-ink-soft">
-            <input id="remember-me" type="checkbox" name="remember" defaultChecked className="h-4 w-4 accent-[#0b5d4f]" />
+            <input id="remember-me" type="checkbox" name="remember" defaultChecked className="h-4 w-4 accent-[#2563eb]" />
             Keep me logged in on this device
           </label>
           <SubmitButton className="w-full rounded-full py-3" pendingLabel="Logging in…">Log in</SubmitButton>
           <p className="text-sm text-ink-soft">
-            <Link href="/forgot" className="font-semibold text-accent-deep underline-offset-2 hover:underline">Forgot your password?</Link>
+            <Link href="/forgot" className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Forgot your password?</Link>
           </p>
         </form>
       </section>
       <p className="mt-4 text-sm text-ink-soft">
-        No account yet? <Link href={safeNext(sp.next) ? `/signup?next=${encodeURIComponent(safeNext(sp.next))}` : "/signup"} className="font-semibold text-accent-deep underline-offset-2 hover:underline">Get started</Link>
+        No account yet? <Link href={safeNext(sp.next) ? `/signup?next=${encodeURIComponent(safeNext(sp.next))}` : "/signup"} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Get started</Link>
       </p>
       </div>
     </div>

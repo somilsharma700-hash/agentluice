@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
 import {
-  isActive, subState, label, TASK_LABEL, DELIVERABLE_LABEL, fmtDate,
+  isActive, inGrace, subState, label, TASK_LABEL, DELIVERABLE_LABEL, fmtDate,
 } from "@/lib/status";
 import {
   approveDeliverableAction, cancelSubscriptionAction, resumeSubscriptionAction,
@@ -29,7 +29,9 @@ export default async function Page({
   const active = isActive(sub);
   const state = subState(sub);
   const waiting = deliverables.filter((d) => d.status === "WAITING_APPROVAL");
-  const statusBadge = active ? <Badge tone="active"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />Active</Badge>
+  const grace = inGrace(sub);
+  const statusBadge = grace ? <Badge tone="pending">Active · renew soon</Badge>
+    : active ? <Badge tone="active"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />Active</Badge>
     : state === "expired" ? <Badge tone="expired">Expired</Badge>
     : state === "pending-payment" ? <Badge tone="pending">Pending payment</Badge>
     : <Badge>Inactive</Badge>;
@@ -44,6 +46,16 @@ export default async function Page({
         {statusBadge}
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      {grace && sub?.graceUntil && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-marigold/40 bg-warn-soft px-5 py-4" role="status">
+          <p className="min-w-0 flex-1 text-[15px] leading-relaxed text-marigold">
+            <strong>Renew soon:</strong> your period ended on {fmtDate(sub.currentPeriodEnd)}, but {plan!.name} stays on until {fmtDate(sub.graceUntil)}. Renew before then so nothing pauses.
+          </p>
+          <Link href={`/checkout?plan=${plan!.slug}&billing=${sub.billing}`} className={buttonVariants({ size: "sm" })}>
+            Renew now <ArrowRight size={14} aria-hidden />
+          </Link>
+        </div>
+      )}
 
       {active ? (
         <>
@@ -58,7 +70,7 @@ export default async function Page({
               <div className="border-t border-line px-5 py-4 sm:border-t-0">
                 <dt className="text-xs font-medium text-ink-soft">Plan</dt>
                 <dd className="mt-1 text-[15px] font-semibold">{sub!.billing === "YEARLY" ? "Yearly" : "Monthly"}</dd>
-                <dd className="mt-0.5 text-sm text-ink-soft tabular-nums">active until {fmtDate(sub!.currentPeriodEnd)}{sub!.cancelAtPeriodEnd ? " · cancelled — will not renew" : ""}</dd>
+                <dd className="mt-0.5 text-sm text-ink-soft tabular-nums">{grace && sub!.graceUntil ? `period ended ${fmtDate(sub!.currentPeriodEnd)} · stays on until ${fmtDate(sub!.graceUntil)}` : `active until ${fmtDate(sub!.currentPeriodEnd)}${sub!.cancelAtPeriodEnd ? " · cancelled — will not renew" : ""}`}</dd>
               </div>
               <div className="border-t border-line px-5 py-4 sm:border-t-0">
                 <dt className="text-xs font-medium text-ink-soft">From our team</dt>
@@ -162,16 +174,16 @@ export default async function Page({
             </ul>
           </div>
           <div className="band-ink flex flex-col justify-center p-5 sm:p-6">
-            <MetaLabel as="p" className="text-[#9fc4b4]">{plan!.name}</MetaLabel>
+            <MetaLabel as="p" className="text-[#bfdbfe]">{plan!.name}</MetaLabel>
             <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
-              {rupees(plan!.monthlyPaise)}<span className="text-base font-normal text-[#c3cec5]">/month</span>
+              {sub?.billing === "YEARLY" ? <>{rupees(plan!.yearlyPaise)}<span className="text-base font-normal text-[#cbd5e1]">/year</span></> : <>{rupees(plan!.monthlyPaise)}<span className="text-base font-normal text-[#cbd5e1]">/month</span></>}
             </p>
             {plan!.active ? (
-              <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY`} className={`${buttonVariants({ size: "md" })} mt-5 w-full tabular-nums`}>
-                {state === "expired" || state === "cancelled" ? "Renew" : "Upgrade"} to {plan!.name} · {rupees(plan!.monthlyPaise)}/month <ArrowRight size={15} aria-hidden />
+              <Link href={`/checkout?plan=${plan!.slug}&billing=${sub?.billing ?? "MONTHLY"}`} className={`${buttonVariants({ size: "md" })} mt-5 w-full tabular-nums`}>
+                {state === "expired" || state === "cancelled" ? "Renew" : "Upgrade"} to {plan!.name} · {sub?.billing === "YEARLY" ? `${rupees(plan!.yearlyPaise)}/year` : `${rupees(plan!.monthlyPaise)}/month`} <ArrowRight size={15} aria-hidden />
               </Link>
             ) : (
-              <p className="mt-5 text-sm">This plan is not available for new purchase right now. <Link href="/contact" className="font-semibold text-white underline underline-offset-2">Talk to us</Link></p>
+              <p className="mt-5 text-sm">This plan is not available for new purchase right now. <Link href="/contact" className="font-semibold text-white underline tap-inline underline-offset-2">Talk to us</Link></p>
             )}
           </div>
         </section>

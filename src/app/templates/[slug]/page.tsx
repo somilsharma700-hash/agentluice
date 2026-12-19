@@ -9,7 +9,8 @@ import { Badge, Eyebrow, MetaLabel, SectionHeading, buttonVariants } from "@/com
 import { SitePreviewThumb, demoContent, sampleBusiness, sampleServices } from "@/components/site-preview";
 import { PreviewStage } from "./preview-stage";
 import { TemplateStickyCta } from "./sticky-cta";
-import { loadPublicSettings, payablePaise, taxSummary } from "@/components/buyer-trust";
+import { loadPublicSettings, payablePaise } from "@/components/buyer-trust";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -23,11 +24,12 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { slug } = await params;
   const t = await getTemplate(slug);
-  if (!t) return { title: "Template not found — Louis Agent" };
-  return {
-    title: `${t.name} template for ${t.category} — Louis Agent`,
-    description: `${t.description} ${t.tier === "PAID" ? `Premium template, ${rupees(t.pricePaise)} one-time, paid only when you publish.` : "Included with the Website plan."} Preview it with sample content, then build with your own details.`,
-  };
+  if (!t) return { title: "Template not found — Agent Louis" };
+  return pageMetadata({
+    title: `${t.name} template for ${t.category} — Agent Louis`,
+    description: `${t.description} ${t.tier === "PAID" ? `Premium template, ${rupees(t.pricePaise)} one-time, paid only when you publish.` : "Included with the Website plan."} See it in full, then build with your own details.`,
+    path: `/templates/${t.slug}`,
+  });
 }
 
 /* What the owner actually fills in per section — no invented features. */
@@ -51,7 +53,7 @@ const SECTION_NOTES: Record<string, string> = {
   Bridal: "Bridal and occasion packages, with trial and booking details you set.",
   "Timings & location": "Opening hours and directions, so customers know when to come.",
   "Meet your doctor": "Your doctor's name, qualifications and experience, in your words.",
-  "Demo class": "How a new student books a free demo class with you.",
+  "Trial class": "How a new student books a free trial class with you.",
   "New arrivals": "The latest pieces in store, updated as stock changes.",
   "Free trial": "How a new member books a trial session with you.",
   "Service area": "The neighbourhoods you cover for home visits.",
@@ -79,7 +81,6 @@ export default async function TemplateDetail(
     db.plan.findUnique({ where: { slug: "website" } }),
     loadPublicSettings(),
   ]);
-  const tax = taxSummary(settings);
   const firstMonthPaise = websitePlan
     ? payablePaise(websitePlan.monthlyPaise, settings) + (t.tier === "PAID" ? payablePaise(t.pricePaise, settings) : 0)
     : 0;
@@ -90,18 +91,26 @@ export default async function TemplateDetail(
     ...all.filter((x) => x.id !== t.id && x.category === t.category),
     ...all.filter((x) => x.id !== t.id && x.category !== t.category),
   ].slice(0, 3);
+  // Premium must read as visibly more than the included template in the
+  // same trade — name the extra sections instead of asking for trust.
+  const includedSibling = premium
+    ? all.find((x) => x.category === t.category && x.tier !== "PAID")
+    : undefined;
+  const extraSections = includedSibling
+    ? sections.filter((x) => !parseList<string>(includedSibling.sections).includes(x))
+    : [];
   const buildHref = user
     ? `/dashboard/builder?template=${t.slug}`
     : `/signup?next=${encodeURIComponent(`/dashboard/builder?template=${t.slug}`)}`;
 
   return (
-    <div className="py-10 pb-28 sm:py-14 lg:pb-14">
+    <div className="py-6 pb-28 sm:py-10 lg:pb-14">
       <Link href="/templates" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-deep underline-offset-4 hover:underline">
         <ArrowLeft size={15} aria-hidden /> All templates
       </Link>
 
       {/* ---------- Header: name, tier, price, try-before-buy ---------- */}
-      <div className="mt-6 grid items-end gap-8 md:grid-cols-12">
+      <div className="mt-4 grid items-start gap-5 md:grid-cols-12 md:gap-8">
         <div className="rise md:col-span-7 lg:col-span-8">
           <Eyebrow rule>{t.category} · {t.styleName}</Eyebrow>
           <h1 className="display-xl mt-4">{t.name}</h1>
@@ -128,35 +137,63 @@ export default async function TemplateDetail(
               : "No separate template fee. Build now; publishing runs on the Website plan."}
           </p>
           {websitePlan && (
-            <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm text-ink-soft">
+            <>
+            <dl className="mt-4 hidden space-y-2 border-t border-line pt-4 text-sm text-ink-soft md:block">
               <div className="flex items-baseline justify-between gap-3">
                 <dt>Template</dt>
                 <dd className="font-semibold text-ink tabular-nums">{premium ? `${rupees(t.pricePaise)} one-time at publish` : "Included"}</dd>
               </div>
               <div className="flex items-baseline justify-between gap-3">
                 <dt>Website plan</dt>
-                <dd className="font-semibold text-ink tabular-nums">{rupees(websitePlan.monthlyPaise)}/month · {rupees(websitePlan.yearlyPaise)}/year</dd>
+                <dd className="font-semibold text-ink tabular-nums">{rupees(payablePaise(websitePlan.monthlyPaise, settings))}/month · {rupees(payablePaise(websitePlan.yearlyPaise, settings))}/year</dd>
               </div>
               <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2">
                 <dt className="font-semibold text-ink">First month total</dt>
                 <dd className="font-bold text-ink tabular-nums">{rupees(firstMonthPaise)}</dd>
               </div>
-              <p className="text-[13px] leading-relaxed">
-                After that, only the Website plan renews — manually, with no auto-charge. {tax.short}
-              </p>
             </dl>
+            <p className="mt-2 hidden text-[13px] leading-relaxed text-ink-soft md:block">
+              After that, only the Website plan renews — manually, with no auto-charge.
+            </p>
+            </>
           )}
           <Link href={buildHref} className={`${buttonVariants({ size: "lg" })} mt-5 w-full`}>
             Try it with your details <ArrowRight size={16} aria-hidden />
           </Link>
-          <Link href="/plans" className="mt-1 flex min-h-11 items-center justify-center text-center text-sm font-semibold text-accent-deep underline underline-offset-4">
+          <Link href="/plans" className="mt-1 hidden min-h-11 md:flex items-center justify-center text-center text-sm font-semibold text-accent-deep underline underline-offset-4">
             See Website plan pricing
           </Link>
         </div>
       </div>
 
+      {premium && (
+        <section aria-label={`What ${t.name} adds`} className="panel mt-6 px-5 py-5 sm:px-6">
+          <h2 className="font-display text-lg font-semibold">What the premium template adds</h2>
+          <ul className="mt-3 grid gap-2 text-sm leading-relaxed text-ink-soft sm:grid-cols-2">
+            <li className="flex gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+              <span><strong className="font-semibold text-ink">{t.styleName} layout</strong> — a different page structure, not a recolour{includedSibling ? ` of ${includedSibling.name}` : ""}.</span></li>
+            {extraSections.length > 0 && (
+              <li className="flex gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                <span><strong className="font-semibold text-ink">Extra sections:</strong> {extraSections.join(", ")}.</span></li>
+            )}
+            <li className="flex gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+              <span><strong className="font-semibold text-ink">{sections.length} sections</strong> on one page, each filled with your own details in the builder.</span></li>
+            <li className="flex gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+              <span>Try it free with your details — the {rupees(t.pricePaise)} is paid <strong className="font-semibold text-ink">once, only when you publish</strong>.</span></li>
+          </ul>
+          {includedSibling && (
+            <p className="mt-3 text-sm text-ink-soft">
+              Prefer the included option?{" "}
+              <Link href={`/templates/${includedSibling.slug}`} className="font-semibold text-accent-deep underline underline-offset-4">
+                See {includedSibling.name}
+              </Link>{" "}— it comes with the Website plan.
+            </p>
+          )}
+        </section>
+      )}
+
       {/* ---------- Big preview ---------- */}
-      <div className="rise rise-2 mt-10">
+      <div className="rise rise-2 mt-6 md:mt-10">
         <PreviewStage template={{ palette: t.palette, surface: t.surface, name: t.name, category: t.category, layout: t.layout, sections: t.sections, slug: t.slug }} />
       </div>
 
@@ -208,7 +245,7 @@ export default async function TemplateDetail(
                     "Bought once — it stays available on your account permanently.",
                   ]
                 : [
-                    "Licensed for one business website on your account while you use Louis Agent.",
+                    "Licensed for one business website on your account while you use Agent Louis.",
                     "Premium templates remain available later if you want a different layout.",
                   ]
               ).map((x) => (
@@ -220,8 +257,8 @@ export default async function TemplateDetail(
             </ul>
             <p className="mt-5 flex gap-2.5 border-t border-line pt-4 text-sm leading-relaxed text-ink-soft">
               <Lock size={16} className="mt-0.5 shrink-0 text-brass" aria-hidden />
-              Your draft stays private until you publish. Sample text and sample prices from the
-              preview are never published as yours.
+              Your draft stays private until you publish. The words and prices shown here are
+              replaced by your own details — they are never published as yours.
             </p>
             <Link href={buildHref} className={`${buttonVariants({ size: "lg" })} mt-6 w-full`}>
               Start building — free to try <ArrowRight size={16} aria-hidden />
@@ -243,7 +280,7 @@ export default async function TemplateDetail(
                       <span className="browser-dot" aria-hidden />
                       <span className="browser-dot" aria-hidden />
                       <span className="browser-dot" aria-hidden />
-                      <span className="browser-url">Template preview</span>
+                      <span className="browser-url">{r.name}</span>
                     </div>
                     <div className="bg-paper-deep/50 p-3">
                       <SitePreviewThumb template={r} name={sampleBusiness(r.category, r.slug).name} services={sampleServices(r.category, r.slug)} content={demoContent(r)} />

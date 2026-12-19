@@ -4,7 +4,8 @@ import { Notice } from "@/components/ui";
 import { safeNext } from "@/lib/auth";
 import { SubmitButton } from "@/components/client-bits";
 import { PasswordField } from "../login/password-field";
-const pillCls = "w-full rounded-full border border-line-strong bg-surface px-5 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(22,33,28,.04)] transition placeholder:text-ink-faint";
+export const metadata = { title: "Create account — Agent Louis", robots: { index: false, follow: false } };
+const pillCls = "w-full rounded-xl border border-line-strong bg-surface px-5 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-ink-faint";
 
 export default async function Signup({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
@@ -15,11 +16,20 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
   const passwordError = sp.error && /password of at least/i.test(sp.error) ? sp.error : undefined;
   const emailError = sp.error && /valid email|could not create/i.test(sp.error) ? sp.error : undefined;
   const bannerError = sp.error && !nameError && !passwordError && !emailError ? sp.error : undefined;
+  const next = safeNext(sp.next);
+  // Arriving from a plan CTA: say plainly that the account comes first
+  // and the chosen plan is waiting at checkout (docs/63 §2).
+  const fromCheckout = next.startsWith("/checkout");
+  const nextParams = (() => { try { return new URL(next, "https://x.invalid").searchParams; } catch { return new URLSearchParams(); } })();
+  const chosenTemplate = (nextParams.get("template") ?? "").replace(/-/g, " ");
+  const chosenPlan = (nextParams.get("plan") ?? "").replace(/-/g, " ");
+  const toBuilder = next.startsWith("/dashboard/builder");
+  const templateTitle = chosenTemplate.replace(/\b\w/g, (c) => c.toUpperCase());
   return (
     <div className="mx-auto grid max-w-5xl gap-6 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
       <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-8 lg:flex lg:flex-col">
         <p className="font-display text-[22px] font-semibold tracking-tight">
-          Louis<span className="text-mint"> Agent</span>
+          Agent<span className="text-mint"> Louis</span>
         </p>
         <div className="mt-auto">
           <p className="display-md max-w-sm text-paper-band">
@@ -37,19 +47,27 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
             ))}
           </ul>
         </div>
-        <p className="mt-10 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">Louis Agent</p>
+        <p className="mt-10 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">Agent Louis</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
         <p className="eyebrow">Get started</p>
-      <h1 className="display-md mt-3">Get started</h1>
+      <h1 className="display-md mt-3">{fromCheckout ? "Create your account to continue" : toBuilder && templateTitle ? `Build with ${templateTitle}` : "Get started"}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-        Create an account, choose a plan, set up your domain and build your website
-        from a template.
+        {fromCheckout
+          ? "Your chosen plan stays selected. Create your account and you go straight to checkout, where you review the price before paying — nothing is charged for creating an account."
+          : toBuilder
+            ? "Create your account and you go straight to the builder with your template selected. Add your business details, review the draft, then publish — nothing is charged for creating an account."
+            : "Create an account, choose a plan, set up your website link or domain and build your website from a template."}
       </p>
+      {(chosenPlan || chosenTemplate) && (
+        <p className="mt-4 rounded-xl border border-line bg-accent-soft/60 px-4 py-3 text-sm font-medium text-ink" role="status">
+          Your selection is saved{chosenPlan ? <>: <span className="capitalize">{chosenPlan}</span> plan</> : null}{chosenTemplate ? <> with the <span className="capitalize">{chosenTemplate}</span> template</> : null}. It will be waiting after you create your account.
+        </p>
+      )}
       {bannerError && <div className="mt-5"><Notice tone="err">{bannerError}</Notice></div>}
       <section className="panel mt-6">
         <form action={signupAction} className="space-y-4 p-6">
-          <input type="hidden" name="next" value={safeNext(sp.next)} />
+          <input type="hidden" name="next" value={next} />
           <div>
             <label htmlFor="signup-name" className="block text-[13px] font-semibold">Your name</label>
             <input id="signup-name" name="name" required minLength={2} maxLength={80} autoComplete="name"
@@ -60,7 +78,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
           </div>
           <div>
             <label htmlFor="signup-email" className="block text-[13px] font-semibold">Email</label>
-            <input id="signup-email" name="email" type="email" required autoComplete="email"
+            <input id="signup-email" name="email" type="email" required autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
               aria-invalid={emailError ? true : undefined}
               aria-describedby={emailError ? "signup-email-error" : undefined}
               maxLength={160}
@@ -71,11 +89,11 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
             autoComplete="new-password" minLength={8}
             hint="At least 8 characters." error={passwordError} />
           <SubmitButton className="w-full rounded-full py-3" pendingLabel="Creating account…">Create account</SubmitButton>
-          <p className="text-xs leading-relaxed text-ink-soft">By creating an account you agree to our <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy policy</Link>.</p>
+          <p className="text-xs leading-relaxed text-ink-soft">By creating an account you agree to our <Link href="/terms" className="tap-inline underline">terms</Link> and <Link href="/privacy" className="tap-inline underline">privacy policy</Link>.</p>
         </form>
       </section>
       <p className="mt-4 text-sm text-ink-soft">
-        Already have an account? <Link href={safeNext(sp.next) ? `/login?next=${encodeURIComponent(safeNext(sp.next))}` : "/login"} className="font-semibold text-accent-deep underline-offset-2 hover:underline">Log in</Link>
+        Already have an account? <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Log in</Link>
       </p>
       </div>
     </div>

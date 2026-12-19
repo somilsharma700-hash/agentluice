@@ -1,55 +1,81 @@
-import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
+import { ArrowRight, Check, Globe, MessageCircle, Megaphone, Plus, Search, Share2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
-import { Badge, buttonVariants } from "@/components/ui";
 import { SitePreviewThumb, demoContent, sampleServices, sampleBusiness } from "@/components/site-preview";
-import { HeroCounter } from "./hero-counter";
 import { BuyerTrust } from "@/components/buyer-trust";
+import { pageMetadata, organizationJsonLd } from "@/lib/seo";
+import { JsonLd } from "@/components/json-ld";
 export const revalidate = 60;
-export const metadata: Metadata = {
-  title: "Louis Agent — Website, WhatsApp, Social Media and Ads for local businesses",
-  description: "Choose a monthly or yearly plan, build your website from a template, connect your domain, and manage Website, WhatsApp, Social Media and Ads from one dashboard.",
-  alternates: { canonical: "/" },
-  openGraph: { title: "Louis Agent — one dashboard for local businesses", description: "Website, WhatsApp, Social Media and Ads on monthly or yearly plans, managed from one dashboard.", type: "website", url: "/" },
+export const metadata = pageMetadata({
+  title: "Agent Louis — Website, WhatsApp, social media and ads for local businesses",
+  description: "For salons, restaurants, gyms, clinics and local shops in India. Website from ₹999/month, WhatsApp, social media and ads from one dashboard. Monthly or yearly, cancel anytime.",
+  path: "/",
+  ogTitle: "Agent Louis — your business online, from ₹999/month",
+  ogDescription: "Website, WhatsApp, social media and ads for Indian local businesses, managed from one dashboard.",
+});
+
+/* Home — B Minimal SaaS (white/blue, Inter). Section order follows the
+   questions a first-time Indian business owner actually asks:
+   1 What is this, for whom, what price? (hero)
+   2 What can I buy and what does each cost? (services + prices)
+   3 What will my website look like? (real templates)
+   4 What do I have to do? (how it works)
+   5 What exactly is included? (plans with deliverables)
+   6 Can I trust this / what if I stop? (commitments + FAQ)
+   No fake proof: no invented reviews, customers or results anywhere. */
+
+const serviceHref: Record<string, string> = {
+  website: "/templates",
+  whatsapp: "/whatsapp",
+  social: "/social-media",
+  ads: "/ads",
+  geo: "/geo",
+};
+const serviceIcon: Record<string, typeof Globe> = {
+  website: Globe,
+  whatsapp: MessageCircle,
+  social: Share2,
+  ads: Megaphone,
+  geo: Search,
+};
+/* Plain words first; the plan name from the catalogue stays visible. */
+const servicePlain: Record<string, string> = {
+  website: "Your website, with call and WhatsApp buttons.",
+  whatsapp: "Bookings and enquiries on your WhatsApp number.",
+  social: "Instagram and Facebook posts, approved by you.",
+  ads: "Local ads on Meta or Google, set up by our team.",
+  geo: "Correct details for search and AI tools.",
 };
 
 const steps: [string, string][] = [
-  ["Choose a plan", "Monthly or yearly — Website, WhatsApp, Social Media, Ads or GEO / AI."],
-  ["We receive your order", "Your inquiry and order reach our team dashboard."],
-  ["Set up your domain", "Use a Louis Agent subdomain, buy a domain, or connect your own."],
-  ["Build your website", "Pick a template, use ready-made prompt suggestions, review and refine."],
-  ["Go live", "Purchased services show as Active. Others show an Upgrade button."],
+  ["Pick one service to start", "Most businesses start with the Website plan. Monthly or yearly — add WhatsApp, posts or ads later, only if you want them."],
+  ["Add your details, approve everything", "Choose a template and add your services, prices and photos. For posts and ads, our team prepares the work and nothing goes live without your approval."],
+  ["Share your link, manage in one dashboard", "Your website link goes on your Google profile, Instagram and shop board. Services you have bought show Active; the rest show Upgrade."],
 ];
 
 const homeFaqs: [string, string][] = [
-  ["Can I start with one service?", "Yes. Buy one plan, see it marked Active in your dashboard, and upgrade WhatsApp, Social Media, Ads or GEO / AI whenever you are ready."],
-  ["Who owns my domain?", "You do. Domains we register for you are set up in your name, and you can take your domain with you."],
-  ["Are prices final?", "Prices shown are starting prices. Anything extra — taxes, ad spend, message charges — is shown separately before payment."],
-  ["How do renewal and cancellation work?", "Your plan stays active until the end of the paid period. Renew from your dashboard at the price shown there; nothing is charged automatically. Cancel any time from your dashboard and the plan ends when the paid period ends."],
+  ["I already have Instagram. Why do I need a website?", "Instagram shows your photos. A website shows your services, prices, timings and location in one link that anyone can open — including customers who find you on Google and do not use Instagram."],
+  ["Can I start with just one service?", "Yes. Buy one plan, it shows Active in your dashboard, and you can add the others whenever you are ready. Nothing is bundled by force."],
+  ["What extra costs can come later?", "Only these, and each is shown before you pay: a premium template if you choose one (one-time, at publish), your domain registration fee, ad spend paid to Meta or Google, and WhatsApp message charges where they apply."],
+  ["Who owns my domain and website content?", "You do. A domain we register for you is set up in your name, and your business details, photos and prices stay yours."],
+  ["What happens if I stop paying?", "Your plan stays active until the end of the period you paid for. Nothing is charged automatically. Renew from your dashboard if you want to continue, or let it end."],
+  ["Do you promise more customers or Google ranking?", "No, and you should not trust anyone who does. We promise the work listed in your plan — a live website, set-up WhatsApp, posts and ads delivered on schedule — with prices shown before you pay."],
 ];
 
-const trustPoints = [
-  "Your domain stays in your name.",
-  "No invented reviews, prices or results on your website.",
-  "Prices shown before checkout; ad spend and message charges stay separate.",
-  "You confirm every order before any payment is due.",
-];
+const btnPrimary = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-6 text-[15px] font-semibold text-white transition hover:bg-[#1d4ed8] sm:w-auto";
+const btnGhost = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#eff6ff] px-6 text-[15px] font-semibold text-[#2563eb] transition hover:bg-[#dbeafe] sm:w-auto";
+const sectionLink = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#2563eb] hover:underline";
 
-function SectionHead({ index, title, href, linkLabel }: { index: string; title: string; href?: string; linkLabel?: string }) {
+function SectionHead({ title, sub, href, linkLabel }: { title: string; sub: string; href?: string; linkLabel?: string }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-line-strong pt-5">
-      <div className="flex items-baseline gap-4">
-        <span className="numeral text-4xl text-brass">{index}</span>
-        <h2 className="display-md">{title}</h2>
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="max-w-2xl">
+        <h2 className="text-[28px] leading-tight font-bold tracking-tight sm:text-3xl">{title}</h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-[#475569]">{sub}</p>
       </div>
       {href && linkLabel && (
-        <Link href={href} className="group inline-flex items-center gap-1 text-sm font-semibold text-accent-deep">
-          {linkLabel}
-          <ArrowUpRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </Link>
+        <Link href={href} className={sectionLink}>{linkLabel} <ArrowRight size={14} aria-hidden /></Link>
       )}
     </div>
   );
@@ -60,215 +86,283 @@ export default async function Home() {
     db.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     db.template.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
   ]);
-  // One card per trade, so the strip never repeats a sample business.
-  const strip = [...new Map(templates.map((t) => [t.category, t])).values()].slice(0, 3);
-  // Shop counter: one real template per trade, with its sample business.
-  const counterItems = [...new Map(templates.map((t) => [t.category, t])).values()].map((t) => ({
-    slug: t.slug, name: t.name, category: t.category, tier: t.tier, pricePaise: t.pricePaise,
-    template: { palette: t.palette, surface: t.surface, name: t.name, category: t.category, layout: t.layout },
-    sampleName: sampleBusiness(t.category, t.slug).name, services: sampleServices(t.category, t.slug), content: demoContent(t),
-  }));
+  const preferred = ["salon-classic", "restaurant-table", "gym-strength"]
+    .map((slug) => templates.find((t) => t.slug === slug))
+    .filter((t): t is (typeof templates)[number] => Boolean(t));
+  const strip = preferred.length === 3 ? preferred : [...new Map(templates.map((t) => [t.category, t])).values()].slice(0, 3);
+  const heroTemplate = strip[0] ?? templates[0] ?? null;
   const websitePlan = plans.find((p) => p.slug === "website") ?? plans[0] ?? null;
+  const startPrice = websitePlan ? rupees(websitePlan.monthlyPaise) : "₹999";
+
   return (
-    <div className="pb-4">
-      {/* ---------- Hero: editorial front page, shop-counter demo ---------- */}
-      <section className="relative pt-8 pb-14 sm:pt-12 lg:pb-20">
-        {/* Register meta rule */}
-        <div className="rise flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-y border-line-strong py-2.5 meta-label text-ink-soft">
-          <span>Louis Agent · For local businesses</span>
-          <span className="hidden md:inline">Website — WhatsApp — Social — Ads — GEO / AI</span>
-          <span className="text-brass">Monthly or yearly</span>
-        </div>
+    <div className="bg-white text-[#0b1220]">
+      <JsonLd data={organizationJsonLd()} />
 
-        <h1 className="rise rise-1 mt-8 max-w-5xl font-display text-[clamp(2.35rem,11vw,5.9rem)] sm:mt-10 sm:text-[clamp(2.9rem,7.2vw,5.9rem)] leading-[0.98] font-[560] tracking-[-0.025em]">
-          Your website, WhatsApp, social media and ads —{" "}
-          <em className="text-accent-deep italic underline decoration-brass decoration-[3px] underline-offset-8">one dashboard.</em>
-        </h1>
-
-        <div className="mt-10 grid items-start gap-10 sm:mt-12 md:grid-cols-12 md:gap-6 lg:gap-8">
-          <div className="rise rise-2 md:col-span-5 lg:col-span-4 lg:pt-4">
-            <p className="lede">
-              Choose a monthly or yearly plan. Build your website from a template, connect your domain, and see every service you bought marked <strong className="font-semibold text-ink">Active</strong> — the rest stay one click away as an upgrade.
+      {/* ---------- 1. Hero: what, for whom, price, next step ---------- */}
+      <section className="px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 pt-8 pb-12 sm:pt-16 lg:grid-cols-2 lg:gap-14 lg:pb-20">
+          <div>
+            <h1 className="text-[34px] leading-[1.12] font-bold tracking-[-1.2px] sm:text-[54px] sm:leading-[1.06]">
+              Your business online — website, WhatsApp, posts and ads.
+            </h1>
+            <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-[#475569]">
+              For salons, restaurants, gyms, clinics and local shops in India.
+              Start with a website from{" "}
+              <strong className="font-semibold whitespace-nowrap text-[#0b1220]">{startPrice}/month</strong>,
+              add the rest later from one dashboard.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              <Link href="/plans" className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })}>See plans <ArrowRight size={17} aria-hidden /></Link>
-              <Link href="/templates" className={buttonVariants({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}>Browse templates</Link>
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+              <Link href="/plans" className={btnPrimary}>See plans and prices <ArrowRight size={17} aria-hidden /></Link>
+              <Link href="/templates" className={btnGhost}>See website templates</Link>
             </div>
-            {/* Ledger of services, priced from the live plan list */}
-            <ul className="ledger mt-10 border-t border-line-strong" aria-label="Services and starting prices">
-              {plans.map((p, i) => (
-                <li key={p.id} className="flex h-8 items-baseline gap-3 text-sm">
-                  <span className="numeral w-7 text-base text-brass">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="font-semibold">{p.name}</span>
-                  <span aria-hidden className="flex-1 border-b border-dotted border-line-strong" />
-                  <span className="font-medium text-ink-soft tabular-nums">{rupees(p.monthlyPaise)}/mo</span>
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[13px] font-medium text-[#475569]">
+              {["Monthly or yearly", "Cancel anytime", "Domain in your name"].map((x) => (
+                <li key={x} className="inline-flex items-center gap-1.5">
+                  <Check size={14} aria-hidden className="text-[#2563eb]" />{x}
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-ink-faint">Starting prices. Taxes, ad spend and message charges are shown separately before payment.</p>
           </div>
 
-          {/* Shop counter, deliberately offset against the copy column */}
-          <div className="rise rise-3 relative md:col-span-7 lg:col-span-8 lg:ml-8">
-            <span className="stamp absolute -top-3 right-6 z-10 bg-paper text-accent-deep" aria-hidden>Try the counter</span>
-            <HeroCounter
-              items={counterItems}
-              websitePlan={websitePlan ? { slug: websitePlan.slug, name: websitePlan.name, monthlyPaise: websitePlan.monthlyPaise } : null}
-            />
-          </div>
-        </div>
-
-        {/* Asymmetric photo strip — real sample photography per trade */}
-        <div className="mt-16 grid grid-cols-2 items-start gap-4 md:grid-cols-4 lg:grid-cols-12 lg:gap-5" aria-label="Sample businesses">
-          {([
-            ["/samples/salon.webp", "Salon & Spa", "lg:col-span-4 aspect-[4/5]"],
-            ["/samples/restaurant.webp", "Restaurant & Café", "lg:col-span-3 lg:mt-16 aspect-[4/3]"],
-            ["/samples/gym.webp", "Gym & Fitness", "lg:col-span-2 lg:mt-6 aspect-[3/4]"],
-            ["/samples/boutique.webp", "Boutique & Fashion", "lg:col-span-3 lg:mt-24 aspect-[4/3]"],
-          ] as [string, string, string][]).map(([src, label, cls]) => (
-            <figure key={src} className={cls.split(" ").filter((c) => c.startsWith("lg:")).join(" ")}>
-              <div className={`relative overflow-hidden rounded-2xl border border-line ${cls.split(" ").filter((c) => c.startsWith("aspect")).join(" ")}`}>
-                <Image src={src} alt="" fill sizes="(max-width: 767px) 50vw, (max-width: 1279px) 25vw, 400px" className="object-cover" />
-                <span className="stamp absolute bottom-3 left-3 bg-paper/90 text-ink" aria-hidden>Sample</span>
-              </div>
-              <figcaption className="mt-2.5 flex items-baseline justify-between gap-2 text-[13px]">
-                <span className="font-display font-semibold tracking-tight">{label}</span>
-                <Link href={`/templates?category=${encodeURIComponent(label)}`} className="font-semibold text-accent-deep underline-offset-2 hover:underline">Templates</Link>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- How it works ---------- */}
-      <section className="py-14 lg:py-20">
-        <SectionHead index="01" title="How it works" href="/how-it-works" linkLabel="The full process" />
-        <ol className="mt-2">
-          {steps.map(([t, b], i) => (
-            <li key={t} className="grid gap-2 border-b border-line py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6">
-              <span className="numeral text-5xl text-brass sm:col-span-1">{String(i + 1).padStart(2, "0")}</span>
-              <h3 className="font-display text-xl font-semibold tracking-tight sm:col-span-4">{t}</h3>
-              <p className="max-w-xl leading-relaxed text-ink-soft sm:col-span-7">{b}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* ---------- Plans ---------- */}
-      <section className="py-14 lg:py-20">
-        <SectionHead index="02" title="Plans" href="/plans" linkLabel="Monthly and yearly pricing" />
-        <div className="mt-2">
-          {plans.map((p, i) => (
-            
-              <div key={p.id} className="group grid items-center gap-4 border-b border-line py-6 transition-colors hover:bg-surface-2 sm:grid-cols-12 sm:gap-6 sm:px-3">
-                <div className="flex items-start gap-4 sm:col-span-6">
-                  <span className="numeral w-14 shrink-0 text-5xl text-brass">{String(i + 1).padStart(2, "0")}</span>
-                  <div>
-                    <h3 className="font-display text-2xl font-semibold tracking-tight">{p.name}</h3>
-                    <p className="mt-1 max-w-md text-sm leading-relaxed text-ink-soft">{p.tagline}</p>
-                  </div>
+          {/* Real product, not stock: an actual template + how the
+              dashboard reads after purchase (labelled as an example). */}
+          <div>
+            {heroTemplate && (
+              <Link href={`/templates/${heroTemplate.slug}`} className="group block" aria-label={`View the ${heroTemplate.name} website template`}>
+                <div className="overflow-hidden rounded-[18px] border border-[#e2e8f0] bg-[#f8fafc] p-2.5 shadow-[0_20px_40px_rgba(15,23,42,0.08)] transition group-hover:shadow-[0_24px_48px_rgba(15,23,42,0.12)]">
+                  <SitePreviewThumb priority template={heroTemplate} name={sampleBusiness(heroTemplate.category, heroTemplate.slug).name} services={sampleServices(heroTemplate.category, heroTemplate.slug)} content={demoContent(heroTemplate)} />
                 </div>
-                <p className="sm:col-span-3">
-                  <span className="meta-label block">Starting at</span>
-                  <span className="numeral text-4xl tabular-nums">{rupees(p.monthlyPaise)}</span>{" "}
-                  <span className="text-sm text-ink-soft">/ month</span>
+                <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[13px] text-[#64748b]">
+                  <span className="font-semibold text-[#0b1220]">Example: {heroTemplate.name} template</span>
+                  <span>·</span>
+                  <span>{heroTemplate.tier === "PAID" ? `Premium, ${rupees(heroTemplate.pricePaise)} one-time` : "Included with the Website plan"}</span>
+                  <span className="font-semibold text-[#2563eb]">See it full size →</span>
                 </p>
-                <p className="sm:col-span-3 sm:text-right">
-                  <Link href={`/checkout?plan=${p.slug}&billing=MONTHLY`} className={`${buttonVariants({ variant: "outline", size: "sm" })} group-hover:border-accent group-hover:text-accent-deep`}>
-                    Choose {p.name} <ArrowRight size={14} aria-hidden />
-                  </Link>
-                </p>
-              </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- Templates ---------- */}
-      <section className="py-14 lg:py-20">
-        <SectionHead index="03" title="Start from a template" href="/templates" linkLabel="All templates" />
-        <p className="mt-5 max-w-2xl leading-relaxed text-ink-soft">
-          Included templates come with the Website plan. Premium templates have distinct layouts and extra sections — preview them with your own details before buying.
-        </p>
-        <div className="mt-10 grid items-start gap-8 md:grid-cols-3 md:gap-5 lg:gap-6">
-          {strip.map((t, i) => (
-            <article key={t.id} className={i === 1 ? "lg:mt-12" : i === 2 ? "lg:mt-24" : ""}>
-              <Link href={`/templates/${t.slug}`} className="group block" aria-label={`View ${t.name} template details`}>
-              <div className="browser-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_-20px_rgba(22,33,28,.35)]">
-                <div className="browser-bar" aria-hidden>
-                  <span className="browser-dot" /><span className="browser-dot" /><span className="browser-dot" />
-                  <span className="browser-url">{t.category}</span>
-                </div>
-                <div className="bg-paper-deep/50 p-2.5">
-                  <SitePreviewThumb template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
-                </div>
-              </div>
-              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-display text-lg font-semibold tracking-tight">{t.name}</span>
-                <Badge tone={t.tier === "PAID" ? "premium" : "active"}>
-                  {t.tier === "PAID" ? `Premium · ${rupees(t.pricePaise)}` : "Included"}
-                </Badge>
-                <span className="text-sm text-ink-faint">{t.category}</span>
-                <span className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep">
-                  View template <ArrowRight size={14} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </div>
               </Link>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- Trust band ---------- */}
-      <section className="band-ink mt-6 rounded-3xl px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
-        <p className="eyebrow" style={{ color: "var(--color-brass-soft)" }}>04 · Clear terms</p>
-        <div className="mt-5 grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <h2 className="display-lg">Clear pricing. Your domain stays yours.</h2>
-            <p className="mt-6 max-w-sm text-[15px] leading-relaxed text-paper-soft" lang="hi">
-              खरीदने से पहले हिंदी में भी बात कर सकते हैं — नीचे पूछिए, एक कार्य-दिवस में जवाब मिलेगा।
+            )}
+            <p className="mt-5 rounded-2xl border border-[#e2e8f0] bg-white px-5 py-4 text-sm leading-relaxed text-[#475569]">
+              After you buy, your dashboard is simple:{" "}
+              <strong className="font-semibold text-[#2563eb]">Website — Active</strong>,{" "}
+              <strong className="font-semibold text-[#2563eb]">WhatsApp — Upgrade</strong>.
+              You always see what you own and what you can add.
             </p>
           </div>
-          <ul className="grid content-start gap-x-8 gap-y-5 sm:grid-cols-2 md:col-span-7 md:grid-cols-1 min-[1100px]:grid-cols-2 lg:pt-2">
-            {trustPoints.map((x) => (
-              <li key={x} className="flex gap-3 border-t border-white/15 pt-4 text-[15px] leading-relaxed text-[#d8e0d9]">
-                <Check size={17} className="mt-0.5 shrink-0 text-brass-soft" aria-hidden />{x}
+        </div>
+      </section>
+
+      {/* ---------- 2. What you can buy, with every price ---------- */}
+      <section className="border-y border-[#eef2f7] bg-[#f8fafc] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl py-14">
+          <SectionHead
+            title="What you can buy"
+            sub="Five services, each priced separately. Start with one — you never have to buy all five."
+            href="/plans"
+            linkLabel="Monthly and yearly pricing"
+          />
+          <ul className="mt-8 divide-y divide-[#eef2f7] rounded-2xl border border-[#e2e8f0] bg-white">
+            {plans.map((p) => {
+              const Icon = serviceIcon[p.slug] ?? Globe;
+              return (
+                <li key={p.id}>
+                  <Link href={serviceHref[p.slug] ?? "/plans"} className="flex min-h-11 items-center gap-4 px-5 py-4 transition hover:bg-[#eff6ff]/60 sm:px-6">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#eff6ff] text-[#2563eb]">
+                      <Icon size={18} aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold">{p.name}</span>
+                      <span className="block text-sm leading-relaxed text-[#475569]">{servicePlain[p.slug] ?? p.tagline}</span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-bold whitespace-nowrap tabular-nums">{rupees(p.monthlyPaise)}<span className="text-sm font-medium text-[#64748b]">/month</span></span>
+                      <span className="block text-xs whitespace-nowrap text-[#64748b]">or {rupees(p.yearlyPaise)}/year</span>
+                    </span>
+                    <ArrowRight size={16} aria-hidden className="hidden shrink-0 text-[#94a3b8] sm:block" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-4 text-[13px] leading-relaxed text-[#64748b]">
+            Extra costs, only where they apply and always shown before payment: domain registration,
+            ad spend paid to Meta or Google, and WhatsApp message charges.
+          </p>
+        </div>
+      </section>
+
+      {/* ---------- 3. Templates: what your website will look like ---------- */}
+      <section className="px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl py-14">
+          <SectionHead
+            title="See the website you will get"
+            sub="Pick a template for your trade, add your own services and prices, and publish. Included templates come with the Website plan; premium templates are one-time, paid only when you publish."
+            href="/templates"
+            linkLabel="All templates"
+          />
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            {strip.map((t) => (
+              <article key={t.id}>
+                <Link href={`/templates/${t.slug}`} className="group block" aria-label={`View ${t.name} template details`}>
+                  <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5 transition group-hover:shadow-[0_16px_32px_rgba(15,23,42,0.08)]">
+                    <SitePreviewThumb template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    <span className="font-bold">{t.name}</span>
+                    <span className={t.tier === "PAID" ? "rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-xs font-semibold text-[#2563eb]" : "rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-xs font-semibold text-[#2563eb]"}>
+                      {t.tier === "PAID" ? `Premium · ${rupees(t.pricePaise)} one-time` : "Included with Website plan"}
+                    </span>
+                    <span className="text-[#64748b]">{t.category}</span>
+                  </div>
+                </Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- 4. How it works: what the owner has to do ---------- */}
+      <section className="border-y border-[#eef2f7] bg-[#f8fafc] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl py-14">
+          <SectionHead
+            title="How it works"
+            sub="Three steps. You approve everything before it goes live — your website, your posts, your ads."
+            href="/how-it-works"
+            linkLabel="Full walkthrough"
+          />
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            {steps.map(([t, b], i) => (
+              <li key={t} className="rounded-2xl border border-[#e2e8f0] bg-white p-6">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#eff6ff] text-sm font-bold text-[#2563eb]">{i + 1}</span>
+                <h3 className="mt-4 font-bold">{t}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">{b}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ---------- 5. Plans with what is actually included ---------- */}
+      <section className="px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl py-14">
+          <SectionHead
+            title="Plans, with what is included"
+            sub="No hidden bundle. Each plan lists its main deliverables here; the full list, limits and exclusions are on the plans page before you pay."
+            href="/plans"
+            linkLabel="Compare all plans"
+          />
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {plans.map((p) => {
+              const included = p.deliverables.split("\n").map((x) => x.trim()).filter((x) => x && !/^not included/i.test(x)).slice(0, 3).map((x) => x.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis"));
+              return (
+                <article key={p.id} className={`flex flex-col rounded-2xl border p-6 transition hover:shadow-[0_16px_32px_rgba(15,23,42,0.07)] ${p.slug === "website" ? "border-[#2563eb] ring-1 ring-[#2563eb]" : "border-[#e2e8f0] hover:border-[#bfdbfe]"}`}>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold">{p.name}</h3>
+                    {p.slug === "website" && (
+                      <span className="rounded-full bg-[#2563eb] px-2.5 py-0.5 text-xs font-semibold text-white">Start here</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-[#475569]">{servicePlain[p.slug] ?? p.tagline.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
+                  <p className="mt-5">
+                    <span className="text-3xl font-bold tracking-tight tabular-nums">{rupees(p.monthlyPaise)}</span>{" "}
+                    <span className="text-sm text-[#64748b]">/ month · or {rupees(p.yearlyPaise)}/year</span>
+                  </p>
+                  {included.length > 0 && (
+                    <ul className="mt-5 space-y-2.5 text-sm leading-relaxed text-[#334155]">
+                      {included.map((x) => (
+                        <li key={x} className="flex gap-2">
+                          <Check size={15} aria-hidden className="mt-0.5 shrink-0 text-[#2563eb]" />{x}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="mt-auto pt-6">
+                    <Link href="/plans" className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#eff6ff] px-4 text-sm font-semibold text-[#2563eb] transition hover:bg-[#2563eb] hover:text-white">
+                      See full {p.name} plan <ArrowRight size={14} aria-hidden />
+                    </Link>
+                  </p>
+                </article>
+              );
+            })}
+            <article className="flex flex-col justify-center rounded-2xl bg-[#eff6ff] p-6">
+              <h3 className="font-bold">Not sure where to start?</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
+                Tell us about your business and we will suggest one service to start with — no obligation to buy.
+              </p>
+              <p className="mt-5">
+                <Link href="/contact" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-5 text-sm font-semibold text-[#2563eb] transition hover:bg-[#dbeafe]">
+                  Talk to us first <ArrowRight size={14} aria-hidden />
+                </Link>
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- 6. Trust: honest commitments, real contact ---------- */}
+      <section className="border-y border-[#eef2f7] bg-[#f8fafc] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl py-14">
+          <SectionHead
+            title="Clear rules, before you pay"
+            sub="We are a new company, so we will not show you invented reviews or customer numbers. Judge us by the templates above, the prices on this page, and these rules."
+          />
+          <ul className="mt-8 grid gap-4 text-[15px] sm:grid-cols-2">
+            {[
+              ["Your domain stays yours", "Registered in your name. You can take it with you if you leave."],
+              ["Prices before payment", "Plan price, yearly price and every extra cost are shown before you confirm an order."],
+              ["You approve before anything goes live", "Website content, social posts and ads wait for your approval."],
+              ["No automatic charges", "Nothing is charged on its own. Renewal happens only when you choose it in your dashboard."],
+            ].map(([t, b]) => (
+              <li key={t} className="flex gap-3 rounded-2xl border border-[#e2e8f0] bg-white p-5">
+                <Check size={18} aria-hidden className="mt-0.5 shrink-0 text-[#2563eb]" />
+                <span>
+                  <strong className="block font-bold">{t}</strong>
+                  <span className="mt-0.5 block leading-relaxed text-[#475569]">{b}</span>
+                </span>
               </li>
             ))}
           </ul>
+          <div className="mt-6"><BuyerTrust /></div>
         </div>
       </section>
 
-      <div className="mt-6">
-        <BuyerTrust />
-      </div>
-
       {/* ---------- FAQ ---------- */}
-      <section className="py-14 lg:py-20">
-        <SectionHead index="05" title="Common questions" href="/faq" linkLabel="All questions" />
-        <div className="mt-2 grid gap-x-12 md:grid-cols-2">
-          {homeFaqs.map(([q, a]) => (
-            <details key={q} className="group border-b border-line">
-              <summary className="flex cursor-pointer items-center justify-between gap-4 py-5 font-display text-lg font-semibold tracking-tight">
-                {q}
-                <Plus size={17} aria-hidden className="shrink-0 text-accent transition-transform group-open:rotate-45" />
-              </summary>
-              <p className="max-w-xl pb-5 leading-relaxed text-ink-soft">{a}</p>
-            </details>
-          ))}
+      <section className="px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl py-14">
+          <SectionHead
+            title="Common questions"
+            sub="The questions business owners ask us first, answered plainly."
+            href="/faq"
+            linkLabel="All questions"
+          />
+          <div className="mt-4 grid gap-x-12 md:grid-cols-2">
+            {homeFaqs.map(([q, a]) => (
+              <details key={q} className="group border-b border-[#eef2f7]">
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-4 font-semibold">
+                  {q}
+                  <Plus size={17} aria-hidden className="shrink-0 text-[#2563eb] transition-transform group-open:rotate-45" />
+                </summary>
+                <p className="pb-5 text-[15px] leading-relaxed text-[#475569]">{a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* ---------- Final CTA ---------- */}
-      <section className="rounded-3xl border border-accent/30 bg-accent-soft/50 px-5 py-12 text-center sm:px-10 lg:py-16">
-        <p className="eyebrow">Start with one service</p>
-        <h2 className="display-lg mx-auto mt-4 max-w-2xl">Pick a plan, build your website, go live on your own domain.</h2>
-        <p className="mx-auto mt-4 max-w-xl leading-relaxed text-ink-soft">
-          {plans[0] ? `${plans[0].name} starts at ${rupees(plans[0].monthlyPaise)} / month. ` : ""}
-          Purchased services show as Active in your dashboard — add the rest whenever you are ready.
-        </p>
-        <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-          <Link href="/plans" className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })}>See plans <ArrowRight size={17} aria-hidden /></Link>
-          <Link href="/templates" className={buttonVariants({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}>Browse templates</Link>
+      <section className="px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl pb-16">
+          <div className="rounded-3xl bg-[#eff6ff] px-6 py-12 text-center sm:px-10">
+            <h2 className="mx-auto max-w-2xl text-[28px] leading-tight font-bold tracking-tight sm:text-3xl">
+              Start with your website. Add WhatsApp, posts and ads when you are ready.
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-[#475569]">
+              Website plan from {startPrice}/month, monthly or yearly.
+              Purchased services show Active in your dashboard — one dashboard for everything.
+            </p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/plans" className={btnPrimary}>See plans and prices <ArrowRight size={17} aria-hidden /></Link>
+              <Link href="/templates" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-white px-6 text-[15px] font-semibold text-[#2563eb] transition hover:bg-[#dbeafe] sm:w-auto">See website templates</Link>
+            </div>
+          </div>
         </div>
       </section>
     </div>

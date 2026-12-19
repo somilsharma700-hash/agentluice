@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { startAuthentication, startRegistration, browserSupportsWebAuthn } from "@simplewebauthn/browser";
 
-const btn = "flex w-full items-center justify-center gap-2.5 rounded-full border border-line-strong bg-surface px-5 py-3 text-[15px] font-semibold text-ink transition hover:border-accent disabled:opacity-60";
+const btn = "flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-line-strong bg-surface px-5 py-3 text-[15px] font-semibold text-ink transition hover:border-accent disabled:opacity-60";
 
 export function EasyLogin({ google, next }: { google: boolean; next: string }) {
   const [busy, setBusy] = useState(""); const [error, setError] = useState("");
@@ -72,7 +72,7 @@ export function AddPasskey() {
     <div>
       <input type="password" value={credential} onChange={(e) => setCredential(e.target.value)}
         placeholder="Password or authenticator code (only if asked)" autoComplete="current-password"
-        className="mb-2 w-full rounded-full border border-line-strong bg-surface px-5 py-3 text-base text-ink" />
+        className="mb-2 min-h-12 w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink" />
       <button type="button" className={btn} disabled={busy} onClick={add}>
         {busy ? "Waiting for Face ID / fingerprint…" : "Add Face ID / passkey to this device"}
       </button>
@@ -89,7 +89,7 @@ export function RevokePasskey({ id }: { id: string }) {
     const data = await res.json();
     if (res.ok && data.ok) window.location.reload(); else setMsg(data.error || "Could not remove.");
   }
-  return <span><button type="button" onClick={revoke} className="font-semibold text-brick underline-offset-2 hover:underline">Remove</button>{msg && <span className="ml-2 text-brick">{msg}</span>}</span>;
+  return <span><button type="button" onClick={revoke} className="font-semibold text-brick tap-inline underline-offset-2 hover:underline">Remove</button>{msg && <span className="ml-2 text-brick">{msg}</span>}</span>;
 }
 export function UnlinkGoogle() {
   const [msg, setMsg] = useState("");
@@ -99,5 +99,5 @@ export function UnlinkGoogle() {
     const data = await res.json();
     if (res.ok) window.location.reload(); else setMsg(data.error || "Could not unlink.");
   }
-  return <span><button type="button" onClick={unlink} className="font-semibold text-brick underline-offset-2 hover:underline">Unlink Google</button>{msg && <span className="ml-2 text-brick">{msg}</span>}</span>;
+  return <span><button type="button" onClick={unlink} className="font-semibold text-brick tap-inline underline-offset-2 hover:underline">Unlink Google</button>{msg && <span className="ml-2 text-brick">{msg}</span>}</span>;
 }

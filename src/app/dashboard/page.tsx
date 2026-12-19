@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, Check, Globe, MessageCircle, Share2, Megaphon
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SERVICE_SIDEBAR, rupees } from "@/lib/catalog";
-import { isActive, subState, label, ORDER_LABEL, DOMAIN_LABEL, TASK_LABEL, fmtDate } from "@/lib/status";
+import { isActive, inGrace, subState, label, ORDER_LABEL, DOMAIN_LABEL, TASK_LABEL, fmtDate } from "@/lib/status";
 import { Badge, EmptyState, Notice, buttonVariants, Eyebrow, MetaLabel } from "@/components/ui";
 export const dynamic = "force-dynamic";
 // One icon per service; GEO/AI is AI-answer visibility, so Sparkles —
@@ -21,20 +21,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.site.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, include: { template: { select: { name: true } } } }),
     db.order.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5, include: { invoice: true } }),
     db.serviceTask.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" } }),
-    db.plan.findMany({ where: { active: true }, select: { slug: true, monthlyPaise: true } }),
+    db.plan.findMany({ where: { active: true }, select: { slug: true, monthlyPaise: true, yearlyPaise: true } }),
     db.serviceDeliverable.findMany({ where: { userId: user.id, createdAt: { gte: monthStart } } }),
     db.supportTicket.count({ where: { userId: user.id, status: { not: "RESOLVED" } } }),
-    db.order.aggregate({ where: { userId: user.id, status: "PAID", testMode: false, createdAt: { gte: monthStart } }, _sum: { amountPaise: true } }),
+    db.order.aggregate({ where: { userId: user.id, status: "PAID", createdAt: { gte: monthStart } }, _sum: { amountPaise: true } }),
   ]);
   const bySlug = new Map(subs.map((s) => [s.plan.slug, s]));
-  const price = new Map(plans.map((p) => [p.slug, p.monthlyPaise]));
+  const price = new Map(plans.map((p) => [p.slug, p]));
   const activeCount = subs.filter((s) => isActive(s)).length;
-  const paidThisMonth = paidAgg._sum.amountPaise ?? 0; // real payments only, full month
+  const paidThisMonth = paidAgg._sum.amountPaise ?? 0; // customer-facing total: all paid orders this month
   const waitingApproval = deliverables.filter((d) => d.status === "WAITING_APPROVAL").length;
   const firstWaiting = deliverables.find((d) => d.status === "WAITING_APPROVAL");
   const steps = [
     { done: activeCount > 0, label: "Choose a plan (monthly or yearly)", href: "/plans" },
-    { done: domains.length > 0, label: "Set up your domain", href: "/dashboard/domain" },
+    { done: domains.length > 0 || sites.some((s) => s.status === "PUBLISHED"), label: "Set up your website address or domain", href: "/dashboard/domain" },
     { done: sites.length > 0, label: "Choose a template and build your website", href: "/dashboard/builder" },
     { done: sites.some((s) => s.status === "PUBLISHED"), label: "Publish and go live", href: sites[0] ? `/dashboard/builder/${sites[0].id}` : "/dashboard/builder" },
   ];
@@ -42,27 +42,34 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // owner, in priority order. Every row links to where it is done.
   const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
   const pendingPayment = SERVICE_SIDEBAR.find((s) => subState(bySlug.get(s.slug)) === "pending-payment");
+  const graceService = SERVICE_SIDEBAR.find((s) => inGrace(bySlug.get(s.slug)));
+  const graceSub = graceService ? bySlug.get(graceService.slug) : undefined;
   const expired = SERVICE_SIDEBAR.find((s) => subState(bySlug.get(s.slug)) === "expired");
   const draftSite = sites.find((s) => s.status !== "PUBLISHED");
+  const liveSite = sites.find((s) => s.status === "PUBLISHED" && s.subdomain);
   const nextEntry: { text: string; href: string; action: string } =
     waitingApproval > 0
       ? { text: `${waitingApproval} deliverable${waitingApproval === 1 ? "" : "s"} waiting for your approval.`, href: firstWaiting ? `/dashboard/service/${firstWaiting.service}` : "#services", action: "Review and approve" }
-      : pendingPayment
-        ? { text: `${pendingPayment.label} is awaiting payment.`, href: `/checkout?plan=${pendingPayment.slug}&billing=MONTHLY`, action: "Complete payment" }
+      : graceService && graceSub?.graceUntil
+        ? { text: `${graceService.label} period ended ${fmtDate(graceSub.currentPeriodEnd)} — your service stays on until ${fmtDate(graceSub.graceUntil)}. Renew before then to keep it live.`, href: `/checkout?plan=${graceService.slug}&billing=${graceSub.billing}`, action: "Renew now" }
+        : pendingPayment
+        ? { text: `${pendingPayment.label} is awaiting payment.`, href: `/checkout?plan=${pendingPayment.slug}&billing=${bySlug.get(pendingPayment.slug)?.billing ?? "MONTHLY"}`, action: "Complete payment" }
         : tickets > 0
           ? { text: `${tickets} open support ${tickets === 1 ? "ticket" : "tickets"} to check.`, href: "/dashboard/support", action: "View support" }
           : expired
-            ? { text: `${expired.label} has expired — renew to restart it.`, href: `/checkout?plan=${expired.slug}&billing=MONTHLY`, action: "Renew" }
-            : domains.length === 0
-              ? { text: "No domain set up yet — your website needs an address.", href: "/dashboard/domain", action: "Set up domain" }
+            ? { text: `${expired.label} has expired — renew to restart it.`, href: `/checkout?plan=${expired.slug}&billing=${bySlug.get(expired.slug)?.billing ?? "MONTHLY"}`, action: "Renew" }
+            : activeCount === 0
+              ? { text: "No service bought yet — start with one plan.", href: "/plans", action: "See plans" }
               : draftSite
                 ? { text: `"${draftSite.name}" is still a draft.`, href: `/dashboard/builder/${draftSite.id}`, action: "Open builder" }
-                : activeCount === 0
-                  ? { text: "No service bought yet — start with one plan.", href: "/plans", action: "See plans" }
+                : liveSite
+                  ? { text: `"${liveSite.name}" is live at /site/${liveSite.subdomain}.`, href: `/site/${liveSite.subdomain}`, action: "View live website" }
+                  : domains.length === 0
+                  ? { text: "No website address set up yet — publish a website or set up a domain.", href: "/dashboard/domain", action: "Set up domain" }
                   : { text: "Everything is in order. Services below show what is Active.", href: "#services", action: "Your services" };
   return (
     <div className="rise">
-      <Eyebrow>Overview · Shop register</Eyebrow>
+      <Eyebrow>Overview</Eyebrow>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
         <div>
           <h1 className="display-md">{user.name.split(" ")[0]}, your dashboard</h1>
@@ -73,16 +80,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Link>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
       <section aria-label="This month" className="panel mt-6 overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
           <MetaLabel as="h2" className="text-ink-soft">
-            Register · This month <span className="ml-2 font-medium tracking-normal text-ink-faint normal-case">{today}</span>
+            This month <span className="ml-2 hidden font-medium tracking-normal whitespace-nowrap text-ink-faint normal-case sm:inline">{today}</span>
           </MetaLabel>
           {tickets > 0 ? (
             <p className="text-xs text-ink-soft">
               {tickets} open support {tickets === 1 ? "ticket" : "tickets"} ·{" "}
-              <Link href="/dashboard/support" className="font-semibold text-accent-deep underline-offset-2 hover:underline">View support</Link>
+              <Link href="/dashboard/support" className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">View support</Link>
             </p>
           ) : (
             <p className="text-xs text-ink-soft">No open support tickets.</p>
@@ -124,6 +132,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           const state = subState(sub);
           const task = tasks.find((t) => t.service === s.slug);
           const active = state === "active";
+          const grace = inGrace(sub);
           const ServiceIcon = SERVICE_ICON[s.slug] ?? Globe;
           return (
             <section key={s.slug} className={`panel panel-hover flex flex-col p-5 ${active ? "" : "bg-surface-2/60"}`}>
@@ -134,14 +143,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   </span>
                   {s.label}
                 </h3>
-                {active ? <Badge tone="active"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />Active</Badge>
+                {grace ? <Badge tone="pending">Active · renew soon</Badge>
+                  : active ? <Badge tone="active"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />Active</Badge>
                   : state === "expired" ? <Badge tone="expired">Expired</Badge>
                   : state === "cancelled" ? <Badge>Cancelled</Badge>
                   : state === "pending-payment" ? <Badge tone="pending">Pending payment</Badge>
                   : <Badge>Inactive</Badge>}
               </div>
               <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-soft">
-                {active && sub
+                {grace && sub?.graceUntil
+                  ? `Your ${sub.billing === "YEARLY" ? "yearly" : "monthly"} period ended on ${fmtDate(sub.currentPeriodEnd)}. Your service stays on until ${fmtDate(sub.graceUntil)} — renew before then to keep it live.`
+                  : active && sub
                   ? `${sub.billing === "YEARLY" ? "Yearly" : "Monthly"} plan · active until ${fmtDate(sub.currentPeriodEnd)}${sub.cancelAtPeriodEnd ? " · will not renew" : ""}${task ? ` · ${label(TASK_LABEL, task.status)}` : ""}`
                   : state === "expired" && sub
                     ? `Your plan ended on ${fmtDate(sub.currentPeriodEnd)}. Renew to restart the service.`
@@ -150,10 +162,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       : "Not purchased yet. It stays visible here so you can upgrade any time."}
               </p>
               <div className="mt-4 border-t border-line pt-4">
-                {active
+                {grace && sub
+                  ? <span className="flex flex-wrap gap-2">
+                      <Link href={`/checkout?plan=${s.slug}&billing=${sub.billing}`} className={`${buttonVariants({ size: "sm" })} w-full sm:w-auto`}>Renew now <ArrowRight size={14} aria-hidden /></Link>
+                      <Link href={s.slug === "website" ? "/dashboard/builder" : `/dashboard/service/${s.slug}`} className={`${buttonVariants({ variant: "outline", size: "sm" })} w-full sm:w-auto`}>Open service</Link>
+                    </span>
+                  : active
                   ? <Link href={s.slug === "website" ? "/dashboard/builder" : `/dashboard/service/${s.slug}`} className={`${buttonVariants({ variant: "outline", size: "sm" })} w-full sm:w-auto`}>Open service <ArrowRight size={14} aria-hidden /></Link>
-                  : <Link href={`/checkout?plan=${s.slug}&billing=MONTHLY`} className={`${buttonVariants({ size: "sm" })} w-full tabular-nums sm:w-auto`}>
-                      {state === "expired" || state === "cancelled" ? "Renew" : "Upgrade"}{price.has(s.slug) ? ` · ${rupees(price.get(s.slug)!)}/month` : ""}
+                  : <Link href={`/checkout?plan=${s.slug}&billing=${sub?.billing ?? "MONTHLY"}`} className={`${buttonVariants({ size: "sm" })} w-full tabular-nums sm:w-auto`}>
+                      {state === "expired" || state === "cancelled" ? "Renew" : "Upgrade"}{price.has(s.slug) ? (sub?.billing === "YEARLY" ? ` · ${rupees(price.get(s.slug)!.yearlyPaise)}/year` : ` · ${rupees(price.get(s.slug)!.monthlyPaise)}/month`) : ""}
                     </Link>}
               </div>
             </section>
@@ -165,7 +182,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section className="panel flex flex-col p-5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold tracking-tight">Your domain</h2>
-            <Link href="/dashboard/domain" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep underline-offset-2 hover:underline">
+            <Link href="/dashboard/domain" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
               Set up domain <ArrowUpRight size={14} aria-hidden />
             </Link>
           </div>
@@ -173,17 +190,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <ul className="mt-3 divide-y divide-line">
               {domains.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
-                  <span className="font-mono text-[13px] font-medium">{d.host}</span>
+                  <span className="font-mono text-[13px] font-medium">{d.kind === "SUBDOMAIN" ? `/site/${d.host.replace(/\.louisagent\.site$/, "")}` : d.host}</span>
                   <Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge>
                 </li>
               ))}
             </ul>
-          ) : <p className="mt-2 text-sm leading-relaxed text-ink-soft">No domain yet. Use a Louis Agent address, ask us to register a domain in your name, or connect your own.</p>}
+          ) : <p className="mt-2 text-sm leading-relaxed text-ink-soft">No domain yet. Publish on your website link (/site/yourbusiness), ask us to register a domain in your name, or start assisted setup for your own domain.</p>}
         </section>
         <section className="panel flex flex-col p-5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold tracking-tight">Your websites</h2>
-            <Link href="/dashboard/builder" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep underline-offset-2 hover:underline">
+            <Link href="/dashboard/builder" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
               Open website builder <ArrowUpRight size={14} aria-hidden />
             </Link>
           </div>
@@ -191,10 +208,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <ul className="mt-3 divide-y divide-line">
               {sites.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
-                  <Link href={`/dashboard/builder/${s.id}`} className="font-semibold text-accent-deep underline-offset-2 hover:underline">{s.name}</Link>
+                  <Link href={`/dashboard/builder/${s.id}`} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">{s.name}</Link>
                   <Badge tone={s.status === "PUBLISHED" ? "active" : "neutral"}>{s.status === "PUBLISHED" ? "Published" : "Draft"}</Badge>
                   <span className="text-ink-soft">{s.template.name}</span>
-                  {s.status === "PUBLISHED" && s.subdomain && <Link href={`/site/${s.subdomain}`} className="ml-auto inline-flex items-center gap-1 font-medium text-accent-deep underline-offset-2 hover:underline">View live <ArrowUpRight size={13} aria-hidden /></Link>}
+                  {s.status === "PUBLISHED" && s.subdomain && <Link href={`/site/${s.subdomain}`} className="ml-auto inline-flex items-center gap-1 font-medium text-accent-deep tap-inline underline-offset-2 hover:underline">View live <ArrowUpRight size={13} aria-hidden /></Link>}
                 </li>
               ))}
             </ul>
@@ -222,7 +239,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section className="panel p-5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold tracking-tight">Recent orders</h2>
-            <Link href="/dashboard/orders" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep underline-offset-2 hover:underline">
+            <Link href="/dashboard/orders" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
               All orders &amp; invoices <ArrowUpRight size={14} aria-hidden />
             </Link>
           </div>

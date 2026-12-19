@@ -6,11 +6,14 @@ during the audit; in-flight changes are flagged where they affect a finding. Re-
 
 ## Verdict (brutal, short)
 
-- **Live site is DOWN for the public right now**: every route on `https://agentluice.vercel.app`
-  returned Vercel `404 NOT_FOUND` (79 B) at audit start and again at audit end — `/`, `/plans`,
-  `/login`, `/robots.txt`, `/sitemap.xml`, `/api/health`, all 28 probed paths. If a deploy is in
-  flight this is transient, but until it serves 200, brand/SEO/perf live claims are unverifiable
-  and any customer hitting the URL sees a Vercel error page. **This is finding #1.**
+- **Live site was DOWN during most of the audit, came up at the end**: every route on
+  `https://agentluice.vercel.app` returned Vercel `404 NOT_FOUND` (79 B) at audit start and
+  mid-audit (all 28 probed paths, twice). Final re-probe (~10:59 IST, after deploy landed):
+  public pages 200, `/checkout`+`/dashboard`+`/admin` 307→login with `next`, robots/sitemap/
+  OG 200, `/api/health` 200, unknown 404, security headers present, `X-Vercel-Cache: HIT`.
+  So the 404 window was the deploy — but it lasted the whole audit window (~35 min of probes),
+  which is exactly what a customer/Google would have seen. Deploy should not take the domain
+  dark; verify this was a one-off domain-assignment gap, not the normal deploy path.
 - Locally the product is unusually honest: **0 dead buttons, 0 `href="#"`, 0 empty hrefs,
   0 forms without an action** across 327 CTAs. Fake-button problem is essentially solved in code.
 - Real problems: mobile header overflow at HEAD (fix in flight), guest checkout journey bounces
@@ -152,11 +155,11 @@ Rendered-head audit of 18 public routes (Playwright, 1440) + code:
 | Prices on plans/templates | **Seed prices, admin-editable — not owner-approved final** (per project memory); site presents them as real prices with tax clarity | `admin/catalog/page.tsx:24` "update the website immediately"; tax wording driven by settings (`buyer-trust.tsx:36-64`) |
 | "Password reset by email not available yet" (when email off) | **Sach**, CTA changes to support request | `forgot/page.tsx:44-91`, `HONEST.forgot` |
 | Google / passkey login buttons | **Sach** — Google hidden until configured; passkey real WebAuthn flow | `easy-login.tsx:27-51`, `/api/auth/passkey/*` routes exist |
-| Live site availability | **Jhooth right now** — 404 on every route | §0 probe, start + end of audit |
+| Live site availability | **Jhooth during deploy window, sach at audit end** | 404 on every route ×2 probes, then 200s on final probe |
 
 ## 7. Performance basics
 
-Live headers/perf unverifiable (404). Local prod:
+Live at audit end: homepage 152 KB HTML, TTFB-class timings 0.34–0.99 s per route from this VM, security headers + prerender cache HIT confirmed. Local prod detail:
 
 - HTML weight (uncompressed): `/` 151 KB, `/templates` 163 KB, `/templates/salon-classic`
   106 KB, `/builder` 87 KB, `/plans` 79 KB, service pages 45–62 KB, auth ~25–27 KB.
@@ -182,7 +185,8 @@ Live headers/perf unverifiable (404). Local prod:
 
 | Check | Result |
 |---|---|
-| Live route probe, 28 paths ×2 (start/end) | **0/28 OK** — all Vercel 404 |
+| Live route probe, 28 paths ×2 (start/mid) | **0/28 OK** — all Vercel 404 during deploy |
+| Live re-probe at audit end (17 paths) | **17/17 correct** — 200s, 307 auth redirects, health 200, 404 unknown |
 | Local route probe, 28 paths | 17 public 200, 3 auth-redirect 307 correct, 3× 404 correct, robots/sitemap/OG/icon 200, health 503 (expected local) |
 | `npm run test:smoke` vs local prod (×3) | **38 passed, 0 failed** each time |
 | Playwright responsive 18 routes × 390/393/1366/1440 (run 1, HEAD build) | **42/72 pass** (laptop 36/36; iPhone 6/36, single header root cause) |
@@ -194,7 +198,7 @@ Live headers/perf unverifiable (404). Local prod:
 
 ## 9. Priority fix list (for parent, not done here)
 
-1. **Get live serving 200** and re-probe; everything else is moot until then.
+1. **Confirm the deploy 404 window won't repeat** (domain stayed dark ~35 min of probing); live is 200 at audit end.
 2. Ship the in-flight mobile header fix; add 393/1366 to `responsive-check.mjs` and gate on it.
 3. Decide guest checkout: remove `/checkout` from middleware matcher (show summary, then
    signup) or delete the dead guest branch and relabel CTAs "Create account — {plan}".

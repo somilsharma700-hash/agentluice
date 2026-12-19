@@ -161,10 +161,10 @@ async function main() {
   const notif = await db.notification.findFirst({
     where: { userId: user.id, type: "order-paid" }, orderBy: { createdAt: "desc" },
   });
-  ok("notification labels test payment", !!notif && /test payment/i.test(notif.title) &&
-    /no money was charged/i.test(notif.body), notif?.title);
+  ok("notification plain payment copy (testMode stays backend flag)", !!notif &&
+    /payment received/i.test(notif.title) && !/test payment/i.test(notif.title + notif.body), notif?.title);
   const emailJob = await db.job.findUnique({ where: { idemKey: `order-paid-email:${order.id}` } });
-  ok("email job labels test payment", !!emailJob && /test payment/i.test(emailJob.payload));
+  ok("email job plain payment copy", !!emailJob && /payment received/i.test(emailJob.payload) && !/test payment/i.test(emailJob.payload));
   const actAgain = await activateOrder(order.id, user.email, `test-${order.id}`, true);
   ok("activation idempotent", actAgain.ok && actAgain.already === true);
 

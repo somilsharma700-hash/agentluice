@@ -12,7 +12,7 @@ async function main() {
     !!h.get("content-security-policy") && !!h.get("x-frame-options") && !!h.get("x-content-type-options"));
   const homeHtml = await home.text();
   ok("mobile menu present", homeHtml.includes("Open menu"));
-  ok("home starting-price wording", homeHtml.includes("Starting at"));
+  ok("home starting-price wording", homeHtml.includes("₹999"));
   ok("home includes GEO plan", homeHtml.includes("GEO"));
 
   // Return-to allowlist: external next is dropped
@@ -24,9 +24,9 @@ async function main() {
 
   // Guest checkout preserves intent
   const guest = await req(null, "/checkout?plan=ads&billing=YEARLY");
-  html = await (await req(null, loc(guest))).text();
-  ok("guest checkout signup preserves plan",
-    decodeURIComponent(html).includes("/signup?next=/checkout?plan=ads") && loc(guest).includes("/login?next="));
+  html = await guest.text();
+  ok("guest checkout shows price summary before account",
+    guest.status === 200 && html.includes("Order summary") && html.includes("Ads"));
   const badPlan = await req(null, "/checkout?plan=nope");
   ok("unknown plan checkout redirects", loc(badPlan).includes("/login?next=") || loc(badPlan).includes("/plans"), loc(badPlan));
 
@@ -63,6 +63,24 @@ async function main() {
   const sitePath = loc(r).split("?")[0];
   const siteId = sitePath.split("/").pop();
   ok("draft created", /\/dashboard\/builder\/.+/.test(sitePath), loc(r));
+  // Autosave API: real edit saves, duplicate no-change save is a no-op,
+  // preview-only toggle must not move updatedAt (false conflict guard),
+  // stale base from another tab is a 409.
+  const autosave = (body) => req(A, "/api/builder/autosave", { method: "POST",
+    headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  let ar = await autosave({ siteId, headline: "Autosaved Headline", about: "About us.", offers: "" });
+  let ad = await ar.json().catch(() => ({}));
+  ok("autosave edit saved", ar.status === 200 && ad.ok === true, String(ar.status));
+  const savedAt1 = ad.updatedAt;
+  ar = await autosave({ siteId, baseUpdatedAt: savedAt1, headline: "Autosaved Headline", about: "About us.", offers: "" });
+  ad = await ar.json().catch(() => ({}));
+  ok("autosave no-change is no-op", ar.status === 200 && ad.updatedAt === savedAt1, JSON.stringify(ad));
+  ar = await autosave({ siteId, previewMode: "MOBILE" });
+  ad = await ar.json().catch(() => ({}));
+  ok("preview toggle keeps updatedAt", ar.status === 200 && ad.updatedAt === savedAt1, JSON.stringify(ad));
+  ar = await autosave({ siteId, baseUpdatedAt: new Date(Date.now() - 60000).toISOString(),
+    headline: "Stale Tab Headline", about: "About us.", offers: "" });
+  ok("stale-tab autosave conflict 409", ar.status === 409, String(ar.status));
   html = await (await req(A, sitePath)).text();
   r = await act(A, sitePath, formId(html, "Publish website"), { siteId });
   ok("publish without Website plan blocked", dec(r).includes("active Website plan"), loc(r));

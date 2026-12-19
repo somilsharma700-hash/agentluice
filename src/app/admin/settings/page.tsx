@@ -7,7 +7,7 @@ import {
 } from "@/lib/integrations";
 import {
   adminSetRoleAction, adminCreateStaffAction, adminToggleStaffAction,
-  adminSavePromptAction, adminRollbackPromptAction, adminSaveBusinessSettingsAction,
+  adminSaveBusinessSettingsAction,
 } from "@/lib/admin-actions";
 import { getSettings } from "@/lib/settings";
 import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
@@ -25,29 +25,24 @@ const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[1
 const h2 = "flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight";
 const ASSIGNABLE = ["MANAGER", "DELIVERY", "SUPPORT", "SALES", "FINANCE"];
 
-/* Settings shows only real, backed controls: team roles (RBAC), the AI
-   consultant prompt versions that actually run, and connection status read
-   from the server environment. Integration keys are set in hosting
-   settings, never in this UI, so there is no fake "connect" button. */
+/* Settings shows only real, backed controls: team roles (RBAC), business
+   and contact details, and connection status read from the server
+   environment. Integration keys are set in hosting settings, never in
+   this UI, so there is no fake "connect" button. */
 export default async function AdminSettings({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const admin = await requireAdmin();
   const sp = await searchParams;
   const role = admin.role;
   const canTeam = can(role, "team:view");
   const canSettings = can(role, "settings:view");
-  const [staff, promptVersions, aiAgg] = await Promise.all([
+  const [staff] = await Promise.all([
     canTeam
       ? db.user.findMany({
           where: { role: { in: STAFF_ROLES } }, orderBy: { createdAt: "asc" },
           select: { id: true, name: true, email: true, role: true, disabled: true, createdAt: true, mustChangePassword: true, mfaEnabledAt: true },
         })
       : Promise.resolve([]),
-    canSettings ? db.promptConfig.findMany({ orderBy: { version: "desc" }, take: 10 }) : Promise.resolve([]),
-    can(role, "aiCost:view")
-      ? db.aiCallLog.aggregate({ _count: true, _sum: { tokensIn: true, tokensOut: true, costMicroPaise: true } })
-      : Promise.resolve(null),
   ]);
-  const activePrompt = promptVersions.find((p) => p.active) ?? promptVersions[0];
   const ownMfa = await db.user.findUnique({
     where: { id: admin.id },
     select: { mfaEnabledAt: true, mfaRecoveryHashes: true, mfaRecoveryDrillAt: true },
@@ -60,8 +55,8 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
   const biz = canSettings ? await getSettings() : null;
   const mfaRequired = mfaRequiredForRole(role);
   const connections: [string, boolean, string][] = [
-    ["Payments (Razorpay)", razorpayConfigured(), "Checkout completes as a test payment until keys are connected in hosting settings."],
-    ["Test payments", testPaymentsAllowed(), "One-click test payment is off."],
+    ["Payments (Razorpay)", razorpayConfigured(), "Until keys are connected, checkout starts the service and the team confirms payment details."],
+    ["Checkout without payment", testPaymentsAllowed(), "One-click start is off; orders wait for the team to confirm payment."],
     ["Email (Resend)", emailConfigured(), "Password reset and notifications wait for the email provider."],
     ["AI copy", aiCopyConfigured(), "Builder drafts use template copy until an AI key is connected."],
     ["Domain registrar", registrarConfigured(), "Domain choices are saved; the team registers them in the client's name."],
@@ -69,7 +64,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
   ];
   const dbMode = /^postgres(ql)?:\/\//.test(process.env.DATABASE_URL ?? "")
     ? "PostgreSQL (production database)"
-    : "SQLite file (preview only — move to PostgreSQL before real customers)";
+    : "SQLite file (local only — move to PostgreSQL before real customers)";
 
   return (
     <div className="rise">
@@ -77,8 +72,8 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         <Eyebrow>Admin · Settings</Eyebrow>
         <h1 className="display-md mt-2">Settings</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Team roles and permissions, the AI consultant version that is live, and
-          connection status. You are signed in as {admin.name} ({role}).
+          Team roles and permissions, business details, and connection
+          status. You are signed in as {admin.name} ({role}).
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
@@ -247,76 +242,6 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         </section>
       )}
 
-      {canSettings && (
-        <section className="panel mt-4 p-4">
-          <h2 className={h2}>AI consultant</h2>
-          {aiAgg && (
-            <p className="mt-3 font-mono text-xs text-ink-soft tabular-nums">
-              Usage so far: {aiAgg._count} calls · {(aiAgg._sum.tokensIn ?? 0) + (aiAgg._sum.tokensOut ?? 0)} tokens ·
-              est. cost ₹{((aiAgg._sum.costMicroPaise ?? 0) / 100000).toFixed(2)}
-            </p>
-          )}
-          {activePrompt ? (
-            <form action={adminSavePromptAction} className="mt-3 space-y-3">
-              <p className="text-sm text-ink-soft">
-                Live version <strong className="text-ink">v{activePrompt.version}</strong> by {activePrompt.createdBy}.
-                Saving creates a new version; old versions stay available for rollback.
-              </p>
-              <div>
-                <MetaLabel as="label" htmlFor="ai-prompt" className="block text-ink-soft">System prompt</MetaLabel>
-                <textarea id="ai-prompt" name="systemPrompt" rows={6} defaultValue={activePrompt.systemPrompt}
-                  className={`${inputCls} mt-1.5 py-1.5 text-sm`} />
-              </div>
-              <div className="flex flex-wrap items-end gap-3">
-                <div>
-                  <MetaLabel as="label" htmlFor="ai-model" className="block text-ink-soft">Model</MetaLabel>
-                  <select id="ai-model" name="model" defaultValue={activePrompt.model} className={`${sel} mt-1.5`}>
-                    <option value="fallback-deterministic">Built-in (no AI key)</option>
-                    <option value="gpt-4o-mini">gpt-4o-mini</option>
-                    <option value="gpt-4o">gpt-4o</option>
-                  </select>
-                </div>
-                <div>
-                  <MetaLabel as="label" htmlFor="ai-temp" className="block text-ink-soft">Temperature</MetaLabel>
-                  <input id="ai-temp" name="temperature" type="number" step="0.1" min="0" max="2"
-                    defaultValue={activePrompt.temperature} className={`${inputCls} mt-1.5 w-28 py-1.5 tabular-nums`} />
-                </div>
-                <div>
-                  <MetaLabel as="label" htmlFor="ai-max" className="block text-ink-soft">Max tokens</MetaLabel>
-                  <input id="ai-max" name="maxTokens" type="number" min="100" max="4000"
-                    defaultValue={activePrompt.maxTokens} className={`${inputCls} mt-1.5 w-28 py-1.5 tabular-nums`} />
-                </div>
-                <div>
-                  <MetaLabel as="label" htmlFor="ai-usercap" className="block text-ink-soft">Daily cap / user</MetaLabel>
-                  <input id="ai-usercap" name="dailyUserCap" type="number" min="1" max="10000"
-                    defaultValue={activePrompt.dailyUserCap} className={`${inputCls} mt-1.5 w-28 py-1.5 tabular-nums`} />
-                </div>
-                <div>
-                  <MetaLabel as="label" htmlFor="ai-wscap" className="block text-ink-soft">Daily cap / workspace</MetaLabel>
-                  <input id="ai-wscap" name="dailyWorkspaceCap" type="number" min="1" max="10000"
-                    defaultValue={activePrompt.dailyWorkspaceCap} className={`${inputCls} mt-1.5 w-32 py-1.5 tabular-nums`} />
-                </div>
-                {can(role, "settings:edit") && <button className={btnGhost}>Save as new version</button>}
-              </div>
-            </form>
-          ) : <p className="mt-3 text-sm text-ink-soft">No AI consultant version saved yet; the built-in default runs.</p>}
-          {promptVersions.length > 1 && can(role, "settings:edit") && (
-            <div className="mt-4 border-t border-line pt-3">
-              <MetaLabel as="h3" className="text-ink-soft">Roll back</MetaLabel>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {promptVersions.filter((p) => !p.active).map((p) => (
-                  <form key={p.id} action={adminRollbackPromptAction}>
-                    <input type="hidden" name="version" value={p.version} />
-                    <button className={btnGhost}>Use v{p.version}</button>
-                  </form>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-
       {canSettings && biz && (
         <section className="panel mt-4 p-4" id="business">
           <h2 className={h2}>Business, tax &amp; contact</h2>
@@ -398,7 +323,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         <ul className="divide-y divide-line px-4">
           {connections.map(([name, on, noteText]) => (
             <li key={name} className="flex items-start gap-3 py-3.5 text-sm">
-              <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${on ? "bg-accent" : "bg-brass"}`} />
+              <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${on ? "bg-accent" : "bg-line-strong"}`} />
               <span className="flex-1"><strong className="font-semibold">{name}.</strong>{" "}
                 <span className="text-ink-soft">{on ? "Live." : noteText}</span></span>
               <Badge tone={on ? "active" : "pending"}>{on ? "Connected" : "Not connected"}</Badge>

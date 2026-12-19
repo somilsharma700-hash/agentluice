@@ -1,11 +1,17 @@
 import assert from "node:assert";
-import { sessionHours, safeNext } from "../src/lib/auth";
-import { googleConfigured, googleUser, saveChallenge, consumeChallenge } from "../src/lib/easy-auth";
-import { db } from "../src/lib/db";
+// Throwaway DB (never dev.db — stale schema crashed this suite 2026-12-19).
+import { execSync } from "node:child_process";
+import { rmSync } from "node:fs";
+rmSync("/tmp/louis-easy-auth.db", { force: true });
+process.env.DATABASE_URL = "file:/tmp/louis-easy-auth.db";
+execSync("npx prisma db push --schema prisma/schema.prisma", { stdio: "pipe", env: { ...process.env } });
 
 let pass = 0; const ok = (name: string, cond: boolean) => { assert(cond, name); pass++; console.log("ok", name); };
 
 async function main() {
+  const { sessionHours, safeNext } = await import("../src/lib/auth");
+  const { googleConfigured, googleUser, saveChallenge, consumeChallenge } = await import("../src/lib/easy-auth");
+  const { db } = await import("../src/lib/db");
   ok("client remember 30d", sessionHours("CLIENT", { remember: true }) === 720);
   ok("client default 7d", sessionHours("CLIENT") === 168);
   ok("owner remember 7d", sessionHours("OWNER", { remember: true }) === 168);

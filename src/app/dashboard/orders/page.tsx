@@ -12,7 +12,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const orders = await db.order.findMany({
     where: { userId: user.id }, orderBy: { createdAt: "desc" }, include: { invoice: true },
   });
-  const paidTotal = orders.filter((o) => o.status === "PAID" && !o.testMode).reduce((sum, o) => sum + o.amountPaise, 0);
+  const paidTotal = orders.filter((o) => o.status === "PAID").reduce((sum, o) => sum + o.amountPaise, 0);
   const pendingCount = orders.filter((o) => o.status === "PENDING_PAYMENT").length;
   return (
     <div className="rise">
@@ -51,15 +51,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <Td className="font-medium">{o.itemName}</Td>
                     <Td className="text-ink-soft">{o.billing === "ONE_TIME" ? "One-time" : o.billing === "YEARLY" ? "Yearly" : "Monthly"}</Td>
                     <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}
-                      {o.taxPaise > 0 && <span className="block text-xs font-normal text-ink-soft">incl. GST {rupees(o.taxPaise)}</span>}
                     </Td>
-                    <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{o.testMode && o.status === "PAID" ? "Test payment — no money charged" : label(ORDER_LABEL, o.status)}</Badge></Td>
+                    <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
                     <Td>
                       {o.invoice ? (
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-xs">{o.invoice.number}</span>
-                          <span className="text-ink-soft">{o.testMode ? "Test invoice" : label(INVOICE_LABEL, o.invoice.status)}</span>
-                          <a href={`/dashboard/orders/invoice/${o.invoice.id}`} className="font-semibold text-accent-deep underline-offset-2 hover:underline">Download PDF</a>
+                          <span className="text-ink-soft">{o.testMode ? "Invoice" : label(INVOICE_LABEL, o.invoice.status)}</span>
+                          <a href={`/dashboard/orders/invoice/${o.invoice.id}`} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Download PDF</a>
                         </span>
                       ) : <span className="text-ink-faint">—</span>}
                     </Td>

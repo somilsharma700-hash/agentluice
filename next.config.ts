@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Perf: AVIF first, cap generated widths (source photos are 1200px,
+  // so 3840w variants were pure waste), cache optimized images a day.
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 86400,
+    deviceSizes: [360, 480, 640, 768, 1024, 1280, 1600, 1920],
+  },
+  experimental: { optimizePackageImports: ["lucide-react"] },
   // Ship seeded template DB with server bundle for preview (/tmp copy).
   // The repository/Vercel slug remains "agentluice"; product name is Louis Agent.
   outputFileTracingIncludes: { "/**": ["./prisma/preview-seed.db"] },
@@ -14,7 +22,14 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [{
+    return [
+    // Static photos/brand art: 1-day cache + stale-while-revalidate
+    // (was max-age=0 must-revalidate on every view).
+    {
+      source: "/(samples|brand)/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+    },
+    {
       source: "/(.*)",
       headers: [
         { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" },

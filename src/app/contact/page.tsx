@@ -3,6 +3,13 @@ import { inquiryAction } from "@/lib/pdf-actions";
 import {Notice, inputCls, Eyebrow} from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { BuyerTrust, loadPublicSettings } from "@/components/buyer-trust";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Contact — Agent Louis",
+  description: "Send an inquiry about Agent Louis Website, WhatsApp, Social Media, Ads or GEO / AI plans for your local business.",
+  path: "/contact",
+});
 
 const labelCls = "meta-label block text-ink";
 
@@ -24,15 +31,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <Eyebrow rule className="rise">Contact</Eyebrow>
             <h1 className="display-lg rise rise-1 mt-6">Send an inquiry</h1>
             <p className="lede rise rise-2 mt-5 max-w-md">
-              Tell us about your business and the service you are interested in. Your inquiry reaches our team and we reply within one business day.
+              Tell us about your business and the service you are interested in. Your inquiry reaches our team, and we will get back to you.
             </p>
             <ol className="rise rise-3 mt-10 max-w-md">
               {[
                 "Your inquiry reaches our team.",
-                "We reply within one business day.",
+                "Our team gets back to you.",
               ].map((x, i) => (
                 <li key={x} className="flex items-baseline gap-4 border-t border-line py-4 text-[15px] text-ink-soft">
-                  <span className="font-display text-lg font-medium text-brass italic">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="text-sm font-bold text-accent-deep">{String(i + 1).padStart(2, "0")}</span>
                   {x}
                 </li>
               ))}
@@ -53,9 +60,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 </ul>
                 {settings.supportHours && (
                   <p className="mt-2 text-sm text-ink-soft">Support hours: {settings.supportHours}</p>
-                )}
-                {settings.legalName && (
-                  <p className="mt-1 text-sm text-ink-soft">Louis Agent is operated by {settings.legalName}.</p>
                 )}
               </div>
             )}

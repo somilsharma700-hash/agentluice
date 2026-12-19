@@ -2,13 +2,13 @@ import Link from "next/link";
 import { cache } from "react";
 import { getPublicSettings } from "@/lib/settings";
 import { SupportBand, type SupportContact } from "@/components/support-band";
+import { LogoMark, LogoWordmark } from "@/components/logo";
 
 /* Buyer-trust contact + tax clarity (docs/59 persona audit), wired to
    the admin-editable business settings (Admin -> Settings) through
    getPublicSettings(). Empty setting = that element is hidden.
-   Nothing here invents a phone, WhatsApp number, email, legal name
-   or GST claim — if the owner has not entered it, buyers see the
-   contact form and honest "shown before payment" wording only. */
+   Nothing here invents a phone, WhatsApp number or email — if the
+   owner has not entered it, buyers see the contact form only. */
 
 export type PublicSettings = Awaited<ReturnType<typeof getPublicSettings>>;
 
@@ -23,7 +23,6 @@ export function contactFromSettings(s: PublicSettings): SupportContact {
     whatsapp: orNull(s.whatsapp),
     email: orNull(s.email),
     supportHours: orNull(s.supportHours),
-    legalName: orNull(s.legalName),
   };
 }
 
@@ -32,41 +31,14 @@ export async function BuyerTrust({ variant = "panel" }: { variant?: "panel" | "d
   return <SupportBand contact={contactFromSettings(settings)} variant={variant} />;
 }
 
-/* ---------- Tax wording, driven by the real tax settings ---------- */
-
-const rateText = (rate: number) => `${String(rate).replace(/\.0$/, "")}%`;
-
-/** GST is actually charged only when enabled with a positive rate —
-    the same condition computeTax() uses when creating orders. */
-export const taxCharged = (s: PublicSettings) => s.taxEnabled && s.taxRatePercent > 0;
-
-export function taxSummary(s: PublicSettings): { short: string; value: string; note: string } {
-  const label = s.taxLabel || "GST";
-  if (taxCharged(s) && s.taxInclusive) {
-    return {
-      short: `${label} ${rateText(s.taxRatePercent)} is included in the prices shown.`,
-      value: `${label} ${rateText(s.taxRatePercent)} included`,
-      note: `Prices shown already include ${label}. Your invoice splits it out as its own line, so you can see exactly how much of the total is tax.`,
-    };
-  }
-  if (taxCharged(s)) {
-    return {
-      short: `Plus ${label} ${rateText(s.taxRatePercent)} at checkout, shown as its own line before you pay.`,
-      value: `${label} ${rateText(s.taxRatePercent)} added at checkout`,
-      note: `${label} is added on top of the plan price and shown as its own line in the order summary before you pay — the total you confirm is the total charged.`,
-    };
-  }
-  return {
-    short: `${label} extra if applicable — shown as its own line before you pay, never added after.`,
-    value: `${label} extra, if it applies`,
-    note: `Prices shown do not include ${label}. If ${label} applies to your order, it appears as its own line at checkout before you pay — never added after payment.`,
-  };
-}
+/* ---------- Price math (totals must match what checkout charges) ----------
+   No tax wording is shown on the frontend; these helpers only keep
+   every displayed total equal to the amount checkout will charge. */
 
 /** Tax on a catalogue price, mirroring computeTax() in lib/settings:
     inclusive prices already contain the tax; exclusive adds it on top. */
 export function taxOnPaise(pricePaise: number, s: PublicSettings): number {
-  if (!taxCharged(s) || pricePaise <= 0) return 0;
+  if (!(s.taxEnabled && s.taxRatePercent > 0) || pricePaise <= 0) return 0;
   const bps = Math.round(s.taxRatePercent * 100);
   return s.taxInclusive
     ? pricePaise - Math.round((pricePaise * 10000) / (10000 + bps))
@@ -113,21 +85,14 @@ export function TotalCostChecklist({
 
 /* ---------- Marketing footer (server-rendered from settings) ----------
    Rendered by the root layout and handed to the client Shell, which
-   shows it on marketing routes only. Contact, support hours, legal
-   identity and grievance lines appear only when the owner has
-   entered them in Admin -> Settings. */
+   shows it on marketing routes only. Contact and support hours
+   appear only when the owner has entered them in Admin -> Settings. */
 export async function SiteFooter() {
   const s = await loadPublicSettings();
   const phone = orNull(s.phone);
   const whatsapp = orNull(s.whatsapp);
   const email = orNull(s.email);
   const supportHours = orNull(s.supportHours);
-  const legalName = orNull(s.legalName);
-  const legalAddress = orNull(s.legalAddress);
-  const gstin = orNull(s.gstin);
-  const grievance = [orNull(s.grievanceName), orNull(s.grievanceEmail), orNull(s.grievancePhone)]
-    .filter(Boolean)
-    .join(" · ");
   const col = "flex flex-col font-medium [&_a]:inline-flex [&_a]:min-h-11 [&_a]:w-fit [&_a]:items-center [&_a]:rounded-full [&_a]:pr-2 [&_a:hover]:text-paper";
   const head = "meta-label mb-1 text-paper-muted";
   const contactLink = "inline-flex min-h-11 items-center hover:text-paper";
@@ -135,8 +100,9 @@ export async function SiteFooter() {
     <footer className="band-ink mt-24">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 text-sm sm:px-6 md:grid-cols-[2fr_1fr_1fr] lg:px-8">
         <div>
-          <p className="font-display text-2xl font-semibold text-paper">
-            Louis<span className="text-accent"> Agent</span>
+          <p className="flex items-center gap-2.5">
+            <LogoMark className="h-9 w-9 shrink-0" tone="paper" />
+            <LogoWordmark className="text-2xl" dark />
           </p>
           <p className="mt-2 max-w-md leading-relaxed">
             Websites, WhatsApp, social media and ads for local businesses —
@@ -166,19 +132,11 @@ export async function SiteFooter() {
             <Link href="/dashboard/support">Customer support</Link>
           </p>
           <p className="mt-3 max-w-md text-[13px] leading-relaxed">
-            Questions before you buy? Ask in Hindi or English
-            {phone || whatsapp || email ? " on the number above, or" : " —"} send an inquiry
-            from the contact page. We reply within one business day.
+            Questions before you buy?
+            {phone || whatsapp || email ? " Reach us above, or" : ""} send an inquiry
+            from the contact page and our team will get back to you.
             {supportHours ? ` Support hours: ${supportHours}.` : ""}
           </p>
-          {(legalName || legalAddress || gstin || grievance) && (
-            <div className="mt-4 max-w-md space-y-1 text-[13px] leading-relaxed">
-              {legalName && <p>Louis Agent is operated by {legalName}.</p>}
-              {legalAddress && <p>{legalAddress}</p>}
-              {gstin && <p className="tabular-nums">GSTIN: {gstin}</p>}
-              {grievance && <p>Grievance contact: {grievance}</p>}
-            </div>
-          )}
         </div>
         <nav aria-label="Services" className={col}>
           <p className={head}>Services</p>
@@ -204,7 +162,7 @@ export async function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 px-4 py-2 font-mono text-[11px] tracking-wider text-paper-muted uppercase sm:px-6 lg:px-8 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
-          <span>© {new Date().getFullYear()} {legalName ?? "Louis Agent"}</span>
+          <span>© {new Date().getFullYear()} Agent Louis</span>
           <Link href="/privacy" className="hover:text-paper">Privacy</Link>
           <Link href="/terms" className="hover:text-paper">Terms</Link>
           <Link href="/contact" className="hover:text-paper">Contact</Link>

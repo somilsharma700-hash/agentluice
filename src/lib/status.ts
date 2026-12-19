@@ -77,11 +77,11 @@ export const fmtDate = (d: Date) =>
 // (see lib/integrations.ts) the line is replaced by the real flow.
 export const HONEST = {
   checkout:
-    "Payment gateway connection is pending. This is a test payment — no money is charged, and your service activates immediately so you can use the full product.",
+    "No payment is taken on this page. Confirm to save your order — our team will confirm payment with you, and your service starts after that. Your invoice appears in Orders & invoices.",
   domainBuy:
     "Domain registration is not available online yet. Save your choice and our team will register it in your name.",
   dns:
-    "We check your DNS records automatically. DNS changes can take a few hours to appear; our team can also verify them for you.",
+    "Add the TXT record below so we can verify the domain is yours. Custom-domain setup is assisted: our team then helps finish the connection and confirms when your domain is serving your website. Until then, your website link (/site/yourbusiness) stays live — please do not point www anywhere yet; we will give you the exact records when your domain is ready.",
   draft:
     "Your draft is created from the template and the details you entered. Review every line before publishing.",
   consultant: "Answer one question at a time. Your answers are saved to your brief.",

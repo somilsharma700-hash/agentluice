@@ -58,11 +58,11 @@ export function AdminCharts({ plans, events }: { plans: { name: string; value: n
       <figure role="img" aria-label={summary} className="m-0">
       <ResponsiveContainer width="100%" height={220}>
         <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#526158" }} axisLine={{ stroke: "#e3dccb" }} tickLine={false} />
-          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#5a6a5f" }} axisLine={false} tickLine={false} />
-          <Tooltip cursor={{ fill: "rgba(12,90,76,.06)" }} contentStyle={{ borderRadius: 10, border: "1px solid #e3dccb", fontSize: 13 }} />
+          <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#475569" }} axisLine={{ stroke: "#e2e8f0" }} tickLine={false} />
+          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
+          <Tooltip cursor={{ fill: "rgba(37,99,235,.06)" }} contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 13 }} />
           <Bar dataKey="value" name="Count" radius={[6, 6, 0, 0]} maxBarSize={44}>
-            {data.map((d, i) => <Cell key={i} fill={i === maxIdx ? "#84620f" : "#0c5a4c"} />)}
+            {data.map((d, i) => <Cell key={i} fill={i === maxIdx ? "#1d4ed8" : "#2563eb"} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>

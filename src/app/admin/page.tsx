@@ -77,7 +77,7 @@ export default async function AdminOverview() {
   const revenue30 = paidOrders.reduce((sum, o) => sum + o.amountPaise, 0);
   const temporaryDb = (process.env.DATABASE_URL ?? "").startsWith("file:/tmp/");
   const integrations: [string, boolean, string][] = [
-    ["Payments (Razorpay)", razorpayConfigured(), "Checkout completes as a test payment until keys are connected."],
+    ["Payments (Razorpay)", razorpayConfigured(), "Checkout completes as a payment not taken until keys are connected."],
     ["Email (Resend)", emailConfigured(), "Password reset and notifications wait for the email provider."],
     ["AI copy", aiCopyConfigured(), "Builder drafts use template copy until an AI key is connected."],
     ["Domain registrar", registrarConfigured(), "Domain choices are saved; the team registers them in the client's name."],
@@ -94,14 +94,14 @@ export default async function AdminOverview() {
   const stats: { title: string; value: string; sub: string; delta: { text: string; up: boolean } | null }[] = [
     { title: "Leads (7 days)", value: String(leads7), sub: `${leads30} in 30 days · ${newLeads} new`, delta: delta(leads7, leadsPrev7, "7 days") },
     { title: "Orders (30 days)", value: String(orders30), sub: `${pendingOrders} pending payment`, delta: delta(orders30, ordersPrev30, "30 days") },
-    { title: "Revenue (30 days)", value: rupees(revenue30), sub: `${paidOrders.length} real paid orders · test payments excluded`, delta: delta(revenue30, revenuePrev30, "30 days") },
+    { title: "Revenue (30 days)", value: rupees(revenue30), sub: `${paidOrders.length} real paid orders · payment not takens excluded`, delta: delta(revenue30, revenuePrev30, "30 days") },
     { title: "MRR (real paid plans)", value: rupees(mrr),
       sub: testSubs > 0
         ? `${realPaidSubs} real paid · ${testSubs} test activation${testSubs === 1 ? "" : "s"} excluded`
         : `${activeSubs.length} active subscriptions`,
       delta: null },
     { title: "Clients", value: String(clients), sub: `${sitesPublished} published of ${sitesTotal} websites`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
-    { title: "Needs attention", value: String(newLeads + openTickets + domainsPending), sub: `${openTickets} open tickets · ${domainsPending} domains pending`, delta: null },
+    { title: "Needs attention", value: String(newLeads + pendingOrders + openTickets + domainsPending), sub: `${pendingOrders} pending payments · ${openTickets} open tickets · ${domainsPending} domains pending`, delta: null },
   ];
   // Control-room queues: every count is a real queue with a door
   // into the screen where the work is done.
@@ -120,7 +120,7 @@ export default async function AdminOverview() {
           <Eyebrow>Admin · Control room</Eyebrow>
           <h1 className="display-md mt-2">Overview</h1>
           <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-            Leads, orders, active services and delivery for Louis Agent. Work the queues in the CRM.
+            Leads, orders, active services and delivery for Agent Louis. Work the queues in the CRM.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -131,7 +131,7 @@ export default async function AdminOverview() {
         </div>
       </div>
       {temporaryDb && (
-        <p className="mt-4 rounded-xl border border-marigold/40 bg-[#f6ecd4] px-4 py-3 text-sm font-medium text-marigold">
+        <p className="mt-4 rounded-xl border border-marigold/40 bg-[#fffbeb] px-4 py-3 text-sm font-medium text-marigold">
           Warning: this deployment uses a temporary database. Data may be reset.
           Move to the production database before onboarding customers.
         </p>
@@ -151,7 +151,7 @@ export default async function AdminOverview() {
             <li key={q.label} className={i >= 2 ? "border-t border-line lg:border-t-0" : ""}>
               <Link href={q.href} className="group block px-4 py-3.5 transition-colors hover:bg-surface-2">
                 <span className="flex items-baseline gap-2">
-                  <span aria-hidden className={`h-2 w-2 shrink-0 translate-y-[-1px] rounded-full ${q.count > 0 ? "bg-brass" : "bg-accent"}`} />
+                  <span aria-hidden className={`h-2 w-2 shrink-0 translate-y-[-1px] rounded-full ${q.count > 0 ? "bg-line-strong" : "bg-accent"}`} />
                   <span className="text-[26px] leading-none font-semibold tracking-tight tabular-nums">{q.count}</span>
                   <span className="text-[13px] font-semibold">{q.label}</span>
                 </span>
@@ -177,7 +177,7 @@ export default async function AdminOverview() {
             <dd className="mt-1 text-[26px] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
             <dd className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed text-ink-soft tabular-nums">
               {d && (
-                <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold ${d.up ? "bg-accent-soft text-accent-deep" : "bg-[#f7e6df] text-brick"}`}>
+                <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold ${d.up ? "bg-accent-soft text-accent-deep" : "bg-[#fef2f2] text-brick"}`}>
                   {d.up ? <ArrowUpRight size={11} aria-hidden /> : <ArrowDownRight size={11} aria-hidden />}{d.text}
                 </span>
               )}
@@ -231,7 +231,7 @@ export default async function AdminOverview() {
           <ul className="divide-y divide-line px-4">
             {integrations.map(([name, on, noteText]) => (
               <li key={name} className="flex items-start gap-3 py-3.5 text-sm">
-                <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${on ? "bg-accent" : "bg-brass"}`} />
+                <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${on ? "bg-accent" : "bg-line-strong"}`} />
                 <span className="flex-1"><strong className="font-semibold">{name}.</strong> <span className="text-ink-soft">{on ? "Live." : noteText}</span></span>
                 <Badge tone={on ? "active" : "pending"}>{on ? "Connected" : "Not connected"}</Badge>
               </li>

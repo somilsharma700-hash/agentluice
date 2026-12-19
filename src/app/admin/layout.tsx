@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { NoticeToast } from "@/components/library-bits";
 import { MetaLabel } from "@/components/ui";
 
+export const metadata = { title: "Admin — Agent Louis", robots: { index: false, follow: false } };
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();
   const role = user.role;
@@ -33,9 +35,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div className="panel overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-2/60 px-4 py-3 sm:px-5">
           <p className="flex items-baseline gap-2.5">
-            <span className="sr-only">Louis Agent · Admin</span>
+            <span className="sr-only">Agent Louis · Admin</span>
             <span className="font-display text-lg font-semibold tracking-tight">
-              Louis<span className="text-accent"> Agent</span>
+              Agent Louis
             </span>
             <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-paper uppercase">
               Admin

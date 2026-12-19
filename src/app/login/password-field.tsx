@@ -33,7 +33,7 @@ export function PasswordField({
           id={id} name={name} type={show ? "text" : "password"} required
           minLength={minLength} autoComplete={autoComplete}
           aria-describedby={describedBy} aria-invalid={error ? true : undefined}
-          className={cn(inputCls, "rounded-full px-5 pr-12", error && "border-brick")}
+          className={cn(inputCls, "pr-12", error && "border-brick")}
         />
         <button
           type="button" onClick={() => setShow((v) => !v)}

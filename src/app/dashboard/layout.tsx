@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { NoticeToast } from "@/components/library-bits";
 import { Eyebrow } from "@/components/ui";
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Dashboard — Agent Louis", robots: { index: false, follow: false } };
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   if (user.role === "ADMIN") return <><Suspense fallback={null}><NoticeToast /></Suspense>{children}</>;
@@ -29,9 +30,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
           label: s.label, badge: "Active", badgeTone: "active" as const,
         };
       if (state === "expired" || state === "cancelled")
-        return { href: `/checkout?plan=${s.slug}&billing=MONTHLY`, label: s.label, badge: "Renew", badgeTone: "warn" as const };
+        return { href: `/checkout?plan=${s.slug}&billing=${sub?.billing ?? "MONTHLY"}`, label: s.label, badge: "Renew", badgeTone: "warn" as const };
       return {
-        href: `/checkout?plan=${s.slug}&billing=MONTHLY`,
+        href: `/checkout?plan=${s.slug}&billing=${sub?.billing ?? "MONTHLY"}`,
         label: s.label,
         badge: price.has(s.slug) ? `Upgrade · ${rupees(price.get(s.slug)!)}` : "Upgrade",
         badgeTone: "upgrade" as const,

@@ -1,4 +1,4 @@
-// Louis Agent RBAC — least-privilege role matrix (docs/48).
+// Agent Louis RBAC — least-privilege role matrix (docs/48).
 // Roles live in User.role (string, no schema change). Legacy "ADMIN" is the
 // Owner-equivalent so the existing seeded admin keeps working; new staff get
 // scoped roles and can never self-register (signup always forces CLIENT).

@@ -8,8 +8,7 @@ export default async function Security() {
   const me = await db.user.findUnique({ where: { id: user.id }, select: { googleSub: true } });
   return (
     <div className="mx-auto max-w-2xl py-8">
-      <p className="eyebrow">Security</p>
-      <h1 className="display-md mt-3">Easy, safe login</h1>
+      <h1 className="display-md">Easy, safe login</h1>
       <p className="mt-2 text-[15px] text-ink-soft">Add Face ID / passkey on this device and you will not need to type your password here again. Your password still works everywhere else.</p>
       <section className="panel mt-6 space-y-4 p-6">
         <AddPasskey />

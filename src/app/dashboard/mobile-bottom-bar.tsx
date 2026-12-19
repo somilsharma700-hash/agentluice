@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, LayoutTemplate, LayoutGrid, ReceiptText, LifeBuoy, X, ChevronRight } from "lucide-react";
+import { LayoutDashboard, LayoutTemplate, LayoutGrid, ReceiptText, LifeBuoy, X, ChevronRight, LogOut } from "lucide-react";
 import { cn } from "@/components/cn";
+import { logoutAction } from "@/lib/actions";
 
 export type MobileServiceItem = {
   href: string;
@@ -83,7 +84,7 @@ export function DashboardMobileBar({ services = [] }: { services?: MobileService
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Your services">
           <button type="button" aria-label="Close services" onClick={close}
             className="absolute inset-0 bg-ink/45" />
-          <div ref={sheetRef} className="absolute inset-x-0 bottom-0 max-h-[82dvh] overflow-y-auto rounded-t-3xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-16px_40px_rgba(22,33,28,0.22)]">
+          <div ref={sheetRef} className="absolute inset-x-0 bottom-0 max-h-[82dvh] overflow-y-auto rounded-t-3xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-16px_40px_rgba(15,23,42,0.22)]">
             <div className="flex items-center justify-between px-5 pt-4 pb-2">
               <h2 className="text-[15px] font-semibold tracking-tight">Your services</h2>
               <button type="button" onClick={close} aria-label="Close"
@@ -111,6 +112,11 @@ export function DashboardMobileBar({ services = [] }: { services?: MobileService
                 </li>
               ))}
             </ul>
+            <form action={logoutAction} className="border-t border-line px-5 py-3">
+              <button className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-ink">
+                <LogOut size={15} aria-hidden /> Log out
+              </button>
+            </form>
           </div>
         </div>
       )}

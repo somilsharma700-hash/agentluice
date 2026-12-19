@@ -1,4 +1,6 @@
-# AgentLuice Phase 1 — Delivery Notes & Evidence
+# Louis Agent Phase 1 — Delivery Notes & Evidence
+
+Product name: **Louis Agent**. `agentluice` is only the repository/Vercel slug.
 
 Date: 2026-12-18. Branch: `phase1-ai-platform-build` (from governance-risk-audit).
 
@@ -53,4 +55,4 @@ milana launch se pehle zaroori.
 
 ## Decisions needed from owner
 1. Pehla customer segment. 2. AI provider + monthly budget cap.
-3. Naam final: AgentLuice (abhi yahi chal raha hai).
+3. Naam final: Louis Agent (repository/Vercel slug agentluice hi rahega).

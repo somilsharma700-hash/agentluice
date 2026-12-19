@@ -1,7 +1,7 @@
 {
   "name": "agentluice",
   "version": "0.1.0",
-  "description": "Louis Agent — Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses, with a template-first website builder, client dashboard and admin CRM.",
+  "description": "Agent Louis — Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses, with a template-first website builder, client dashboard and admin CRM.",
   "private": true,
   "scripts": {
     "dev": "next dev",

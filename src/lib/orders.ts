@@ -8,6 +8,21 @@ import { notifyUser } from "./notify";
 import { enqueueJob } from "./jobs";
 import { getSettings, graceDaysOf } from "./settings";
 
+/** Add months clamping to month-end (doc64 P2): raw setMonth(+1) turns
+ *  31 Jan into 3 Mar and 29 Feb +12 into 1 Mar, silently shifting the
+ *  paid period. 31 Jan +1 = 28/29 Feb; 29 Feb +12 = 28 Feb next year.
+ *  Time-of-day preserved. Negative months clamp the same way, so a
+ *  refund subtraction mirrors the activation addition. */
+export function addMonthsClamped(base: Date, months: number): Date {
+  const d = new Date(base);
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + months);
+  const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, lastDay));
+  return d;
+}
+
 /**
  * Mark an order paid and apply what it bought. Used by the admin CRM
  * (manual payment confirmation), the Razorpay checkout verification and the
@@ -49,8 +64,7 @@ export async function activateOrder(orderId: string, actor: string, paymentRef =
         // starts from payment day (full period, never an end in the past).
         const base = existing && isActive(existing) && existing.currentPeriodEnd > new Date()
           ? existing.currentPeriodEnd : new Date();
-        const end = new Date(base);
-        end.setMonth(end.getMonth() + (order.billing === "YEARLY" ? 12 : 1));
+        const end = addMonthsClamped(base, order.billing === "YEARLY" ? 12 : 1);
         const graceUntil = new Date(end.getTime() + graceDays * 86400000);
         await tx.subscription.upsert({
           where: { userId_planId: { userId: order.userId, planId: plan.id } },
@@ -89,23 +103,19 @@ export async function activateOrder(orderId: string, actor: string, paymentRef =
   });
   if (result.ok && !result.already) {
     await emitEvent("payment", result.order.userId, result.order.kind);
-    // Durable in-app notification + email job. Test payments are labelled
-    // as test payments everywhere — never presented as real payment.
+    // Durable in-app notification + email job. (testMode stays a
+    // backend/admin flag only; customer copy is plain payment-done.)
     const o = result.order;
     await notifyUser(o.userId, "order-paid",
-      o.testMode ? `Test payment complete: ${o.itemName}` : `Payment received: ${o.itemName}`,
-      o.testMode
-        ? "This was a test payment — no money was charged. Your service is active and the invoice is in Orders & invoices."
-        : "Your service is active. The invoice is in Orders & invoices.",
+      `Payment received: ${o.itemName}`,
+"Your service is active. The invoice is in Orders & invoices.",
       "/dashboard/orders");
     const buyer = await db.user.findUnique({ where: { id: o.userId }, select: { email: true } }).catch(() => null);
     if (buyer)
       await enqueueJob("USER_EMAIL", {
         to: buyer.email,
-        subject: o.testMode ? `Louis Agent test payment: ${o.itemName}` : `Louis Agent payment received: ${o.itemName}`,
-        text: o.testMode
-          ? "This was a test payment — no money was charged. Your service is active in your Louis Agent dashboard."
-          : "Payment received. Your service is active in your Louis Agent dashboard.",
+        subject: `Agent Louis payment received: ${o.itemName}`,
+text: "Payment received. Your service is active in your Agent Louis dashboard.",
       }, `order-paid-email:${o.id}`);
   }
   return result;
@@ -150,8 +160,7 @@ export async function revokeOrderEntitlement(
     });
     // Only the order that currently backs the subscription can revoke it.
     if (!sub || sub.orderId !== order.id) return;
-    const reducedEnd = new Date(sub.currentPeriodEnd);
-    reducedEnd.setMonth(reducedEnd.getMonth() - (order.billing === "YEARLY" ? 12 : 1));
+    const reducedEnd = addMonthsClamped(sub.currentPeriodEnd, order.billing === "YEARLY" ? -12 : -1);
     if (reducedEnd > new Date() && sub.status === "ACTIVE") {
       // Earlier paid period remains: keep service until it ends.
       await tx.subscription.update({

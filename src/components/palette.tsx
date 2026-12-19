@@ -9,8 +9,9 @@ const NAV: [string, string][] = [
   ["/", "Home"], ["/plans", "Plans"], ["/templates", "Templates"], ["/builder", "Website Builder"],
   ["/whatsapp", "WhatsApp"], ["/social-media", "Social Media"], ["/ads", "Ads"], ["/geo", "GEO / AI"],
   ["/how-it-works", "How it works"], ["/faq", "FAQ"], ["/contact", "Contact"],
-  ["/dashboard", "Client dashboard"], ["/dashboard/domain", "Domain setup"], ["/dashboard/orders", "Orders"],
+  ["/dashboard", "Client dashboard"], ["/dashboard/domain", "Domain setup"], ["/dashboard/orders", "Orders and invoices"],
 ];
+const ADMIN_NAV: [string, string][] = [["/admin", "Admin home"], ["/admin/crm", "Admin CRM"], ["/admin/clients", "Admin clients"], ["/admin/catalog", "Admin catalog"]];
 export const PALETTE_EVENT = "louis:open-palette";
 
 /** Visible ⌘K hint in the header so the palette is discoverable. */
@@ -31,6 +32,7 @@ export function CommandPalette() {
   const [active, setActive] = useState(0);
   // Dashboard routes only for signed-in visitors; anonymous until proven.
   const [authed, setAuthed] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -46,13 +48,13 @@ export function CommandPalette() {
   useEffect(() => {
     if (!open) return;
     setQuery(""); setActive(0); inputRef.current?.focus();
-    fetch("/api/session").then((r) => r.json()).then((d) => setAuthed(Boolean(d.role))).catch(() => setAuthed(false));
+    fetch("/api/session").then((r) => r.json()).then((d) => { setAuthed(Boolean(d.role)); setIsAdmin(d.role === "ADMIN"); }).catch(() => { setAuthed(false); setIsAdmin(false); });
   }, [open ]);
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const nav = authed ? NAV : NAV.filter(([h]) => !h.startsWith("/dashboard"));
+    const nav = [...(authed ? NAV : NAV.filter(([h]) => !h.startsWith("/dashboard"))), ...(isAdmin ? ADMIN_NAV : [])];
     return q ? nav.filter(([, l]) => l.toLowerCase().includes(q)) : nav;
-  }, [query, authed]);
+  }, [query, authed, isAdmin]);
   if (!open) return null;
   const go = (href: string) => { setOpen(false); router.push(href); };
   return (

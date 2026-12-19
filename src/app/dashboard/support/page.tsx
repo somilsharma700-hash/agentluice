@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { supportAction, supportReplyAction } from "@/lib/pdf-actions";
 import { fmtDate } from "@/lib/status";
-import { Badge, EmptyState, Notice, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, EmptyState, Notice, inputCls, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 export const dynamic = "force-dynamic";
 const STATUS: Record<string, string> = { OPEN: "Open", REPLIED: "Team replied", RESOLVED: "Resolved" };
@@ -15,10 +15,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   });
   return (
     <div className="rise">
-      <Eyebrow>Support</Eyebrow>
-      <div className="mt-2 border-b border-line pb-5">
+      <div className="border-b border-line pb-5">
         <h1 className="display-md">Support</h1>
-        <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Message our team. We reply within one business day, and replies appear here.</p>
+        <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Message our team. Replies appear here in your dashboard.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
@@ -59,7 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 {t.replies.map((r) => (
                   <div key={r.id} className={`rounded-xl border px-4 py-3 ${r.authorRole === "ADMIN" ? "border-accent/25 bg-accent-soft/60" : "border-line bg-surface-2"}`}>
                     <MetaLabel as="p" className={`${r.authorRole === "ADMIN" ? "text-accent-deep" : "text-ink-faint"}`}>
-                      {r.authorRole === "ADMIN" ? "Louis Agent team" : "You"}
+                      {r.authorRole === "ADMIN" ? "Agent Louis team" : "You"}
                     </MetaLabel>
                     <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{r.body}</p>
                   </div>
@@ -77,7 +76,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           ))}
           {tickets.length === 0 && (
             <EmptyState title="No support tickets yet.">
-              Send a message and our team will reply here within one business day.
+              Send a message and our team will reply here.
             </EmptyState>
           )}
         </div>

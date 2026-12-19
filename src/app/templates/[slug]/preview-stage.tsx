@@ -23,7 +23,7 @@ export function PreviewStage({ template }: { template: PreviewTemplate }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div className="flex rounded-full border border-line-strong bg-surface p-1" role="group" aria-label={`Preview size for ${template.name}`}>
+        <div className="flex rounded-full border border-line-strong bg-surface p-1" role="group" aria-label={`View size for ${template.name}`}>
           {([
             { label: "Desktop", isMobile: false, Icon: Monitor },
             { label: "Mobile", isMobile: true, Icon: Smartphone },
@@ -39,19 +39,19 @@ export function PreviewStage({ template }: { template: PreviewTemplate }) {
             </button>
           ))}
         </div>
-        <p className="meta-label">Template preview · sample: {sample.name} · scroll inside</p>
+        <p className="meta-label">{sample.name} · scroll inside to see the full website</p>
       </div>
       <div className="browser-frame">
         <div className="browser-bar">
           <span className="browser-dot" aria-hidden />
           <span className="browser-dot" aria-hidden />
           <span className="browser-dot" aria-hidden />
-          <span className="browser-url">Template preview</span>
+          <span className="browser-url">{sample.name}</span>
           <span className="meta-label ml-auto hidden sm:block">
             {mobile ? "390px" : "Desktop"}
           </span>
         </div>
-        <div className="preview-scroll max-h-[68vh] bg-paper-deep/50 p-3 transition-all md:max-h-[72vh] md:p-4 lg:max-h-[78vh] lg:p-5" tabIndex={0} aria-label="Template preview, scroll inside to see the full sample website">
+        <div className="preview-scroll max-h-[68vh] bg-paper-deep/50 p-3 transition-all md:max-h-[72vh] md:p-4 lg:max-h-[78vh] lg:p-5" tabIndex={0} aria-label="Template website, scroll inside to see the full page">
           <div className={mobile ? "mx-auto max-w-[390px] overflow-hidden rounded-[1.6rem] border border-line-strong shadow-[var(--shadow-lift)]" : ""}>
             <SitePreview
               template={template}
@@ -64,7 +64,7 @@ export function PreviewStage({ template }: { template: PreviewTemplate }) {
         </div>
       </div>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-        Sample content only — your name, services and prices replace it in the builder.
+        Your name, services and prices replace this text in the builder.
       </p>
     </div>
   );

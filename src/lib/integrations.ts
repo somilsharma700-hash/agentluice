@@ -26,7 +26,7 @@ export const testPaymentsAllowed = () =>
   (process.env.ALLOW_TEST_PAYMENTS === "1" && Date.now() < Date.parse(process.env.ALLOW_TEST_PAYMENTS_UNTIL || "2027-01-31T23:59:59Z")) || process.env.NODE_ENV !== "production";
 export const razorpayKeyId = () => process.env.RAZORPAY_KEY_ID ?? "";
 
-/** Create a Razorpay order for an existing Louis Agent order. */
+/** Create a Razorpay order for an existing Agent Louis order. */
 export async function razorpayCreateOrder(amountPaise: number, receipt: string) {
   if (!razorpayConfigured()) return null;
   const auth = Buffer.from(

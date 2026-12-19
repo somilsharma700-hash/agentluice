@@ -76,7 +76,7 @@ export function ContactForm({ action }: { action: (formData: FormData) => Promis
           <input type="checkbox" required
             aria-invalid={errors.consent ? true : undefined}
             aria-describedby={errors.consent ? "c-consent-error" : undefined}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-[#0c5a4c]" {...register("consent")} />
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#2563eb]" {...register("consent")} />
           <span>You may contact me about this inquiry by phone, WhatsApp or email.</span>
         </label>
         {errors.consent && <p id="c-consent-error" className={errCls} role="alert">{errors.consent.message}</p>}

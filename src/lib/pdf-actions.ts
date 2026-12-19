@@ -148,17 +148,37 @@ export async function checkoutPlanAction(fd: FormData) {
     where: { userId: user.id, status: "PENDING_PAYMENT", createdAt: { lt: new Date(Date.now() - 48 * 3600000) } },
     select: { id: true },
   }).catch(() => []);
-  for (const o of stale) await cancelPendingOrder(o.id, user.email, user.id).catch(() => {});
+  for (const o of stale) {
+    const c = await cancelPendingOrder(o.id, user.email, user.id).catch(() => null);
+    if (!c?.ok) redirect(err("/dashboard/orders", "An expired unpaid order could not be closed. Please cancel it in Orders & invoices, then try checkout again — nothing was charged."));
+  }
   const pending = await db.order.findFirst({
     where: { userId: user.id, kind: "PLAN", itemSlug: plan!.slug, status: "PENDING_PAYMENT" },
   });
-  if (pending)
-    redirect(note("/dashboard/orders", `You already have a ${plan!.name} order awaiting payment. Use Pay now to resume it, or Cancel order to start again.`));
+  const settings = await getSettings();
+  const expectedPaise = computeTax(amount, settings).totalPaise;
+  // No pending loop: paying at checkout completes the SAME pending order
+  // only when billing AND amount still match today's price/tax. A price
+  // or tax change since the order was placed must never silently charge
+  // the old amount under new checkout copy — cancel and re-place instead.
+  if (pending && pending.billing === billing && pending.amountPaise === expectedPaise) {
+    if (razorpayConfigured())
+      redirect(`/checkout/pay?order=${pending.id}&billing=${billing}${queueParam(queue)}`);
+    if (!testPaymentsAllowed())
+      redirect(note("/dashboard/orders", "Your order is saved. Online payment is being connected — our team will confirm payment with you and activate the service."));
+    const r = await activateOrder(pending.id, user.email, `test-${pending.id}`, true);
+    if (!r.ok) redirect(err("/dashboard/orders", "This order could not be completed. Contact support — do not pay again."));
+    if (nextStep) redirect(nextStep);
+    redirect(note("/dashboard", `Payment complete. ${plan!.name} is now Active on your dashboard. Invoice is in Orders & invoices.`));
+  }
+  if (pending) {
+    const c = await cancelPendingOrder(pending.id, user.email, user.id).catch(() => null);
+    if (!c?.ok) redirect(err("/dashboard/orders", "Your earlier unpaid order could not be closed, so no new order was placed. Cancel it in Orders & invoices, then try again — nothing was charged."));
+  }
   const existing = await db.subscription.findUnique({
     where: { userId_planId: { userId: user.id, planId: plan!.id } },
   });
   const renewing = isActive(existing);
-  const settings = await getSettings();
   const order = await db.$transaction(async (tx) => {
     const o = await makeOrder(tx, user.id, "PLAN", plan!.slug, `${plan!.name} plan`, billing, amount, key, settings);
     if (!existing)
@@ -189,8 +209,8 @@ export async function checkoutPlanAction(fd: FormData) {
   if (nextStep) redirect(nextStep);
   redirect(note("/dashboard",
     renewing
-      ? `Test payment complete — no money was charged. ${plan!.name} is extended from its current end date. Invoice is in Orders & invoices.`
-      : `Test payment complete — no money was charged. ${plan!.name} is now Active on your dashboard. Invoice is in Orders & invoices.`));
+      ? `Payment complete. ${plan!.name} is extended from its current end date. Invoice is in Orders & invoices.`
+      : `Payment complete. ${plan!.name} is now Active on your dashboard. Invoice is in Orders & invoices.`));
 }
 
 export async function buyTemplateAction(fd: FormData) {
@@ -211,8 +231,13 @@ export async function buyTemplateAction(fd: FormData) {
   const pending = await db.order.findFirst({
     where: { userId: user.id, kind: "TEMPLATE", itemSlug: t!.slug, status: "PENDING_PAYMENT" },
   });
-  if (pending) redirect(note("/dashboard/orders", `Your ${t!.name} order is awaiting payment. Use Pay now to resume it, or Cancel order to start again.`));
   const settings = await getSettings();
+  if (pending && pending.amountPaise === computeTax(t!.pricePaise, settings).totalPaise)
+    redirect(note("/dashboard/orders", `Your ${t!.name} order is awaiting payment. Use Pay now to resume it, or Cancel order to start again.`));
+  if (pending) {
+    const c = await cancelPendingOrder(pending.id, user.email, user.id).catch(() => null);
+    if (!c?.ok) redirect(err("/dashboard/orders", "Your earlier unpaid template order could not be closed, so no new order was placed. Cancel it in Orders & invoices, then try again — nothing was charged."));
+  }
   const order = await db.$transaction((tx) =>
     makeOrder(tx, user.id, "TEMPLATE", t!.slug, `${t!.name} template`, "ONE_TIME", t!.pricePaise, key, settings)
   ).catch(async () => (key ? db.order.findFirst({ where: { idemKey: key, userId: user.id } }) : null));
@@ -224,7 +249,7 @@ export async function buyTemplateAction(fd: FormData) {
     redirect(note(back, "Your template order is saved. Online payment is being connected — our team will confirm payment and unlock it."));
   await activateOrder(order!.id, user.email, `test-${order!.id}`, true);
   await queueTeamEmail(`Template bought: ${t!.name}`, `${user.name} (${user.email}) bought ${t!.name}.`);
-  redirect(note(back, `Test payment complete — no money was charged. ${t!.name} is unlocked — you can publish with it now.`));
+  redirect(note(back, `Payment complete. ${t!.name} is unlocked — you can publish with it now.`));
 }
 
 /** Razorpay checkout callback verification (active once keys are connected). */
@@ -319,7 +344,7 @@ export async function resumePendingOrderAction(fd: FormData) {
     redirect(note("/dashboard/orders", "Your order is saved and still awaiting payment. Online payment is being connected — our team will confirm payment with you, or you can cancel the order below."));
   const r = await activateOrder(order!.id, user.email, `test-${order!.id}`, true);
   if (!r.ok) redirect(err("/dashboard/orders", "This order could not be completed. Contact support — do not pay again."));
-  redirect(note("/dashboard", "Test payment complete — no money was charged. Your service is now active."));
+  redirect(note("/dashboard", "Payment complete. Your service is now active."));
 }
 
 /** Cancel own unpaid order; invoice is voided, nothing is charged. */
@@ -378,8 +403,20 @@ export async function domainAction(fd: FormData) {
   const kind = kindRaw === "BUY_TEST" ? "BUY" : kindRaw;
   if (!["SUBDOMAIN", "BUY", "OWN"].includes(kind))
     redirect(err("/dashboard/domain", "Choose one of the three domain options."));
-  const totalDomains = await db.domain.count({ where: { userId: user.id } });
-  if (totalDomains >= 30) redirect(err("/dashboard/domain", "Domain limit reached for this account. Contact support to add more."));
+  // Basic caps so one account cannot reserve names/domains without
+  // limit: max 10 domains total, max 3 Agent Louis subdomains.
+  // Re-saving a host already on the account never counts as new.
+  const domainCapReached = async (host: string, kind: string) => {
+    const mine = await db.domain.findUnique({ where: { host }, select: { userId: true } });
+    if (mine?.userId === user.id) return false;
+    const [total, subs] = await Promise.all([
+      db.domain.count({ where: { userId: user.id } }),
+      kind === "SUBDOMAIN"
+        ? db.domain.count({ where: { userId: user.id, kind: "SUBDOMAIN" } })
+        : Promise.resolve(0),
+    ]);
+    return total >= 10 || subs >= 3;
+  };
   const { reserveCap } = await import("./ratelimit");
   if (!(await reserveCap(`domain:${user.id}`, 10, 3600000, true)))
     redirect(err("/dashboard/domain", "Too many domain changes in the last hour. Please wait a little."));
@@ -393,6 +430,8 @@ export async function domainAction(fd: FormData) {
     if (sub.length < 3 || isReservedSub(sub))
       redirect(err("/dashboard/domain", "Choose a name of at least 3 letters or numbers. Some names are reserved."));
     const host = `${sub}.louisagent.site`;
+    if (await domainCapReached(host, kind))
+      redirect(err("/dashboard/domain", "You have reached the limit of saved names for this account (3 Agent Louis names). Remove one below, or contact support to add more."));
     const siteTaken = await db.site.findUnique({ where: { subdomain: sub } });
     if (siteTaken && siteTaken.userId !== user.id)
       redirect(err("/dashboard/domain", "That name is already taken. Try another name."));
@@ -401,12 +440,14 @@ const claim = await claimDomain(user.id, host, kind, { status: "ACTIVE", siteId:
     await audit(user.email, "domain-subdomain", host, user.id);
     await emitEvent("domain", user.id, "SUBDOMAIN");
     redirect(note("/dashboard/domain",
-      `Reserved ${host} for your account. Publish your website from the builder and it will be live at ${appUrl()}/site/${sub}.`));
+      `Preview name saved. Publish your website from the builder and it will be live at ${appUrl()}/site/${sub}. A separate subdomain address is not serving yet.`));
   }
 
   const host = cleanHost(str(fd, "domain"));
   if (!HOST_RE.test(host) || host.length > 253 || host.endsWith(".louisagent.site") || host === "louisagent.site")
     redirect(err("/dashboard/domain", "Enter a domain like yourbusiness.com or yourbusiness.co.in."));
+  if (await domainCapReached(host, kind))
+    redirect(err("/dashboard/domain", "Domain limit reached for this account (10 domains). Remove one below, or contact support to add more."));
 
   if (kind === "BUY") {
     // A domain request is NOT an order: no price is known until the team
@@ -440,7 +481,7 @@ const claim = await claimDomain(user.id, host, kind, { status: "ACTIVE", siteId:
   await audit(user.email, "domain-connect-start", host, user.id);
   await emitEvent("domain", user.id, "OWN");
   redirect(note("/dashboard/domain",
-    `Add the DNS records shown below for ${host}, then press Check connection.`));
+    `Add the verification TXT record shown below for ${host}, then press Check connection. Custom-domain setup is assisted — our team confirms when your domain is serving your website.`));
 }
 
 export async function checkDomainAction(fd: FormData) {
@@ -475,13 +516,13 @@ export async function checkDomainAction(fd: FormData) {
       lastCheckedAt: new Date(),
       // Re-check can downgrade: a sold/expired domain must not stay ACTIVE.
       status: verified ? "ACTIVE" : "PENDING_DNS",
-      checkNote: verified ? "DNS verified." : found,
+      checkNote: verified ? "Ownership verified. Custom-domain setup is assisted — our team confirms when this domain is serving your website; your preview link stays live meanwhile." : found,
     },
   });
   await audit(user.email, verified ? "domain-verified" : "domain-check", host, user.id);
   redirect(note("/dashboard/domain", verified
-    ? `${host} is verified and active.`
-    : `Verification requested for ${host}. ${found} Add the records below, wait for DNS to spread, and check again — or ask our team to verify it for you.`));
+    ? `${host} ownership is verified. Our team will help finish custom-domain setup and confirm when it is serving your website — your preview link stays live meanwhile.`
+    : `Verification requested for ${host}. ${found} Add the TXT record below, wait for DNS to spread, and check again — or ask our team to verify it for you.`));
 }
 
 export async function deleteDomainAction(fd: FormData) {
@@ -623,7 +664,10 @@ export async function applySuggestionsAction(fd: FormData) {
   const fresh = generateContent(site!, effects, safeJson<string[]>(site!.template.sections, []));
   // Manual edits are never wiped by regenerating.
   const manual = current.manual ?? [];
-  const merged: SiteContent = { ...fresh, manual, sectionOrder: current.sectionOrder, blocks: { ...fresh.blocks, ...(current.blocks ?? {}) } };
+  // Keep blocks the owner actually wrote; an unpicked suggestion's
+  // still-empty block must disappear instead of lingering as a section.
+  const keptBlocks = Object.fromEntries(Object.entries(current.blocks ?? {}).filter(([, v]) => v.trim()));
+  const merged: SiteContent = { ...fresh, manual, sectionOrder: current.sectionOrder, blocks: { ...fresh.blocks, ...keptBlocks } };
   for (const field of ["headline", "about", "offers"] as const)
     if (manual.includes(field)) merged[field] = current[field];
   if (!effects.includes("faq") && current.faq?.length && manual.includes("faq")) merged.faq = current.faq;
@@ -654,6 +698,11 @@ export async function saveSiteTextAction(fd: FormData) {
   const user = await requireUser();
   const site = await db.site.findFirst({ where: { id: str(fd, "siteId"), userId: user.id } });
   if (!site) redirect(err("/dashboard/builder", "Website not found."));
+  // Manual-save guard (same rule as autosave): a stale tab must not
+  // overwrite newer edits from another tab.
+  const base = Date.parse(str(fd, "baseUpdatedAt"));
+  if (Number.isFinite(base) && site!.updatedAt.getTime() > base + 1000)
+    redirect(err(`/dashboard/builder/${site!.id}`, "This draft changed in another tab, so your save was stopped to protect the newer edit. Refresh this page, review the latest text, then save again."));
   const content = safeJson<SiteContent>(site!.content, generateContent(site!, [], []));
   const headline = str(fd, "headline").slice(0, 160);
   const about = str(fd, "about").slice(0, 1200);
@@ -669,10 +718,14 @@ export async function saveSiteTextAction(fd: FormData) {
   if (JSON.stringify(content).length > 60000)
     redirect(err(`/dashboard/builder/${site!.id}`, "That text is too long. Please shorten the sections and save again."));
   content.manual = [...new Set([...(content.manual ?? []), "headline", "about", "offers"])];
-  await db.$transaction(async (tx) => {
-    await tx.site.update({ where: { id: site!.id }, data: { content: JSON.stringify(content) } });
+  const savedText = await db.$transaction(async (tx) => {
+    const upd = await tx.site.updateMany({ where: { id: site!.id, updatedAt: site!.updatedAt }, data: { content: JSON.stringify(content) } });
+    if (upd.count !== 1) return false;
     await snapshotSite(tx, { ...site!, content: JSON.stringify(content) }, "DRAFT", "Text edited", user.email);
+    return true;
   });
+  if (!savedText)
+    redirect(err(`/dashboard/builder/${site!.id}`, "This draft changed in another tab, so your save was stopped to protect the newer edit. Refresh this page, review the latest text, then save again."));
   await audit(user.email, "site-edit", site!.id, user.id);
   redirect(note(`/dashboard/builder/${site!.id}`,
     site!.status === "PUBLISHED"
@@ -709,6 +762,9 @@ export async function saveSiteBasicsAction(fd: FormData) {
   const user = await requireUser();
   const site = await db.site.findFirst({ where: { id: str(fd, "siteId"), userId: user.id } });
   if (!site) redirect(err("/dashboard/builder", "Website not found."));
+  const base = Date.parse(str(fd, "baseUpdatedAt"));
+  if (Number.isFinite(base) && site!.updatedAt.getTime() > base + 1000)
+    redirect(err(`/dashboard/builder/${site!.id}`, "This draft changed in another tab, so your save was stopped to protect the newer edit. Refresh this page, review the latest details, then save again."));
   const name = str(fd, "name").slice(0, 80);
   if (name.length < 2) redirect(err(`/dashboard/builder/${site!.id}`, "Enter your business name."));
   const basicsData = {
@@ -716,10 +772,14 @@ export async function saveSiteBasicsAction(fd: FormData) {
     city: str(fd, "city").slice(0, 60), phone: str(fd, "phone").slice(0, 20),
     whatsapp: str(fd, "whatsapp").slice(0, 20), services: str(fd, "services").slice(0, 1200),
   };
-  await db.$transaction(async (tx) => {
-    await tx.site.update({ where: { id: site!.id }, data: basicsData });
+  const savedBasics = await db.$transaction(async (tx) => {
+    const upd = await tx.site.updateMany({ where: { id: site!.id, updatedAt: site!.updatedAt }, data: basicsData });
+    if (upd.count !== 1) return false;
     await snapshotSite(tx, { ...site!, ...basicsData }, "DRAFT", "Business details edited", user.email);
+    return true;
   });
+  if (!savedBasics)
+    redirect(err(`/dashboard/builder/${site!.id}`, "This draft changed in another tab, so your save was stopped to protect the newer edit. Refresh this page, review the latest details, then save again."));
   await audit(user.email, "site-basics-edit", site!.id, user.id);
   redirect(note(`/dashboard/builder/${site!.id}`, "Business details saved. Republish to update your live website."));
 }
@@ -730,8 +790,8 @@ export async function publishSiteAction(fd: FormData) {
   const site = await db.site.findFirst({ where: { id: str(fd, "siteId"), userId: user.id }, include: { template: true } });
   if (!site) redirect(err("/dashboard/builder", "Website not found."));
   const back = `/dashboard/builder/${site!.id}`;
-  if (!site!.template.active)
-    redirect(err(back, "This template is no longer available. Choose another template to publish — your draft stays saved."));
+  // Template deactivation stops NEW selection/purchase only; a site
+  // already built on it must keep publishing (no template-switch exists).
   if (site!.template.tier === "PAID") {
     const owned = await db.templatePurchase.findUnique({
       where: { userId_templateId: { userId: user.id, templateId: site!.templateId } },
@@ -755,7 +815,7 @@ export async function publishSiteAction(fd: FormData) {
       db.site.findUnique({ where: { subdomain: candidate } }),
       db.domain.findUnique({ where: { host: `${candidate}.louisagent.site` } }),
     ]);
-    return (!s || s.userId === user.id) && (!d || d.userId === user.id);
+    return (!s || s.id === site!.id) && (!d || (d.userId === user.id && (!d.siteId || d.siteId === site!.id)));
   };
   if (sub_ && !(await nameAvailable(sub_))) sub_ = null;
   if (!sub_) {
@@ -792,7 +852,7 @@ export async function publishSiteAction(fd: FormData) {
     });
     return true;
   }).catch(() => false);
-  if (!publishedOk) redirect(err(back, "That website address was just taken. Press Publish again."));
+  if (!publishedOk) redirect(err(back, "Publishing did not complete. Your draft is saved — press Publish again."));
   await audit(user.email, "site-publish", site!.id, user.id);
   await emitEvent("publish", user.id, sub_!);
   redirect(note(back, `Published. Your website is live at ${appUrl()}/site/${sub_}.`));
@@ -804,7 +864,7 @@ export async function unpublishSiteAction(fd: FormData) {
   if (!site) redirect(err("/dashboard/builder", "Website not found."));
   await db.site.update({ where: { id: site!.id }, data: { status: "DRAFT" } });
   await audit(user.email, "site-unpublish", site!.id, user.id);
-  redirect(note(`/dashboard/builder/${site!.id}`, "Website unpublished. Your draft and address stay reserved for you."));
+  redirect(note(`/dashboard/builder/${site!.id}`, "Website unpublished. Your draft and preview-link name stay saved for you."));
 }
 
 

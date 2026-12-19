@@ -138,7 +138,7 @@ export default async function ClientProfile({
       ? events.map((e) => ({ at: e.createdAt, text: `${e.type}${e.detail ? ` — ${e.detail}` : ""}` }))
       : []),
     ...(groups.has("orders") && can(role, "orders:view")
-      ? c.orders.map((o) => ({ at: o.createdAt, text: `Order ${o.itemName} · ${rupees(o.amountPaise)} · ${label(ORDER_LABEL, o.status)}${o.testMode ? " · test payment (no money charged)" : ""}` }))
+      ? c.orders.map((o) => ({ at: o.createdAt, text: `Order ${o.itemName} · ${rupees(o.amountPaise)} · ${label(ORDER_LABEL, o.status)}${o.testMode ? " · payment not taken" : ""}` }))
       : []),
     ...(groups.has("notes")
       ? notes.map((n) => ({ at: n.createdAt, text: `Team note by ${n.actor}: ${n.detail.slice(c.id.length + 2)}` }))
@@ -148,7 +148,7 @@ export default async function ClientProfile({
   const allStats: [string, string, string][] = [
     ["Active services", String(activeSubs.length), activeSubs.map((s) => s.plan.name).join(", ") || "No active plan"],
     ["Paid total (real payments)", rupees(paidTotal),
-      testTotal > 0 ? `${rupees(testTotal)} in test payments excluded · ${c._count.orders} orders` : `${c._count.orders} orders in total`],
+      testTotal > 0 ? `${rupees(testTotal)} in payment not takens excluded · ${c._count.orders} orders` : `${c._count.orders} orders in total`],
     ["Websites", String(c.sites.length), `${c.sites.filter((s) => s.status === "PUBLISHED").length} published`],
     ["Open tickets", String(openTickets), `${c._count.tickets} tickets in total`],
   ];
@@ -329,7 +329,7 @@ export default async function ClientProfile({
               <tbody>{c.orders.map((o) => (
                 <tr key={o.id}>
                   <Td>{o.itemName} · {o.billing === "ONE_TIME" ? "One-time" : o.billing.toLowerCase()}
-                    <br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · test payment" : ""}{o.paymentRef ? ` · ${o.paymentRef}` : ""}{o.refundedPaise ? ` · refunded ${rupees(o.refundedPaise)}` : ""}</span></Td>
+                    <br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · payment not taken" : ""}{o.paymentRef ? ` · ${o.paymentRef}` : ""}{o.refundedPaise ? ` · refunded ${rupees(o.refundedPaise)}` : ""}</span></Td>
                   <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
                   <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
                   <Td>

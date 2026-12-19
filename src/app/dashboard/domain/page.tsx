@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="mt-2 border-b border-line pb-5">
         <h1 className="display-md">Domain setup</h1>
         <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">
-          Choose one option below. Your domain stays in your name.
+          Your published website is live on a website link (/site/yourbusiness). Custom-domain setup is assisted by our team, and your domain stays in your name.
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
@@ -35,10 +35,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               const linkedSite = sites.find((s) => s.id === d.siteId) ?? sites.find((s) => s.subdomain === sub);
               return (
                 <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5 text-sm">
-                  <span className="font-mono text-[13px] font-semibold">{d.host}</span>
+                  <span className="font-mono text-[13px] font-semibold">{d.kind === "SUBDOMAIN" ? `/site/${sub}` : d.host}</span>
                   <Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge>
                   <span className="text-ink-soft">
-                    {d.kind === "SUBDOMAIN" ? "Louis Agent address" : d.kind === "BUY" ? "Registration requested" : `Own domain${d.provider ? ` · ${d.provider}` : ""}`}
+                    {d.kind === "SUBDOMAIN" ? "Your website link" : d.kind === "BUY" ? "Registration requested" : `Own domain${d.provider ? ` · ${d.provider}` : ""}`}
                     {linkedSite ? ` · ${linkedSite.name}` : ""}
                   </span>
                   {d.kind === "SUBDOMAIN" && linkedSite?.status === "PUBLISHED" && (
@@ -69,10 +69,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         <section className="panel panel-hover flex flex-col p-5">
           <Eyebrow>Option 1</Eyebrow>
-          <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Louis Agent address</h2>
+          <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Your website link</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Reserve a name like yourbusiness.louisagent.site. Your published website is live at{" "}
+            Choose the name in your website link. Your published website is live at{" "}
             <span className="font-mono text-xs">{appUrl().replace("https://", "")}/site/yourbusiness</span> right away.
+            A separate subdomain address is not serving yet, so we do not promise one.
           </p>
           <form action={domainAction} className="mt-4 flex flex-1 flex-col gap-3 [&>button]:mt-auto">
             <input type="hidden" name="kind" value="SUBDOMAIN" />
@@ -89,7 +90,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 </select>
               </div>
             )}
-            <SubmitButton className="rounded-full" pendingLabel="Reserving…">Reserve name</SubmitButton>
+            <SubmitButton className="rounded-full" pendingLabel="Saving…">Save website name</SubmitButton>
           </form>
         </section>
 
@@ -112,7 +113,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <Eyebrow>Option 3</Eyebrow>
           <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Own domain</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Add a domain you already have, then add the DNS records shown below.
+            Add a domain you already have. Setup is assisted: add the verification record shown below and our team helps finish the connection.
           </p>
           <form action={domainAction} className="mt-4 flex flex-1 flex-col gap-3 [&>button]:mt-auto">
             <input type="hidden" name="kind" value="OWN" />
@@ -136,18 +137,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 </select>
               </div>
             )}
-            <SubmitButton className="rounded-full" pendingLabel="Saving…">Connect domain</SubmitButton>
+            <SubmitButton className="rounded-full" pendingLabel="Saving…">Start assisted setup</SubmitButton>
           </form>
         </section>
       </div>
 
       <section className="panel mt-6 p-5 sm:p-6">
         <Eyebrow>DNS records</Eyebrow>
-        <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Connect your own domain</h2>
+        <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Verify your own domain</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">{HONEST.dns}</p>
         {ownDomains.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-sm text-ink-soft">
-            Add your domain in option 3 above and your personal DNS records will appear here with copy buttons.
+            Add your domain in option 3 above and your personal verification record will appear here with a copy button.
           </p>
         ) : ownDomains.map((d) => (
           <div key={d.id} className="mt-5 rounded-xl border border-line bg-surface-2/60 p-4">
@@ -160,22 +161,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td className="font-mono text-xs break-all">louisagent-verify={d.verificationToken}</Td>
                   <Td><CopyButton value={`louisagent-verify=${d.verificationToken}`} /></Td>
                 </tr>
-                <tr>
-                  <Td>CNAME</Td><Td className="font-mono text-xs">www</Td>
-                  <Td className="font-mono text-xs">sites.louisagent.site</Td>
-                  <Td><CopyButton value="sites.louisagent.site" /></Td>
-                </tr>
               </tbody>
             </Table>
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink-soft marker:font-mono marker:text-xs marker:text-accent">
               <li>Open DNS settings at {d.provider || "your provider"}{d.provider === "Namecheap" ? " (Domain List → Manage → Advanced DNS)" : d.provider === "Cloudflare" ? " (your domain → DNS → Records)" : ""}.</li>
-              <li>Add the two records above exactly as shown.</li>
+              <li>Add the TXT record above exactly as shown. Do not add a CNAME or point www anywhere yet — our team will give you the exact records when your domain is ready to serve.</li>
               <li>Save, wait for DNS to spread (often under an hour, sometimes a few hours), then press Check connection.</li>
             </ol>
           </div>
         ))}
-        <p className="mt-4 rounded-md border border-marigold/40 bg-[#f6ecd4] px-4 py-3 text-sm leading-relaxed text-marigold">
-          <strong>Do not change MX records.</strong> MX records control your email. Adding the TXT and CNAME records above does not affect email — deleting or editing MX records will break it.
+        <p className="mt-4 rounded-md border border-marigold/40 bg-[#fffbeb] px-4 py-3 text-sm leading-relaxed text-marigold">
+          <strong>Do not change MX records.</strong> MX records control your email. Adding the TXT record above does not affect email — deleting or editing MX records will break it.
         </p>
       </section>
     </div>

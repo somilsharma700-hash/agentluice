@@ -17,7 +17,7 @@ export function AdminSearch({ action, q, placeholder, hidden }: {
       {hidden && Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <div className="flex min-w-0-1">
+      <div className="min-w-0 flex-1">
         <MetaLabel as="label" htmlFor={`admin-search-${action}`} className="block text-ink-soft">
           Search
         </MetaLabel>

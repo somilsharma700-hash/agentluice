@@ -9,13 +9,14 @@ import { isActive, HONEST, fmtDate } from "@/lib/status";
 import { razorpayConfigured, testPaymentsAllowed } from "@/lib/integrations";
 import { Notice, buttonVariants } from "@/components/ui";
 import { parseQueue, queueParam } from "@/lib/checkout-queue";
+import { addMonthsClamped } from "@/lib/orders";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { PaymentMarks } from "./payment-marks";
-import { BuyerTrust, loadPublicSettings, payablePaise, taxCharged, taxOnPaise, taxSummary } from "@/components/buyer-trust";
+import { BuyerTrust, loadPublicSettings, payablePaise } from "@/components/buyer-trust";
 import { Suspense } from "react";
 import { NoticeToast } from "@/components/library-bits";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Checkout — Louis Agent" };
+export const metadata = { title: "Checkout — Agent Louis", robots: { index: false, follow: false } };
 /** Checkout progress: Plan → Account → Payment. `current` is 1-based. */
 function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
   const steps = ["Choose plan", "Your account", "Payment"];
@@ -63,29 +64,29 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const active = isActive(sub);
   const next = `/checkout?plan=${plan!.slug}&billing=${billing}${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`;
   const settings = await loadPublicSettings();
-  const tax = taxSummary(settings);
-  const taxPaise = taxOnPaise(amount, settings);
   const dueTodayPaise = payablePaise(amount, settings);
   const templateDuePaise = template && template.tier === "PAID" ? template.pricePaise : 0;
   const templatePayablePaise = payablePaise(templateDuePaise, settings);
   const queuedTotalPaise = queued.reduce(
     (sum, q) => sum + payablePaise(billing === "YEARLY" ? q.yearlyPaise : q.monthlyPaise, settings), 0);
-  const periodEnd = new Date(active ? sub!.currentPeriodEnd : Date.now());
-  periodEnd.setMonth(periodEnd.getMonth() + (billing === "YEARLY" ? 12 : 1));
+  // One truth for payment state: notice, button, summary label and
+  // terms line all derive from this, so they can never contradict.
+  const payMode = razorpayConfigured() ? "gateway" : testPaymentsAllowed() ? "instant" : "confirm-only";
+  const periodEnd = addMonthsClamped(
+    new Date(active ? sub!.currentPeriodEnd : Date.now()),
+    billing === "YEARLY" ? 12 : 1);
   return (
     <div className="rise mx-auto max-w-4xl py-8 sm:py-12">
       <Suspense fallback={null}><NoticeToast /></Suspense>
-      <p className="eyebrow">Checkout</p>
-      <div className="mt-2 border-b border-line pb-5">
+      <div className="border-b border-line pb-5">
         <h1 className="display-md">{plan!.name} plan</h1>
-        <p className="mt-1.5 text-[15px] text-ink-soft">{plan!.tagline}</p>
+        <p className="mt-1.5 text-[15px] text-ink-soft">{plan!.tagline.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
         <CheckoutSteps current={user ? 3 : 2} />
       </div>
       {(sp.error || !razorpayConfigured()) && (
         <div className="mt-4 space-y-3">
           {sp.error && <Notice tone="err">{sp.error}</Notice>}
-          {!razorpayConfigured() && testPaymentsAllowed() && <Notice tone="warn">{HONEST.checkout}</Notice>}
-          {!razorpayConfigured() && !testPaymentsAllowed() && <Notice tone="warn">Online payment is being connected. Your order will be saved and our team will confirm payment with you — no charge is taken here.</Notice>}
+          {payMode !== "gateway" && <Notice>{payMode === "instant" ? "Confirm your order and your service starts right away. Your invoice appears in Orders & invoices." : HONEST.checkout}</Notice>}
         </div>
       )}
       <div className="mt-6 grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -95,21 +96,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <h2 className="text-[15px] font-semibold tracking-tight">{plan!.name} · {billing === "YEARLY" ? "Yearly" : "Monthly"}</h2>
               <p className="mt-1 text-sm text-ink-soft">Choose how often you are billed. You can cancel any time.</p>
             </div>
-            <p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{rupees(amount)}</p>
+            <p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{rupees(dueTodayPaise)}</p>
           </div>
           <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface-2 p-1" role="group" aria-label="Billing period">
             <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`} aria-current={billing === "MONTHLY" ? "page" : undefined}
-              className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2.5 text-center text-sm transition-colors ${billing === "MONTHLY" ? "bg-surface font-semibold text-ink shadow-[0_1px_3px_rgba(22,33,28,0.12)] ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
+              className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2.5 text-center text-sm transition-colors ${billing === "MONTHLY" ? "bg-surface font-semibold text-ink shadow-[0_1px_3px_rgba(15,23,42,0.12)] ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
               Monthly · <span className="tabular-nums">{rupees(plan!.monthlyPaise)}</span>
             </Link>
             <Link href={`/checkout?plan=${plan!.slug}&billing=YEARLY${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`} aria-current={billing === "YEARLY" ? "page" : undefined}
-              className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2.5 text-center text-sm transition-colors ${billing === "YEARLY" ? "bg-surface font-semibold text-ink shadow-[0_1px_3px_rgba(22,33,28,0.12)] ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
+              className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2.5 text-center text-sm transition-colors ${billing === "YEARLY" ? "bg-surface font-semibold text-ink shadow-[0_1px_3px_rgba(15,23,42,0.12)] ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
               Yearly · <span className="tabular-nums">{rupees(plan!.yearlyPaise)}</span>
             </Link>
           </div>
           <h3 className="mt-6 font-mono text-[11px] font-semibold tracking-[0.14em] text-ink-soft uppercase">What is included</h3>
           <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-soft">
-            {plan!.deliverables.split("\n").filter(Boolean).map((x) => (
+            {plan!.deliverables.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis").split("\n").filter(Boolean).map((x) => (
               <li key={x} className={`flex gap-2.5 ${x.startsWith("Not included:") ? "text-ink-faint" : ""}`}>
                   {x.startsWith("Not included:")
                     ? <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-brick-soft"><X size={11} className="text-brick" aria-hidden /></span>
@@ -122,7 +123,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <p role="status" className="mt-5 rounded-xl border border-marigold/40 bg-warn-soft px-4 py-3 text-sm leading-relaxed text-marigold">
               <strong>Pending payment:</strong> an earlier {plan!.name} order is still awaiting payment — nothing has been charged for it yet.
               Paying here completes that order; you can also resume or cancel it from{" "}
-              <Link href="/dashboard/orders" className="font-semibold underline underline-offset-2">Orders &amp; invoices</Link>.
+              <Link href="/dashboard/orders" className="font-semibold underline tap-inline underline-offset-2">Orders &amp; invoices</Link>.
             </p>
           )}
           {active && (
@@ -136,14 +137,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">Order summary</h2>
           <div className="px-5 py-4">
             <dl className="space-y-2.5 text-sm text-ink-soft">
-              <div className="flex items-baseline justify-between gap-3"><dt>{plan!.name} ({billing === "YEARLY" ? "1 year" : "1 month"})</dt><dd className="font-semibold text-ink tabular-nums">{rupees(amount)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3"><dt>{plan!.name} ({billing === "YEARLY" ? "1 year" : "1 month"})</dt><dd className="font-semibold text-ink tabular-nums">{rupees(dueTodayPaise)}</dd></div>
               {template && <div className="flex items-baseline justify-between gap-3"><dt>Template: {template.name}</dt><dd className="text-right">{template.tier === "PAID" ? `${rupees(template.pricePaise)} one-time, due at publish — not today` : "Included — ₹0 extra"}</dd></div>}
-              {templateDuePaise > 0 && <div className="flex items-baseline justify-between gap-3"><dt>First {billing === "YEARLY" ? "year" : "month"} total if you publish (plan + template{taxCharged(settings) && !settings.taxInclusive ? ` + ${settings.taxLabel || "GST"}` : ""})</dt><dd className="font-semibold text-ink tabular-nums">{rupees(dueTodayPaise + templatePayablePaise)}</dd></div>}
-              {taxPaise > 0
-                ? <div className="flex items-baseline justify-between gap-3"><dt>{settings.taxLabel || "GST"} @ {String(settings.taxRatePercent).replace(/\.0$/, "")}%{settings.taxInclusive ? " (included in the plan price)" : ""}</dt><dd className="font-semibold text-ink tabular-nums">{rupees(taxPaise)}</dd></div>
-                : <div className="flex items-baseline justify-between gap-3"><dt>{settings.taxLabel || "GST"}</dt><dd className="text-right">{tax.short}</dd></div>}
+              {templateDuePaise > 0 && <div className="flex items-baseline justify-between gap-3"><dt>First {billing === "YEARLY" ? "year" : "month"} total if you publish (plan + template)</dt><dd className="font-semibold text-ink tabular-nums">{rupees(dueTodayPaise + templatePayablePaise)}</dd></div>}
               <div className="flex items-baseline justify-between gap-3"><dt>Ad spend, message charges</dt><dd className="text-right">Shown separately where they apply</dd></div>
-              <div className="flex items-baseline justify-between gap-3"><dt>Active until</dt><dd className="font-semibold text-ink tabular-nums">{fmtDate(periodEnd)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3"><dt>Active until, after payment</dt><dd className="font-semibold text-ink tabular-nums">{fmtDate(periodEnd)}</dd></div>
               {queued.length > 0 && (
                 <div className="border-t border-line pt-3 text-[13px] leading-relaxed">
                   <dt className="font-semibold text-ink">Next in your checkout queue</dt>
@@ -153,7 +151,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </dd>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3"><dt className="font-semibold text-ink">Due today — this step</dt><dd className="text-2xl leading-none font-semibold tracking-tight text-ink tabular-nums">{rupees(dueTodayPaise)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3"><dt className="font-semibold text-ink">{payMode === "confirm-only" ? "Order total — nothing charged today" : "Due today — this step"}</dt><dd className="text-2xl leading-none font-semibold tracking-tight text-ink tabular-nums">{rupees(dueTodayPaise)}</dd></div>
             </dl>
             {user ? (
               <form action={checkoutPlanAction} className="mt-5">
@@ -161,12 +159,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <input type="hidden" name="plan" value={plan!.slug} />
                 <input type="hidden" name="billing" value={billing} />
                 {queue.length > 0 && <input type="hidden" name="queue" value={queue.join(",")} />}
-                <SubmitButton className="w-full rounded-full py-3 text-base tabular-nums" pendingLabel="Processing payment…">
-                  {`Pay ${rupees(dueTodayPaise)}`}
+                <SubmitButton className="w-full rounded-xl py-3 text-base tabular-nums" pendingLabel={payMode === "gateway" ? "Processing payment…" : payMode === "instant" ? "Starting your service…" : "Saving your order…"}>
+                  {payMode === "gateway" ? `Pay ${rupees(dueTodayPaise)}` : payMode === "instant" ? `Start ${plan!.name} now` : "Confirm order — no payment yet"}
                 </SubmitButton>
                 <p className="mt-3 text-center text-[13px] leading-relaxed text-ink-soft">
-                  {active ? "Your service extends immediately and a new invoice appears in your dashboard."
-                    : `${plan!.name} becomes Active in your dashboard immediately, with an invoice in Orders & invoices.`}
+                  {payMode !== "confirm-only"
+                    ? (active ? "Your service extends immediately and a new invoice appears in your dashboard."
+                      : `${plan!.name} becomes Active in your dashboard immediately, with an invoice in Orders & invoices.`)
+                    : "Nothing is charged now — see the note above."}
                 </p>
               </form>
             ) : (
@@ -174,21 +174,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <Link href={`/signup?next=${encodeURIComponent(next)}`} className={`${buttonVariants({ size: "lg" })} w-full`}>Create account to continue</Link>
                 <p className="text-center text-sm text-ink-soft">
                   Already have an account?{" "}
-                  <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-accent-deep underline-offset-2 hover:underline">Log in</Link>
+                  <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Log in</Link>
                   {" "}— your chosen plan stays selected.
                 </p>
               </div>
             )}
             <p className="mt-4 flex items-start gap-2 border-t border-line pt-4 text-[13px] leading-relaxed text-ink-soft">
               <ShieldCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
-              <span>{razorpayConfigured()
-                ? "Payment is processed securely by Razorpay — your card details never touch Louis Agent. "
-                : "No card is charged on this page until online payment is connected. "}
+              <span>{payMode === "gateway"
+                ? "Payment is processed securely by Razorpay — your card details never touch Agent Louis. "
+                : ""}
                 Cancel any time; your invoice appears in your dashboard.</span>
             </p>
             <PaymentMarks configured={razorpayConfigured()} />
             <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-              By paying you agree to our <Link href="/terms" className="underline underline-offset-2">terms</Link>. Cancel any time from your dashboard; the plan stays active until the end of the paid period. If we cannot deliver a service you paid for, we refund it in full.
+              {payMode === "confirm-only" ? "By confirming you agree to our" : "By paying you agree to our"} <Link href="/terms" className="underline tap-inline underline-offset-2">terms</Link>. Cancel any time from your dashboard; the plan stays active until the end of the paid period. If we cannot deliver a service you paid for, we refund it in full.
             </p>
           </div>
         </section>

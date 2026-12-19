@@ -39,43 +39,151 @@ export function LiveSitePreview(initial: PreviewProps) {
     // initial is the server snapshot for this mount; live edits layer on it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <SitePreview {...props} />;
+  return <SitePreview {...props} editorEmptyHints />;
 }
 
 // Autosave watcher: debounced draft save of the "Your words" fields.
 // Manual Save still works; autosave only protects against losing edits.
-export function AutosaveWatcher({ siteId }: { siteId: string }) {
-  const seq = useRef(0);
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+export function AutosaveWatcher({ siteId, initialUpdatedAt }: { siteId: string; initialUpdatedAt?: string }) {
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error" | "conflict" | "blank" | "basics">("idle");
+  const baseRef = useRef<string | undefined>(initialUpdatedAt);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const ids = ["s-head", "s-about", "s-offers"];
     const fields = ids.map((id) => document.getElementById(id)).filter(Boolean) as (HTMLInputElement | HTMLTextAreaElement)[];
     const blocks = [...document.querySelectorAll<HTMLTextAreaElement>('textarea[name^="block__"]')];
-    const save = async () => {
-      const my = ++seq.current;
-      setState("saving");
+    let dirty = false;
+    // Business-details fields are NOT autosaved (the autosave API only
+    // takes draft text). The live preview shows them as typed, so an
+    // unsaved basics edit + Publish would publish the OLD name/services
+    // while the owner sees the new ones — preview != published. Guard:
+    // block other forms until basics are saved with their own button.
+    const basicsIds = ["d-name", "d-cat", "d-city", "d-phone", "d-wa", "d-services"];
+    const basicsFields = basicsIds.map((id) => document.getElementById(id)).filter(Boolean) as (HTMLInputElement | HTMLTextAreaElement)[];
+    const basicsSnapshot = () => basicsFields.map((f) => f.value).join("\u0000");
+    const basicsInitial = basicsSnapshot();
+    const basicsDirty = () => basicsSnapshot() !== basicsInitial;
+    // Blank headline/about: the server keeps the last saved text, so
+    // autosave must not claim "saved" and Publish must not snapshot the
+    // old text while the preview shows it blank.
+    const blankRequired = () => ["s-head", "s-about"].some((id) =>
+      !((document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? "").trim());
+    let inFlight: Promise<boolean> | null = null;
+    let queued = false;
+    const payload = () => {
       const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? "";
       const blockData: Record<string, string> = {};
       for (const b of blocks) blockData[b.name.slice(7)] = b.value;
-      const res = await fetch("/api/builder/autosave", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ siteId, headline: val("s-head"), about: val("s-about"), offers: val("s-offers"), blocks: blockData }),
-      }).catch(() => null);
-      if (my !== seq.current) return; // stale save finished late; ignore
-      setState(res?.ok ? "saved" : "error");
-      // No router.refresh: LiveSitePreview already shows every keystroke,
-      // and a refresh mid-typing could clobber the field being edited.
+      return JSON.stringify({ siteId, baseUpdatedAt: baseRef.current, headline: val("s-head"), about: val("s-about"), offers: val("s-offers"), blocks: blockData });
+    };
+    // Saves are serialized: a second save never overlaps the first, so a
+    // slow network cannot make our own earlier save look like another
+    // tab's edit (false 409 that permanently stopped autosave).
+    const save = (): Promise<boolean> => {
+      if (blankRequired()) { setState("blank"); return Promise.resolve(false); }
+      if (inFlight) { queued = true; return inFlight.then(() => save()); }
+      dirty = false;
+      setState("saving");
+      inFlight = (async () => {
+        const res = await fetch("/api/builder/autosave", {
+          method: "POST", headers: { "content-type": "application/json" }, body: payload(),
+        }).catch(() => null);
+        if (res?.ok) {
+          const d = await res.json().catch(() => null);
+          if (d?.updatedAt) {
+            baseRef.current = d.updatedAt;
+            // Keep manual-save forms' guard base current, or our own
+            // autosave would make the next manual Save look stale.
+            document.querySelectorAll<HTMLInputElement>('input[name="baseUpdatedAt"]')
+              .forEach((el) => { el.value = d.updatedAt; });
+          }
+          if (!queued && !dirty) setState("saved");
+          return true;
+        }
+        dirty = true; // edits are still unsaved; keepalive/submit flush retries
+        setState(res?.status === 409 ? "conflict" : "error");
+        return false;
+      })().finally(() => { inFlight = null; queued = false; });
+      return inFlight;
+    };
+    const saveKeepalive = () => {
+      if (!dirty) return;
+      dirty = false;
+      void fetch("/api/builder/autosave", {
+        method: "POST", headers: { "content-type": "application/json" }, keepalive: true, body: payload(),
+      }).catch(() => {});
     };
     const onInput = () => {
-      setState("idle");
+      dirty = true;
+      setState(blankRequired() ? "blank" : "idle");
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(save, 1500);
+      timer.current = setTimeout(() => { void save(); }, 1500);
     };
+    // Flush pending edits BEFORE any other builder form (Publish,
+    // suggestions, basics, reorder, restore…) reaches the server.
+    // Otherwise Publish could snapshot the previous draft while the
+    // owner's last keystrokes were still in the debounce window, and
+    // the live site would silently miss them. The text form itself
+    // submits the fields, so it needs no flush.
+    let flushing = false;
+    const onSubmit = (e: SubmitEvent) => {
+      const form = e.target as HTMLFormElement;
+      if (flushing) return;
+      const isBasicsForm = !!form.querySelector("#d-name");
+      if (!isBasicsForm && basicsDirty()) {
+        e.preventDefault();
+        setState("basics");
+        const saveBtn = document.querySelector<HTMLButtonElement>("#d-name")?.closest("form")?.querySelector<HTMLButtonElement>('button[type="submit"]');
+        saveBtn?.scrollIntoView({ behavior: "smooth", block: "center" });
+        saveBtn?.focus({ preventScroll: true });
+        return;
+      }
+      if (!form.querySelector("#s-head") && !form.querySelector('input[name="suggestion"]') && blankRequired()) {
+        e.preventDefault();
+        setState("blank");
+        const field = document.getElementById("s-head") as HTMLInputElement | null;
+        field?.scrollIntoView({ behavior: "smooth", block: "center" });
+        field?.focus({ preventScroll: true });
+        return;
+      }
+      // Manual text Save submits the fields itself, but must not race an
+      // in-flight autosave (older payload landing after = lost edit).
+      if (form.querySelector("#s-head")) {
+        if (!inFlight) return;
+        e.preventDefault();
+        flushing = true;
+        void inFlight.then(() => { flushing = false; form.requestSubmit(); });
+        return;
+      }
+      if (!dirty && !inFlight) return;
+      // Saving basics must not be held hostage by a blank headline:
+      // the blank guard still blocks Publish itself.
+      if (isBasicsForm && blankRequired() && !inFlight) return;
+      e.preventDefault();
+      flushing = true;
+      if (timer.current) clearTimeout(timer.current);
+      void save().then((ok) => {
+        flushing = false;
+        // On conflict/error do not publish stale text; the status line
+        // above already tells the owner to refresh / save manually.
+        if (ok) form.requestSubmit();
+      });
+    };
+    const onHide = () => { if (document.visibilityState === "hidden") saveKeepalive(); };
     [...fields, ...blocks].forEach((f) => f.addEventListener("input", onInput));
+    const onBasicsInput = () => { if (basicsDirty()) setState("basics"); };
+    basicsFields.forEach((f) => f.addEventListener("input", onBasicsInput));
+    document.addEventListener("submit", onSubmit, true);
+    window.addEventListener("pagehide", saveKeepalive);
+    document.addEventListener("visibilitychange", onHide);
     return () => {
       if (timer.current) clearTimeout(timer.current);
+      saveKeepalive();
+      document.removeEventListener("submit", onSubmit, true);
+      window.removeEventListener("pagehide", saveKeepalive);
+      document.removeEventListener("visibilitychange", onHide);
       [...fields, ...blocks].forEach((f) => f.removeEventListener("input", onInput));
+      basicsFields.forEach((f) => f.removeEventListener("input", onBasicsInput));
     };
   }, [siteId]);
   return (
@@ -83,7 +191,10 @@ export function AutosaveWatcher({ siteId }: { siteId: string }) {
       {state === "saving" && "Autosaving draft…"}
       {state === "saved" && "Draft autosaved. Version history keeps earlier drafts."}
       {state === "error" && "Autosave could not save. Use Save edits below."}
-      {state === "idle" && "Edits autosave as a draft. Publishing is always your choice."}
+      {state === "conflict" && "This draft changed in another tab, so autosave stopped to protect the newer edit. Refresh this page to continue."}
+      {state === "blank" && "Headline and About cannot be empty. Add text again — until then, your last saved words stay on the draft and publishing is paused."}
+      {state === "basics" && "Business details changed. Press \u201cSave business details\u201d below before publishing, so the live website matches this preview."}
+      {state === "idle" && "Text edits autosave as a draft. Business details save with their own button. Publishing is always your choice."}
     </p>
   );
 }
@@ -117,7 +228,7 @@ export function MediaUpload({ siteId }: { siteId: string }) {
         const res = await fetch("/api/media", { method: "POST", body: fd }).catch(() => null);
         const data = res ? await res.json().catch(() => ({})) : {};
         setBusy(false);
-        if (res?.ok) { setMsg("Photo uploaded — it now shows in your website preview. Publish to put it live."); router.refresh(); }
+        if (res?.ok) { setMsg("Photo uploaded — it now shows on your website. Publish to put it live."); router.refresh(); }
         else setMsg(data.error || "Upload failed. Please try again.");
       }}
       className="flex flex-wrap items-center gap-3"
@@ -150,36 +261,37 @@ export function BuilderPreview({ siteId, initialMobile, children }: {
   );
 }
 
-export function MediaDelete({ id }: { id: string }) {
+function MediaAction({ id, method, label, busyLabel, doneLabel }: {
+  id: string; method: "DELETE" | "PATCH"; label: string; busyLabel: string; doneLabel: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [failed, setFailed] = useState(false);
   return (
-    <button type="button" disabled={busy}
-      className="font-semibold text-accent-deep underline underline-offset-4 disabled:opacity-60"
-      onClick={async () => {
-        setBusy(true);
-        await fetch(`/api/media/${id}`, { method: "DELETE" }).catch(() => {});
-        router.refresh();
-      }}>
-      {busy ? "Deleting…" : "Delete"}
-    </button>
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button type="button" disabled={busy}
+        className="min-h-11 font-semibold text-accent-deep underline underline-offset-4 disabled:opacity-60"
+        onClick={async () => {
+          setBusy(true); setMsg(""); setFailed(false);
+          const res = await fetch(`/api/media/${id}`, { method }).catch(() => null);
+          setBusy(false);
+          if (res?.ok) { setMsg(doneLabel); router.refresh(); }
+          else { setFailed(true); setMsg("That did not work. Tap to try again."); }
+        }}>
+        {busy ? busyLabel : failed ? `Retry: ${label}` : label}
+      </button>
+      {msg && <span role="status" className={`text-[13px] ${failed ? "text-brick" : "text-accent-deep"}`}>{msg}</span>}
+    </span>
   );
 }
 
+export function MediaDelete({ id }: { id: string }) {
+  return <MediaAction id={id} method="DELETE" label="Delete" busyLabel="Deleting…" doneLabel="Deleted." />;
+}
+
 export function MediaMakeMain({ id }: { id: string }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  return (
-    <button type="button" disabled={busy}
-      className="font-semibold text-accent-deep underline underline-offset-4 disabled:opacity-60"
-      onClick={async () => {
-        setBusy(true);
-        await fetch(`/api/media/${id}`, { method: "PATCH" }).catch(() => {});
-        router.refresh();
-      }}>
-      {busy ? "Setting…" : "Make main photo"}
-    </button>
-  );
+  return <MediaAction id={id} method="PATCH" label="Make main photo" busyLabel="Setting…" doneLabel="Main photo set." />;
 }
 
 // Click-to-edit: clicking a section in the draft preview jumps to its
@@ -205,7 +317,7 @@ export function ClickToEdit({ children }: { children: React.ReactNode }) {
   return (
     <div>
       <p className="mb-2 text-sm text-ink-soft" role="status" aria-live="polite">
-        {selected ? `Editing: ${selected}` : "Tip: click or tab to any section in the preview to edit it."}
+        {selected ? `Editing: ${selected}` : "Tip: click or tab to any section in the live view to edit it."}
       </p>
       <div ref={rootRef} onClick={(e) => {
         const el = (e.target as HTMLElement).closest<HTMLElement>("[data-edit-section]");

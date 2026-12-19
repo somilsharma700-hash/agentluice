@@ -44,7 +44,7 @@ export default async function Page() {
               <p className="mt-1 text-xs text-ink-soft">{fmtDate(n.createdAt)}</p>
             </div>
             {n.href && (
-              <Link href={n.href} className="text-sm font-semibold text-accent-deep underline underline-offset-4">
+              <Link href={n.href} className="text-sm font-semibold text-accent-deep underline tap-inline underline-offset-4">
                 Open
               </Link>
             )}

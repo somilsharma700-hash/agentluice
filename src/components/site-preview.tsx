@@ -25,21 +25,21 @@ type TemplateLike = {
 };
 
 const SAMPLE_BLOCKS: Record<string, string> = {
-  Memberships: "Glow Monthly — one facial and one hair spa every month, for regulars.\nFamily plan — shared visits for two, billed once a month.\nYour plans and prices replace this sample text.",
+  Memberships: "Glow Monthly — one facial and one hair spa every month, for regulars.\nFamily plan — shared visits for two, billed once a month.\nYour plans and prices replace this text.",
   Packages: "Bridal party — hair and makeup for the bride plus two guests.\nMonthly care — haircut, clean-up and head massage in one visit.\nPackage details and prices are yours to set.",
   Gallery: "Recent work from the chair, the kitchen and the shop floor — your uploaded photos appear here.",
   Collections: "Everyday wear — kurtis and co-ords for work and home.\nFestive rail — richer fabrics and embroidery for occasions.\nOrder any piece on WhatsApp.",
   "New arrivals": "This week's rail — fresh prints and festive pieces, updated as stock changes.",
   Batches: "Class 10 Maths — Mon, Wed, Fri · 5–6 pm\nClass 12 Physics — Tue, Thu, Sat · 6–7 pm\nClass 9 Science — Mon, Wed, Fri · 4–5 pm\nSpoken English — Sat, Sun · 11 am–12 pm",
   Trainers: "Head coach — strength and conditioning.\nYoga instructor — morning mobility and breathwork batches.\nYour trainers are introduced by name here, from details you provide.",
-  Plans: "Monthly — full gym access.\nQuarterly — for regulars who train through the season.\nPersonal training — one-to-one coaching and a diet chart.\nYour plans and prices replace this sample text.",
+  Plans: "Monthly — full gym access.\nQuarterly — for regulars who train through the season.\nPersonal training — one-to-one coaching and a diet chart.\nYour plans and prices replace this text.",
   Courses: "Classes 9–10 — Maths and Science with weekly tests.\nClasses 11–12 — Physics, Chemistry and Maths.\nSpoken English — weekend batches for students and working adults.",
   Treatments: "Cleaning and polishing — removes tartar and stains.\nFillings and root canal — explained, with the price, before we start.\nBraces and aligners — assessment first, plan in writing.",
   "Menu highlights": "Masala dosa — crisp, with coconut chutney and sambar.\nFamily thali — rice, dal, two sabzi, roti and sweet.\nFilter coffee — strong, frothy, all day.",
   Bridal: "Bridal makeup, hair and draping — trial session before the day.\nParty makeup for family and guests.\nBook your date early in wedding season.",
   "Timings & location": "Mon–Sat · 10 am – 8 pm\nSunday · 11 am – 6 pm\nJaipur — message us on WhatsApp for the exact location and directions.",
   "Meet your doctor": "Your doctor's name, qualifications and years of practice appear here, written from details you provide — patients meet a person, not a logo.",
-  "Demo class": "Sit in on a real batch before you join. Message us on WhatsApp with the class and subject, and we will confirm your seat and timing.",
+  "Trial class": "Sit in on a real batch before you join. Message us on WhatsApp with the class and subject, and we will confirm your seat and timing.",
   "Free trial": "One full workout on us — meet a trainer, try the equipment, then decide. Message us on WhatsApp to book your trial slot.",
   "Service area": "Malviya Nagar\nVaishali Nagar\nMansarovar\nC-Scheme\nRaja Park\nJagatpura",
 };
@@ -64,6 +64,7 @@ const MOTIF_WORD: Record<string, string> = {
    WebP q72; 4.3MB -> 940KB total). Customer-uploaded photos
    (SitePreview `photos`) always win over sample/CSS art and are
    the only photos a published site ever shows. */
+export const TEMPLATE_PHOTO: Record<string, string> = { "salon-signature": "/samples/salon-signature.webp" };
 export const SAMPLE_PHOTO: Record<string, string> = {
   "Salon & Spa": "/samples/salon.webp",
   "Restaurant & Café": "/samples/restaurant.webp",
@@ -75,14 +76,14 @@ export const SAMPLE_PHOTO: Record<string, string> = {
 };
 const PHOTO_POSITION = ["50% 50%", "50% 22%", "32% 60%", "68% 38%"];
 
-function Art({ category, palette, variant = 0, className = "", word = true, photo = false, photoSrc, photoAlt = "" }: {
+function Art({ category, palette, variant = 0, className = "", word = true, photo = false, photoSrc, photoAlt = "", slug, priority = false }: {
   category: string; palette: string; variant?: number; className?: string; word?: boolean; photo?: boolean;
-  photoSrc?: string; photoAlt?: string;
+  photoSrc?: string; photoAlt?: string; slug?: string; priority?: boolean;
 }) {
   const mix = (pct: number, base = "white") => `color-mix(in srgb, ${palette} ${pct}%, ${base})`;
   const label = MOTIF_WORD[category] ?? category.toLowerCase();
   const v = variant % 4;
-  const src = photoSrc ?? (photo ? SAMPLE_PHOTO[category] : undefined);
+  const src = photoSrc ?? (photo ? (slug ? TEMPLATE_PHOTO[slug] : undefined) ?? SAMPLE_PHOTO[category] : undefined);
   if (src) {
     return (
       <div aria-hidden={!photoSrc || undefined} className={`relative overflow-hidden ${className}`} style={{ background: mix(14) }}>
@@ -93,7 +94,7 @@ function Art({ category, palette, variant = 0, className = "", word = true, phot
           <img src={photoSrc} alt={photoAlt} loading={variant === 0 ? "eager" : "lazy"}
             className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: PHOTO_POSITION[v] }} />
         ) : (
-          <Image src={src} alt="" fill sizes="(max-width: 768px) 100vw, 640px"
+          <Image src={src} alt="" fill sizes="(max-width: 768px) 100vw, 640px" priority={priority}
             className="object-cover" style={{ objectPosition: PHOTO_POSITION[v] }} />
         )}
         <span className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/45 to-transparent" />
@@ -176,8 +177,8 @@ function Art({ category, palette, variant = 0, className = "", word = true, phot
   );
 }
 
-function GalleryTiles({ category, palette, captions, photo = false, photos, name = "" }: {
-  category: string; palette: string; captions: string[]; photo?: boolean; photos?: string[]; name?: string;
+function GalleryTiles({ category, palette, captions, photo = false, photos, name = "", slug }: {
+  category: string; palette: string; captions: string[]; photo?: boolean; photos?: string[]; name?: string; slug?: string;
 }) {
   if (photos?.length) {
     // The customer's own photos (hero photo excluded by caller).
@@ -202,7 +203,7 @@ function GalleryTiles({ category, palette, captions, photo = false, photos, name
        photo repeated as a four-tile "gallery". Captions stay as text. */
     return (
       <figure>
-        <Art category={category} palette={palette} variant={2} word={false} photo
+        <Art category={category} palette={palette} variant={2} word={false} photo slug={slug}
           className="aspect-[16/8] w-full rounded-xl @lg:aspect-[21/8]" />
         {captions.length > 0 && (
           <figcaption className="mt-2.5 flex flex-wrap gap-1.5">
@@ -240,7 +241,7 @@ const parseService = (s: string) => {
   return h ? { label: h[1], price: h[2] } : { label: s, price: "" };
 };
 
-export function SitePreview({ template, name, category, city, phone, whatsapp, services, content, demo, photos, semanticHeadings = false }: {
+export function SitePreview({ template, name, category, city, phone, whatsapp, services, content, demo, photos, semanticHeadings = false, editorEmptyHints = false }: {
   template: TemplateLike;
   name: string; category?: string; city?: string; phone?: string; whatsapp?: string;
   services?: string; content: SiteContent; demo?: boolean;
@@ -251,6 +252,9 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       template detail, builder) demote demo headings to aria-hidden <p>
       so they never pollute the host page outline. */
   semanticHeadings?: boolean;
+  /** Builder only: labelled hints where a section is still empty, so a
+      blank draft never looks broken. Never set on published/demo. */
+  editorEmptyHints?: boolean;
 }) {
   const HeroHeading = semanticHeadings ? "h1" : "p";
   const SectionHeadingTag = semanticHeadings ? "h2" : "p";
@@ -355,11 +359,11 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   const servicesBlock = serviceList.length > 0 && (
     <section {...(!demo ? { id: "services" } : {})} data-edit-section="Services" className="scroll-mt-6">
       {sectionHead(1, content.servicesIntro || "Our services",
-        layout === "menu" ? "Prices include taxes. Ask us about today's specials." : undefined)}
+        layout === "menu" ? "Ask us about today's specials." : undefined)}
       {layout === "menu" || content.priceList ? (
         <ul className="mt-5 grid gap-x-10 gap-y-3.5 @lg:grid-cols-2">
-          {serviceList.map((s) => (
-            <li key={s.label} className="flex items-baseline gap-2.5 text-[15px] text-ink">
+          {serviceList.map((s, i) => (
+            <li key={`${s.label}-${i}`} className="flex items-baseline gap-2.5 text-[15px] text-ink">
               <span className="font-display text-base font-medium">{s.label}</span>
               <span className="flex-1 border-b border-dotted" style={{ borderColor: mix(45) }} aria-hidden />
               {s.price && <span className="font-semibold tabular-nums" style={{ color: P }}>{s.price}</span>}
@@ -369,7 +373,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       ) : layout === "editorial" ? (
         <ol className="mt-2 divide-y" style={{ borderColor: mix(20) }}>
           {serviceList.map((s, i) => (
-            <li key={s.label} className="group flex items-baseline gap-4 py-4 text-ink @lg:gap-6" style={{ borderColor: mix(18) }}>
+            <li key={`${s.label}-${i}`} className="group flex items-baseline gap-4 py-4 text-ink @lg:gap-6" style={{ borderColor: mix(18) }}>
               <span className="font-mono text-xs font-semibold" style={{ color: P }}>{String(i + 1).padStart(2, "0")}</span>
               <span className="flex-1 font-display text-lg font-medium @lg:text-xl">{s.label}</span>
               {s.price && <span className="text-sm font-semibold tabular-nums text-ink-soft">{s.price}</span>}
@@ -380,7 +384,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       ) : layout === "collection" ? (
         <ul className="mt-5 grid grid-cols-2 gap-3 @lg:grid-cols-4">
           {serviceList.map((s, i) => (
-            <li key={s.label} className="overflow-hidden rounded-xl border bg-white" style={{ borderColor: mix(20) }}>
+            <li key={`${s.label}-${i}`} className="overflow-hidden rounded-xl border bg-white" style={{ borderColor: mix(20) }}>
               <Art category={cat} palette={P} variant={i + 1} word={false} className="aspect-[4/3] w-full"
                 photoSrc={galleryPhotos.length ? galleryPhotos[i % galleryPhotos.length] : undefined} photoAlt={name} />
               <div className="px-3.5 py-3">
@@ -393,7 +397,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       ) : layout === "bold" ? (
         <ul className="mt-5 grid gap-3 @md:grid-cols-3">
           {serviceList.map((s, i) => (
-            <li key={s.label} className={`rounded-xl px-5 py-5 ${i === 1 ? "text-white" : "bg-ink text-paper"}`}
+            <li key={`${s.label}-${i}`} className={`rounded-xl px-5 py-5 ${i === 1 ? "text-white" : "bg-ink text-paper"}`}
               style={i === 1 ? { background: mix(88, "black") } : undefined}>
               <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase opacity-60">
                 {String(i + 1).padStart(2, "0")} · Plan
@@ -406,7 +410,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       ) : layout === "grid" ? (
         <ul className="mt-5 grid gap-3 @md:grid-cols-2">
           {serviceList.map((s, i) => (
-            <li key={s.label} className="flex items-start gap-4 rounded-xl border bg-white px-5 py-4" style={{ borderColor: mix(20) }}>
+            <li key={`${s.label}-${i}`} className="flex items-start gap-4 rounded-xl border bg-white px-5 py-4" style={{ borderColor: mix(20) }}>
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-display text-base font-semibold"
                 style={{ background: mix(14), color: P }}>
                 {String(i + 1).padStart(2, "0")}
@@ -421,8 +425,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       ) : (
         /* classic: priced rows in a quiet panel */
         <ul className="mt-5 divide-y overflow-hidden rounded-xl border bg-white/80" style={{ borderColor: mix(20) }}>
-          {serviceList.map((s) => (
-            <li key={s.label} className="flex items-baseline justify-between gap-4 px-5 py-3.5" style={{ borderColor: mix(14) }}>
+          {serviceList.map((s, i) => (
+            <li key={`${s.label}-${i}`} className="flex items-baseline justify-between gap-4 px-5 py-3.5" style={{ borderColor: mix(14) }}>
               <span className="flex items-baseline gap-3 text-[15px] font-medium text-ink">
                 <span aria-hidden className="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-2px] rounded-full" style={{ background: P }} />
                 {s.label}
@@ -458,8 +462,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           {sectionHead(index, b.title, b.title === "Gallery" ? b.text : undefined)}
           {b.title !== "Gallery" && (
             <ul className="mt-4 grid gap-2.5 @md:grid-cols-3">
-              {blockLines(b.text).map((l) => (
-                <li key={l.label} className="rounded-xl border bg-white px-4 py-3.5" style={{ borderColor: mix(20) }}>
+              {blockLines(b.text).map((l, i) => (
+                <li key={`${l.label}-${i}`} className="rounded-xl border bg-white px-4 py-3.5" style={{ borderColor: mix(20) }}>
                   <p className="font-display text-[15px] font-semibold text-ink">{l.label}</p>
                   {l.price && <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">{l.price}</p>}
                 </li>
@@ -467,7 +471,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             </ul>
           )}
           <div className="mt-5">
-            <GalleryTiles category={cat} palette={P} photo={demo} photos={galleryPhotos} name={name} captions={galleryPhotos.length ? galleryPhotos.map(() => name) : serviceList.map((s) => s.label)} />
+            <GalleryTiles category={cat} palette={P} photo={demo} photos={galleryPhotos} name={name} slug={template.slug} captions={galleryPhotos.length ? galleryPhotos.map(() => name) : serviceList.map((s) => s.label)} />
           </div>
         </section>
       );
@@ -483,8 +487,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
               <SectionHeadingTag aria-hidden={headingHidden} className="mt-1.5 font-display text-[clamp(1.4rem,3.6cqw,2rem)] leading-tight font-semibold">{b.title}</SectionHeadingTag>
             </div>
             <ul className="divide-y divide-white/15 px-6 pb-6 @lg:px-8 @lg:py-8">
-              {blockLines(b.text).map((l) => (
-                <li key={l.label} className="py-3 first:pt-0 last:pb-0">
+              {blockLines(b.text).map((l, i) => (
+                <li key={`${l.label}-${i}`} className="py-3 first:pt-0 last:pb-0">
                   <p className="text-[15px] font-semibold">{l.label}</p>
                   {l.price && <p className="mt-0.5 text-sm leading-relaxed text-white/80">{l.price}</p>}
                 </li>
@@ -496,6 +500,9 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
     }
     if (b.title === "Timings & location") {
       const lines = b.text.split("\n").map((x) => x.trim()).filter(Boolean);
+      // Hours lines carry a time or a day name; an address like
+      // "Shop 12, MG Road" must stay in Find us, not become hours.
+      const isHours = (l: string) => /\d\s*(?::\d{2})?\s*(?:am|pm)\b/i.test(l) || /\b(?:mon|tue|wed|thu|fri|sat|sun)(?:day)?\b/i.test(l) || /\bclosed\b/i.test(l);
       return (
         <section key={b.title} {...anchor} className="scroll-mt-6">
           {sectionHead(index, b.title)}
@@ -505,7 +512,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
                 <Clock size={15} aria-hidden style={{ color: P }} /> Opening hours
               </p>
               <ul className="mt-2.5 space-y-1.5 text-[15px] text-ink-soft">
-                {lines.filter((l) => /\d/.test(l)).map((l) => <li key={l}>{l}</li>)}
+                {lines.filter(isHours).map((l, i) => <li key={`${l}-${i}`}>{l}</li>)}
               </ul>
             </div>
             <div className="rounded-xl px-5 py-4" style={{ background: mix(12) }}>
@@ -513,7 +520,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
                 <MapPin size={15} aria-hidden style={{ color: P }} /> Find us
               </p>
               <p className="mt-2.5 text-[15px] leading-relaxed text-ink-soft">
-                {lines.filter((l) => !/\d/.test(l)).join(" ") || `${cat}${city ? ` in ${city}` : ""} — message us for directions.`}
+                {lines.filter((l) => !isHours(l)).join(" ") || `${cat}${city ? ` in ${city}` : ""} — message us for directions.`}
               </p>
               {ctaRow()}
             </div>
@@ -527,8 +534,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <section key={b.title} {...anchor} className="scroll-mt-6">
           {sectionHead(index, b.title, "Areas we cover for home visits.")}
           <ul className="mt-5 flex flex-wrap gap-2">
-            {areas.map((a) => (
-              <li key={a} className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3.5 py-2 text-sm font-medium text-ink" style={{ borderColor: mix(26) }}>
+            {areas.map((a, i) => (
+              <li key={`${a}-${i}`} className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3.5 py-2 text-sm font-medium text-ink" style={{ borderColor: mix(26) }}>
                 <MapPin size={13} aria-hidden style={{ color: P }} /> {a}
               </li>
             ))}
@@ -542,8 +549,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <section key={b.title} {...anchor} className="scroll-mt-6">
           {sectionHead(index, b.title)}
           <ul className="mt-2 divide-y" style={{ borderColor: mix(18) }}>
-            {blockLines(b.text).map((l) => (
-              <li key={l.label} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5" style={{ borderColor: mix(16) }}>
+            {blockLines(b.text).map((l, i) => (
+              <li key={`${l.label}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5" style={{ borderColor: mix(16) }}>
                 <span className="font-display text-[17px] font-semibold text-ink">{l.label}</span>
                 {l.price && <span className="text-sm text-ink-soft">{l.price}</span>}
               </li>
@@ -552,7 +559,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         </section>
       );
     }
-    if (["Bridal", "Demo class", "Free trial"].includes(b.title)) {
+    if (["Bridal", "Trial class", "Free trial"].includes(b.title)) {
       /* One clear invitation with the booking buttons beside it. */
       return (
         <section key={b.title} {...anchor} className="scroll-mt-6 rounded-2xl border px-6 py-6 @lg:px-8" style={{ borderColor: mix(30), background: mix(9) }}>
@@ -575,8 +582,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <Art category={cat} palette={P} variant={index} word={false} className="hidden aspect-[4/3] w-full rounded-xl @lg:block"
             photoSrc={galleryPhotos.length > 2 ? galleryPhotos[(index - 2 + galleryPhotos.length) % galleryPhotos.length] : undefined} photoAlt={name} />
           <ul className="space-y-3">
-            {blockLines(b.text).map((l) => (
-              <li key={l.label} className="max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+            {blockLines(b.text).map((l, i) => (
+              <li key={`${l.label}-${i}`} className="max-w-2xl text-[15px] leading-relaxed text-ink-soft">
                 <strong className="font-semibold text-ink">{l.label}</strong>
                 {l.price ? ` — ${l.price}` : ""}
               </li>
@@ -592,8 +599,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
     <section>
       {sectionHead(2 + blocks.length + (hasHowTo ? 1 : 0), "Common questions")}
       <div className="mt-3 divide-y" style={{ borderColor: mix(18) }}>
-        {content.faq.map((f) => (
-          <details key={f.q} className="group py-1" style={{ borderColor: mix(16) }}>
+        {content.faq.map((f, i) => (
+          <details key={`${f.q}-${i}`} className="group py-1" style={{ borderColor: mix(16) }}>
             <summary className="flex min-h-11 items-center justify-between gap-4 py-3 text-[15px] font-semibold text-ink">
               {f.q}
               <Plus size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-45" style={{ color: P }} />
@@ -606,7 +613,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   ) : null;
 
   const artBand = !hasGalleryBlock && (serviceList.length > 0 || galleryPhotos.length > 0) ? (
-    <GalleryTiles category={cat} palette={P} photo={demo} photos={galleryPhotos} name={name} captions={galleryPhotos.length ? galleryPhotos.map(() => name) : serviceList.map((s) => s.label)} />
+    <GalleryTiles category={cat} palette={P} photo={demo} photos={galleryPhotos} name={name} slug={template.slug} captions={galleryPhotos.length ? galleryPhotos.map(() => name) : serviceList.map((s) => s.label)} />
   ) : null;
 
   const verb = cat === "Restaurant & Café" ? "book a table"
@@ -632,8 +639,16 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
     </section>
   ) : null;
 
+  const emptyHint = (title: string, text: string) => (
+    <section data-edit-section={title} className="rounded-2xl border border-dashed px-5 py-5" style={{ borderColor: mix(38) }}>
+      <p className="text-sm font-semibold text-ink">{title} — not added yet</p>
+      <p className="mt-1 text-sm leading-relaxed text-ink-soft">{text} This hint shows only in the builder; visitors never see it.</p>
+    </section>
+  );
   const body = (
     <div className="space-y-10 px-5 py-9 @lg:px-10 @lg:py-12">
+      {editorEmptyHints && serviceList.length === 0 &&
+        emptyHint("Services", "Add your services, one per line, under Business details.")}
       {servicesBlock}
       {offersBlock}
       {blocks.map((b, i) => blockSection(b, i + 2))}
@@ -644,7 +659,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   );
 
   return (
-    <div className="@container overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(22,33,28,.06),0_18px_40px_-18px_rgba(22,33,28,.28)]"
+    <div className="@container overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,.06),0_18px_40px_-18px_rgba(15,23,42,.28)]"
       style={{ background: template.surface, borderColor: mix(24) }}>
       {/* site nav */}
       <div className={`flex items-center justify-between gap-4 border-b px-5 py-3.5 @lg:px-10 ${layout === "bold" ? "focus-on-dark border-white/10 bg-ink text-paper" : "bg-white/70"}`}
@@ -687,7 +702,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
               </p>
             </div>
             <div className="relative">
-              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} photoAlt={name} className="aspect-[4/3] w-full rounded-t-[999px] rounded-b-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[420px]" />
+              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="aspect-[4/3] w-full rounded-t-[999px] rounded-b-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[420px]" />
               <p className="absolute right-4 bottom-4 rounded-full bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
                 {name}{city ? ` · ${city}` : ""}
               </p>
@@ -698,12 +713,12 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <div className="px-5 pt-10 @lg:px-10 @lg:pt-14">
           <div className="grid items-end gap-6 @lg:grid-cols-[7fr_5fr]">
             {heroCopy()}
-            <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} photoAlt={name} variant={2} className="aspect-[4/3] w-full rounded-2xl" />
+            <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={2} className="aspect-[4/3] w-full rounded-2xl" />
           </div>
         </div>
       ) : layout === "menu" ? (
         <div className="px-5 pt-10 text-center @lg:px-10 @lg:pt-14">
-          <div className="mx-auto max-w-2xl">
+          <div data-edit-section="Hero" className="mx-auto max-w-2xl">
             <p className="flex items-center justify-center gap-3 font-mono text-[11px] font-semibold tracking-[0.22em] uppercase" style={{ color: P }}>
               <span aria-hidden className="h-px w-10" style={{ background: mix(45) }} />
               {cat}{city ? ` · ${city}` : ""}
@@ -713,7 +728,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             {content.about && <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-ink-soft @lg:text-base">{content.about}</p>}
             <div className="flex justify-center [&>div]:justify-center">{ctaRow()}</div>
           </div>
-          <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} photoAlt={name} className="mt-9 aspect-[21/8] w-full rounded-2xl @lg:aspect-[21/6]" />
+          <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="mt-9 aspect-[21/8] w-full rounded-2xl @lg:aspect-[21/6]" />
         </div>
       ) : layout === "bold" ? (
         <div className="focus-on-dark relative overflow-hidden bg-ink px-5 py-12 text-paper @lg:px-10 @lg:py-16">
@@ -748,7 +763,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <div className="grid items-stretch gap-8 @lg:grid-cols-2 @lg:gap-12">
             <div className="flex flex-col justify-center">{heroCopy()}</div>
             <div className="grid grid-cols-2 gap-3">
-              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} photoAlt={name} variant={0} className="aspect-[4/5] w-full rounded-2xl" />
+              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={0} className="aspect-[4/5] w-full rounded-2xl" />
               <div className="flex flex-col gap-3 pt-8">
                 <Art category={cat} palette={P} variant={1} word={false} className="aspect-square w-full rounded-2xl"
                   photoSrc={galleryPhotos[0]} photoAlt={name} />
@@ -766,7 +781,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <div className="grid items-stretch gap-8 @lg:grid-cols-[6fr_5fr] @lg:gap-12">
             <div className="flex flex-col justify-center py-2">{heroCopy()}</div>
             <div className="relative">
-              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} photoAlt={name} className="aspect-[4/3] w-full rounded-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[380px]" />
+              <Art category={cat} palette={P} photo={demo} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="aspect-[4/3] w-full rounded-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[380px]" />
               <p className="absolute bottom-4 left-4 rounded-full bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
                 {cat}{city ? ` · ${city}` : ""}
               </p>
@@ -808,10 +823,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
 
       {demo && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line bg-white/70 px-5 py-3 text-xs text-ink-soft @lg:px-10">
-          {SAMPLE_PHOTO[cat] && (
-            <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold tracking-[0.14em] text-white uppercase">Sample photo</span>
-          )}
-          <span>Sample preview{SAMPLE_PHOTO[cat] ? " with a sample photo" : ""} — your business name, services and details replace this text.</span>
+          <span>Your business name, services and details replace this text.</span>
         </p>
       )}
     </div>
@@ -823,8 +835,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
    For library/home/builder strips: nav, one photo, headline, three
    priced rows, CTA. Keeps listing HTML small; the full SitePreview
    renders only on expand/detail. One "Sample photo" chip. */
-export function SitePreviewThumb({ template, name, category, services, content }: {
-  template: TemplateLike; name: string; category?: string; services?: string; content: SiteContent;
+export function SitePreviewThumb({ template, name, category, services, content, priority = false }: {
+  template: TemplateLike; name: string; category?: string; services?: string; content: SiteContent; priority?: boolean;
 }) {
   const layout = template.layout ?? "classic";
   const P = template.palette;
@@ -833,7 +845,7 @@ export function SitePreviewThumb({ template, name, category, services, content }
   const rows = (services || "").split("\n").map((x) => x.trim()).filter(Boolean).map(parseService).slice(0, 3);
   const dark = layout === "bold";
   return (
-    <div className="overflow-hidden rounded-xl border" style={{ background: dark ? "#16211c" : template.surface, borderColor: mix(24) }}>
+    <div className="overflow-hidden rounded-xl border" style={{ background: dark ? "#111827" : template.surface, borderColor: mix(24) }}>
       <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${dark ? "border-white/10" : "bg-white/70"}`} style={dark ? undefined : { borderColor: mix(18) }}>
         <p className="flex min-w-0 items-center gap-2">
           <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-display text-xs font-semibold text-white" style={{ background: P }}>
@@ -841,33 +853,92 @@ export function SitePreviewThumb({ template, name, category, services, content }
           </span>
           <span className={`truncate font-display text-sm font-semibold tracking-tight ${dark ? "text-paper" : "text-ink"}`}>{name}</span>
         </p>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-white" style={{ background: P }}>
-          <MessageCircle size={11} aria-hidden /> {content.cta || "Book on WhatsApp"}
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap text-white" style={{ background: P }}>
+          <MessageCircle size={11} aria-hidden /> WhatsApp
         </span>
       </div>
-      <div className={layout === "menu" ? "px-4 pt-4 text-center" : "px-4 pt-4"}>
-        <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: dark ? "rgba(255,255,255,.7)" : P }}>{cat} · Jaipur</p>
-        <p className={`mt-1.5 line-clamp-2 ${dark ? "font-sans text-lg font-extrabold tracking-tight text-paper uppercase" : "font-display text-lg leading-snug font-semibold text-ink"}`}>
-          {content.headline || name}
-        </p>
-      </div>
-      <div className="relative mt-3">
-        <Art category={cat} palette={P} photo variant={0} word={false} className="aspect-[16/8] w-full" />
-        {SAMPLE_PHOTO[cat] && (
-          <span className="absolute top-2 right-2 rounded-full bg-black/70 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-[0.14em] text-white uppercase">Sample photo</span>
-        )}
-      </div>
-      {rows.length > 0 && (
-        <ul className={`divide-y px-4 py-1 ${dark ? "divide-white/10" : ""}`} style={dark ? undefined : { borderColor: mix(14) }}>
-          {rows.map((r) => (
-            <li key={r.label} className={`flex items-baseline justify-between gap-3 py-2 text-[13px] ${dark ? "text-paper" : "text-ink"}`} style={dark ? undefined : { borderColor: mix(12) }}>
-              <span className="truncate font-medium">{r.label}</span>
-              {r.price && <span className="shrink-0 font-semibold tabular-nums" style={{ color: dark ? "#fff" : P }}>{r.price}</span>}
+      {/* One composition per layout, matching the full preview, so the
+          library never reads as one design recoloured. */}
+      {layout === "editorial" ? (
+        <div className="grid grid-cols-[1.15fr_1fr] items-stretch gap-3 px-4 pt-4">
+          <div className="flex flex-col justify-center py-1">
+            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
+            <p className="mt-1.5 line-clamp-3 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
+            <p className="mt-2 border-t pt-2 text-[11px] font-medium text-ink-soft" style={{ borderColor: mix(22) }}>By appointment · WhatsApp</p>
+          </div>
+          <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} className="aspect-[3/4] w-full rounded-t-[999px] rounded-b-xl" />
+        </div>
+      ) : layout === "collection" ? (
+        <div className="px-4 pt-4">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
+          <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {[0, 1, 2].map((v) => (
+              <Art key={v} category={cat} palette={P} photo={v === 0} slug={template.slug} variant={v} word={false} priority={priority && v === 0} className="aspect-[3/4] w-full rounded-lg" />
+            ))}
+          </div>
+        </div>
+      ) : layout === "grid" ? (
+        <div className="px-4 pt-4">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
+          <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} className="aspect-[4/3] w-full rounded-lg" />
+            <div className="flex flex-col justify-center rounded-lg px-3 py-2 text-white" style={{ background: mix(84, "black") }}>
+              <p className="font-display text-[13px] leading-snug font-semibold">{cat} in Jaipur</p>
+              <p className="mt-0.5 text-[11px] text-white/80">Message us to start</p>
+            </div>
+          </div>
+        </div>
+      ) : layout === "menu" ? (
+        <div className="px-4 pt-4 text-center">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>— {cat} · Jaipur —</p>
+          <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
+          <div className="relative mt-3">
+            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} className="aspect-[21/8] w-full rounded-lg" />
+          </div>
+        </div>
+      ) : dark ? (
+        <div className="px-4 pt-4">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-white/70 uppercase">{cat} · Jaipur</p>
+          <p className="mt-1.5 line-clamp-2 font-sans text-xl leading-none font-extrabold tracking-tight text-paper uppercase">{content.headline || name}</p>
+          <div className="relative mt-3">
+            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} className="aspect-[21/8] w-full rounded-lg" />
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="px-4 pt-4">
+            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
+            <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
+          </div>
+          <div className="relative mt-3 px-4">
+            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} className="aspect-[16/9] w-full rounded-lg" />
+          </div>
+        </>
+      )}
+      {rows.length > 0 && (layout === "collection" || layout === "grid" ? (
+        <ul className="grid grid-cols-3 gap-2 px-4 py-3">
+          {rows.map((r, i) => (
+            <li key={`${r.label}-${i}`} className="rounded-lg border bg-white px-2.5 py-2" style={{ borderColor: mix(18) }}>
+              <span className="block truncate text-[12px] font-semibold text-ink">{r.label}</span>
+              {r.price && <span className="mt-0.5 block truncate text-[11px] font-medium tabular-nums" style={{ color: P }}>{r.price}</span>}
             </li>
           ))}
         </ul>
-      )}
-      <p className={`px-4 py-2 text-[11px] ${dark ? "text-paper/60" : "text-ink-soft"}`}>Sample preview — your details replace this text.</p>
+      ) : (
+        <ul className={`divide-y px-4 py-1 ${dark ? "divide-white/10" : ""}`} style={dark ? undefined : { borderColor: mix(14) }}>
+          {rows.map((r, i) => (
+            <li key={`${r.label}-${i}`} className={`flex items-baseline gap-2 py-2 text-[13px] ${dark ? "text-paper" : "text-ink"}`} style={dark ? undefined : { borderColor: mix(12) }}>
+              {layout === "editorial" && <span className="font-mono text-[11px] font-semibold" style={{ color: P }}>{String(i + 1).padStart(2, "0")}</span>}
+              <span className="truncate font-medium">{r.label}</span>
+              {layout === "menu" && <span aria-hidden className="flex-1 border-b border-dotted" style={{ borderColor: mix(45) }} />}
+              {r.price && <span className={`shrink-0 font-semibold tabular-nums ${layout === "menu" ? "" : "ml-auto"}`} style={{ color: dark ? "#fff" : P }}>{r.price}</span>}
+            </li>
+          ))}
+        </ul>
+      ))}
+      <p className={`px-4 py-2 text-[11px] ${dark ? "text-paper/60" : "text-ink-soft"}`}>Your details replace this text.</p>
     </div>
   );
 }
@@ -929,10 +1000,10 @@ const TEMPLATE_DEMO: Record<string, TemplateDemo> = {
       { q: "Where are you located?", a: "We are in Jaipur — message us for directions, parking and today's availability." },
     ],
     blocks: {
-      "Memberships": "Glow Monthly — one facial and one hair spa every month, for regulars.\nSignature Ritual — a monthly spa ritual with priority weekend slots.\nFamily plan — shared visits for two, billed once a month.\nYour plans and prices replace this sample text.",
+      "Memberships": "Glow Monthly — one facial and one hair spa every month, for regulars.\nSignature Ritual — a monthly spa ritual with priority weekend slots.\nFamily plan — shared visits for two, billed once a month.\nYour plans and prices replace this text.",
       "Packages": "Bridal party — hair and makeup for the bride plus two guests.\nMonthly care — haircut, clean-up and head massage in one visit.\nPre-event week — facial, hair spa and styling across two sittings.\nPackage details and prices are yours to set.",
       "Bridal": "The bridal ritual — consultation, trial, then hair, makeup and draping on the day.\nGuest styling — hair and makeup for family, in the same sitting.\nBook your date early in wedding season; a trial is part of every bridal booking.",
-      "Gallery": "Editorial hair, colour and spa work — your uploaded photos appear here in place of this sample.",
+      "Gallery": "Editorial hair, colour and spa work — your uploaded photos appear here in place of these.",
       "Timings & location": "Tue–Sun · 10 am – 9 pm\nMonday · closed\nJaipur — appointments on WhatsApp; message us for directions and parking.",
     },
   },
@@ -981,21 +1052,21 @@ const TEMPLATE_DEMO: Record<string, TemplateDemo> = {
   "coaching-focus": {
     name: "Achievers Coaching",
     headline: "Classes 9 to 12 — small batches, weekly tests",
-    about: "Maths and Science batches capped so every student is known by name. Weekly tests, marked copies returned, and a demo class before you join.",
+    about: "Maths and Science batches capped so every student is known by name. Weekly tests, marked copies returned, and a trial class before you join.",
     services: "Class 10 Maths — ₹1,500/month\nClass 12 Physics — ₹1,800/month\nClass 9 Science — ₹1,500/month\nClass 11 Chemistry — ₹1,800/month\nSpoken English — ₹1,200/month",
     servicesIntro: "Courses & fees",
-    offers: "First demo class free for every new student.",
-    cta: "Book a demo class",
+    offers: "First trial class free for every new student.",
+    cta: "Book a trial class",
     faq: [
       { q: "How big is each batch?", a: "Batches are capped so teachers can check every student's work each week." },
-      { q: "Can I try before joining?", a: "Yes — your first demo class is free. Message us the class and subject to book a seat." },
+      { q: "Can I try before joining?", a: "Yes — your first trial class is free. Message us the class and subject to book a seat." },
       { q: "How are parents updated?", a: "Test marks and attendance are shared with parents every month." },
       { q: "When do batches run?", a: "Evening batches on weekdays and mornings on weekends — the full timetable is above." },
     ],
     blocks: {
       "Courses": "Classes 9–10 — Maths and Science with weekly tests and marked copies.\nClasses 11–12 — Physics, Chemistry and Maths, board-pattern practice.\nSpoken English — weekend batches for students and working adults.\nDoubt sessions — a weekly slot where any student can bring questions.",
       "Batches": "Class 10 Maths — Mon, Wed, Fri · 5–6 pm\nClass 12 Physics — Tue, Thu, Sat · 6–7 pm\nClass 9 Science — Mon, Wed, Fri · 4–5 pm\nSpoken English — Sat, Sun · 11 am–12 pm",
-      "Demo class": "Sit in on a real batch before you join — same teacher, same pace as regular students.\nMessage us on WhatsApp with the class and subject, and we confirm your seat and timing.",
+      "Trial class": "Sit in on a real batch before you join — same teacher, same pace as regular students.\nMessage us on WhatsApp with the class and subject, and we confirm your seat and timing.",
       "Timings & location": "Mon–Sat · 3 – 8:30 pm\nSunday · 10 am – 1 pm\nJaipur — message us on WhatsApp for the centre address and batch availability.",
     },
   },
@@ -1035,7 +1106,7 @@ const TEMPLATE_DEMO: Record<string, TemplateDemo> = {
       { q: "Can I pause my plan?", a: "Quarterly and yearly plans can be paused once for travel or medical reasons — ask us before you join." },
     ],
     blocks: {
-      "Plans": "Monthly — full floor access, all equipment.\nQuarterly — for regulars training through the season.\nYearly — the lowest monthly cost, pause option included.\nPersonal training — one-to-one coaching and a diet chart.\nYour plans and prices replace this sample text.",
+      "Plans": "Monthly — full floor access, all equipment.\nQuarterly — for regulars training through the season.\nYearly — the lowest monthly cost, pause option included.\nPersonal training — one-to-one coaching and a diet chart.\nYour plans and prices replace this text.",
       "Trainers": "Head coach — strength and conditioning, programming for beginners to competitors.\nYoga instructor — morning mobility and breathwork batches.\nYour trainers are introduced by name here, from details you provide.",
       "Free trial": "One full workout before you join — meet a trainer, try the equipment, ask about plans.\nMessage us on WhatsApp to book your trial slot; bring workout shoes and a towel.",
       "Gallery": "The floor, the racks and morning batches — your uploaded photos appear here.",
@@ -1071,7 +1142,7 @@ const SAMPLE_BUSINESS: Record<string, { name: string; headline: string; about: s
   "Salon & Spa": { name: "Glow Studio Salon", headline: "Glow Studio Salon — hair, skin and bridal care in Jaipur", about: "A neighbourhood salon for haircuts, colour and facials. Walk in or book on WhatsApp — we confirm your time before you come." },
   "Restaurant & Café": { name: "Annapurna Café", headline: "Annapurna Café — fresh South Indian food in Jaipur", about: "Dosas, filter coffee and family thalis, made fresh through the day. Message us on WhatsApp to book a table." },
   "Clinic & Dental": { name: "SmileCare Dental", headline: "SmileCare Dental — gentle dental care in Jaipur", about: "Cleaning, fillings and check-ups with clear pricing before treatment begins. Call or message us for an appointment." },
-  "Coaching & Classes": { name: "Achievers Coaching", headline: "Achievers Coaching — Classes 9 to 12 in Jaipur", about: "Maths and Science batches with weekly tests and personal attention. Book a free demo class to meet the teachers." },
+  "Coaching & Classes": { name: "Achievers Coaching", headline: "Achievers Coaching — Classes 9 to 12 in Jaipur", about: "Maths and Science batches with weekly tests and personal attention. Book a free trial class to meet the teachers." },
   "Boutique & Fashion": { name: "Rang Boutique", headline: "Rang Boutique — kurtis and festive wear in Jaipur", about: "Everyday kurtis, festive collections and custom stitching. See a piece you like? Order on WhatsApp." },
   "Gym & Fitness": { name: "IronWorks Gym", headline: "IronWorks Gym — train strong in Jaipur", about: "Strength training, personal coaching and flexible plans. Your first trial session is on us." },
   "Home & Local Services": { name: "Seva Home Services", headline: "Seva Home Services — cleaning and repairs in Jaipur", about: "Home cleaning, plumbing and appliance repair by local professionals. Call for a visit this week; the rate is agreed before work starts." },
@@ -1079,14 +1150,14 @@ const SAMPLE_BUSINESS: Record<string, { name: string; headline: string; about: s
 export const sampleBusiness = (category: string, slug?: string) => {
   const d = slug ? TEMPLATE_DEMO[slug] : undefined;
   if (d) return { name: d.name, headline: d.headline, about: d.about };
-  return SAMPLE_BUSINESS[category] ?? { name: "Your Business", headline: "Your business, clearly presented", about: "Your business details replace this sample text in the builder." };
+  return SAMPLE_BUSINESS[category] ?? { name: "Your Business", headline: "Your business, clearly presented", about: "Your business details replace this text in the builder." };
 };
 
 const SAMPLE_OFFERS: Record<string, string> = {
   "Salon & Spa": "First visit: 20% off a hair spa, Monday to Thursday.",
   "Restaurant & Café": "Family thali for four at ₹999, every weekday lunch.",
   "Clinic & Dental": "Dental check-up and cleaning together at ₹1,299 this month.",
-  "Coaching & Classes": "First demo class free for every new student.",
+  "Coaching & Classes": "First trial class free for every new student.",
   "Boutique & Fashion": "Festive collection: buy two kurtis, get the third at half price.",
   "Gym & Fitness": "Join this month and get a free personal-training session.",
   "Home & Local Services": "Deep cleaning for a 2BHK at ₹2,999, booked this week.",

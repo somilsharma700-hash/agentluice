@@ -1,4 +1,4 @@
-// Louis Agent catalogue seed data. Prices and deliverables are editable in
+// Agent Louis catalogue seed data. Prices and deliverables are editable in
 // /admin/catalog; the website reads them from the database on every request.
 export const PLAN_SEED = [
   {
@@ -9,7 +9,7 @@ export const PLAN_SEED = [
     deliverables: [
       "1 business website (home page with services, offers, FAQ and contact)",
       "Included templates + suggestion cards for your template",
-      "Publish on a Louis Agent address; connect your own domain",
+      "Publish on an Agent Louis address; connect your own domain",
       "Call and WhatsApp buttons with your numbers",
       "Up to 4 content edits a month by our team, or edit anytime yourself",
       "Hosting and SSL while the plan is active",
@@ -36,7 +36,7 @@ export const PLAN_SEED = [
   {
     slug: "social", name: "Social Media",
     tagline: "Regular posts, planned with our team.",
-    description: "Monthly social media posts for your business, planned and delivered by the Louis Agent team. You approve before anything is published.",
+    description: "Monthly social media posts for your business, planned and delivered by the Agent Louis team. You approve before anything is published.",
     monthlyPaise: 499900, sortOrder: 3,
     deliverables: [
       "12 posts a month for Instagram and Facebook",
@@ -167,7 +167,17 @@ export const TEMPLATE_SEED = [
   { slug: "local-services", name: "Local Services", category: "Home & Local Services", tier: "BASIC", pricePaise: 0, palette: "#9a5b00", surface: "#fffdf5", styleName: "Practical and clear", layout: "grid", description: "Practical service tiles, combined-job packages, the areas you cover, working hours, a rate card and call or WhatsApp enquiries for local businesses.", sections: ["Hero", "Services", "Packages", "Service area", "About", "Timings & location", "FAQ", "Contact"] },
 ].map((t) => ({ ...t, suggestions: [...base(t.category.toLowerCase(), t.slug), ...(extra[t.slug] ?? [])] }));
 
-export const rupees = (paise: number) => "₹" + Math.round(paise / 100).toLocaleString("en-IN");
+/** Exact paise display (doc64 P2): whole rupees stay clean (₹999), any
+ *  paise remainder shows 2 decimals (₹1,178.82) so the shown amount
+ *  always equals the charged amount — never Math.round away paise. */
+export const rupees = (paise: number) =>
+  "₹" + (paise / 100).toLocaleString("en-IN", {
+    minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2,
+  });
+/** Yearly price as a clean per-month equivalent for display only
+ *  (₹9,990/yr -> ₹833/month). The charged amount stays yearlyPaise. */
+export const monthlyEquivalent = (yearlyPaise: number) =>
+  rupees(Math.round(yearlyPaise / 1200) * 100);
 export const SERVICE_SIDEBAR = [
   { slug: "website", label: "Website Builder" },
   { slug: "whatsapp", label: "WhatsApp" },

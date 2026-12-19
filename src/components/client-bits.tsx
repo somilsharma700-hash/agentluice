@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, ChevronDown, Copy, Menu, X } from "lucide-react";
+import { Check, ChevronDown, Copy, LogOut, Menu, X } from "lucide-react";
+import { logoutAction } from "@/lib/actions";
 import { cn } from "@/components/cn";
 import { toast, Toaster } from "sonner";
 import { AuthButtons } from "@/components/auth-buttons";
+import { LogoMark, LogoWordmark } from "@/components/logo";
 import { CommandPalette, PaletteHint } from "@/components/palette";
 
 /* ---------- Route-aware shell (docs/47 slice A) ----------
@@ -40,15 +42,15 @@ function AppTopbar({ pathname }: { pathname: string }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-xl">
       <a href="#main" className="skip-link">Skip to content</a>
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-        <Link href={home} className="flex min-h-11 shrink-0 items-center gap-2" aria-label={`Louis Agent ${label}`}>
-          <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-ink font-display text-base font-semibold text-paper">L</span>
-          <span className="font-display text-[17px] font-semibold tracking-tight whitespace-nowrap sm:text-lg">Louis<span className="text-accent"> Agent</span></span>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2.5 sm:px-6 lg:px-8">
+        <Link href={home} className="flex min-h-11 shrink-0 items-center gap-2" aria-label={`Agent Louis ${label}`}>
+          <LogoMark className="h-8 w-8 shrink-0" />
+          <LogoWordmark className="text-[17px] sm:text-lg" />
           <span className="hidden rounded-full bg-paper-deep px-2.5 py-1 sm:inline-block font-mono text-[11px] font-semibold tracking-wide text-ink-soft uppercase">{label}</span>
         </Link>
         <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
           <PaletteHint />
-          {!isAuth && <AuthButtons />}
+          {!isAuth && <AuthButtons hideHomeLink />}
         </div>
       </div>
     </header>
@@ -69,7 +71,7 @@ export function Shell({ children, footer }: { children: React.ReactNode; footer?
   return (
     <>
       {kind === "app" ? <AppTopbar pathname={pathname ?? ""} /> : <Header />}
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8">{children}</main>
+      <main id="main" tabIndex={-1} className={pathname === "/" ? "w-full flex-1 bg-white" : "mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8"}>{children}</main>
       {kind === "marketing" && footer}
       <CommandPalette />
       <Toaster position="bottom-right" toastOptions={{ style: { borderRadius: 12, border: "1px solid var(--color-line)", background: "var(--color-surface)", color: "var(--color-ink)" } }} />
@@ -141,7 +143,11 @@ export function DesktopNav() {
 /** Mobile navigation (hamburger). Desktop nav lives in the header. */
 export function MobileNav() {
   const [open, setOpen] = useState(false);
+  const [role, setRole] = useState<string | null>(null);
   const pathname = usePathname();
+  useEffect(() => {
+    fetch("/api/session").then((r) => r.json()).then((d) => setRole(d.role ?? null)).catch(() => setRole(null));
+  }, [pathname]);
   return (
     <div className="xl:hidden">
       <button
@@ -164,8 +170,13 @@ export function MobileNav() {
         >
           <ul className="grid gap-1">
             <li className="mb-1 flex gap-2 border-b border-line pb-3">
-              <Link href="/login" onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-base font-semibold whitespace-nowrap text-ink">Log in</Link>
-              <Link href="/signup" onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-accent px-4 text-base font-semibold whitespace-nowrap text-white">Get started</Link>
+              {role ? (<>
+                <Link href={role === "ADMIN" ? "/admin" : "/dashboard"} onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-accent px-4 text-base font-semibold whitespace-nowrap text-white">{role === "ADMIN" ? "Admin" : "Dashboard"}</Link>
+                <form action={logoutAction} className="flex-1"><button className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-base font-semibold whitespace-nowrap text-ink"><LogOut size={16} aria-hidden /> Log out</button></form>
+              </>) : (<>
+                <Link href="/login" onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-base font-semibold whitespace-nowrap text-ink">Log in</Link>
+                <Link href="/signup" onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-accent px-4 text-base font-semibold whitespace-nowrap text-white">Get started</Link>
+              </>)}
             </li>
             {NAV.map(([href, label]) => (
               <li key={href}>
@@ -214,7 +225,7 @@ export function SubmitButton({
       disabled={pending}
       aria-disabled={pending}
       className={cn(
-        "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 whitespace-nowrap py-2.5 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_8px_20px_-8px_rgba(12,90,76,.55)] transition-all duration-200 hover:-translate-y-px hover:bg-accent-deep active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 whitespace-nowrap py-2.5 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,.55)] transition-all duration-200 hover:-translate-y-px hover:bg-accent-deep active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
         className
       )}
     >
@@ -287,6 +298,11 @@ export function DashboardNav({ items }: {
           </Link>
         );
       })}
+      <form action={logoutAction} className="pt-2">
+        <button className="flex min-h-11 w-full items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-ink hover:bg-paper-deep">
+          <LogOut size={15} aria-hidden /> Log out
+        </button>
+      </form>
     </nav>
   );
   return (
@@ -305,7 +321,7 @@ export function PreviewToggle({ children, initialMobile = false, onModeChange }:
   const [mobile, setMobile] = useState(initialMobile);
   return (
     <div>
-      <div className="mb-2 flex gap-1" role="group" aria-label="Preview size">
+      <div className="mb-2 flex gap-1" role="group" aria-label="View size">
         {(["Desktop", "Mobile"] as const).map((label) => {
           const isMobile = label === "Mobile";
           return (
@@ -331,13 +347,14 @@ export function PreviewToggle({ children, initialMobile = false, onModeChange }:
 
 
 export function Header() {
+  const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-[#eef2f7] bg-white/90 backdrop-blur-xl">
       <a href="#main" className="skip-link">Skip to content</a>
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
-        <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Louis Agent home">
-          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-ink font-display text-base font-semibold text-paper sm:h-9 sm:w-9 sm:rounded-[10px] sm:text-lg">L</span>
-          <span className="font-display text-[19px] font-semibold tracking-tight whitespace-nowrap sm:text-[21px]">Louis<span className="text-accent"> Agent</span></span>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
+        <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Agent Louis home">
+          <LogoMark className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+          <LogoWordmark />
         </Link>
         <DesktopNav />
         <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">

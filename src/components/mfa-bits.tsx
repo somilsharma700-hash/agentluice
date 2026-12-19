@@ -93,8 +93,8 @@ export function MfaEnrollPanel({
         </li>
         <li>
           Or open this link on the phone with your authenticator app:{" "}
-          <a href={otpauthUri(email, pendingSecret)} className="font-semibold text-accent-deep underline-offset-2 hover:underline">
-            Add Louis Agent to authenticator
+          <a href={otpauthUri(email, pendingSecret)} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
+            Add Agent Louis to authenticator
           </a>
         </li>
         <li>Enter the current 6-digit code to switch two-factor on.</li>

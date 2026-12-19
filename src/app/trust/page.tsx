@@ -2,13 +2,20 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import {buttonVariants, Eyebrow} from "@/components/ui";
 import { BuyerTrust } from "@/components/buyer-trust";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Trust & support — Agent Louis",
+  description: "Agent Louis ownership, refund, data-export, support and security rules, stated plainly before you pay. Your domain stays in your name; no lock-in tricks.",
+  path: "/trust",
+});
 
 const rows: [string, string][] = [
   ["Your domain stays yours", "Domains are set up in your name. If you leave, your domain goes with you. We do not hold your domain hostage."],
   ["Refunds", "If we cannot deliver a service you paid for, we refund it in full. Contact support to ask."],
   ["Your data, exportable", "You can download your orders and invoices from your dashboard at any time. Your website content is yours; ask support for a copy of your data and we will provide it."],
-  ["Support model", "Message us from your dashboard Support page or the contact form. Inquiries and orders reach our team dashboard; service status updates appear in your dashboard. We reply within one business day."],
-  ["Updates", "Order and service updates appear in your dashboard. Email notifications will be added soon."],
+  ["Support model", "Message us from your dashboard Support page or the contact form. Inquiries and orders reach our team dashboard; service status updates appear in your dashboard, and our team gets back to you."],
+  ["Updates", "Order and service updates appear in your dashboard — check there for the latest status of every service."],
   ["Security basics", "Accounts are password-protected, team access to client content is logged with a recorded purpose, and your data is checked by ownership on every request."],
   ["No lock-in tricks", "Monthly plans stay monthly. Prices are shown before checkout. Ad spend and message charges stay separate and visible."],
 ];
@@ -21,7 +28,7 @@ export default function Page() {
         <div className="md:col-span-8">
           <Eyebrow rule className="rise">Trust &amp; support</Eyebrow>
           <h1 className="display-xl rise rise-1 mt-6">
-            Clear rules, <em className="text-accent-deep italic">before you pay.</em>
+            Clear rules, <em className="not-italic">before you pay.</em>
           </h1>
         </div>
         <p className="lede rise rise-2 max-w-md md:col-span-4 md:pb-2">

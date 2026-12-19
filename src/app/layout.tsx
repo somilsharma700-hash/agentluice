@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Shell } from "@/components/client-bits";
 import { SiteFooter } from "@/components/buyer-trust";
+import { siteUrl } from "@/lib/seo";
 
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", axes: ["opsz","SOFT","WONK"] });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL ?? "https://agentluice.vercel.app"),
-  title: "Louis Agent — Website, WhatsApp, Social Media and Ads for local businesses",
-  description: "Choose a monthly or yearly plan, build your website from a template, connect your domain, and manage Website, WhatsApp, Social Media and Ads from one dashboard.",
-  openGraph: { title: "Louis Agent", description: "Website, WhatsApp, Social Media and Ads for local businesses — one dashboard.", type: "website" },
-  twitter: { card: "summary_large_image", title: "Louis Agent", description: "Website, WhatsApp, Social Media and Ads for local businesses — one dashboard." },
+  metadataBase: new URL(siteUrl()),
+  icons: { icon: [{ url: "/brand/favicon.svg", type: "image/svg+xml" }], apple: [{ url: "/brand/app-icon.svg", type: "image/svg+xml" }] },
+  title: "Agent Louis — Website, WhatsApp, Social Media and Ads for local businesses",
+  description: "Choose a monthly or yearly plan, build your website from a template, publish on a website link with assisted custom-domain setup, and manage Website, WhatsApp, Social Media and Ads from one dashboard.",
+  openGraph: { title: "Agent Louis", description: "Website, WhatsApp, Social Media and Ads for local businesses — one dashboard.", type: "website", siteName: "Agent Louis", images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Agent Louis — Website, WhatsApp, Social Media and Ads for local businesses" }] },
+  twitter: { card: "summary_large_image", title: "Agent Louis", description: "Website, WhatsApp, Social Media and Ads for local businesses — one dashboard.", images: ["/opengraph-image"] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
+    <html lang="en" className={`${inter.variable}`}>
       <body className="flex min-h-screen flex-col">
         <Shell footer={<SiteFooter />}>{children}</Shell>
       </body>

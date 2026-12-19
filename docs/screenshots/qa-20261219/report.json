@@ -1,0 +1,549 @@
+[
+  {
+    "name": "home",
+    "vp": "390",
+    "path": "/",
+    "final": "/",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "plans",
+    "vp": "390",
+    "path": "/plans",
+    "final": "/plans",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": [
+        "TABLE.w-full min-w-[680px] border-collapse text-left tex r=984 l=17",
+        "THEAD. r=984 l=17",
+        "TR.border-b border-line r=984 l=17",
+        "TH.px-4 py-4 align-top  r=490 l=378",
+        "SPAN.font-display text-base font-semibold tracking-tigh r=474 l=394",
+        "TH.px-4 py-4 align-top  r=697 l=490"
+      ]
+    },
+    "errs": []
+  },
+  {
+    "name": "templates",
+    "vp": "390",
+    "path": "/templates",
+    "final": "/templates",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "template-detail",
+    "vp": "390",
+    "path": "/templates/salon-classic",
+    "final": "/templates/salon-classic",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "builder",
+    "vp": "390",
+    "path": "/builder",
+    "final": "/builder",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "login",
+    "vp": "390",
+    "path": "/login",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "signup",
+    "vp": "390",
+    "path": "/signup",
+    "final": "/signup",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "checkout",
+    "vp": "390",
+    "path": "/checkout?plan=website",
+    "final": "/checkout",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "dashboard",
+    "vp": "390",
+    "path": "/dashboard",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "admin",
+    "vp": "390",
+    "path": "/admin",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "admin-crm",
+    "vp": "390",
+    "path": "/admin/crm",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "admin-catalog",
+    "vp": "390",
+    "path": "/admin/catalog",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 390,
+      "iw": 390,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "home",
+    "vp": "768",
+    "path": "/",
+    "final": "/",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "plans",
+    "vp": "768",
+    "path": "/plans",
+    "final": "/plans",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": [
+        "TABLE.w-full min-w-[680px] border-collapse text-left tex r=992 l=25",
+        "THEAD. r=992 l=25",
+        "TR.border-b border-line r=992 l=25",
+        "TH.px-4 py-4 align-top  r=884 l=705",
+        "TH.px-4 py-4 align-top  r=992 l=884",
+        "SPAN.font-display text-base font-semibold tracking-tigh r=966 l=900"
+      ]
+    },
+    "errs": []
+  },
+  {
+    "name": "templates",
+    "vp": "768",
+    "path": "/templates",
+    "final": "/templates",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "template-detail",
+    "vp": "768",
+    "path": "/templates/salon-classic",
+    "final": "/templates/salon-classic",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "builder",
+    "vp": "768",
+    "path": "/builder",
+    "final": "/builder",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "login",
+    "vp": "768",
+    "path": "/login",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "signup",
+    "vp": "768",
+    "path": "/signup",
+    "final": "/signup",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "checkout",
+    "vp": "768",
+    "path": "/checkout?plan=website",
+    "final": "/checkout",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "dashboard",
+    "vp": "768",
+    "path": "/dashboard",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "admin",
+    "vp": "768",
+    "path": "/admin",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "admin-crm",
+    "vp": "768",
+    "path": "/admin/crm",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "admin-catalog",
+    "vp": "768",
+    "path": "/admin/catalog",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 768,
+      "iw": 768,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "home",
+    "vp": "1440",
+    "path": "/",
+    "final": "/",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "plans",
+    "vp": "1440",
+    "path": "/plans",
+    "final": "/plans",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "templates",
+    "vp": "1440",
+    "path": "/templates",
+    "final": "/templates",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "template-detail",
+    "vp": "1440",
+    "path": "/templates/salon-classic",
+    "final": "/templates/salon-classic",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "builder",
+    "vp": "1440",
+    "path": "/builder",
+    "final": "/builder",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": [
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/3bgn5hoez1ryf.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "name": "login",
+    "vp": "1440",
+    "path": "/login",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": [
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/2g78kibruyiyn.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "name": "signup",
+    "vp": "1440",
+    "path": "/signup",
+    "final": "/signup",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": [
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/2iq2ryx5e1f_k.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "name": "checkout",
+    "vp": "1440",
+    "path": "/checkout?plan=website",
+    "final": "/checkout",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": []
+  },
+  {
+    "name": "dashboard",
+    "vp": "1440",
+    "path": "/dashboard",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": [
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/2g78kibruyiyn.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "name": "admin",
+    "vp": "1440",
+    "path": "/admin",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": [
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to apply style from 'http://127.0.0.1:3129/_next/static/chunks/2ez3y2zwy-rzy.css' because its MIME type ('text/plain') is not a supported stylesheet MIME type, and strict MIME checking is enab",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/103y82gsv5_4_.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to apply style from 'http://127.0.0.1:3129/_next/static/chunks/2ez3y2zwy-rzy.css' because its MIME type ('text/plain') is not a supported stylesheet MIME type, and strict MIME checking is enab",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/12g4414_g8sw9.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/16y24ek2ztxb4.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/turbopack-27u243h3tbor7.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/12zzghlqdi8c5.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/36xl9oiv1vigk.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/1doeuacbv32u7.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/245-fyjg_hxc4.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/2g78kibruyiyn.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/0d5-zwjgwmyyy.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "name": "admin-crm",
+    "vp": "1440",
+    "path": "/admin/crm",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": [
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to apply style from 'http://127.0.0.1:3129/_next/static/chunks/2ez3y2zwy-rzy.css' because its MIME type ('text/plain') is not a supported stylesheet MIME type, and strict MIME checking is enab",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/103y82gsv5_4_.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/16y24ek2ztxb4.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/12g4414_g8sw9.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/245-fyjg_hxc4.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/turbopack-27u243h3tbor7.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/1doeuacbv32u7.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/2g78kibruyiyn.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/12zzghlqdi8c5.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/36xl9oiv1vigk.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/0d5-zwjgwmyyy.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "name": "admin-catalog",
+    "vp": "1440",
+    "path": "/admin/catalog",
+    "final": "/login",
+    "status": 200,
+    "overflow": {
+      "sw": 1440,
+      "iw": 1440,
+      "off": []
+    },
+    "errs": [
+      "Refused to apply style from 'http://127.0.0.1:3129/_next/static/chunks/2ez3y2zwy-rzy.css' because its MIME type ('text/plain') is not a supported stylesheet MIME type, and strict MIME checking is enab",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Refused to execute script from 'http://127.0.0.1:3129/_next/static/chunks/245-fyjg_hxc4.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled."
+    ]
+  }
+]
