@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate,
-  SquareKanban, ContactRound, Settings, LogOut, Menu, X, Search,
+  SquareKanban, ContactRound, Settings, LogOut, Menu, X,
   ShoppingBag, ReceiptText, ShieldCheck, Globe,
 } from "lucide-react";
 import { cn } from "@/components/cn";
@@ -23,7 +23,8 @@ type Item = {
 };
 const SECTIONS: { title: string; items: Item[] }[] = [
   { title: "Main", items: [
-    { href: "/admin", label: "Overview", icon: LayoutDashboard, keywords: "home metrics revenue queues" },
+    { href: "/admin", label: "Today", icon: LayoutDashboard, keywords: "home metrics revenue queues" },
+    { href: "/admin/analytics", label: "Analytics", icon: ScrollText, keywords: "analytics revenue leads funnel clients plans" },
   ]},
   { title: "Sales", items: [
     { href: "/admin/crm#leads", label: "CRM · Leads", icon: Briefcase, countKey: "newLeads", countLabel: "new leads", keywords: "leads enquiry pipeline follow up" },
@@ -56,20 +57,11 @@ export function AdminNav({ counts, allowed, userName, role }: {
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const query = "";
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  const sections = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return SECTIONS
-      .map((s) => ({
-        ...s,
-        items: s.items.filter((i) =>
-          (!allowed || allowed.includes(i.href)) &&
-          (!q || `${i.label} ${i.keywords}`.toLowerCase().includes(q))),
-      }))
-      .filter((s) => s.items.length > 0);
-  }, [allowed, query]);
+  const sections = useMemo(() => SECTIONS
+    .map((s) => ({ ...s, items: s.items.filter((i) => !allowed || allowed.includes(i.href)) }))
+    .filter((s) => s.items.length > 0), [allowed]);
 
   // Close on navigation; lock scroll + Escape while the drawer is open.
   useEffect(() => { setOpen(false); }, [pathname]);
@@ -101,9 +93,6 @@ export function AdminNav({ counts, allowed, userName, role }: {
         </button>
       </div>
       <nav aria-label="Admin" className="flex-1 overflow-y-auto px-2 pb-2">
-        {sections.length === 0 && (
-          <p className="px-3 py-4 text-sm text-ink-soft">No admin screen matches “{query}”.</p>
-        )}
         {sections.map((section) => (
           <div key={section.title} className="mt-3 first:mt-1">
             <p className="px-3 pb-1 font-mono text-[11px] font-semibold tracking-[0.08em] text-ink-faint uppercase">{section.title}</p>

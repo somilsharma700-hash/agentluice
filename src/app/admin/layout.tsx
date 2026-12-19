@@ -13,7 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const role = user.role;
   // Nav doors follow the docs/48 permission matrix for this staff role.
   const allowed = [
-    "/admin",
+    "/admin", "/admin/analytics",
     ...(can(role, "leads:view") ? ["/admin/crm#leads"] : []),
     ...(can(role, "orders:view") ? ["/admin/crm#orders"] : []),
     ...(can(role, "invoices:view") ? ["/admin/crm#orders"] : []),
@@ -47,7 +47,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       />
       <div className="min-w-0">
         <CommandPalette items={[
-          { href: "/admin", label: "Overview — metrics" },
+          { href: "/admin", label: "Today — queues" },
+          { href: "/admin/analytics", label: "Analytics — revenue, leads, plans" },
           ...(can(role, "leads:view") ? [{ href: "/admin/crm#leads", label: "CRM — leads" }] : []),
           ...(can(role, "orders:view") ? [{ href: "/admin/crm#orders", label: "Orders & invoices" }] : []),
           ...(can(role, "domains:view") ? [{ href: "/admin/crm#domains", label: "Domains" }] : []),
