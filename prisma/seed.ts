@@ -111,12 +111,13 @@ async function main() {
   const existingAdmin = await db.user.findUnique({ where: { email: adminEmail } });
   let admin = existingAdmin;
   const rotateAdmin = Boolean(envPassword && envPassword.length >= 12 && process.env.SEED_ROTATE_ADMIN === "1");
-  if (existingAdmin && existingAdmin.role !== "ADMIN" && process.env.ALLOW_ADMIN_PROMOTION !== "1") {
+  const isStaff = existingAdmin && (existingAdmin.role === "OWNER" || existingAdmin.role === "ADMIN");
+  if (existingAdmin && !isStaff && process.env.ALLOW_ADMIN_PROMOTION !== "1") {
     // Never silently promote a pre-registered account to ADMIN: an attacker
     // who signed up with the admin email first would inherit admin + keep
     // their live session. Owner must opt in explicitly.
     console.log("Refusing to promote existing non-admin account to ADMIN. Set ALLOW_ADMIN_PROMOTION=1 only if this account is really yours.");
-  } else if (existingAdmin && existingAdmin.role !== "ADMIN" && !rotateAdmin) {
+  } else if (existingAdmin && !isStaff && !rotateAdmin) {
     // Explicit owner promotion (ALLOW_ADMIN_PROMOTION=1 checked above):
     // promote the account the owner already registered, KEEPING their
     // existing passwordHash — the password they chose stays valid.
@@ -137,7 +138,7 @@ async function main() {
     const adminHash = await bcrypt.hash(adminPassword, 10);
     admin = await db.user.upsert({
       where: { email: adminEmail },
-      update: { role: "ADMIN", passwordHash: adminHash, name: "AgentLuice Admin" },
+      update: { role: existingAdmin?.role === "OWNER" ? "OWNER" : "ADMIN", passwordHash: adminHash, disabled: false, mustChangePassword: false },
       create: { name: "AgentLuice Admin", email: adminEmail, passwordHash: adminHash, role: "ADMIN" },
     });
     // Password/role change revokes every existing session + reset token.
