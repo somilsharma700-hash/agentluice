@@ -19,7 +19,8 @@ const nextConfig: NextConfig = {
       // 307 (not cached forever) in case the path is ever reused.
       { source: "/dashboard/w/:path*", destination: "/dashboard", permanent: false },
       { source: "/dashboard/w", destination: "/dashboard", permanent: false },
-      { source: "/website", destination: "/plans", permanent: false },
+      // Natural URLs a visitor types/guesses must not 404 (persona hunt).
+      { source: "/website", destination: "/plans#plan-website", permanent: false },
       { source: "/social", destination: "/social-media", permanent: false },
       { source: "/services", destination: "/plans", permanent: false },
       { source: "/samples", destination: "/templates", permanent: false },

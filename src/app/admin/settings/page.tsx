@@ -134,7 +134,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
             {!mfaRequired && (
               <form action={disableMfaAction} className="flex flex-wrap items-center gap-2">
                 <StepUpField id="mfa-disable-stepup" />
-                <button className={btnGhost}>Switch off two-factor</button>
+                <ConfirmButton className={btnGhost} message="Switch off two-factor for your account? Your password alone will sign you in.">Switch off two-factor</ConfirmButton>
               </form>
             )}
           </div>
@@ -183,13 +183,15 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                       <form action={adminToggleStaffAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                         <input type="hidden" name="id" value={u.id} />
                         <StepUpField id={`stepup-toggle-${u.id}`} />
-                        <ConfirmButton className={`${btnGhost} shrink-0 whitespace-nowrap`} message={u.disabled ? `Enable staff ${u.name} (${u.email})?` : `Disable staff ${u.name} (${u.email})? They lose admin access at once.`}>{u.disabled ? "Enable" : "Disable"}</ConfirmButton>
+                        {u.disabled
+                          ? <button className={`${btnGhost} shrink-0 whitespace-nowrap`}>Enable {u.name}</button>
+                          : <ConfirmButton className={`${btnGhost} shrink-0 whitespace-nowrap`} message={`Disable ${u.name} (${u.email})? They will be signed out and cannot sign in until re-enabled.`}>Disable {u.name}</ConfirmButton>}
                       </form>
                       {u.mfaEnabledAt && (
                         <form action={adminResetMfaAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                           <input type="hidden" name="id" value={u.id} />
                           <StepUpField id={`stepup-mfa-${u.id}`} />
-                          <ConfirmButton className={`${btnGhost} shrink-0 whitespace-nowrap`} message={`Reset two-factor for ${u.name} (${u.email})? Their authenticator stops working until they set it up again.`}>Reset 2FA</ConfirmButton>
+                          <ConfirmButton className={`${btnGhost} shrink-0 whitespace-nowrap`} message={`Reset two-factor for ${u.name} (${u.email})? Their authenticator and recovery codes stop working; they must set it up again.`}>Reset 2FA for {u.name}</ConfirmButton>
                         </form>
                       )}
                     </div>
@@ -309,6 +311,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         </details>
       )}
 
+      {canSettings && (
       <details className="panel mt-3 scroll-mt-40 overflow-hidden lg:scroll-mt-28" id="connections">
         <summary className="flex min-h-11 cursor-pointer items-center px-3.5 py-2.5 text-[15px] font-semibold tracking-tight">
           Connections &amp; database
@@ -329,7 +332,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
               <span className="text-ink-soft">{dbMode}. Keys and database are changed in hosting settings, not here.</span></span>
           </li>
         </ul>
-      </details>
+      </details>)}
       <details className="panel mt-3 p-3">
         <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold tracking-tight">
           Your access

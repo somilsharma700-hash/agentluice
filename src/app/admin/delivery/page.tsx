@@ -106,7 +106,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                         </select>
                         <input name="note" defaultValue={t.note} className={`${inputCls} py-1.5 text-[13px]`}
                           aria-label="Note the client sees" />
-                        <button className={`${btnGhost} whitespace-nowrap`}>Save & move</button>
+                        <button className={`${btnGhost} whitespace-nowrap`}>Save</button>
                       </form>
                       </details>
                     )}
@@ -197,7 +197,8 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                         <input type="hidden" name="id" value={d.id} />
                         <input type="hidden" name="returnTo" value="/admin/delivery" />
                         <div className="flex flex-wrap gap-1.5">
-                          <select name="status" defaultValue={col} className={sel} aria-label="Move deliverable to"><option value={col}>Keep: {label(DELIVERABLE_LABEL, col)}</option>
+                          <select name="status" defaultValue={col} className={sel} aria-label="Move deliverable to">
+                            <option value={col}>Keep: {label(DELIVERABLE_LABEL, col)}</option>
                             {DEL_MOVES[col].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                           </select>
                           <input name="assignee" defaultValue={d.assignee} placeholder="Assignee"
@@ -210,7 +211,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                           className={`${inputCls} py-1.5 text-[13px]`} aria-label="Note the client sees" />
                         <input name="previewUrl" type="url" defaultValue={d.previewUrl} placeholder="Preview link https://… (client opens before approving)"
                           className={`${inputCls} py-1.5 text-[13px]`} aria-label="Preview link the client opens before approving" />
-                        <button className={`${btnGhost} whitespace-nowrap`}>Save & move</button>
+                        <button className={`${btnGhost} whitespace-nowrap`}>Save</button>
                       </form>
                       </details>
                     )}

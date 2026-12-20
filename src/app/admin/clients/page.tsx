@@ -6,6 +6,7 @@ import { rupees } from "@/lib/catalog";
 import { isActive, fmtDate } from "@/lib/status";
 import { AdminSearch, AdminPagination } from "@/components/admin-controls";
 import { Badge, Notice, Table, Th, Td, Eyebrow } from "@/components/ui";
+import { realPaidTotal, demoPaidTotal } from "@/lib/revenue";
 export const dynamic = "force-dynamic";
 const PAGE = 20;
 
@@ -18,28 +19,34 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
   const filter = ["active", "disabled", "no-plan", "expiring"].includes(sp.f) ? sp.f : "";
   const sort = ["name", "oldest"].includes(sp.sort) ? sp.sort : "newest";
   const now = new Date();
-  const activeSub = { status: "ACTIVE", OR: [{ currentPeriodEnd: { gt: now } }, { graceUntil: { gt: now }, cancelAtPeriodEnd: false }] };
+  const activeSub = {
+    status: "ACTIVE",
+    OR: [{ currentPeriodEnd: { gt: now } }, { cancelAtPeriodEnd: false, graceUntil: { gt: now } }],
+  };
+  const searchWhere = q ? { OR: [{ name: ci(q) }, { email: ci(q) }, { phone: ci(q) }] } : {};
   const where = {
     role: "CLIENT",
     ...(filter === "disabled" ? { disabled: true } : {}),
     ...(filter === "active" ? { subscriptions: { some: activeSub } } : {}),
     ...(filter === "no-plan" ? { subscriptions: { none: activeSub } } : {}),
     ...(filter === "expiring" ? { subscriptions: { some: { status: "ACTIVE", currentPeriodEnd: { gt: now, lte: new Date(now.getTime() + 7 * 86400000) } } } } : {}),
-    ...(q ? { OR: [{ name: ci(q) }, { email: ci(q) }, { phone: ci(q) }] } : {}),
+    ...searchWhere,
   };
-  const [total, clients, activeCount, disabledCount] = await Promise.all([
+  const [total, clients, activeCount, disabledCount, allCount, noPlanCount] = await Promise.all([
     db.user.count({ where }),
     db.user.findMany({
       where, orderBy: sort === "name" ? { name: "asc" } : { createdAt: sort === "oldest" ? "asc" : "desc" }, skip: (page - 1) * PAGE, take: PAGE,
       select: {
         id: true, name: true, email: true, phone: true, disabled: true, createdAt: true, emailVerifiedAt: true,
         subscriptions: { select: { status: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
-        orders: { where: { status: "PAID", testMode: false }, select: { amountPaise: true, paymentRef: true, idemKey: true } }, // demo partitioned below; test payments excluded
+        orders: { where: { status: "PAID" }, select: { status: true, testMode: true, amountPaise: true, paymentRef: true, idemKey: true } },
         _count: { select: { sites: true, tickets: true, domains: true } },
       },
     }),
-    db.subscription.count({ where: { status: "ACTIVE", OR: [{ currentPeriodEnd: { gt: new Date() } }, { graceUntil: { gt: new Date() }, cancelAtPeriodEnd: false }] } }),
-    db.user.count({ where: { role: "CLIENT", disabled: true } }),
+    db.user.count({ where: { role: "CLIENT", subscriptions: { some: activeSub }, ...searchWhere } }),
+    db.user.count({ where: { role: "CLIENT", disabled: true, ...searchWhere } }),
+    db.user.count({ where: { role: "CLIENT", ...searchWhere } }),
+    db.user.count({ where: { role: "CLIENT", subscriptions: { none: activeSub }, ...searchWhere } }),
   ]);
   // List minimisation: paid totals need invoices:view, phone needs a
   // contact reason, ticket/domain counts need their module permission.
@@ -53,8 +60,8 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
       domains: can(admin.role, "domains:view") ? c._count.domains : 0,
     },
   }));
-  const rows = scrubbed; // active/no-plan filter is in the DB query, so pagination totals are honest
-  const chips: [string, string][] = [["", "All clients"], ["active", "Active plan"], ["no-plan", "No active plan"], ["disabled", `Disabled (${disabledCount})`], ["expiring", "Expiring in 7 days"]];
+  const rows = scrubbed;
+  const chips: [string, string][] = [["", `All clients (${allCount})`], ["active", `Active plan (${activeCount})`], ["no-plan", `No active plan (${noPlanCount})`], ["disabled", `Disabled (${disabledCount})`]];
   return (
     <div className="rise">
       <div className="mt-2 border-b border-line pb-3">
@@ -64,7 +71,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        {can(admin.role, "export:view") && (<a href="/admin/export?type=clients" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export clients CSV</a>)}
+        {can(admin.role, "export:view") && <a href="/admin/export?type=clients" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export clients CSV</a>}
         <AdminSearch action="/admin/clients" q={q} placeholder="Name, email or phone…"
           hidden={{ ...(filter ? { f: filter } : {}), ...(sort !== "newest" ? { sort } : {}) }} />
         <form method="get" action="/admin/clients" className="flex items-end gap-2">
@@ -98,9 +105,9 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
           </tr></thead>
           <tbody>
             {rows.map((c) => {
-              const isDemo = (o: { paymentRef: string | null; idemKey: string | null }) => (o.paymentRef ?? "").startsWith("demo-seed-") || (o.idemKey ?? "").startsWith("demo-seed-") || c.email.startsWith("demo.");
-              const paid = c.orders.filter((o) => !isDemo(o)).reduce((s, o) => s + o.amountPaise, 0);
-              const demoPaid = c.orders.filter(isDemo).reduce((s, o) => s + o.amountPaise, 0);
+              const paidRows = c.orders.map((o) => ({ ...o, user: { email: c.email } }));
+              const paid = realPaidTotal(paidRows);
+              const demoPaid = demoPaidTotal(paidRows);
               const active = c.subscriptions.filter((s) => isActive(s));
               return (
                 <tr key={c.id} className="transition-colors hover:bg-surface-2">
@@ -110,7 +117,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
                     <br /><span className="text-xs text-ink-soft">{c.email}{c.phone ? ` · ${c.phone}` : ""}{c.emailVerifiedAt ? " · email verified" : " · email not verified"}</span>
                   </Td>
                   <Td>{active.length ? active.map((s) => s.currentPeriodEnd <= new Date() && s.graceUntil ? `${s.plan.name} (grace until ${fmtDate(s.graceUntil)}, renew soon)` : `${s.plan.name} (until ${fmtDate(s.currentPeriodEnd)}${s.cancelAtPeriodEnd ? ", cancelling" : ""})`).join(", ") : "—"}</Td>
-                  <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}{demoPaid ? <><br /><span className="text-xs font-normal text-ink-soft">demo {rupees(demoPaid)}</span></> : null}</Td>
+                  <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}{demoPaid > 0 && <span className="block text-[11px] font-medium text-ink-soft">{rupees(demoPaid)} demo excluded</span>}</Td>
                   <Td className="tabular-nums">{c._count.sites}</Td>
                   <Td className="tabular-nums">{c._count.domains}</Td>
                   <Td className="tabular-nums">{c._count.tickets}</Td>

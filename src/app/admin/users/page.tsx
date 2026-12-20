@@ -94,7 +94,9 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                       <form action={toggleUserDisabledAction} className="flex max-w-full flex-wrap items-center gap-1.5">
                         <input type="hidden" name="id" value={u.id} />
                         <StepUpField id={`stepup-toggle-${u.id}`} />
-                        <ConfirmButton className={`${btnGhost} whitespace-nowrap`} message={u.disabled ? `Enable ${u.name} (${u.email})? They can sign in again.` : `Disable ${u.name} (${u.email})? They are signed out and cannot sign in.`}>{u.disabled ? "Enable" : "Disable"}</ConfirmButton>
+                        {u.disabled
+                        ? <button className={`${btnGhost} whitespace-nowrap`}>Enable {u.name}</button>
+                        : <ConfirmButton className={`${btnGhost} whitespace-nowrap`} message={`Disable ${u.name} (${u.email})? They will be signed out and cannot sign in until re-enabled.`}>Disable {u.name}</ConfirmButton>}
                       </form>)}
                       {can(admin.role, "support:edit") && !can(admin.role, "team:edit") && (
                       <form action={adminSendPasswordResetLinkAction}>
@@ -112,7 +114,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                             className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`}
                           />
                           <StepUpField id={`stepup-reset-${u.id}`} />
-                          <button className={`${btnGhost} whitespace-nowrap`}>Set password</button>
+                          <ConfirmButton className={`${btnGhost} whitespace-nowrap`} message={`Set a new password for ${u.name} (${u.email})? Their current password stops working.`}>Set password for {u.name}</ConfirmButton>
                         </form>
                       </details>)}
                     </div>

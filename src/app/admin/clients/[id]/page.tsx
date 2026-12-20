@@ -19,7 +19,7 @@ import {
   PROFILE_PURPOSES, PROFILE_PURPOSE_LABELS, isProfilePurpose, recordClientProfileView,
   groupsForPurpose,
 } from "@/lib/client-profile";
-import { realPaidTotal, testPaidTotal } from "@/lib/revenue";
+import { realPaidTotal, demoPaidTotal, testPaidTotal } from "@/lib/revenue";
 import { StepUpField } from "@/components/mfa-bits";
 import { ConfirmButton } from "@/components/admin-confirm";
 export const dynamic = "force-dynamic";
@@ -119,12 +119,13 @@ export default async function ClientProfile({
   ]);
 
   const activeSubs = c.subscriptions.filter((s) => isActive(s));
-  const [realAgg, testAgg] = await Promise.all([
-    db.order.aggregate({ where: { userId: c.id, status: "PAID", testMode: false }, _sum: { amountPaise: true } }),
-    db.order.aggregate({ where: { userId: c.id, status: "PAID", testMode: true }, _sum: { amountPaise: true } }),
-  ]);
-  const paidTotal = realAgg._sum.amountPaise ?? 0;
-  const testTotal = testAgg._sum.amountPaise ?? 0;
+  const paidRows = await db.order.findMany({
+    where: { userId: c.id, status: "PAID" },
+    select: { status: true, testMode: true, amountPaise: true, paymentRef: true, idemKey: true },
+  });
+  const paidTotal = realPaidTotal(paidRows.map((o) => ({ ...o, user: { email: c.email } })));
+  const demoTotal = demoPaidTotal(paidRows.map((o) => ({ ...o, user: { email: c.email } })));
+  const testTotal = testPaidTotal(paidRows);
   const openTickets = c.tickets.filter((t) => t.status !== "RESOLVED").length;
   // Timeline is scrubbed like every other section: order entries need
   // orders group+permission, notes need the notes group, raw events are
@@ -145,7 +146,7 @@ export default async function ClientProfile({
   const allStats: [string, string, string][] = [
     ["Active services", String(activeSubs.length), activeSubs.map((s) => s.plan.name).join(", ") || "No active plan"],
     ["Paid total (real payments)", rupees(paidTotal),
-      testTotal > 0 ? `${rupees(testTotal)} in test payments excluded · ${c._count.orders} orders` : `${c._count.orders} orders in total`],
+      [testTotal > 0 ? `${rupees(testTotal)} test excluded` : "", demoTotal > 0 ? `${rupees(demoTotal)} demo excluded` : "", `${c._count.orders} orders in total`].filter(Boolean).join(" · ")],
     ["Websites", String(c.sites.length), `${c.sites.filter((s) => s.status === "PUBLISHED").length} published`],
     ["Open tickets", String(openTickets), `${c._count.tickets} tickets in total`],
   ];
@@ -325,11 +326,12 @@ export default async function ClientProfile({
                           <input type="hidden" name="assignee" value={d.assignee} />
                           <select name="status" defaultValue={d.status}
                             className={sel} aria-label="Deliverable status">
-                        {d.status === "APPROVED" && <option value="APPROVED">Approved (current)</option>}
-                        {d.status === "CHANGES_REQUESTED" && <option value="CHANGES_REQUESTED">Changes requested (current)</option>}
-                        {d.status === "DELIVERED" && <option value="DELIVERED">Delivered (current)</option>}
-                            <option value="QUEUED">In queue</option><option value="IN_PROGRESS">In progress</option>
-                            <option value="WAITING_APPROVAL">Send for approval</option>
+                            {d.status === "APPROVED" && <option value="APPROVED">Approved by client</option>}
+                            {d.status === "CHANGES_REQUESTED" && <option value="CHANGES_REQUESTED">Changes requested</option>}
+                            {d.status === "DELIVERED" && <option value="DELIVERED">Delivered</option>}
+                            {d.status !== "APPROVED" && d.status !== "DELIVERED" && <>
+                            <option value="QUEUED">In queue</option><option value="IN_PROGRESS">{d.status === "CHANGES_REQUESTED" ? "Rework" : "In progress"}</option>
+                            <option value="WAITING_APPROVAL">{d.status === "CHANGES_REQUESTED" ? "Resend for approval" : "Send for approval"}</option></>}
                             {d.status === "APPROVED" && <option value="DELIVERED">Mark delivered</option>}
                           </select>
                           <button className={btnGhost}>Save</button>
@@ -369,9 +371,10 @@ export default async function ClientProfile({
                           <form action={adminInvoiceWrapAction} className="flex items-center gap-1.5">
                             <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
                             <select name="status" defaultValue={o.invoice.status} className={sel} aria-label="Invoice status">
-                              <option value="ISSUED">Issued</option><option value="PAID">Paid</option><option value="VOID">Void</option>
+                              <option value="ISSUED">Issued</option><option value="PAID">Paid</option><option value="VOID">Void invoice</option>
                             </select>
-                            <button className={btnGhost}>Save</button>
+                            <ConfirmButton className={btnGhost} confirmWhenSelect={{ name: "status", value: "VOID" }}
+                              message={`Void invoice ${o.invoice.number}? It will no longer count as payable. This cannot be undone here.`}>Save</ConfirmButton>
                           </form>
                         )}
                       </span>
@@ -394,14 +397,16 @@ export default async function ClientProfile({
                       {o.status === "PENDING_PAYMENT" && can(role, "orders:edit") && (
                         <form action={adminOrderWrapAction}>
                           <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
-                          <ConfirmButton name="action" value="CANCEL" className={btnGhost} message={`Cancel this pending order for ${c.name}?`}>Cancel order</ConfirmButton>
+                          <ConfirmButton name="action" value="CANCEL" className={btnGhost}
+                            message={`Cancel the pending order ${o.itemName} for ${c.name} (${rupees(o.amountPaise)})?`}>Cancel order</ConfirmButton>
                         </form>
                       )}
                       {o.status === "PAID" && can(role, "refunds:approve") && (
                         <form action={adminOrderWrapAction} className="flex flex-wrap items-center gap-1.5">
                           <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
                           <StepUpField id={`stepup-refund-${o.id}`} />
-                          <ConfirmButton name="action" value="REFUND" className={btnGhost} message={`Refund this order for ${c.name} and revoke access? The invoice is voided.`}>Refund & revoke</ConfirmButton>
+                          <ConfirmButton name="action" value="REFUND" className={btnGhost}
+                            message={`Refund ${o.itemName} for ${c.name} (${rupees(o.amountPaise)}) and revoke access? The invoice will be voided here.`}>Refund &amp; revoke</ConfirmButton>
                         </form>
                       )}
                     </div>
@@ -456,13 +461,15 @@ export default async function ClientProfile({
                         {d.status === "ACTIVE" && d.kind !== "SUBDOMAIN" && (
                           <form action={adminDomainWrapAction}>
                             <input type="hidden" name="id" value={d.id} /><input type="hidden" name="returnTo" value={back} />
-                            <button name="action" value="PENDING_DNS" className={btnGhost}>Deactivate</button>
+                            <ConfirmButton name="action" value="PENDING_DNS" className={btnGhost}
+                            message={`Deactivate ${d.host}? The client's website will stop answering on this domain until it is activated again.`}>Deactivate</ConfirmButton>
                           </form>
                         )}
                         {can(role, "domains:delete") && (
                           <form action={adminDomainWrapAction}>
                             <input type="hidden" name="id" value={d.id} /><input type="hidden" name="returnTo" value={back} />
-                            <ConfirmButton name="action" value="DELETE" className={btnGhost} message={`Release this domain for ${c.name}? The site stops answering on it.`}>Release domain</ConfirmButton>
+                            <ConfirmButton name="action" value="DELETE" className={btnGhost}
+                            message={`Release ${d.host} from ${c.name}? This removes the domain record here and cannot be undone.`}>Release domain</ConfirmButton>
                           </form>
                         )}
                       </div>
@@ -529,6 +536,7 @@ export default async function ClientProfile({
                         <input type="hidden" name="id" value={l.id} /><input type="hidden" name="returnTo" value={back} />
                         <select name="status" defaultValue={l.status} className={sel} aria-label="Lead status">
                           <option value="NEW">New</option><option value="CONTACTED">Contacted</option>
+                          <option value="QUALIFIED">Qualified</option><option value="PROPOSAL">Proposal sent</option>
                           <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
                         </select>
                         <input name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />

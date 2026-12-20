@@ -1287,7 +1287,7 @@ export async function adminDeliverableAction(fd: FormData) {
     const d = await db.serviceDeliverable.findUnique({ where: { id } });
     if (!d) redirect(err("/admin/crm", "Deliverable not found."));
     const nextStatus = allow(str(fd, "status"),
-      ["QUEUED", "IN_PROGRESS", "WAITING_APPROVAL", "DELIVERED"], d!.status);
+      ["QUEUED", "IN_PROGRESS", "WAITING_APPROVAL", "CHANGES_REQUESTED", "APPROVED", "DELIVERED"], d!.status);
     // State machine: APPROVED/CHANGES_REQUESTED are client decisions;
     // DELIVERED only from APPROVED; approved work cannot be edited or
     // reopened by admin (client approved X, delivered must be X).
@@ -1295,7 +1295,7 @@ export async function adminDeliverableAction(fd: FormData) {
       QUEUED: ["QUEUED", "IN_PROGRESS", "WAITING_APPROVAL"],
       IN_PROGRESS: ["QUEUED", "IN_PROGRESS", "WAITING_APPROVAL"],
       WAITING_APPROVAL: ["IN_PROGRESS", "WAITING_APPROVAL"],
-      CHANGES_REQUESTED: ["IN_PROGRESS", "WAITING_APPROVAL"],
+      CHANGES_REQUESTED: ["CHANGES_REQUESTED", "IN_PROGRESS", "WAITING_APPROVAL"],
       APPROVED: ["APPROVED", "DELIVERED"],
       DELIVERED: ["DELIVERED"],
     };
