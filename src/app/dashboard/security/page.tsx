@@ -4,6 +4,7 @@ import { AddPasskey, RevokePasskey, UnlinkGoogle } from "@/components/easy-login
 import { googleConfigured } from "@/lib/easy-auth";
 import Link from "next/link";
 import { updateProfileAction } from "@/lib/pdf-actions";
+import { deleteMyAccountAction } from "@/lib/account-actions";
 import { Notice, inputCls } from "@/components/ui";
 import { SubmitButton } from "@/components/client-bits";
 export default async function Security({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -43,6 +44,24 @@ export default async function Security({ searchParams }: { searchParams: Promise
             <span>{k.label}</span><span>{k.lastUsedAt ? `Last used ${k.lastUsedAt.toISOString().slice(0,10)}` : "Not used yet"} <RevokePasskey id={k.id} /></span></li>)}
         </ul>}
         <p className="text-sm text-ink-soft">Google login: {me?.googleSub ? <>connected to this account. <UnlinkGoogle /></> : googleConfigured() ? "log in with Google using this email to connect it." : "not connected yet."}</p>
+      </section>
+      <section className="panel mt-6 space-y-4 p-6">
+        <h2 className="text-[15px] font-semibold tracking-tight">Your data</h2>
+        <p className="text-sm text-ink-soft">Download everything we hold about your account — profile, orders, invoices, plans, websites, domains and support messages — as one file.</p>
+        <a href="/api/account/export" className="inline-flex rounded-full border border-line-strong px-5 py-2.5 text-sm font-semibold">Download my data</a>
+        <details className="border-t border-line pt-4">
+          <summary className="cursor-pointer text-sm font-semibold text-red-700">Delete my account</summary>
+          <p className="mt-2 text-sm text-ink-soft">This erases your name, email, phone and login, unpublishes your websites and cancels active plans. Order and invoice records are kept without your personal details, as tax law requires. This cannot be undone — download your data first if you want a copy.</p>
+          <form action={deleteMyAccountAction} className="mt-3 grid max-w-sm gap-3">
+            <label className="grid gap-1 text-sm font-medium">Your password
+              <input name="password" type="password" required autoComplete="current-password" className={inputCls} />
+            </label>
+            <label className="grid gap-1 text-sm font-medium">Type DELETE to confirm
+              <input name="confirm" required autoComplete="off" className={inputCls} placeholder="DELETE" />
+            </label>
+            <button className="w-fit rounded-full bg-red-700 px-5 py-2.5 text-sm font-semibold text-white">Delete my account</button>
+          </form>
+        </details>
       </section>
     </div>
   );

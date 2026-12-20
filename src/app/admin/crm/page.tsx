@@ -22,7 +22,8 @@ import { HashScroll } from "@/components/hash-scroll";
 export const dynamic = "force-dynamic";
 const sel = "max-w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
 const dense = "crm-cards mt-2 text-[13px] [&_td]:py-2 [&_th]:py-2";
-const PAGE = 20;
+// 10/section: six sections render on one page, 20 each made ~587KB HTML (doc 115).
+const PAGE = 10;
 
 /** Lead card bits (user screenshot 2026-12-20: profile looked plain/tall).
  *  Avatar initials + colour-by-meaning status pill + one-tap contact. */
@@ -137,7 +138,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     db.domain.count({ where: domainWhere }),
     db.serviceDeliverable.findMany({ orderBy: { createdAt: "desc" }, skip: (delp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }),
     db.serviceDeliverable.count(),
-    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { createdAt: "desc" }, take: 200, select: { id: true, name: true, email: true } }),
+    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, name: true, email: true } }),
     db.lead.groupBy({ by: ["status"], where: leadSearch, _count: { status: true } }),
     db.order.groupBy({ by: ["status"], where: orderSearch, _count: { status: true } }),
     db.serviceTask.groupBy({ by: ["status"], _count: { status: true } }),

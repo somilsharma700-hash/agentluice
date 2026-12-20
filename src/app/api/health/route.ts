@@ -35,6 +35,10 @@ export async function GET() {
     }
     if (dead > 0) warnings.push(`${dead} DEAD job(s): failed email/renewal work needs attention`);
     if (parked > 0) warnings.push(`${parked} job(s) parked: email/AI provider not connected, kept until it connects (stale email expires after 72h)`);
+    // Due != parked != dead: retry backoff has elapsed and the job is
+    // simply waiting for the next worker/cron run. Saying only "queued"
+    // made a healthy queue look stuck (audit doc 115).
+    if (due > 0) warnings.push(`${due} job(s) due: retry time reached, waiting for the next worker/cron run (not parked, not failed)`);
     return NextResponse.json(
       { ok: true, degraded: warnings.length > 0, warnings, db: isPostgres ? "postgres" : "sqlite-preview", version: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7), latencyMs: Date.now() - started, jobs: { queued, parked, due, dead } },
       { headers: { "cache-control": "no-store" } }
