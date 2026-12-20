@@ -17,6 +17,12 @@ check("active state aria-current", nav.includes('aria-current={active ? "page"')
 check("sidebar setup progress real counts", layout.includes("setupPct") && layout.includes("db.site.count") && layout.includes("db.domain.count"));
 check("mobile drawer uses same sections", mobile.includes("DashboardDrawerNav") && mobile.includes("sections={sections}"));
 check("mobile bottom nav Menu trigger", mobile.includes("Menu") && mobile.includes("aria-haspopup"));
+check("mobile header sticky top", mobile.includes("sticky top-0"));
+check("mobile header renders before children (not page bottom)",
+  layout.indexOf("<DashboardMobileBar") > -1 &&
+  layout.indexOf("<DashboardMobileBar") < layout.lastIndexOf("{children}"));
+const adminNav = read("src/components/admin-nav.tsx");
+check("admin mobile bar sticky top", adminNav.includes("sticky top-2"));
 check("overview quick actions", page.includes('aria-label="Quick actions"'));
 check("overview setup progress bar", page.includes('id="setup"') && page.includes('aria-label="Setup progress"'));
 check("builder SEO score live", tools.includes("export function SeoScore") && tools.includes("Google readiness score"));

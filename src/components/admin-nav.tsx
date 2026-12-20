@@ -144,7 +144,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="panel mb-4 flex items-center gap-2 px-3 py-2 lg:hidden">
+      <div className="panel sticky top-2 z-40 mb-4 flex items-center gap-2 bg-surface/95 px-3 py-2 backdrop-blur lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-expanded={open}
           aria-label="Open admin menu"
           className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-paper-deep">

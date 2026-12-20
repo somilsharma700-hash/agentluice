@@ -83,6 +83,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const initials = user.name.split(" ").map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
   return (
     <div className="grid gap-6 py-5 pb-10 sm:py-7 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8 lg:pb-8">
+      {/* Mobile: sticky top header + drawer. Must render BEFORE children —
+          sticky only sticks once scrolled to, so placing it after the page
+          content put the menu bar at the bottom of the page. */}
+      <DashboardMobileBar sections={sections} setupPct={setupPct} setupDone={setupDone} setupTotal={setupSteps.length} userName={user.name} statusLabel={websiteActive ? "Website Active" : subs.some((x) => isActive(x)) ? "Plan Active" : "No active plan"} unread={unread} />
       <aside className="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
         <div className="panel overflow-hidden">
           <div className="flex items-center gap-3 border-b border-line px-4 py-4">
@@ -114,8 +118,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </div>
       </aside>
       <div className="min-w-0"><Suspense fallback={null}><NoticeToast /></Suspense>{children}</div>
-      {/* Mobile: bottom nav + drawer with the same sections as the sidebar. */}
-      <DashboardMobileBar sections={sections} setupPct={setupPct} setupDone={setupDone} setupTotal={setupSteps.length} userName={user.name} statusLabel={websiteActive ? "Website Active" : subs.some((x) => isActive(x)) ? "Plan Active" : "No active plan"} unread={unread} />
     </div>
   );
 }

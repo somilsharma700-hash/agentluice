@@ -16,7 +16,7 @@ const ITEMS = [
 ] as const;
 
 
-/** App-style bottom navigation for the client dashboard on small screens.
+/** Sticky top header for the client dashboard on small screens.
  *  The desktop sidebar is hidden below lg, so "Menu" opens a drawer with
  *  the same sections — every service, domain, orders, support, security
  *  and password page stays reachable on mobile. */
