@@ -24,6 +24,22 @@ export default async function Templates({ searchParams }: { searchParams: Promis
   });
   const cats = [...new Set(all.map(t=>t.category))];
   const list = all.filter(t => (!sp.category || t.category===sp.category) && (!sp.tier || t.tier===sp.tier));
+  // Page weight: each card ships a server-rendered preview thumbnail
+  // (HTML + RSC flight), so 12 cards made this the heaviest public
+  // page (222KB HTML measured 2026-12-20). Show the first 6, keep
+  // the rest one honest click away; filters/selection are preserved
+  // in the show-all link and reset pagination on a new filter.
+  const PAGE_SIZE = 6;
+  const showAll = sp.show === "all";
+  const visible = showAll ? list : list.slice(0, PAGE_SIZE);
+  const showHref = (all_: boolean) => {
+    const q = new URLSearchParams();
+    if (sp.category) q.set("category", sp.category);
+    if (sp.tier) q.set("tier", sp.tier);
+    if (all_) q.set("show", "all");
+    const s = q.toString();
+    return s ? `/templates?${s}` : "/templates";
+  };
   const user = await currentUser();
   const filterHref = (cat?: string, tier?: string) => {
     const q = new URLSearchParams();
@@ -61,12 +77,12 @@ export default async function Templates({ searchParams }: { searchParams: Promis
           {cats.map(c=>(<Link key={c} href={filterHref(c, sp.tier)} aria-current={sp.category===c?"page":undefined} className={`${buttonVariants({variant:sp.category===c?"ink":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>{c} · {all.filter(t=>t.category===c && (!sp.tier || t.tier===sp.tier)).length}</Link>))}
         </div>
         <p className="ml-auto shrink-0 text-sm whitespace-nowrap text-ink-soft" role="status">
-          Showing {list.length} of {all.length}
+          Showing {visible.length} of {list.length}{list.length !== all.length ? ` · ${all.length} total` : ""}
         </p>
       </div>
 
       <div className="mt-8 grid items-start gap-x-6 gap-y-12 md:grid-cols-2 lg:gap-x-8 ">
-        {list.map((t, i)=>(
+        {visible.map((t, i)=>(
           <article key={t.id} className="rise group" style={{ animationDelay: `${Math.min(i, 3) * 0.07}s` }}>
             <div className="browser-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[0_28px_56px_-24px_rgba(15,23,42,.35)]">
               <div className="browser-bar">
@@ -108,6 +124,16 @@ export default async function Templates({ searchParams }: { searchParams: Promis
           </article>
         ))}
       </div>
+      {list.length > PAGE_SIZE && (
+        <div className="mt-12 text-center">
+          <p className="text-sm text-ink-soft" role="status">
+            {showAll ? `All ${list.length} templates shown.` : `${list.length - visible.length} more templates in this list.`}
+          </p>
+          <Link href={showHref(!showAll)} scroll={false} className={`${buttonVariants({variant:"outline",size:"md"})} mt-3 min-h-11`}>
+            {showAll ? "Show fewer templates" : `Show all ${list.length} templates`}
+          </Link>
+        </div>
+      )}
       {list.length===0 && (
         <div className="panel mt-10 px-6 py-12 text-center">
           <p className="display-md">No templates match that filter.</p>

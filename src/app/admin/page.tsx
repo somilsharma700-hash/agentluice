@@ -159,13 +159,17 @@ export default async function AdminOverview() {
               : ` · ${queues.reduce((a, q) => a + q.count, 0)} items need attention`}
           </p>
         </div>
-        <ul className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 xl:divide-x">
-          {queues.map((q, i) => (
-            <li key={q.label} className={i >= 2 ? "border-t border-line sm:[&:nth-child(-n+3)]:border-t-0 lg:[&:nth-child(-n+4)]:border-t-0 xl:border-t-0" : ""}>
-              <Link href={q.href} aria-label={`${q.label}: ${q.count}. ${q.action}.`} className="group flex items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-surface-2">
+        {/* Max 4 columns: at 1440 the admin column is ~945px, so 7-up
+            left each label ~35px and words broke mid-word (Pend/ing).
+            Overlapping -1px borders draw dividers at any column count
+            without a grey empty cell when the last row is short. */}
+        <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+          {queues.map((q) => (
+            <li key={q.label} className="-mt-px -ml-px border border-line bg-surface">
+              <Link href={q.href} aria-label={`${q.label}: ${q.count}. ${q.action}.`} className="group flex h-full min-h-11 items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-surface-2">
                 <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${q.count > 0 ? "bg-marigold" : "bg-accent"}`} />
                 <span className="text-xl leading-none font-semibold tracking-tight tabular-nums">{q.count}</span>
-                <span className="min-w-0 flex-1 text-[13px] leading-tight font-medium break-words">{q.label}</span>
+                <span className="min-w-0 flex-1 text-[13px] leading-tight font-medium hyphens-none [overflow-wrap:normal]">{q.label}</span>
                 <ArrowRight size={14} aria-hidden className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5" />
               </Link>
             </li>

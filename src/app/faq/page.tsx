@@ -24,7 +24,6 @@ const faqs: [string, string][] = [
 export default function Page() {
   return (
     <div className="py-14 sm:py-20">
-      <JsonLd data={faqJsonLd(faqs)} />
       <div className="grid gap-12 md:grid-cols-12">
         {/* Sticky editorial header */}
         <div className="md:col-span-4">
@@ -49,6 +48,10 @@ export default function Page() {
           <FaqAccordion faqs={faqs} />
         </div>
       </div>
+      {/* FAQ schema after the list: above it, text extractors printed
+          the Q1 answer again before the questions (visible duplicate).
+          Search engines parse JSON-LD anywhere in the body. */}
+      <JsonLd data={faqJsonLd(faqs)} />
     </div>
   );
 }
