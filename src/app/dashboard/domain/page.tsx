@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="mt-2 border-b border-line pb-5">
         <h1 className="display-md">Domain setup</h1>
         <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">
-          Your published website is live on a website link (/site/yourbusiness). Custom-domain setup is assisted by our team, and your domain stays in your name.
+          Your website link works now. Our team helps connect your own domain.
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
@@ -130,7 +130,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <Eyebrow>Option 3</Eyebrow>
           <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Own domain</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Add a domain you already have. Setup is assisted: add the verification record shown below and our team helps finish the connection.
+            Add your domain — our team helps finish the connection.
           </p>
           <form action={domainAction} className="mt-4 flex flex-1 flex-col gap-3 [&>button]:mt-auto">
             <input type="hidden" name="kind" value="OWN" />
@@ -165,7 +165,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">{HONEST.dns}</p>
         {ownDomains.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-sm text-ink-soft">
-            Add your domain in option 3 above and your personal verification record will appear here with a copy button.
+            Add your domain above to get your verification record.
           </p>
         ) : ownDomains.map((d) => (
           <div key={d.id} className="mt-5 rounded-xl border border-line bg-surface-2/60 p-4">
@@ -182,13 +182,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </Table>
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink-soft marker:font-mono marker:text-xs marker:text-accent">
               <li>Open DNS settings at {d.provider || "your provider"}{d.provider === "Namecheap" ? " (Domain List → Manage → Advanced DNS)" : d.provider === "Cloudflare" ? " (your domain → DNS → Records)" : ""}.</li>
-              <li>Add the TXT record above exactly as shown. Do not add a CNAME or point www anywhere yet — our team will give you the exact records when your domain is ready to serve.</li>
+              <li>Add the TXT record exactly as shown. Do not change CNAME or www yet.</li>
               <li>Save, wait for DNS to spread (often under an hour, sometimes a few hours), then press Check connection.</li>
             </ol>
           </div>
         ))}
         <p className="mt-4 rounded-md border border-marigold/40 bg-[#fffbeb] px-4 py-3 text-sm leading-relaxed text-marigold">
-          <strong>Do not change MX records.</strong> MX records control your email. Adding the TXT record above does not affect email — deleting or editing MX records will break it.
+          <strong>Do not change MX records</strong> — they control your email.
         </p>
       </section>
     </div>

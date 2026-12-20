@@ -178,8 +178,7 @@ export default async function Page({
         <Eyebrow>Suggestion cards</Eyebrow>
         <h2 className="display-md mt-2.5">Suggestion cards for {site!.template.name}</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-          Ready-made prompts made for this template. Each card says exactly what it changes.
-          Applying cards never overwrites text you edited yourself.
+Ready-made prompts for this template. Your own edits stay safe.
         </p>
         {suggestions.length === 0 && (
           <p className="mt-6 rounded-xl border border-line bg-paper-deep/50 px-4 py-3 text-sm leading-relaxed text-ink-soft">
@@ -260,7 +259,7 @@ export default async function Page({
       <section className="panel p-6 sm:p-8" aria-labelledby="section-order">
         <Eyebrow>Section order</Eyebrow>
         <h2 id="section-order" className="display-md mt-2.5">Arrange your sections</h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft">Click a section name to edit its words, or use the arrows to move it up or down. The live view updates after each move; republish to make it live.</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">Tap a section to edit it. Use arrows to move it, then republish.</p>
         <ol className="mt-5 divide-y divide-line border-y border-line">
           {blockNames.map((name, i) => (
             <li key={name} className="flex flex-wrap items-center gap-2 py-2.5">
@@ -336,7 +335,7 @@ export default async function Page({
       <aside aria-label="Your website, live view" className="order-1 min-w-0 xl:sticky xl:top-24 xl:order-2 xl:max-h-[calc(100vh-7.5rem)] xl:overflow-y-auto xl:pr-1">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 className="display-md">Live view</h2>
-        <p className="text-sm text-ink-soft">Type in any field and this view updates instantly, on desktop and mobile. Visitors see the last published version until you publish again.</p>
+        <p className="text-sm text-ink-soft">Updates as you type. Visitors see the last published version.</p>
       </div>
       <div id="preview" className="browser-frame mt-4 scroll-mt-48 xl:scroll-mt-40">
         <div className="browser-bar">
@@ -372,9 +371,7 @@ export default async function Page({
         <Eyebrow>Photos</Eyebrow>
         <h2 className="display-md mt-2.5">Your photos</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-          JPG, PNG or WebP up to 512 KB. Your first photo becomes the main photo on your website and the
-          rest form its gallery — you can see them in the live view above. Photos stay private until you
-          publish, and come offline if you unpublish.
+JPG, PNG or WebP, up to 512 KB. First photo is your main photo.
         </p>
         <div className="mt-4"><MediaUpload siteId={site!.id} /></div>
         {media.length > 0 && (
@@ -397,9 +394,7 @@ export default async function Page({
         <Eyebrow>History</Eyebrow>
         <h2 className="display-md mt-2.5">Version history</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-          Every save and publish keeps a version. Restore puts a version back into your draft;
-          rollback makes an earlier published version live again. Nothing here changes your live
-          website until you choose it.
+Restore a version to your draft, or roll back your live website.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <form action={undoSiteAction}>

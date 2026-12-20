@@ -145,7 +145,7 @@ export default async function Page({
                 </ul>
               ) : (
                 <p className="px-5 py-6 text-sm leading-relaxed text-ink-soft">
-                  Nothing delivered yet. Work our team prepares for you — posts, campaigns, setup steps — appears here for your approval before anything is published.
+                  Nothing yet. Team work appears here for your approval first.
                 </p>
               )}
             </section>

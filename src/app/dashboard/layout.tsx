@@ -47,7 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         return {
           href: `/checkout?plan=${s.slug}&billing=${sub?.billing ?? "MONTHLY"}`,
           label: s.label, icon: s.slug,
-          badge: price.has(s.slug) ? `Upgrade · ${rupees(price.get(s.slug)!)}/month` : "Upgrade",
+          badge: price.has(s.slug) ? `${rupees(price.get(s.slug)!)}/month` : "Upgrade",
           badgeTone: "upgrade" as const,
         };
       }),
@@ -55,9 +55,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     {
       title: "Website",
       items: [
-        // When Website is active its service item already links to the
-        // builder; a second item would duplicate the target.
-        ...(websiteActive ? [] : [{ href: "/dashboard/builder", label: "Website builder", icon: "builder" }]),
+        // Builder is already the Website service item above (and the
+        // mobile Builder tab) — a second item duplicated the label.
         { href: "/dashboard/domain", label: "Domain", icon: "domain" },
       ],
     },

@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <Eyebrow>Account</Eyebrow>
       <h1 className="display-md mt-3">Change password</h1>
       {user.mustChangePassword && (
-        <p className="mt-3 leading-relaxed text-ink-soft">Your password was set by our team. Please choose your own password now — only you will know it.</p>
+        <p className="mt-3 leading-relaxed text-ink-soft">Please choose your own password now.</p>
       )}
       {bannerError && <div className="mt-5"><Notice tone="err">{bannerError}</Notice></div>}
       <section className="panel mt-6">

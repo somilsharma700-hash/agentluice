@@ -7,6 +7,7 @@ import { House, LayoutTemplate, Menu, ReceiptText, LifeBuoy, Bell, X, LogOut } f
 import { DashboardDrawerNav, type DashNavSection } from "./dashboard-nav";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
+import { useScrollLock } from "@/components/use-scroll-lock";
 
 
 const ITEMS = [
@@ -35,6 +36,7 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
   const servicesActive = pathname.startsWith("/dashboard/service") || pathname === "/dashboard/domain" || pathname.startsWith("/dashboard/notifications") || pathname.startsWith("/dashboard/security") || pathname.startsWith("/dashboard/change-password");
 
   useEffect(() => { setOpen(false); }, [pathname]);
+  useScrollLock(open);
   useEffect(() => {
     if (!open) return;
     // Move focus into the sheet and trap Tab inside it while open.
@@ -52,12 +54,7 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-    };
+    return () => document.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -93,9 +90,6 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
                 aria-valuenow={setupPct} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
                 <div className="h-full rounded-full bg-accent" style={{ width: `${setupPct}%` }} />
               </div>
-              <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
-                Services you bought show as Active. The rest stay visible with an Upgrade option and price.
-              </p>
             </div>
             <div className="border-t border-line">
               <DashboardDrawerNav sections={sections} onNavigate={() => setOpen(false)} />

@@ -386,7 +386,7 @@ export function SeoScore() {
         ))}
       </ul>
       <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-        This checks your own words and details. It helps Google understand your website; it does not promise a ranking.
+        Checks your details for Google. No ranking is promised.
       </p>
     </section>
   );
