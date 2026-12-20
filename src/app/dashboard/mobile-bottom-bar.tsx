@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, LayoutTemplate, Menu, ReceiptText, LifeBuoy, Bell, X, LogOut } from "lucide-react";
+import { Menu, Bell, X, LogOut } from "lucide-react";
 import { DashboardDrawerNav, type DashNavSection } from "./dashboard-nav";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
@@ -11,9 +11,9 @@ import { useScrollLock } from "@/components/use-scroll-lock";
 
 
 const ITEMS = [
-  { href: "/dashboard/builder", label: "Builder", Icon: LayoutTemplate },
-  { href: "/dashboard/orders", label: "Orders", Icon: ReceiptText },
-  { href: "/dashboard/support", label: "Support", Icon: LifeBuoy },
+  { href: "/dashboard/builder", label: "Builder" },
+  { href: "/dashboard/orders", label: "Orders" },
+  { href: "/dashboard/support", label: "Support" },
 ] as const;
 
 
@@ -33,8 +33,6 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
     // Return focus to the Services trigger that opened the sheet.
     requestAnimationFrame(() => triggerRef.current?.focus());
   };
-  const servicesActive = pathname.startsWith("/dashboard/service") || pathname === "/dashboard/domain" || pathname.startsWith("/dashboard/notifications") || pathname.startsWith("/dashboard/security") || pathname.startsWith("/dashboard/change-password");
-
   useEffect(() => { setOpen(false); }, [pathname]);
   useScrollLock(open);
   useEffect(() => {
@@ -58,13 +56,6 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const cell = (active: boolean) =>
-    cn(
-      "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] font-medium",
-      active ? "font-semibold text-accent-deep" : "text-ink-soft"
-    );
-  const iconPill = (active: boolean) =>
-    cn("flex h-6 w-10 items-center justify-center rounded-full", active && "bg-accent-soft");
   const overviewActive = pathname === "/dashboard";
 
   return (
@@ -103,20 +94,20 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
         </div>
       )}
       <div className="sticky top-0 z-40 -mx-4 border-b border-line bg-surface/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
-        <div className="flex min-h-14 items-center gap-3">
+        <div className="flex min-h-12 items-center gap-3 py-0.5">
           <button ref={triggerRef} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label="Open dashboard menu"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface">
             <Menu size={20} aria-hidden />
           </button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-semibold">{userName || "Your dashboard"}</p>
-            <p className="text-xs text-ink-soft">{statusLabel} · Setup {setupPct}%</p>
+            <p className="truncate text-xs text-ink-soft">{statusLabel} · Setup {setupPct}%</p>
           </div>
           <Link href="/dashboard/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-line-strong bg-surface">
             <Bell size={18} aria-hidden />{unread > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{unread}</span>}
           </Link>
         </div>
-        <nav aria-label="Dashboard" className="-mb-px flex gap-1 overflow-x-auto">
+        <nav aria-label="Dashboard" className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[{href:"/dashboard",label:"Overview"},...ITEMS].map(({href,label})=>{const active=href==="/dashboard"?overviewActive:pathname.startsWith(href);return <Link key={href} href={href} aria-current={active?"page":undefined} className={cn("inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium",active?"border-accent font-semibold text-accent-deep":"border-transparent text-ink-soft")}>{label}</Link>})}
         </nav>
       </div>
