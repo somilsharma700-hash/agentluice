@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate,
   SquareKanban, ContactRound, Settings, LogOut, Menu, X,
-  ShoppingBag, ShieldCheck, Globe, BarChart3,
+  ShoppingBag, Globe, BarChart3,
 } from "lucide-react";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
@@ -44,7 +44,6 @@ const SECTIONS: { title: string; items: Item[] }[] = [
   ]},
   { title: "System", items: [
     { href: "/admin/users", label: "Users", icon: Users, keywords: "users accounts disable" },
-    { href: "/admin/settings#team", label: "Team & Roles", icon: ShieldCheck, keywords: "roles permissions team staff rbac" },
     { href: "/admin/audit", label: "Audit Log", icon: ScrollText, keywords: "audit log activity history" },
     { href: "/admin/settings", label: "Settings", icon: Settings, keywords: "settings business connections security mfa" },
   ]},

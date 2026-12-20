@@ -19,6 +19,7 @@ import {
   regenerateRecoveryCodesAction, mfaRecoveryDrillAction,
 } from "@/lib/mfa-actions";
 import { MfaEnrollPanel, StepUpField } from "@/components/mfa-bits";
+import { HashScroll } from "@/components/hash-scroll";
 export const dynamic = "force-dynamic";
 
 const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
@@ -66,8 +67,10 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
     ? "PostgreSQL (production database)"
     : "SQLite file (local only — move to PostgreSQL before real customers)";
 
+  const staffSorted = [...staff].sort((a,b)=> (a.role==="OWNER"?0:a.role==="ADMIN"?1:2)-(b.role==="OWNER"?0:b.role==="ADMIN"?1:2));
   return (
     <div className="rise">
+      <HashScroll />
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Settings</Eyebrow>
         <h1 className="display-md mt-2">Settings</h1>
@@ -78,7 +81,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
-      <section className="panel mt-4 p-4" id="security">
+      <section className="panel mt-4 scroll-mt-40 p-4 lg:scroll-mt-28" id="security">
         <h2 className={h2}>Account security</h2>
         <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
           <span className="font-medium text-ink">Two-factor</span>
@@ -138,16 +141,16 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       </section>
 
       {canTeam && (
-        <section id="team" className="panel mt-4 scroll-mt-24 p-4">
+        <section id="team" className="panel mt-4 scroll-mt-40 p-4 lg:scroll-mt-28">
           <h2 className={h2}>Team & roles <span className="text-ink-soft tabular-nums">({staff.length})</span></h2>
           <ul className="divide-y divide-line">
-            {staff.map((u) => {
+            {staffSorted.map((u) => {
               const locked = u.id === admin.id || ["OWNER", "ADMIN"].includes(u.role);
               const modules = new Set(permissionsFor(u.role).map((x) => x.split(":")[0])).size;
               return (
                 <li key={u.id} className="py-2.5">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-medium">{u.name}</span>
+                    <span className="text-sm font-medium">{u.id===admin.id ? `${u.name} (you)` : u.role==="ADMIN" ? "System admin" : u.name}</span>
                     <Badge tone={["OWNER", "ADMIN"].includes(u.role) ? "ink" : "neutral"}>{u.role}</Badge>
                     <span className="text-xs text-ink-soft">
                       {["OWNER", "ADMIN"].includes(u.role) ? "Full access" : `${modules} modules`}
@@ -159,13 +162,15 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                       : <Badge tone="pending">2FA off</Badge>)}
                     {locked && (
                       <span className="ml-auto text-xs text-ink-faint">
-                        {u.id === admin.id ? "You" : "Owner — fixed"}
+                        {u.id === admin.id ? "Your account" : "System account — fixed"}
                       </span>
                     )}
                   </div>
                   <p className="mt-0.5 text-xs break-all text-ink-soft">{u.email}</p>
                   {!locked && (can(role, "team:edit") ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <details className="mt-1">
+                      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[13px] font-medium text-accent-deep">Manage</summary>
+                    <div className="flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
                       <form action={adminSetRoleAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                         <input type="hidden" name="id" value={u.id} />
                         <select name="role" defaultValue={u.role} className={sel} aria-label={`Role for ${u.email}`}>
@@ -187,6 +192,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                         </form>
                       )}
                     </div>
+                    </details>
                   ) : <p className="mt-1 text-xs text-ink-faint">View only</p>)}
                 </li>
               );
@@ -230,7 +236,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       )}
 
       {canSettings && biz && (
-        <details className="panel mt-4 p-4" id="business">
+        <details className="panel mt-4 scroll-mt-40 p-4 lg:scroll-mt-28" id="business">
           <summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-semibold tracking-tight">
             Business, tax &amp; contact
             <span className="ml-2 text-xs font-normal text-ink-soft">invoice identity, GST, public contact — tap to open</span>
@@ -302,7 +308,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         </details>
       )}
 
-      <details className="panel mt-4 overflow-hidden">
+      <details className="panel mt-4 scroll-mt-40 overflow-hidden lg:scroll-mt-28" id="connections">
         <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-[15px] font-semibold tracking-tight">
           Connections &amp; database
           <span className="ml-2 text-xs font-normal text-ink-soft">{connections.filter(([, on]) => on).length} of {connections.length} connected — tap to open</span>

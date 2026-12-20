@@ -72,7 +72,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             {users.map((u) => (
               <tr key={u.id} className="transition-colors hover:bg-surface-2">
                 <Td>
-                  {u.role === "CLIENT" ? <Link href={`/admin/clients/${u.id}`} className="font-semibold text-accent-deep hover:underline">{u.name}</Link> : <p className="font-semibold">{u.name}</p>}
+                  {u.role === "CLIENT" ? <Link href={`/admin/clients/${u.id}`} className="font-semibold text-accent-deep hover:underline">{u.name}</Link> : <p className="font-semibold">{u.id===admin.id ? `${u.name} (you)` : u.role==="ADMIN" ? "System admin" : u.name}</p>}
                   <p className="text-xs break-all text-ink-soft">{u.email}{u.phone ? <span className="block">{u.phone}</span> : null}</p>
                 </Td>
                 <Td>

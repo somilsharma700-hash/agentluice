@@ -12,8 +12,8 @@ export function StepUpField({ id }: { id: string }) {
   // (docs/92 NEVER #10). Tap "Confirm" to open it when acting.
   return (
     <details className="inline-block">
-      <summary className="cursor-pointer list-none text-[13px] font-medium whitespace-nowrap text-accent-deep">
-        Confirm it&apos;s you
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[13px] font-medium whitespace-nowrap text-accent-deep" title="Confirm it is you: password or authenticator code">
+        Confirm
       </summary>
       <span className="mt-1.5 flex min-w-44 items-center gap-1.5 sm:max-w-56">
         <label htmlFor={id} className="sr-only">
