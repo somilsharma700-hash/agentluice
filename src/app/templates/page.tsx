@@ -72,7 +72,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
           <Link href={filterHref(sp.category, "BASIC")} aria-current={sp.tier==="BASIC"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="BASIC"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>Included · {chipIncluded}</Link>
           <Link href={filterHref(sp.category, "PAID")} aria-current={sp.tier==="PAID"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="PAID"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>Premium · {chipPremium}</Link>
         </div>
-        <div className="flex shrink-0 flex-nowrap items-center gap-2 max-md:order-3 max-md:w-full max-md:overflow-x-auto max-md:pb-1" role="group" aria-label="Business category">
+        <div className="flex shrink-0 flex-nowrap items-center gap-2 max-md:order-3 max-md:w-full max-md:overflow-x-auto max-md:pb-1 max-md:[mask-image:linear-gradient(to_right,black_88%,transparent)]" role="group" aria-label="Business category">
           <span className="meta-label mr-1">For</span>
           {cats.map(c=>(<Link key={c} href={filterHref(c, sp.tier)} aria-current={sp.category===c?"page":undefined} className={`${buttonVariants({variant:sp.category===c?"ink":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>{c} · {all.filter(t=>t.category===c && (!sp.tier || t.tier===sp.tier)).length}</Link>))}
         </div>
@@ -111,7 +111,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
                 <Link href={`/templates/${t.slug}`} aria-label={`View details — ${t.name} template`} className={`${buttonVariants({variant:"outline",size:"md"})} max-sm:flex-1`}>
                   View details
                 </Link>
-                <Link href={user ? `/dashboard/builder?template=${t.slug}` : `/signup?next=${encodeURIComponent(`/dashboard/builder?template=${t.slug}`)}`} aria-label={`Use this template — ${t.name}`} className={`${buttonVariants({size:"md"})} max-sm:flex-1`}>
+                <Link href={user ? `/dashboard/builder?template=${t.slug}` : `/signup?next=${encodeURIComponent(`/dashboard/builder?template=${t.slug}`)}`} aria-label={`Use this template — ${t.name}`} className={`${buttonVariants({size:"md"})} whitespace-nowrap max-sm:flex-1`}>
                   Use this template <ArrowRight size={15} aria-hidden />
                 </Link>
               </span>

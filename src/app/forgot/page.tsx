@@ -76,7 +76,6 @@ export default async function Forgot({ searchParams }: { searchParams: Promise<R
         </section>
       ) : (
         <div className="mt-5 space-y-3">
-          <Link href="/contact" className={`${buttonVariants({ size: "lg" })} w-full`}>Contact support</Link>
           <section className="panel p-6">
             <form action={forgotAction} className="space-y-4">
               <div>
@@ -85,6 +84,7 @@ export default async function Forgot({ searchParams }: { searchParams: Promise<R
               </div>
               <SubmitButton className="w-full py-3" pendingLabel="Sending…">Request help regaining access</SubmitButton>
             </form>
+            <p className="mt-4 text-sm text-ink-soft">No access to that email? <Link href="/contact" className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Contact support</Link></p>
           </section>
         </div>
       )}

@@ -117,7 +117,7 @@ export default async function AdminOverview() {
   const connected = integrations.filter(([, on]) => on).length;
   const queues: { label: string; count: number; note: string; href: string; action: string }[] = [
     ...(canLeads ? [{ label: "New leads", count: newLeads, note: "Waiting for first contact", href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
-    ...(canOrders ? [{ label: "Pending pay", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
+    ...(canOrders ? [{ label: "Unpaid orders", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
     ...(canSupport ? [{ label: "Open tickets", count: openTickets, note: "Support waiting on the team", href: "/admin/support", action: "Support queue" }] : []),
     ...(canDomains ? [{ label: "Domains", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm#domains", action: "View domains" }] : []),
     ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm#leads", action: "Work follow-ups" }] : []),

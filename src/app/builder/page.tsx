@@ -8,6 +8,7 @@ import { SitePreviewThumb, demoContent, sampleServices, sampleBusiness } from "@
 import { WebsiteProof } from "../service-page";
 import { pageMetadata } from "@/lib/seo";
 import { PlanCta } from "@/components/plan-cta";
+import { InstantPreview } from "@/components/instant-preview";
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
   title: "Website builder — AgentLuice",
@@ -38,7 +39,8 @@ export default async function Page() {
         <p className="eyebrow">{plan!.name} plan</p>
         <h1 className="display-xl mt-4">{plan!.tagline}</h1>
         <p className="lede mt-5">{plan!.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <p className="mt-6 text-lg font-semibold tabular-nums">{rupees(plan!.monthlyPaise)}<span className="text-sm font-medium text-ink-soft"> / month · or {rupees(plan!.yearlyPaise)} / year</span></p>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <PlanCta checkoutPath={`/checkout?plan=${plan!.slug}&billing=MONTHLY`} planName={plan!.name} iconSize={16}
             className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })} />
           <Link href="/templates" className={buttonVariants({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}>
@@ -62,6 +64,8 @@ export default async function Page() {
           </li>
         ))}
       </ol>
+
+      <InstantPreview templates={templates.map((t) => ({ slug: t.slug, name: t.name, category: t.category, palette: t.palette, surface: t.surface, layout: t.layout, tier: t.tier }))} />
 
       {/* live template demos */}
       <div className="mt-16 flex flex-wrap items-end justify-between gap-3">

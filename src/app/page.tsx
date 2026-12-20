@@ -236,7 +236,7 @@ export default async function Home() {
         <div className="mx-auto max-w-6xl py-10">
           <SectionHead
             title="How it works"
-            sub="Three steps. You approve everything before it goes live — your website, your posts, your ads."
+            sub="You approve everything before it goes live — your website, your posts, your ads."
             href="/how-it-works"
             linkLabel="Full walkthrough"
           />

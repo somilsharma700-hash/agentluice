@@ -290,7 +290,8 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <Eyebrow rule>{plan.name} plan</Eyebrow>
         <h1 className="display-xl mt-6">{plan.tagline}</h1>
         <p className="lede mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
-        <BillingStrip className="mt-8 border-t border-line pt-5 text-ink-faint" />
+        <p className="mt-6 text-lg font-semibold tabular-nums">{rupees(plan.monthlyPaise)}<span className="text-sm font-medium text-ink-soft"> / month · or {rupees(plan.yearlyPaise)} / year</span></p>
+        <BillingStrip className="mt-6 border-t border-line pt-5 text-ink-faint" />
       </div>
 
       <div className="rise rise-1 mt-10 grid items-start gap-8 md:grid-cols-12">

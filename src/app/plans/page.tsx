@@ -19,7 +19,7 @@ const notes: [string, string][] = [
 
 export default async function Plans({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
-  const yearly = sp.billing === "YEARLY";
+  const yearly = sp.billing?.toUpperCase() === "YEARLY";
   const plans = await db.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
   const allNotes: [string, string][] = [
     ["Separate charges", "Ad spend and WhatsApp message charges, where they apply, are paid separately and shown before you confirm. They are not part of the plan price."],
@@ -32,7 +32,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
         Services and prices
       </h1>
       <p className="rise rise-1 mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-        Each service is priced separately — monthly or yearly, cancel any time. Tap a service to see what is included; extra charges, where they apply, are shown before payment.
+        Each service is priced separately — monthly or yearly, cancel any time. Select a service to see what is included; extra charges, where they apply, are shown before payment.
       </p>
       <PlansClient
         initialYearly={yearly}

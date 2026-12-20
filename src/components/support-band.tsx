@@ -61,7 +61,7 @@ export function SupportBand({
   if (variant === "compact") {
     return (
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink-soft">
+        <p className="min-w-[240px] flex-1 text-sm leading-relaxed text-ink-soft">
           <span className="font-semibold text-ink">Questions before you buy? Talk to us first.</span>{" "}
           <span>Send an enquiry and our team will get back to you.</span>
           {contact.supportHours && <span> Support hours: {contact.supportHours}.</span>}

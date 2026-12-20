@@ -491,7 +491,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white" style={{ background: P }}>
           <BadgePercent size={20} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[200px] flex-1">
           <p className="font-mono text-[11px] font-semibold tracking-[0.2em] uppercase" style={{ color: P }}>Current offer</p>
           <p className="mt-1 font-display text-lg leading-snug font-semibold text-ink @lg:text-xl">{content.offers}</p>
         </div>
