@@ -46,7 +46,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const queue = parseQueue(sp.queue, order!.itemSlug);
   const billing = sp.billing === "YEARLY" ? "YEARLY" : "MONTHLY";
   if (order!.status === "PAID")
-    redirect(nextCheckoutPath(queue, billing) ?? "/dashboard?notice=" + encodeURIComponent("Payment complete. Your service is active."));
+    redirect(nextCheckoutPath(queue, billing) ?? "/dashboard?notice=" + encodeURIComponent(order!.testMode
+      ? "Test order complete - no payment taken. Your service is Active for testing."
+      : "Payment complete. Your service is active."));
   if (order!.status !== "PENDING_PAYMENT" || order!.amountPaise <= 0) redirect("/dashboard/orders");
   if (order!.createdAt < new Date(Date.now() - 48 * 3600000)) {
     const { cancelPendingOrder } = await import("@/lib/orders");
@@ -63,7 +65,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     } catch { /* shown below */ }
   }
   return (
-    <div className="rise mx-auto max-w-md py-7 sm:py-9">
+    <div className="rise mx-auto max-w-md py-10 sm:py-14">
       <Suspense fallback={null}><NoticeToast /></Suspense>
       <h1 className="display-md">Complete payment</h1>
       <p role="status" className="mt-3 rounded-xl border border-marigold/40 bg-warn-soft px-4 py-3 text-sm leading-relaxed text-marigold">

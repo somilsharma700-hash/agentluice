@@ -43,7 +43,7 @@ const content: SiteContent = {
     "Demo website by AgentLuice — Glow Studio Salon is a sample business and these details are illustrative. Your business gets its own name, photos, prices and number.",
 };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ enquiry?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ enquiry?: string; msg?: string }> }) {
   const sp = await searchParams;
   return (
     <div className="published-site w-full [&>div:first-child]:rounded-none [&>div:first-child]:border-x-0">
@@ -83,7 +83,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
           semanticHeadings
           subdomain="demo"
           enquiryAction={demoEnquiryAction}
-          enquiryState={{ sent: sp.enquiry === "sent" }}
+          enquiryState={{ sent: sp.enquiry === "sent", error: sp.enquiry === "error" ? (sp.msg ?? "Please check the form and try again.") : undefined }}
           enquiryDemo
         />
       </DemoGuard>

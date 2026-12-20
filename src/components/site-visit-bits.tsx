@@ -133,7 +133,7 @@ export function EnquiryForm({ action, subdomain, businessName, services, palette
         <div>
           <label htmlFor="enq-phone" className={labelCls}>Phone / WhatsApp</label>
           <input id="enq-phone" name="phone" required type="tel" autoComplete="tel" maxLength={20}
-            pattern="[+0-9][0-9 ()-]{6,19}" title="Enter a valid phone number, for example +91 98XXX XXXXX"
+            pattern="(\+91[ -]?|91[ -]?|0)?[6-9][0-9]{4}[ -]?[0-9]{5}" title="Enter a 10-digit mobile number starting with 6-9, for example +91 98765 43210"
             placeholder="+91 …" className={`${inputCls} mt-1.5`} />
         </div>
         <div>

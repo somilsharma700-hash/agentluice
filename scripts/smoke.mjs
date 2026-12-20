@@ -78,4 +78,7 @@ const nfHtml = await (await fetch(BASE + "/no-such-page-xyz")).text();
 guard("404 has no decorative texture layer", !nfHtml.includes("texture-dots"));
 const plansHtml2 = await (await fetch(BASE + "/plans")).text();
 guard("/plans total bar reserves height", plansHtml2.includes("min-h-24"));
+const demoHtml = await (await fetch(BASE + "/site/demo")).text();
+guard("/site/demo enquiry phone pattern is Indian mobile", demoHtml.includes("[6-9][0-9]{4}"));
+guard("/site/demo no false payment wording", !demoHtml.includes("Payment received"));
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

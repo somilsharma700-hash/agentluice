@@ -14,6 +14,7 @@ import { snapshotSite, validateForPublish, basicsOf } from "./site-versions";
 import { notifyUser } from "./notify";
 import { parseQueue, queueParam, nextCheckoutPath } from "./checkout-queue";
 import { queueTeamEmail } from "./jobs";
+import { indianMobile } from "./phone";
 import {
   appUrl, aiDraftCopy, razorpayFetchPayment, razorpayVerifyPayment, registrarRegister, razorpayConfigured, razorpayRefund, testPaymentsAllowed, emailConfigured,
 } from "./integrations";
@@ -95,13 +96,6 @@ async function makeOrder(
     },
   });
   return order;
-}
-
-/* Indian mobile: 10 digits starting 6-9, optional +91/91 prefix.
-   Returns normalised +91XXXXXXXXXX or null. */
-function indianMobile(raw: string): string | null {
-  const d = raw.replace(/[\s()-]/g, "").replace(/^\+91/, "").replace(/^91(?=\d{10}$)/, "");
-  return /^[6-9]\d{9}$/.test(d) ? `+91${d}` : null;
 }
 
 /* ---------- Enquiry ---------- */
@@ -190,7 +184,7 @@ export async function checkoutPlanAction(fd: FormData) {
     const r = await activateOrder(pending.id, user.email, `test-${pending.id}`, true);
     if (!r.ok) redirect(err("/dashboard/orders", "This order could not be completed. Contact support — do not pay again."));
     if (nextStep) redirect(nextStep);
-    redirect(note("/dashboard", `Payment complete. ${plan!.name} is now Active on your dashboard. Invoice is in Orders & invoices.`));
+    redirect(note("/dashboard", `Test order complete - no payment taken. ${plan!.name} is Active for testing. Test invoice is in Orders & invoices.`));
   }
   if (pending) {
     const c = await cancelPendingOrder(pending.id, user.email, user.id).catch(() => null);
@@ -226,12 +220,12 @@ export async function checkoutPlanAction(fd: FormData) {
   // order end to end (paid -> Active -> invoice), exactly as the real
   // gateway will once connected. The checkout page carries the honest line.
   await activateOrder(order!.id, user.email, `test-${order!.id}`, true);
-  await queueTeamEmail(`New order paid: ${plan!.name} ${billing.toLowerCase()}`, `${user.name} (${user.email}) bought ${plan!.name}. Service is active.`);
+  await queueTeamEmail(`New test order (no payment taken): ${plan!.name} ${billing.toLowerCase()}`, `${user.name} (${user.email}) completed a test order for ${plan!.name}. No money was taken; service is Active for testing.`);
   if (nextStep) redirect(nextStep);
   redirect(note("/dashboard",
     renewing
-      ? `Payment complete. ${plan!.name} is extended from its current end date. Invoice is in Orders & invoices.`
-      : `Payment complete. ${plan!.name} is now Active on your dashboard. Invoice is in Orders & invoices.`));
+      ? `Test order complete - no payment taken. ${plan!.name} is extended for testing from its current end date. Test invoice is in Orders & invoices.`
+      : `Test order complete - no payment taken. ${plan!.name} is Active for testing. Test invoice is in Orders & invoices.`));
 }
 
 export async function buyTemplateAction(fd: FormData) {
@@ -269,8 +263,8 @@ export async function buyTemplateAction(fd: FormData) {
   if (!testPaymentsAllowed())
     redirect(note(back, "Your template order is saved. Online payment is being connected — our team will confirm payment and unlock it."));
   await activateOrder(order!.id, user.email, `test-${order!.id}`, true);
-  await queueTeamEmail(`Template bought: ${t!.name}`, `${user.name} (${user.email}) bought ${t!.name}.`);
-  redirect(note(back, `Payment complete. ${t!.name} is unlocked — you can publish with it now.`));
+  await queueTeamEmail(`Template test order (no payment taken): ${t!.name}`, `${user.name} (${user.email}) completed a test order for ${t!.name}. No money was taken.`);
+  redirect(note(back, `Test order complete - no payment taken. ${t!.name} is unlocked for testing - you can publish with it now.`));
 }
 
 /** Razorpay checkout callback verification (active once keys are connected). */
@@ -348,7 +342,9 @@ export async function resumePendingOrderAction(fd: FormData) {
   const order = await db.order.findFirst({ where: { id: str(fd, "orderId"), userId: user.id } });
   if (!order) redirect(err("/dashboard/orders", "Order not found."));
   if (order!.status === "PAID")
-    redirect(note("/dashboard/orders", "This order is already paid. Your service is active."));
+    redirect(note("/dashboard/orders", order!.testMode
+      ? "This test order is already complete - no payment was taken. Your service is Active for testing."
+      : "This order is already paid. Your service is active."));
   if (order!.status !== "PENDING_PAYMENT")
     redirect(err("/dashboard/orders", "This order is no longer awaiting payment. Place a new order from Plans."));
   if (order!.amountPaise <= 0) {
@@ -365,7 +361,7 @@ export async function resumePendingOrderAction(fd: FormData) {
     redirect(note("/dashboard/orders", "Your order is saved and still awaiting payment. Online payment is being connected — our team will confirm payment with you, or you can cancel the order below."));
   const r = await activateOrder(order!.id, user.email, `test-${order!.id}`, true);
   if (!r.ok) redirect(err("/dashboard/orders", "This order could not be completed. Contact support — do not pay again."));
-  redirect(note("/dashboard", "Payment complete. Your service is now active."));
+  redirect(note("/dashboard", "Test order complete - no payment taken. Your service is Active for testing."));
 }
 
 /** Cancel own unpaid order; invoice is voided, nothing is charged. */

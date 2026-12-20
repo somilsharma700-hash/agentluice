@@ -103,19 +103,26 @@ export async function activateOrder(orderId: string, actor: string, paymentRef =
   });
   if (result.ok && !result.already) {
     await emitEvent("payment", result.order.userId, result.order.kind);
-    // Durable in-app notification + email job. (testMode stays a
-    // backend/admin flag only; customer copy is plain payment-done.)
+    // Durable in-app notification + email job. Test orders must never
+    // claim money moved: wording says no payment taken, Active for
+    // testing. Real payment keeps the plain payment-received copy.
     const o = result.order;
     await notifyUser(o.userId, "order-paid",
-      `Payment received: ${o.itemName}`,
-"Your service is active. The invoice is in Orders & invoices.",
+      o.testMode ? `Test order complete - no payment taken: ${o.itemName}` : `Payment received: ${o.itemName}`,
+      o.testMode
+        ? "Your service is Active for testing. No money was taken; the test invoice is in Orders & invoices."
+        : "Your service is active. The invoice is in Orders & invoices.",
       "/dashboard/orders");
     const buyer = await db.user.findUnique({ where: { id: o.userId }, select: { email: true } }).catch(() => null);
     if (buyer)
       await enqueueJob("USER_EMAIL", {
         to: buyer.email,
-        subject: `AgentLuice payment received: ${o.itemName}`,
-text: "Payment received. Your service is active in your AgentLuice dashboard.",
+        subject: o.testMode
+          ? `AgentLuice test order complete - no payment taken: ${o.itemName}`
+          : `AgentLuice payment received: ${o.itemName}`,
+        text: o.testMode
+          ? "Test order complete. No payment was taken and no money moved. Your service is Active for testing in your AgentLuice dashboard."
+          : "Payment received. Your service is active in your AgentLuice dashboard.",
       }, `order-paid-email:${o.id}`);
   }
   return result;

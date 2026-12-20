@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db, safeJson, audit, emitEvent } from "@/lib/db";
 import { clientIp } from "@/lib/auth";
 import { isActive } from "@/lib/status";
+import { indianMobile, INDIAN_MOBILE_ERROR } from "@/lib/phone";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
@@ -27,14 +28,17 @@ export async function siteEnquiryAction(fd: FormData) {
   const business = (basics.name || site!.name).slice(0, 120);
 
   const name = str(fd, "name").slice(0, 80);
-  const phone = str(fd, "phone").slice(0, 20);
+  const phoneRaw = str(fd, "phone").slice(0, 20);
+  const phone = indianMobile(phoneRaw) ?? "";
   const emailRaw = str(fd, "email").toLowerCase().slice(0, 160);
   const service = str(fd, "service").slice(0, 120);
   const message = str(fd, "message").slice(0, 1000);
   if (fd.get("consent") !== "on")
     back("?enquiry=error&msg=" + encodeURIComponent("Please tick the box so the business may contact you."));
-  if (name.length < 2 || !/^[+0-9][0-9 ()-]{6,19}$/.test(phone))
-    back("?enquiry=error&msg=" + encodeURIComponent("Please enter your name and a valid phone / WhatsApp number."));
+  if (name.length < 2)
+    back("?enquiry=error&msg=" + encodeURIComponent("Please enter your name."));
+  if (!phone)
+    back("?enquiry=error&msg=" + encodeURIComponent(INDIAN_MOBILE_ERROR));
   if (emailRaw && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailRaw))
     back("?enquiry=error&msg=" + encodeURIComponent("That email does not look valid — fix it or leave it blank."));
   // Lead.email is required by schema; visitors often have no email.
