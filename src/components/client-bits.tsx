@@ -12,7 +12,6 @@ import { AuthButtons } from "@/components/auth-buttons";
 import { LogoMark, LogoWordmark } from "@/components/logo";
 import { CommandPalette, PaletteHint } from "@/components/palette";
 import { FunnelBeacon } from "@/components/funnel-beacon";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 /* ---------- Route-aware shell (docs/47 slice A) ----------
    Marketing routes get the marketing header/footer. App routes
@@ -52,7 +51,6 @@ function AppTopbar({ pathname }: { pathname: string }) {
         </Link>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <PaletteHint />
-          <ThemeToggle />
           {!isAuth && <AuthButtons hideHomeLink />}
         </div>
       </div>
@@ -77,9 +75,6 @@ export function Shell({ children, footer }: { children: React.ReactNode; footer?
       {kind === "app" ? (under(pathname ?? "", ["/admin", "/dashboard"]) ? null : <AppTopbar pathname={pathname ?? ""} />) : <Header />}
       <main id="main" tabIndex={-1} className={pathname === "/" ? "w-full flex-1 bg-white" : "mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8"}>{children}</main>
       {kind === "marketing" && footer}
-      {kind === "app" && under(pathname ?? "", ["/admin", "/dashboard"]) && (
-        <ThemeToggle className="fixed right-4 bottom-24 z-50 shadow-lift lg:bottom-6" />
-      )}
       <CommandPalette />
       <FunnelBeacon />
       <Toaster position="bottom-right" offset={24} mobileOffset={{ bottom: 104, left: 16, right: 16 }} toastOptions={{ style: { borderRadius: 12, border: "1px solid var(--color-line)", background: "var(--color-surface)", color: "var(--color-ink)" } }} />
@@ -375,7 +370,6 @@ export function Header() {
         <DesktopNav />
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <PaletteHint />
-          <ThemeToggle />
           <MobileNav />
           <AuthButtons compactMobile />
         </div>

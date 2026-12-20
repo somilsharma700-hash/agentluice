@@ -755,7 +755,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   );
 
   return (
-    <div className="preview-light @container overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,.06),0_18px_40px_-18px_rgba(15,23,42,.28)]"
+    <div className="@container overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,.06),0_18px_40px_-18px_rgba(15,23,42,.28)]"
       style={{ background: surfaceOf(template), borderColor: mix(24) }}>
       {/* site nav */}
       <div className={`flex items-center justify-between gap-4 border-b px-5 py-3.5 @lg:px-10 ${layout === "bold" ? "focus-on-dark border-white/10 bg-ink text-paper" : "bg-white/70"}`}
@@ -951,7 +951,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
   const rows = (services || "").split("\n").map((x) => x.trim()).filter(Boolean).map(parseService).slice(0, 3);
   const dark = layout === "bold";
   return (
-    <div className="preview-light overflow-hidden rounded-xl border" style={{ background: dark ? "#111827" : surfaceOf(template), borderColor: mix(24) }}>
+    <div className="overflow-hidden rounded-xl border" style={{ background: dark ? "#111827" : surfaceOf(template), borderColor: mix(24) }}>
       <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${dark ? "border-white/10" : "bg-white/70"}`} style={dark ? undefined : { borderColor: mix(18) }}>
         <p className="flex min-w-0 items-center gap-2">
           <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-display text-xs font-semibold text-white" style={{ background: P }}>

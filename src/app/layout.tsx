@@ -18,11 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable}`} suppressHydrationWarning>
-      <head>
-        {/* Pre-paint theme: stored choice, else system. Customer sites stay light. */}
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var p=location.pathname;if(p==="/site"||p.indexOf("/site/")===0)return;var t=localStorage.getItem("agentluice-theme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;}catch(e){}})();` }} />
-      </head>
+    <html lang="en" className={`${inter.variable}`}>
       <body className="flex min-h-screen flex-col">
         <Shell footer={<SiteFooter />}>{children}</Shell>
       </body>
