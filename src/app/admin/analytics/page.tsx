@@ -41,9 +41,9 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
     db.order.count({ where: { status: "REFUNDED", createdAt: { gte: d30 }, ...orderScope } }),
     // Active subscriptions with demo markers, so demo plans are not
     // counted as real active/renewing subscriptions below.
-    db.lead.count({ where: { createdAt: { gte: d30 }, email: { endsWith: "@example.com" } } }),
-    db.user.count({ where: { role: "CLIENT", email: { endsWith: "@example.com" } } }),
-    db.order.count({ where: { createdAt: { gte: d30 }, idemKey: { startsWith: "demo-seed-" } } }),
+    db.lead.count({ where: { createdAt: { gte: d30 }, ...demoLead } }),
+    db.user.count({ where: { role: "CLIENT", ...demoClient } }),
+    db.order.count({ where: { createdAt: { gte: d30 }, ...demoOrder } }),
     db.subscription.findMany({
       where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date() } },
       select: {

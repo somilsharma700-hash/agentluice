@@ -152,11 +152,12 @@ export default async function AdminOverview() {
     ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm?view=overdue#leads", action: "Work follow-ups" }] : []),
     ...(canAudit ? [{ label: "Failed jobs", count: deadJobs, note: `${queuedJobs} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
     ...(canClients ? [{ label: "Expiring soon", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=expiring", action: "View clients" }] : []),
-    ...(canDelivery ? [{ label: "Delivery open", count: deliveryOpen, note: "Deliverables queued or in progress", href: "/admin/delivery", action: "Delivery board" }] : []),
+    ...(canDelivery ? [{ label: "Deliverables open", count: deliveryOpen, note: "Deliverables queued or in progress", href: "/admin/delivery", action: "Delivery board" }] : []),
   ];
-  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now.getTime() - (13 - i) * 86400000); return d.toISOString().slice(0, 10); });
-  const leadByDay = days.map((d) => trendLeads.filter((l) => l.createdAt.toISOString().slice(0, 10) === d).length);
-  const revByDay = days.map((d) => trendOrders.filter((o) => isRealPaid(o) && o.createdAt.toISOString().slice(0, 10) === d).reduce((a, o) => a + o.amountPaise, 0));
+  const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const days = Array.from({ length: 14 }, (_, i) => istDay(new Date(now.getTime() - (13 - i) * 86400000)));
+  const leadByDay = days.map((d) => trendLeads.filter((l) => istDay(l.createdAt) === d).length);
+  const revByDay = days.map((d) => trendOrders.filter((o) => isRealPaid(o) && istDay(o.createdAt) === d).reduce((a, o) => a + o.amountPaise, 0));
   const maxLead = Math.max(1, ...leadByDay), maxRev = Math.max(1, ...revByDay);
   return (
     <div className="rise">
@@ -334,7 +335,7 @@ export default async function AdminOverview() {
                   <span className="min-w-0 text-ink-soft">{o.itemName}</span>
                   <span className="ml-auto flex items-center gap-2">
                     <span className="font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
-                    <Badge tone={o.status === "PAID" ? "active" : "pending"}>{label(ORDER_LABEL, o.status)}</Badge>
+                    {o.testMode && <Badge tone="pending">Test — no payment taken</Badge>}<Badge tone={o.status === "PAID" && !o.testMode ? "active" : "pending"}>{o.testMode && o.status === "PAID" ? "Test order" : label(ORDER_LABEL, o.status)}</Badge>
                   </span>
                 </li>
               ))}

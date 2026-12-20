@@ -70,7 +70,7 @@ export const label = (map: Record<string, string>, v: string) =>
   map[v] ?? v.replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 
 export const fmtDate = (d: Date) =>
-  d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 // The seven honest lines. Each appears once, at its action point, and only
 // while the matching integration is not connected. When keys are connected

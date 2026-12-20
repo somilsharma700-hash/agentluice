@@ -151,8 +151,8 @@ export default async function Page({
                   <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-medium text-ink-soft hover:text-brick [&::-webkit-details-marker]:hidden">Plan options <span aria-hidden className="ml-1 text-ink-faint">▾</span></summary>
                   <form action={cancelSubscriptionAction} className="mt-2 rounded-xl border border-brick/30 bg-brick-soft/40 p-3">
                     <input type="hidden" name="plan" value={plan!.slug} />
-                    <p className="mb-2 text-xs leading-relaxed text-ink-soft">Cancelling stops renewal. The service stays active until {fmtDate(sub!.currentPeriodEnd)}.</p>
-                    <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-brick hover:text-brick" pendingLabel="Cancelling…">Cancel plan</SubmitButton>
+                    <p className="mb-2 text-xs leading-relaxed text-ink-soft"><strong className="font-semibold text-ink">Cancel {plan!.name}?</strong> Cancelling stops renewal. The service stays active until {fmtDate(sub!.currentPeriodEnd)}.</p>
+                    <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-brick hover:text-brick" pendingLabel="Cancelling…">Confirm cancellation</SubmitButton>
                   </form>
                 </details>
               )}
