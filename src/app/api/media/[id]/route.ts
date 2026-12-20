@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { currentUser } from "@/lib/auth";
+import { currentUser, mustChangePasswordBlocked } from "@/lib/auth";
 import { db } from "@/lib/db";
 export const dynamic = "force-dynamic";
 // Owner-only media serving/deletion. Another user's id returns 404
@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ ok: false }, { status: 401 });
+  if (mustChangePasswordBlocked(user)) return NextResponse.json({ ok: false, error: "Change your temporary password first." }, { status: 403 });
   const { id } = await params;
   const legacyAdmin = user.role === "ADMIN" || user.role === "OWNER";
   const asset = await db.mediaAsset.findFirst({ where: { id, status: "READY", ...(legacyAdmin ? {} : { userId: user.id }) } });
@@ -39,6 +40,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ ok: false }, { status: 401 });
+  if (mustChangePasswordBlocked(user)) return NextResponse.json({ ok: false, error: "Change your temporary password first." }, { status: 403 });
   const origin = req.headers.get("origin");
   let originHost = "";
   try { originHost = origin ? new URL(origin).host : ""; } catch { return NextResponse.json({ ok: false }, { status: 403 }); }
@@ -52,6 +54,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ ok: false }, { status: 401 });
+  if (mustChangePasswordBlocked(user)) return NextResponse.json({ ok: false, error: "Change your temporary password first." }, { status: 403 });
   const origin = req.headers.get("origin");
   let originHost = "";
   try { originHost = origin ? new URL(origin).host : ""; } catch { return NextResponse.json({ ok: false }, { status: 403 }); }

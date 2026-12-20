@@ -27,7 +27,7 @@ check("must change password", read("src/lib/actions.ts").includes("mustChangePas
 check("pending order expiry", read("src/lib/pdf-actions.ts").includes("48 * 3600000"));
 check("webhook streaming cap + partial refund", read("src/app/api/webhooks/razorpay/route.ts").includes("getReader") && read("src/app/api/webhooks/razorpay/route.ts").includes("partial-refund"));
 check("public pages ISR", read("src/app/page.tsx").includes("revalidate = 60"));
-check("global AI cap consultant", read("src/lib/ai.ts").includes("AI_GLOBAL_DAILY_CAP"));
+check("global AI cap builder env", read("src/lib/pdf-actions.ts").includes("AI_GLOBAL_DAILY_CAP"));
 check("global AI cap builder + failure log", read("src/lib/pdf-actions.ts").includes("globalCap") && read("src/lib/pdf-actions.ts").includes('status: ai ? "SUCCESS" : "FAILED"'));
 check("pay page reuses gateway order + pending only", read("src/app/checkout/pay/page.tsx").includes("gatewayOrderId ??") && read("src/app/checkout/pay/page.tsx").includes('status !== "PENDING_PAYMENT"'));
 check("webhook refund revokes", read("src/app/api/webhooks/razorpay/route.ts").includes("refund-revoked"));
@@ -40,7 +40,7 @@ check("seed refuses silent admin promotion", read("prisma/seed.ts").includes("AL
 check("backup excludes sessions, 0600", !read("scripts/db-backup.ts").includes('"session",') && read("scripts/db-backup.ts").includes("0o600"));
 check("backups gitignored", read(".gitignore").includes("backups/"));
 check("no burned creds in docs", !/(Admin|Demo)@[A-Za-z0-9]/.test(read("docs/19-security-checker-report.md") + read("docs/21-guardian-verdict.md") + read("docs/10-qa-checklist.md")));
-check("prompt delimiter repeat-strip", read("src/lib/ai.ts").includes("i < 5"));
+check("no retired ai.ts consultant module", !existsSync("src/lib/ai.ts"));
 check("paymentId validated", read("src/lib/integrations.ts").includes("pay_[A-Za-z0-9]"));
 // Audit-B fix round
 const actions = read("src/lib/actions.ts");
@@ -58,5 +58,10 @@ check("no legacy publish fallback", !read("src/app/site/[subdomain]/page.tsx").i
 check("jobs stale email expiry + parked cap", read("src/lib/jobs.ts").includes("expireStaleEmailJobs") && read("src/lib/jobs.ts").includes("PARKED_JOB_CAP"));
 check("migrations sqlite+postgres present", existsSync("prisma/migrations/20261219030000_security_fix_round/migration.sql") && existsSync("prisma-postgres/migrations/20261219030000_security_fix_round/migration.sql"));
 check("break-glass doc exists, no key value in it", read("docs/52-mfa-break-glass-and-key.md").includes("break-glass") && !/[0-9a-f]{64}/.test(read("docs/52-mfa-break-glass-and-key.md")));
+check("mustChangePassword API guard", read("src/lib/auth.ts").includes("mustChangePasswordBlocked") && read("src/app/api/builder/autosave/route.ts").includes("mustChangePasswordBlocked") && read("src/app/api/admin/clients/[id]/route.ts").includes("mustChangePasswordBlocked"));
+check("csv export dedicated permission", read("src/app/admin/export/route.ts").includes('requirePermission("export:view")') && (read("src/lib/rbac.ts").match(/export: \["view"\]/g) ?? []).length === 2);
+check("analytics money owner/manager/finance", read("src/app/admin/analytics/page.tsx").includes('"OWNER", "ADMIN", "MANAGER", "FINANCE"'));
+check("reset mail per-email cap", read("src/lib/actions.ts").includes("reset-mail:"));
+check("login password max length", read("src/lib/actions.ts").includes("password.length <= 128"));
 console.log(`\nsecurity-regression: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

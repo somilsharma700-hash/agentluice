@@ -13,7 +13,7 @@ export const STAFF_ROLES: Role[] = ["OWNER", "ADMIN", "MANAGER", "DELIVERY", "SU
 
 export type Module =
   | "leads" | "clients" | "orders" | "invoices" | "refunds" | "catalog"
-  | "delivery" | "support" | "domains" | "aiCost" | "audit" | "settings" | "team";
+  | "delivery" | "support" | "domains" | "aiCost" | "audit" | "settings" | "team" | "export";
 
 export type Action = "view" | "create" | "edit" | "delete" | "approve";
 export type Permission = `${Module}:${Action}`;
@@ -21,13 +21,13 @@ export type Permission = `${Module}:${Action}`;
 // V=view C=create E=edit D=delete A=approve. Absent = denied (fail closed).
 const M: Record<Role, Partial<Record<Module, Action[]>>> = {
   OWNER: Object.fromEntries(
-    (["leads","clients","orders","invoices","refunds","catalog","delivery","support","domains","aiCost","audit","settings","team"] as Module[])
+    (["leads","clients","orders","invoices","refunds","catalog","delivery","support","domains","aiCost","audit","settings","team","export"] as Module[])
       .map((m) => [m, ["view","create","edit","delete","approve"]]),
   ),
   // Legacy ADMIN == Owner (existing seeded account). New hires should get a
   // scoped role below, not ADMIN.
   ADMIN: Object.fromEntries(
-    (["leads","clients","orders","invoices","refunds","catalog","delivery","support","domains","aiCost","audit","settings","team"] as Module[])
+    (["leads","clients","orders","invoices","refunds","catalog","delivery","support","domains","aiCost","audit","settings","team","export"] as Module[])
       .map((m) => [m, ["view","create","edit","delete","approve"]]),
   ),
   MANAGER: {
@@ -35,7 +35,7 @@ const M: Record<Role, Partial<Record<Module, Action[]>>> = {
     orders: ["view","edit"], invoices: ["view"], refunds: ["view"], // refund approve = Owner/Finance
     catalog: ["view","edit"], delivery: ["view","create","edit","approve"],
     support: ["view","edit"], domains: ["view","edit"],
-    aiCost: ["view"], audit: ["view"], team: ["view"], // invite/role-change = Owner
+    aiCost: ["view"], audit: ["view"], team: ["view"], export: ["view"], // invite/role-change = Owner
   },
   DELIVERY: {
     clients: ["view"], delivery: ["view","create","edit"],
@@ -52,7 +52,7 @@ const M: Record<Role, Partial<Record<Module, Action[]>>> = {
   },
   FINANCE: {
     orders: ["view","edit"], invoices: ["view","create","edit"],
-    refunds: ["view","approve"], clients: ["view"], aiCost: ["view"], audit: ["view"],
+    refunds: ["view","approve"], clients: ["view"], aiCost: ["view"], audit: ["view"], export: ["view"],
   },
   CLIENT: {}, // clients act only on own records via ownership checks, never staff modules
 };

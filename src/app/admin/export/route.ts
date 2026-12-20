@@ -14,6 +14,9 @@ const csv = (head: string[], rows: unknown[][]) =>
   [head, ...rows].map((r) => r.map(esc).join(",")).join("\r\n") + "\r\n";
 
 export async function GET(req: Request) {
+  // Bulk CSV is its own permission (Owner/Manager/Finance only): viewing a
+  // list on screen never implies downloading the whole dataset.
+  await requirePermission("export:view");
   const type = new URL(req.url).searchParams.get("type") ?? "clients";
   let body = "", name = "";
   if (type === "leads") {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { currentUser } from "@/lib/auth";
+import { currentUser, mustChangePasswordBlocked } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { can, permissionsFor } from "@/lib/rbac";
 import { isActive } from "@/lib/status";
@@ -18,6 +18,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const noStore = { headers: { "cache-control": "no-store" } };
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Not signed in." }, { status: 401, ...noStore });
+  if (mustChangePasswordBlocked(user)) return NextResponse.json({ error: "Change your temporary password first." }, { status: 403, ...noStore });
   if (!can(user.role, "clients:view"))
     return NextResponse.json({ error: "You do not have permission to view client profiles." }, { status: 403, ...noStore });
 

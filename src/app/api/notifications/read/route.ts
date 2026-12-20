@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { currentUser } from "@/lib/auth";
+import { currentUser, mustChangePasswordBlocked } from "@/lib/auth";
 import { db } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ ok: false }, { status: 401 });
+  if (mustChangePasswordBlocked(user)) return NextResponse.json({ ok: false, error: "Change your temporary password first." }, { status: 403 });
   const origin = req.headers.get("origin");
   if (origin && new URL(origin).host !== req.headers.get("host"))
     return NextResponse.json({ ok: false }, { status: 403 });

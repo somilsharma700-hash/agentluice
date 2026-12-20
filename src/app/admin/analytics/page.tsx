@@ -17,18 +17,21 @@ export default async function Analytics() {
     db.order.findMany({ where: { status: "PAID", testMode: false, createdAt: { gte: d30 } }, select: { amountPaise: true } }),
     db.order.count({ where: { status: "PENDING_PAYMENT" } }),
     db.order.count({ where: { status: "REFUNDED", createdAt: { gte: d30 } } }),
-    db.order.groupBy({ by: ["itemName"], where: { status: "PAID", createdAt: { gte: d30 } }, _count: { itemName: true }, _sum: { amountPaise: true }, orderBy: { _count: { itemName: "desc" } } }),
-    db.order.findMany({ where: { status: "PAID", createdAt: { gte: d30 } }, orderBy: { createdAt: "desc" }, take: 10, include: { user: { select: { id: true, name: true, email: true } } } }),
+    // Test payments never count as sales — same honesty rule as revenue.
+    db.order.groupBy({ by: ["itemName"], where: { status: "PAID", testMode: false, createdAt: { gte: d30 } }, _count: { itemName: true }, _sum: { amountPaise: true }, orderBy: { _count: { itemName: "desc" } } }),
+    db.order.findMany({ where: { status: "PAID", testMode: false, createdAt: { gte: d30 } }, orderBy: { createdAt: "desc" }, take: 10, include: { user: { select: { id: true, name: true, email: true } } } }),
   ]);
-  const canMoney = can(admin.role, "invoices:view");
+  const canMoney = ["OWNER", "ADMIN", "MANAGER", "FINANCE"].includes(admin.role);
   const revenue = canMoney ? paid.reduce((a, o) => a + o.amountPaise, 0) : 0;
-  const revenueHidden = paid.reduce((a, o) => a + o.amountPaise, 0);
   const conv = leads ? Math.round((converted / leads) * 100) : 0;
+  const canLeads = can(admin.role, "leads:view");
+  const canClients = can(admin.role, "clients:view");
+  const canOrders = can(admin.role, "orders:view");
   const cards: [string, string, string][] = [
-    ["Leads (30d)", String(leads), `${converted} converted · ${conv}% conversion`],
-    ["Clients", String(clients), `+${clients30} in 30 days`],
-    ["Orders (30d)", String(orders), `${pending} pending payment · ${refunded} refunded`],
-    ["Revenue (30d)", canMoney ? rupees(revenue) : "Hidden", canMoney ? `${paid.length} real paid orders, test excluded` : "Needs invoices permission"],
+    ["Leads (30d)", canLeads ? String(leads) : "Hidden", canLeads ? `${converted} converted · ${conv}% conversion` : "Needs leads permission"],
+    ["Clients", canClients ? String(clients) : "Hidden", canClients ? `+${clients30} in 30 days` : "Needs clients permission"],
+    ["Orders (30d)", canOrders ? String(orders) : "Hidden", canOrders ? `${pending} pending payment · ${refunded} refunded` : "Needs orders permission"],
+    ["Revenue (30d)", canMoney ? rupees(revenue) : "Hidden", canMoney ? `${paid.length} real paid orders, test excluded` : "Owner/Manager/Finance only"],
   ];
   return (
     <div className="rise">
@@ -58,7 +61,7 @@ export default async function Analytics() {
         </section>
         <section className="panel overflow-hidden">
           <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent buyers — open full profile</h2>
-          {buyers.length && can(admin.role, "clients:view") ? <ul className="divide-y divide-line px-4">{buyers.map((o) => (
+          {buyers.length && canMoney ? <ul className="divide-y divide-line px-4">{buyers.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center gap-x-2 py-3 text-sm">
               <Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link>
               <span className="text-ink-soft">{o.itemName}</span>
@@ -66,7 +69,7 @@ export default async function Analytics() {
             </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No buyers yet in the last 30 days.</p>}
         </section>
       </div>
-      <p className="mt-4 text-sm text-ink-soft">Funnel: {leads} leads → {converted} converted ({conv}%) → {clients} total clients. Manage any client from their profile.</p>
+      {canLeads && canClients && <p className="mt-4 text-sm text-ink-soft">Funnel: {leads} leads → {converted} converted ({conv}%) → {clients} total clients. Manage any client from their profile.</p>}
     </div>
   );
 }

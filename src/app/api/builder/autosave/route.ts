@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { currentUser } from "@/lib/auth";
+import { currentUser, mustChangePasswordBlocked } from "@/lib/auth";
 import { db, safeJson } from "@/lib/db";
 import { snapshotSite } from "@/lib/site-versions";
 import { reserveCap } from "@/lib/ratelimit";
@@ -13,6 +13,7 @@ const EXTRA = ["Memberships","Packages","Gallery","Collections","New arrivals","
 export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ ok: false }, { status: 401 });
+  if (mustChangePasswordBlocked(user)) return NextResponse.json({ ok: false, error: "Change your temporary password first." }, { status: 403 });
   const origin = req.headers.get("origin");
   let originHost = "";
   try { originHost = origin ? new URL(origin).host : ""; } catch { return NextResponse.json({ ok: false }, { status: 403 }); }

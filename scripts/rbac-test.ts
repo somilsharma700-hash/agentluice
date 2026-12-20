@@ -27,6 +27,7 @@ t("SUPPORT/DELIVERY/SALES/FINANCE no settings/team", ["SUPPORT","DELIVERY","SALE
 t("DELIVERY can edit delivery, view client", can("DELIVERY", "delivery:edit") && can("DELIVERY", "clients:view"));
 t("SUPPORT can edit support, not leads", can("SUPPORT", "support:edit") && !can("SUPPORT", "leads:view"));
 t("SALES leads yes, invoices no", can("SALES", "leads:edit") && !can("SALES", "invoices:view"));
+t("CSV export Owner/Manager/Finance only", ["OWNER","ADMIN","MANAGER","FINANCE"].every(r => can(r, "export:view")) && ["DELIVERY","SUPPORT","SALES","CLIENT"].every(r => !can(r, "export:view")));
 t("FINANCE invoices+aiCost, no delivery edit", can("FINANCE", "invoices:edit") && can("FINANCE", "aiCost:view") && !can("FINANCE", "delivery:edit"));
 t("legacy ADMIN keeps full access", can("ADMIN", "refunds:approve") && can("ADMIN", "team:edit") && can("ADMIN", "catalog:edit"));
 

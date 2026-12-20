@@ -110,6 +110,12 @@ export async function currentUser() {
   return { ...session.user, sessionId: session.id, stepUpUntil: session.stepUpUntil };
 }
 
+/** API guard: a temporary password (mustChangePassword) grants nothing
+ *  beyond the change-password screen — every authenticated API route
+ *  returns 403 until it is changed. Pages use requireUser's redirect. */
+export const mustChangePasswordBlocked = (u: { mustChangePassword?: boolean } | null) =>
+  !!u?.mustChangePassword;
+
 export async function requireUser() {
   const user = await currentUser();
   if (!user) {
@@ -267,7 +273,7 @@ export async function assertStepUp(
   const fail = (message?: string) => redirect(
     `${backPath}${backPath.includes("?") ? "&" : "?"}error=${encodeURIComponent(
       message ?? `For security, confirm it is you first: enter your password or authenticator code in the step-up field, then retry. Confirmation lasts ${STEP_UP_MINUTES} minutes.`)}`);
-  if (!credential) fail();
+  if (!credential || credential.length > 128) fail(); // bcrypt CPU guard
   const row = await db.user.findUnique({
     where: { id: user.id }, select: { email: true, passwordHash: true, mfaEnabledAt: true },
   });
