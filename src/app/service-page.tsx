@@ -400,14 +400,14 @@ function WhatsAppProof({ bare = false }: { bare?: boolean }) {
   const chat = (
     <div className="space-y-2.5" aria-hidden>
       <p className={`${bubble} rounded-bl-md bg-surface-2 text-ink`}>Hello, do you have a slot for a haircut tomorrow morning?</p>
-      <p className={`${bubble} ml-auto rounded-br-md bg-accent text-white`}>
+      <p className={`${bubble} ml-auto rounded-br-md bg-accent-deep text-white`}>
         Yes — 11:00 AM is open. Shall I book it for you?
-        <span className="mt-1 flex items-center justify-end gap-1 text-[11px] text-white/90">11:02 <CheckCheck size={13} /></span>
+        <span className="mt-1 flex items-center justify-end gap-1 text-[11px] font-medium text-white">11:02 <CheckCheck size={13} /></span>
       </p>
       <p className={`${bubble} rounded-bl-md bg-surface-2 text-ink`}>Yes please. See you at 11.</p>
-      <p className={`${bubble} ml-auto rounded-br-md bg-accent text-white`}>
+      <p className={`${bubble} ml-auto rounded-br-md bg-accent-deep text-white`}>
         Booked. We will keep your time ready.
-        <span className="mt-1 flex items-center justify-end gap-1 text-[11px] text-white/90">11:03 <CheckCheck size={13} /></span>
+        <span className="mt-1 flex items-center justify-end gap-1 text-[11px] font-medium text-white">11:03 <CheckCheck size={13} /></span>
       </p>
     </div>
   );

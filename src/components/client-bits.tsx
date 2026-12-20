@@ -30,11 +30,11 @@ import { FunnelBeacon } from "@/components/funnel-beacon";
     stay lazy-loaded — see CommandPalette dynamic import above. */
 function PaletteHint() {
   return (
-    <button type="button" aria-label="Search"
+    <button type="button"
       onClick={() => window.dispatchEvent(new Event("agentluice:open-palette"))}
       className="hidden min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-3.5 text-[13px] font-medium text-ink-soft transition-colors hover:border-ink hover:text-ink xl:inline-flex">
       <Search size={14} aria-hidden /> Search
-      <kbd className="rounded-full border border-line bg-paper px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-faint">⌘K</kbd>
+      <kbd aria-hidden="true" className="rounded-full border border-line bg-paper px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-faint">⌘K</kbd>
     </button>
   );
 }

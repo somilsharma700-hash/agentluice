@@ -79,8 +79,8 @@ export default async function Page() {
       <div className="mt-7 grid items-start gap-6 md:grid-cols-3">
         {demos.map((t) => (
           <div key={t.id} className="group">
-            <Link href={`/templates/${t.slug}`} className="block" aria-label={`View ${t.name} template details`}>
-            <div className="browser-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_-20px_rgba(15,23,42,.35)]">
+            <Link href={`/templates/${t.slug}`} className="block">
+            <div aria-hidden="true" className="browser-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_-20px_rgba(15,23,42,.35)]">
               <div className="browser-bar">
                 <span className="browser-dot" aria-hidden />
                 <span className="browser-dot" aria-hidden />
