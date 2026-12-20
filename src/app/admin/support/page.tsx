@@ -21,7 +21,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   const [tickets, byStatus] = await Promise.all([
     db.supportTicket.findMany({
       where,
-      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      orderBy: { createdAt: "asc" }, // oldest first: the queue is worked in waiting order
       take: 100,
       include: { user: { select: { id: true, name: true, email: true } }, workspace: { select: { title: true } }, replies: { orderBy: { createdAt: "asc" } } },
     }),
@@ -29,6 +29,22 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   ]);
   const countOf = (s: string) => byStatus.find((r) => r.status === s)?._count.status ?? 0;
   const editable = can(admin.role, "support:edit");
+  // Internal service targets (not a customer promise): first reply within
+  // 24h, resolution within 72h. Age is derived — no schema needed.
+  const now = Date.now();
+  const ageH = (d: Date) => Math.max(0, Math.floor((now - d.getTime()) / 3600000));
+  const waitLabel = (t: (typeof tickets)[number]) => {
+    if (t.status === "RESOLVED") return "Resolved";
+    const h = ageH(t.createdAt);
+    const target = t.replies.some((r) => r.authorRole === "ADMIN") ? 72 : 24;
+    const left = target - h;
+    return left < 0 ? `${h}h waiting · ${-left}h past ${target}h target` : `${h}h waiting · ${left}h left of ${target}h target`;
+  };
+  const overdue = tickets.filter((t) => t.status !== "RESOLVED" && ageH(t.createdAt) > (t.replies.some((r) => r.authorRole === "ADMIN") ? 72 : 24)).length;
+  const sorted = [...tickets].sort((a, b) => {
+    const rank = (t: (typeof tickets)[number]) => t.status === "RESOLVED" ? 2 : t.replies.some((r) => r.authorRole === "ADMIN") ? 1 : 0;
+    return rank(a) - rank(b) || a.createdAt.getTime() - b.createdAt.getTime();
+  });
   const chips: [string, string, number][] = [
     ["", "All", byStatus.reduce((a, r) => a + r._count.status, 0)],
     ["OPEN", "Open", countOf("OPEN")],
@@ -40,7 +56,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Support</Eyebrow>
         <h1 className="display-md mt-2">Support queue</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Open tickets first. Replies reach the client dashboard.</p>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Oldest unanswered first. Internal target: first reply in 24h, resolved in 72h.{overdue ? ` ${overdue} past target.` : ""}</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
@@ -58,11 +74,12 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
         </div>
       </div>
       <div className="mt-5 space-y-3">
-        {tickets.map((t) => (
+        {sorted.map((t) => (
           <article key={t.id} className="panel overflow-hidden">
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
               <h2 className="text-sm font-semibold">{t.subject}</h2>
               <Badge tone={t.status === "RESOLVED" ? "active" : "pending"}>{t.status}</Badge>
+              <span className={`text-xs font-medium tabular-nums ${waitLabel(t).includes("past") ? "text-brick" : "text-ink-faint"}`}>{waitLabel(t)}</span>
               <p className="ml-auto text-xs text-ink-faint tabular-nums">
                 <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
                 {" · "}<span className="break-all">{t.user.email}</span>{t.workspace ? ` · ${t.workspace.title}` : ""} · {t.createdAt.toLocaleString("en-IN")}

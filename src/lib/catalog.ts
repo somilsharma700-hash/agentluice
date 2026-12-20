@@ -93,6 +93,10 @@ const TRADE_CARDS: Record<string, { whatsapp: string; faq: string }> = {
   "boutique-rail": { whatsapp: "Push WhatsApp ordering", faq: "Add ordering & exchange questions" },
   "gym-strength": { whatsapp: "Push free-trial bookings", faq: "Add trial & plan questions" },
   "local-services": { whatsapp: "Push visit bookings", faq: "Add visit & pricing questions" },
+  "cafe-bakery": { whatsapp: "Push cake & table enquiries", faq: "Add cake-order questions" },
+  "physio-wellness": { whatsapp: "Push assessment enquiries", faq: "Add pain & session questions" },
+  "men-grooming": { whatsapp: "Push chair bookings", faq: "Add grooming questions" },
+  "home-cleaning-pro": { whatsapp: "Push cleaning bookings", faq: "Add home-size & pricing questions" },
 };
 const base = (category: string, slug: string): Suggestion[] => [
   { id: "premium-tone", label: "Make it sound premium", changes: "Rewrites the headline and about text in a calmer, premium tone. Your services and prices stay unchanged.", effect: "premium" },
@@ -154,6 +158,30 @@ const extra: Record<string, Suggestion[]> = {
     { id: "service-area", label: "Show your service area", changes: "Opens the areas you cover, in your words. It stays hidden on your published site until you write it.", effect: "block:Service area" },
     { id: "timings", label: "Add working hours", changes: "Opens your working hours and how to reach you. It stays hidden on your published site until you write it.", effect: "block:Timings & location" },
   ],
+  "cafe-bakery": [
+    { id: "menu", label: "Show bakes and prices", changes: "Presents cakes, bakes and coffee as a clean menu with prices you set.", effect: "pricelist" },
+    { id: "packages", label: "Write celebration packs", changes: "Opens the packages section for birthday cakes and party boxes you actually offer. It stays hidden until you write it.", effect: "block:Packages" },
+    { id: "gallery-note", label: "Write your gallery note", changes: "Opens the gallery for photos of your cakes and café that you upload. It stays hidden until you write it.", effect: "block:Gallery" },
+    { id: "timings", label: "Add timings and location", changes: "Opens opening hours and directions for you to fill in. It stays hidden until you write it.", effect: "block:Timings & location" },
+  ],
+  "physio-wellness": [
+    { id: "treatments", label: "List treatments clearly", changes: "Presents assessment and therapy options in a calm list. Show a price only where you are sure of it.", effect: "pricelist" },
+    { id: "packages", label: "Write recovery packages", changes: "Opens the packages section for session bundles with inclusions you state. It stays hidden until you write it.", effect: "block:Packages" },
+    { id: "doctor", label: "Introduce your therapist", changes: "Opens an introduction written from details you provide — name, qualifications, experience. Nothing is added for you.", effect: "block:Meet your doctor" },
+    { id: "timings", label: "Add clinic timings", changes: "Opens consultation hours and directions for you to fill in. It stays hidden until you write it.", effect: "block:Timings & location" },
+  ],
+  "men-grooming": [
+    { id: "price-list", label: "Show a price list", changes: "Presents cuts, beard and grooming services as a clean price list.", effect: "pricelist" },
+    { id: "packages", label: "Write grooming packages", changes: "Opens package cards — for example a monthly cut-and-beard plan — with details you provide. It stays hidden until you write it.", effect: "block:Packages" },
+    { id: "gallery-note", label: "Write your gallery note", changes: "Opens the gallery for photos of your work that you upload. It stays hidden until you write it.", effect: "block:Gallery" },
+    { id: "timings", label: "Add timings and location", changes: "Opens opening hours and directions for you to fill in. It stays hidden until you write it.", effect: "block:Timings & location" },
+  ],
+  "home-cleaning-pro": [
+    { id: "rate-card", label: "Show a rate card", changes: "Presents cleaning by home size with starting prices you set.", effect: "pricelist" },
+    { id: "packages", label: "Write cleaning packages", changes: "Opens the packages section for deep-clean and monthly plans with prices you set. It stays hidden until you write it.", effect: "block:Packages" },
+    { id: "service-area", label: "Show your service area", changes: "Opens the areas you cover, in your words. It stays hidden until you write it.", effect: "block:Service area" },
+    { id: "timings", label: "Add working hours", changes: "Opens your working hours and how to book. It stays hidden until you write it.", effect: "block:Timings & location" },
+  ],
 };
 
 export const TEMPLATE_SEED = [
@@ -165,6 +193,10 @@ export const TEMPLATE_SEED = [
   { slug: "boutique-rail", name: "Boutique Rail", category: "Boutique & Fashion", tier: "PAID", pricePaise: 499900, palette: "#5b2333", surface: "#fdf8f8", styleName: "Fashion editorial", layout: "collection", description: "Collection tiles first, new arrivals, a store gallery, offers, timings and WhatsApp ordering for boutiques and clothing labels.", sections: ["Hero", "Collections", "New arrivals", "Gallery", "About", "Offers", "Timings & location", "FAQ", "Contact"] },
   { slug: "gym-strength", name: "Gym Strength", category: "Gym & Fitness", tier: "BASIC", pricePaise: 0, palette: "#111827", surface: "#f9fafb", styleName: "Bold and direct", layout: "bold", description: "Bold poster hero, plan tiles, trainer introductions, a floor gallery, free-trial enquiries and gym timings.", sections: ["Hero", "About", "Plans", "Trainers", "Free trial", "Gallery", "Timings & location", "FAQ", "Contact"] },
   { slug: "local-services", name: "Local Services", category: "Home & Local Services", tier: "BASIC", pricePaise: 0, palette: "#0f4c81", surface: "#f5f8fc", styleName: "Practical blue", layout: "grid", description: "Practical service tiles, combined-job packages, the areas you cover, working hours, a rate card and call or WhatsApp enquiries for local businesses.", sections: ["Hero", "Services", "Packages", "Service area", "About", "Timings & location", "FAQ", "Contact"] },
+  { slug: "cafe-bakery", name: "Café & Bakery", category: "Restaurant & Café", tier: "BASIC", pricePaise: 0, palette: "#6d28d9", surface: "#faf7ff", styleName: "Warm café menu", layout: "menu", description: "Cake and bake menu, celebration packs, a photo gallery, timings and WhatsApp cake enquiries for cafés and home bakers.", sections: ["Hero", "About", "Menu highlights", "Packages", "Gallery", "Offers", "Timings & location", "FAQ", "Contact"] },
+  { slug: "physio-wellness", name: "Physio & Wellness", category: "Clinic & Dental", tier: "BASIC", pricePaise: 0, palette: "#0f766e", surface: "#f4fbf9", styleName: "Calm recovery", layout: "classic", description: "Assessment-first treatment list, recovery packages, therapist introduction, clinic timings and appointment enquiries.", sections: ["Hero", "About", "Treatments", "Packages", "Meet your doctor", "Timings & location", "FAQ", "Contact"] },
+  { slug: "men-grooming", name: "Men's Grooming", category: "Salon & Spa", tier: "BASIC", pricePaise: 0, palette: "#1c1917", surface: "#fafaf9", styleName: "Bold barber", layout: "bold", description: "Bold price list, grooming packages, work gallery, timings and chair bookings on WhatsApp for barbers and men's salons.", sections: ["Hero", "About", "Services", "Packages", "Gallery", "Offers", "Timings & location", "FAQ", "Contact"] },
+  { slug: "home-cleaning-pro", name: "Home Cleaning Pro", category: "Home & Local Services", tier: "BASIC", pricePaise: 0, palette: "#0369a1", surface: "#f4f9fd", styleName: "Fresh and practical", layout: "grid", description: "Cleaning rate card by home size, deep-clean packages, service areas, working hours and WhatsApp bookings.", sections: ["Hero", "Services", "Packages", "Service area", "About", "Timings & location", "FAQ", "Contact"] },
 ].map((t) => ({ ...t, suggestions: [...base(t.category.toLowerCase(), t.slug), ...(extra[t.slug] ?? [])] }));
 
 /** Exact paise display (doc64 P2): whole rupees stay clean (₹999), any

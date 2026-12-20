@@ -48,6 +48,14 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
   // the first pick checks out now, the rest queue behind it
   // (?queue=slug,slug) and each gets its own checkout + invoice.
   const [selected, setSelected] = useState<string[]>([]); // nothing pre-selected: visitor chooses
+  const [goal, setGoal] = useState("");
+  const GOALS: [string, string[]][] = [
+    ["Get a website", ["website"]],
+    ["Website + WhatsApp bookings", ["website", "whatsapp"]],
+    ["Regular social posts", ["social"]],
+    ["More local enquiries", ["website", "ads"]],
+    ["Be found correctly by search & AI", ["website", "geo"]],
+  ];
   const toggle = (slug: string) =>
     setSelected((cur) => (cur.includes(slug) ? cur.filter((x) => x !== slug) : [...cur, slug]));
   const picked = plans.filter((p) => selected.includes(p.slug));
@@ -91,6 +99,19 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
       <div className="mt-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h2 className="display-md">Choose your services</h2>
         <p className="text-sm text-ink-soft">Add the services you want — the total updates as you go, and checkout takes you through them one by one.</p>
+      </div>
+      <div className="mt-5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <p className="text-sm font-semibold">Start from your goal</p>
+        <p className="mt-1 text-[13px] text-ink-soft">Pick one — we select the matching services below. You can add or remove any of them.</p>
+        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Choose your goal">
+          {GOALS.map(([label, slugs]) => (
+            <button key={label} type="button" aria-pressed={goal === label}
+              onClick={() => { setGoal(label); setSelected(slugs.filter((x) => plans.some((p) => p.slug === x))); }}
+              className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${goal === label ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="mt-6 border-t border-line-strong">
         {plans.map((p, i) => {

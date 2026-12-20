@@ -53,7 +53,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     db.templatePurchase.findMany({ where: { userId: user.id }, select: { templateId: true } }),
   ]);
   const owned = new Set(purchases.map((p) => p.templateId));
-  const selected = templates.find((t) => t.slug === sp.template) ?? templates[0];
+  const categories = [...new Set(templates.map((t) => t.category))];
+  const visibleTemplates = sp.category ? templates.filter((t) => t.category === sp.category) : templates;
+  const selected = templates.find((t) => t.slug === sp.template) ?? visibleTemplates[0] ?? templates[0];
   return (
     <div>
       <Eyebrow>AgentLuice · Website</Eyebrow>
@@ -106,19 +108,25 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <h2 className="display-md"><span className="mr-2 font-mono text-sm font-semibold text-accent">01</span>Choose a template</h2>
         <p className="text-sm text-ink-soft">Premium templates can be built with freely — payment is due only when you publish.</p>
       </div>
-      {templates.length === 0 && (
+      <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter templates by business type">
+        <Link href="/dashboard/builder" aria-current={!sp.category ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${!sp.category ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>All · {templates.length}</Link>
+        {categories.map((c) => (
+          <Link key={c} href={`/dashboard/builder?category=${encodeURIComponent(c)}`} aria-current={sp.category === c ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${sp.category === c ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>{c} · {templates.filter((t) => t.category === c).length}</Link>
+        ))}
+      </div>
+      {visibleTemplates.length === 0 && (
         <div className="panel mt-4 px-6 py-10 text-center">
           <p className="display-md">No templates are available right now.</p>
           <p className="mt-2 text-ink-soft">Your existing websites above are unaffected. Please check back shortly, or contact us from the dashboard.</p>
         </div>
       )}
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Templates">
-        {templates.map((t) => {
+        {visibleTemplates.map((t) => {
           const isSelected = selected?.id === t.id;
           return (
             <Link
               key={t.id}
-              href={`/dashboard/builder?template=${t.slug}`}
+              href={`/dashboard/builder?template=${t.slug}${sp.category ? `&category=${encodeURIComponent(sp.category)}` : ""}`}
               aria-current={isSelected ? "page" : undefined}
               className={`panel panel-hover block overflow-hidden ${isSelected ? "border-accent ring-2 ring-accent/30" : ""}`}
             >

@@ -5,10 +5,13 @@ import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
 import { Eyebrow, MetaLabel } from "@/components/ui";
 export const dynamic = "force-dynamic";
-export default async function Analytics() {
+export default async function Analytics({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const admin = await requireAdmin();
-  const d30 = new Date(Date.now() - 30 * 86400000);
-  const [leads, converted, clients, clients30, orders, paid, pending, refunded, byItem, buyers] = await Promise.all([
+  const sp = await searchParams;
+  const days = [7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 30;
+  const d30 = new Date(Date.now() - days * 86400000);
+  const in30 = new Date(Date.now() + 30 * 86400000);
+  const [leads, converted, clients, clients30, orders, paid, pending, refunded, byItem, buyers, activeSubs, renewing30, expiringNoRenew] = await Promise.all([
     db.lead.count({ where: { createdAt: { gte: d30 } } }),
     db.lead.count({ where: { status: "CONVERTED", createdAt: { gte: d30 } } }),
     db.user.count({ where: { role: "CLIENT" } }),
@@ -20,6 +23,9 @@ export default async function Analytics() {
     // Test payments never count as sales — same honesty rule as revenue.
     db.order.groupBy({ by: ["itemName"], where: { status: "PAID", testMode: false, createdAt: { gte: d30 } }, _count: { itemName: true }, _sum: { amountPaise: true }, orderBy: { _count: { itemName: "desc" } } }),
     db.order.findMany({ where: { status: "PAID", testMode: false, createdAt: { gte: d30 } }, orderBy: { createdAt: "desc" }, take: 10, include: { user: { select: { id: true, name: true, email: true } } } }),
+    db.subscription.count({ where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date() } } }),
+    db.subscription.count({ where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date(), lte: in30 }, cancelAtPeriodEnd: false } }),
+    db.subscription.count({ where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date(), lte: in30 }, cancelAtPeriodEnd: true } }),
   ]);
   const canMoney = ["OWNER", "ADMIN", "MANAGER", "FINANCE"].includes(admin.role);
   const revenue = canMoney ? paid.reduce((a, o) => a + o.amountPaise, 0) : 0;
@@ -27,18 +33,25 @@ export default async function Analytics() {
   const canLeads = can(admin.role, "leads:view");
   const canClients = can(admin.role, "clients:view");
   const canOrders = can(admin.role, "orders:view");
+  const aov = paid.length ? Math.round(revenue / paid.length) : 0;
+  const refundRate = paid.length + refunded ? Math.round((refunded / (paid.length + refunded)) * 100) : 0;
   const cards: [string, string, string][] = [
-    ["Leads (30d)", canLeads ? String(leads) : "Hidden", canLeads ? `${converted} converted · ${conv}% conversion` : "Needs leads permission"],
-    ["Clients", canClients ? String(clients) : "Hidden", canClients ? `+${clients30} in 30 days` : "Needs clients permission"],
-    ["Orders (30d)", canOrders ? String(orders) : "Hidden", canOrders ? `${pending} pending payment · ${refunded} refunded` : "Needs orders permission"],
-    ["Revenue (30d)", canMoney ? rupees(revenue) : "Hidden", canMoney ? `${paid.length} real paid orders, test excluded` : "Owner/Manager/Finance only"],
+    [`Leads (${days}d)`, canLeads ? String(leads) : "Hidden", canLeads ? `${converted} converted · ${conv}% conversion` : "Needs leads permission"],
+    ["Clients", canClients ? String(clients) : "Hidden", canClients ? `+${clients30} in ${days} days` : "Needs clients permission"],
+    [`Orders (${days}d)`, canOrders ? String(orders) : "Hidden", canOrders ? `${pending} pending payment · ${refunded} refunded (${refundRate}%)` : "Needs orders permission"],
+    [`Revenue (${days}d)`, canMoney ? rupees(revenue) : "Hidden", canMoney ? `${paid.length} real paid orders · avg ${rupees(aov)}, test excluded` : "Owner/Manager/Finance only"],
   ];
   return (
     <div className="rise">
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Analytics</Eyebrow>
         <h1 className="display-md mt-2">Business analytics</h1>
-        <p className="mt-1.5 text-[15px] text-ink-soft">Visitors, buyers and plan performance — real data only.</p>
+        <p className="mt-1.5 text-[15px] text-ink-soft">Buyers, revenue and renewals — real data only, test payments excluded.</p>
+        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Analytics range">
+          {[7, 30, 90].map((d) => (
+            <Link key={d} href={`/admin/analytics?days=${d}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
+          ))}
+        </div>
       </div>
       <dl className="panel mt-4 grid grid-cols-2 overflow-hidden lg:grid-cols-4">
         {cards.map(([t, v, s]) => (
@@ -51,13 +64,13 @@ export default async function Analytics() {
       </dl>
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">What sold (30 days)</h2>
+          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">What sold ({days} days)</h2>
           {byItem.length ? <ul className="divide-y divide-line px-4">{byItem.map((r) => (
             <li key={r.itemName} className="flex items-center gap-3 py-3 text-sm">
               <span className="flex-1 font-medium">{r.itemName}</span>
               <span className="tabular-nums text-ink-soft">{r._count.itemName} orders</span>
               {canMoney && <span className="font-semibold tabular-nums">{rupees(r._sum.amountPaise ?? 0)}</span>}
-            </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No paid orders in the last 30 days.</p>}
+            </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No paid orders in the last {days} days.</p>}
         </section>
         <section className="panel overflow-hidden">
           <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent buyers — open full profile</h2>
@@ -66,9 +79,17 @@ export default async function Analytics() {
               <Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link>
               <span className="text-ink-soft">{o.itemName}</span>
               {canMoney && <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}{o.testMode ? " · test" : ""}</span>}
-            </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No buyers yet in the last 30 days.</p>}
+            </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No buyers yet in the last {days} days.</p>}
         </section>
       </div>
+      <section className="panel mt-4 px-4 py-4" aria-label="Subscriptions and renewals">
+        <h2 className="text-[15px] font-semibold">Subscriptions &amp; renewals</h2>
+        <p className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft tabular-nums">
+          <span><strong className="font-semibold text-ink">{activeSubs}</strong> active</span>
+          <span><strong className="font-semibold text-ink">{renewing30}</strong> renewing in 30 days</span>
+          <span><strong className="font-semibold text-ink">{expiringNoRenew}</strong> ending without renewal</span>
+        </p>
+      </section>
       {canLeads && canClients && (
         <p className="mt-4 flex flex-wrap gap-x-2 text-sm text-ink-soft">
           <span className="font-semibold text-ink">Funnel</span>
