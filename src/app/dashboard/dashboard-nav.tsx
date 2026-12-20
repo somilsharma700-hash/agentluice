@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, Globe, MessageCircle, Sparkles, Megaphone, Share2,
+  LayoutDashboard, BarChart3, Globe, MessageCircle, Sparkles, Megaphone, Share2,
   LayoutTemplate, Link2, Bell, ReceiptText, LifeBuoy, ShieldCheck,
   KeyRound, LogOut, ChevronRight, type LucideIcon,
 } from "lucide-react";
@@ -22,6 +22,7 @@ export type DashNavSection = { title: string; items: DashNavItem[] };
 
 const ICONS: Record<string, LucideIcon> = {
   overview: LayoutDashboard,
+  reports: BarChart3,
   website: Globe,
   whatsapp: MessageCircle,
   geo: Sparkles,

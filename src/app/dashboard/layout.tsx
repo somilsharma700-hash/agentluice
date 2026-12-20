@@ -28,6 +28,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       title: "Main",
       items: [
         { href: "/dashboard", label: "Overview", icon: "overview" },
+        { href: "/dashboard/reports", label: "Daily & weekly report", icon: "reports" },
         { href: "/dashboard/notifications", label: "Notifications", icon: "notifications",
           ...(unread > 0 ? { badge: String(unread), badgeTone: "active" as const } : {}) },
       ],

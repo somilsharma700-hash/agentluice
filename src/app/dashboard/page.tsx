@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { SERVICE_SIDEBAR, rupees } from "@/lib/catalog";
 import { isActive, inGrace, subState, label, ORDER_LABEL, DOMAIN_LABEL, TASK_LABEL, fmtDate } from "@/lib/status";
 import { Badge, EmptyState, Notice, buttonVariants, MetaLabel } from "@/components/ui";
+import { reportPeriod } from "@/lib/report-period";
 export const dynamic = "force-dynamic";
 // One icon per service; GEO/AI is AI-answer visibility, so Sparkles —
 // not a template/layout glyph.
@@ -15,7 +16,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const sp = await searchParams;
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
-  const [subs, domains, sites, orders, tasks, plans, deliverables, tickets, paidOrders] = await Promise.all([
+  const dayP = reportPeriod("daily");
+  const weekP = reportPeriod("weekly");
+  const leadWhere = { userId: user.id, source: "Published website" };
+  const [subs, domains, sites, orders, tasks, plans, deliverables, tickets, paidOrders,
+    leadsToday, leadsWeek, ordersToday, ordersWeek, workToday, workWeek] = await Promise.all([
     db.subscription.findMany({ where: { userId: user.id }, include: { plan: true } }),
     db.domain.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
     db.site.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, include: { template: { select: { name: true } } } }),
@@ -25,6 +30,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.serviceDeliverable.findMany({ where: { userId: user.id, createdAt: { gte: monthStart } } }),
     db.supportTicket.count({ where: { userId: user.id, status: { not: "RESOLVED" } } }),
     db.order.findMany({ where: { userId: user.id, status: "PAID", createdAt: { gte: monthStart } }, select: { amountPaise: true, testMode: true } }),
+    db.lead.count({ where: { ...leadWhere, createdAt: { gte: dayP.start, lt: dayP.end } } }),
+    db.lead.count({ where: { ...leadWhere, createdAt: { gte: weekP.start, lt: weekP.end } } }),
+    db.order.count({ where: { userId: user.id, createdAt: { gte: dayP.start, lt: dayP.end } } }),
+    db.order.count({ where: { userId: user.id, createdAt: { gte: weekP.start, lt: weekP.end } } }),
+    db.serviceDeliverable.count({ where: { userId: user.id, createdAt: { gte: dayP.start, lt: dayP.end } } }),
+    db.serviceDeliverable.count({ where: { userId: user.id, createdAt: { gte: weekP.start, lt: weekP.end } } }),
   ]);
   const bySlug = new Map(subs.map((s) => [s.plan.slug, s]));
   const price = new Map(plans.map((p) => [p.slug, p]));
@@ -132,6 +143,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </Link>
           ))}
         </dl>
+      </section>
+
+      <section aria-label="Daily and weekly report" className="panel mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <div className="min-w-0">
+          <MetaLabel as="h2" className="text-ink-soft">Daily &amp; weekly report</MetaLabel>
+          <p className="mt-1 text-sm tabular-nums">
+            Today: {leadsToday} lead{leadsToday === 1 ? "" : "s"} · {ordersToday} order{ordersToday === 1 ? "" : "s"} · {workToday} work update{workToday === 1 ? "" : "s"}
+            <span className="text-ink-soft"> · Last 7 days: {leadsWeek} leads · {ordersWeek} orders · {workWeek} work updates</span>
+          </p>
+        </div>
+        <Link href="/dashboard/reports" className={`${buttonVariants({ size: "sm" })} ml-auto`}>
+          View report <ArrowRight size={14} aria-hidden />
+        </Link>
       </section>
 
       <div id="services" className="mt-6 flex scroll-mt-24 items-baseline justify-between gap-3">

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, LayoutTemplate, Menu, ReceiptText, LifeBuoy, Bell, X, LogOut } from "lucide-react";
+import { House, BarChart3, LayoutTemplate, Menu, ReceiptText, LifeBuoy, Bell, X, LogOut } from "lucide-react";
 import { DashboardDrawerNav, type DashNavSection } from "./dashboard-nav";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
@@ -11,6 +11,7 @@ import { useScrollLock } from "@/components/use-scroll-lock";
 
 
 const ITEMS = [
+  { href: "/dashboard/reports", label: "Report", Icon: BarChart3 },
   { href: "/dashboard/builder", label: "Builder", Icon: LayoutTemplate },
   { href: "/dashboard/orders", label: "Orders", Icon: ReceiptText },
   { href: "/dashboard/support", label: "Support", Icon: LifeBuoy },
