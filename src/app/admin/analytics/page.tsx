@@ -15,19 +15,30 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   const admin = await requirePermission("analytics:view");
   const sp = await searchParams;
   const days = [7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 30;
+  // Demo-data toggle (re-audit P0-8): default is real records only, so
+  // headline counts are never demo-inflated. ?demo=include shows the
+  // seeded demo rows too, labelled as included on every card. Revenue
+  // stays real-only in both modes; demo money is a separate note.
+  const includeDemo = sp.demo === "include";
+  const demoLead = { OR: [{ email: { endsWith: "@example.com" } }, { idemKey: { startsWith: "demo-seed-" } }] };
+  const demoClient = { email: { startsWith: "demo.", endsWith: "@example.com" } };
+  const demoOrder = { OR: [{ idemKey: { startsWith: "demo-seed-" } }, { paymentRef: { startsWith: "demo-seed-" } }, { user: demoClient }] };
+  const leadScope = includeDemo ? {} : { NOT: demoLead };
+  const clientScope = includeDemo ? {} : { NOT: demoClient };
+  const orderScope = includeDemo ? {} : { NOT: demoOrder };
   const d30 = new Date(Date.now() - days * 86400000);
   const in30 = new Date(Date.now() + 30 * 86400000);
   const [leads, converted, clients, clients30, orders, paidAll, pending, refunded, demoLeads, demoClients, demoOrders, activeSubRows] = await Promise.all([
-    db.lead.count({ where: { createdAt: { gte: d30 } } }),
-    db.lead.count({ where: { status: "CONVERTED", createdAt: { gte: d30 } } }),
-    db.user.count({ where: { role: "CLIENT" } }),
-    db.user.count({ where: { role: "CLIENT", createdAt: { gte: d30 } } }),
-    db.order.count({ where: { createdAt: { gte: d30 } } }),
+    db.lead.count({ where: { createdAt: { gte: d30 }, ...leadScope } }),
+    db.lead.count({ where: { status: "CONVERTED", createdAt: { gte: d30 }, ...leadScope } }),
+    db.user.count({ where: { role: "CLIENT", ...clientScope } }),
+    db.user.count({ where: { role: "CLIENT", createdAt: { gte: d30 }, ...clientScope } }),
+    db.order.count({ where: { createdAt: { gte: d30 }, ...orderScope } }),
     // All PAID orders in range (incl. test/demo) with demo markers;
     // partitioned below so demo/test never count as revenue or sales.
     db.order.findMany({ where: { status: "PAID", createdAt: { gte: d30 } }, orderBy: { createdAt: "desc" }, include: { user: { select: { id: true, name: true, email: true } } } }),
-    db.order.count({ where: { status: "PENDING_PAYMENT" } }),
-    db.order.count({ where: { status: "REFUNDED", createdAt: { gte: d30 } } }),
+    db.order.count({ where: { status: "PENDING_PAYMENT", ...orderScope } }),
+    db.order.count({ where: { status: "REFUNDED", createdAt: { gte: d30 }, ...orderScope } }),
     // Active subscriptions with demo markers, so demo plans are not
     // counted as real active/renewing subscriptions below.
     db.lead.count({ where: { createdAt: { gte: d30 }, email: { endsWith: "@example.com" } } }),
@@ -54,7 +65,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
     row.count += 1; row.sum += o.amountPaise; byItemMap.set(o.itemName, row);
   }
   const byItem = [...byItemMap.values()].sort((a, b) => b.count - a.count);
-  const realActiveSubs = activeSubRows.filter(
+  const realActiveSubs = includeDemo ? activeSubRows : activeSubRows.filter(
     (sub) => !isDemoOrder({ paymentRef: sub.order?.paymentRef, idemKey: sub.order?.idemKey, user: sub.user }));
   const activeSubs = realActiveSubs.length;
   const renewing30 = realActiveSubs.filter((sub) => sub.currentPeriodEnd <= in30 && !sub.cancelAtPeriodEnd).length;
@@ -69,9 +80,9 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   // cannot view is not rendered at all (no "Hidden" placeholder, no
   // count in the HTML).
   const cards: [string, string, string, string | null][] = [
-    ...(canLeads ? [[`Leads (${days}d)`, String(leads), `${converted} converted · ${conv}% conversion${demoLeads > 0 ? ` · includes ${demoLeads} demo` : ""}`, "/admin/crm#leads"]] as [string, string, string, string | null][] : []),
-    ...(canClients ? [["Clients", String(clients), `+${clients30} in ${days} days${demoClients > 0 ? ` · includes ${demoClients} demo` : ""}`, "/admin/clients"]] as [string, string, string, string | null][] : []),
-    ...(canOrders ? [[`Orders (${days}d)`, String(orders), `${pending} pending payment · ${refunded} refunded (${refundRate}%)${demoOrders > 0 ? ` · includes ${demoOrders} demo` : ""}`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
+    ...(canLeads ? [[`Leads (${days}d)`, String(leads), `${converted} converted · ${conv}% conversion${demoLeads > 0 ? includeDemo ? ` · includes ${demoLeads} demo` : demoLeads > 0 ? ` · ${demoLeads} demo excluded` : "" : ""}`, "/admin/crm#leads"]] as [string, string, string, string | null][] : []),
+    ...(canClients ? [["Clients", String(clients), `+${clients30} in ${days} days${demoClients > 0 ? includeDemo ? ` · includes ${demoClients} demo` : demoClients > 0 ? ` · ${demoClients} demo excluded` : "" : ""}`, "/admin/clients"]] as [string, string, string, string | null][] : []),
+    ...(canOrders ? [[`Orders (${days}d)`, String(orders), `${pending} pending payment · ${refunded} refunded (${refundRate}%)${demoOrders > 0 ? includeDemo ? ` · includes ${demoOrders} demo` : demoOrders > 0 ? ` · ${demoOrders} demo excluded` : "" : ""}`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
     ...(canMoney ? [[`Revenue (${days}d)`, rupees(revenue), `${realPaid.length} real paid orders · avg ${rupees(aov)} · test excluded${demoPaidCount > 0 ? ` · Demo orders excluded: ${rupees(demoRevenue)} (${demoPaidCount})` : ""}`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
   ];
   return (
@@ -82,8 +93,15 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
         <p className="mt-0.5 text-sm text-ink-soft">Buyers, revenue and renewals — revenue counts real payments only; test and demo payments are excluded.</p>
         <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Analytics range">
           {[7, 30, 90].map((d) => (
-            <Link key={d} href={`/admin/analytics?days=${d}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
+            <Link key={d} href={`/admin/analytics?days=${d}${includeDemo ? "&demo=include" : ""}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
           ))}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Demo data">
+          <span className="text-[13px] font-medium text-ink-soft">Data:</span>
+          {([["exclude", "Real only"], ["include", "Include demo data"]] as const).map(([v, labelText]) => (
+            <Link key={v} href={`/admin/analytics?days=${days}${v === "include" ? "&demo=include" : ""}`} aria-current={(v === "include") === includeDemo ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${(v === "include") === includeDemo ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>{labelText}</Link>
+          ))}
+          <span className="text-xs text-ink-faint">{includeDemo ? "Seeded demo leads, clients and orders are included in the counts and labelled." : "Seeded demo records are excluded from every count on this page."}</span>
         </div>
       </div>
       <dl className={`panel mt-3 grid grid-cols-2 overflow-hidden ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>

@@ -21,7 +21,7 @@ export async function getClientReport(userId: string, range: ReportRange) {
 
   const [
     subs, tasks, deliverables, prevDeliverables, waitingNow,
-    orders, prevOrders, leads, prevLeads,
+    orders, prevOrders, leads, leadsTotal, leadsNewCount, prevLeads,
     tickets, teamReplies, openTickets, sites,
   ] = await Promise.all([
     db.subscription.findMany({ where: { userId }, include: { plan: true } }),
@@ -43,6 +43,8 @@ export async function getClientReport(userId: string, range: ReportRange) {
       orderBy: { createdAt: "desc" },
       take: 200,
     }),
+    db.lead.count({ where: { ...leadWhere, createdAt: inPeriod } }),
+    db.lead.count({ where: { ...leadWhere, createdAt: inPeriod, status: "NEW" } }),
     db.lead.count({ where: { ...leadWhere, createdAt: inPrev } }),
     db.supportTicket.findMany({
       where: { userId, createdAt: inPeriod },
@@ -124,7 +126,8 @@ export async function getClientReport(userId: string, range: ReportRange) {
     activeServices: services.filter((s) => s.active).length,
     leads,
     leadsPrev: prevLeads,
-    leadsNew: leads.filter((l) => l.status === "NEW").length,
+    leadsTotal,
+    leadsNew: leadsNewCount,
     orders,
     ordersPrev: prevOrders,
     paidRealPaise: paidReal.reduce((a, o) => a + o.amountPaise, 0),

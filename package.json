@@ -1,7 +1,7 @@
 {
   "name": "agentluice",
   "version": "0.1.0",
-  "description": "AgentLuice — Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses, with a template-first website builder, client dashboard and admin CRM.",
+  "description": "AgentLuice \u2014 Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses, with a template-first website builder, client dashboard and admin CRM.",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -30,7 +30,8 @@
     "test:builder-timing": "node scripts/builder-timing-test.mjs",
     "test:builder-history": "node scripts/builder-history-media-test.mjs",
     "test:logic": "tsx scripts/logic-test.ts",
-    "test:security-scan": "node scripts/security-scan.mjs"
+    "test:security-scan": "node scripts/security-scan.mjs",
+    "test:tenant": "tsx scripts/tenant-isolation-test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

@@ -32,7 +32,7 @@ export default async function ReportsPage({
     now === prev ? `same ${vsLabel}` : `${now > prev ? "+" : ""}${now - prev} ${vsLabel}`;
 
   const summary: [string, string, string, string][] = [
-    ["Leads", String(r.leads.length), delta(r.leads.length, r.leadsPrev), "#leads"],
+    ["Leads", String(r.leadsTotal), delta(r.leadsTotal, r.leadsPrev), "#leads"],
     ["Orders", String(r.orders.length), delta(r.orders.length, r.ordersPrev), "#orders"],
     [
       "Payment received",
@@ -131,7 +131,7 @@ export default async function ReportsPage({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-semibold tracking-tight">Leads</h2>
           <MetaLabel as="p" className="text-ink-faint">
-            {r.leads.length} in this period · {r.leadsNew} new
+            {r.leadsTotal} in this period · {r.leadsNew} new{r.leadsTotal > r.leads.length ? ` · showing latest ${r.leads.length}` : ""}
           </MetaLabel>
         </div>
         <p className="mt-1 text-sm text-ink-soft">Enquiries visitors sent from your published website.</p>

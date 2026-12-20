@@ -5,14 +5,19 @@
 // publish validation, media validation, job retry/dead-letter, version
 // snapshots/restore data, notifications, health of the queue claim.
 import { execSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 
 const DB_FILE = "/tmp/louis-acceptance.db";
 rmSync(DB_FILE, { force: true });
 process.env.DATABASE_URL = `file:${DB_FILE}`;
-execSync("npx prisma db push --schema prisma/schema.prisma", {
-  stdio: "pipe", env: { ...process.env },
-});
+const seedDb = ["prisma/preview-seed.db", "dev.db"].find((f) => existsSync(f));
+if (seedDb) {
+  execSync(`sqlite3 ${seedDb} .schema | sqlite3 ${DB_FILE}`, { stdio: "pipe" });
+} else {
+  execSync("npx prisma db push --schema prisma/schema.prisma", {
+    stdio: "pipe", env: { ...process.env },
+  });
+}
 
 let passed = 0, failed = 0;
 const ok = (name: string, cond: boolean, extra = "") => {
@@ -161,10 +166,10 @@ async function main() {
   const notif = await db.notification.findFirst({
     where: { userId: user.id, type: "order-paid" }, orderBy: { createdAt: "desc" },
   });
-  ok("notification plain payment copy (testMode stays backend flag)", !!notif &&
-    /payment received/i.test(notif.title) && !/test payment/i.test(notif.title + notif.body), notif?.title);
+  ok("notification test copy honest (no payment taken)", !!notif &&
+    /no payment taken/i.test(notif.title + notif.body) && !/payment received/i.test(notif.title), notif?.title);
   const emailJob = await db.job.findUnique({ where: { idemKey: `order-paid-email:${order.id}` } });
-  ok("email job plain payment copy", !!emailJob && /payment received/i.test(emailJob.payload) && !/test payment/i.test(emailJob.payload));
+  ok("email job test copy honest", !!emailJob && /no payment taken/i.test(emailJob.payload) && !/payment received/i.test(emailJob.payload));
   const actAgain = await activateOrder(order.id, user.email, `test-${order.id}`, true);
   ok("activation idempotent", actAgain.ok && actAgain.already === true);
 
