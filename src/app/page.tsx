@@ -129,7 +129,7 @@ export default async function Home() {
               dashboard reads after purchase (labelled as an example). */}
           <div>
             {heroTemplate && (
-              <Link href={`/templates/${heroTemplate.slug}`} className="group block" aria-label={`View the ${heroTemplate.name} website template`}>
+              <Link href={`/templates/${heroTemplate.slug}`} className="group block">
                 <div className="overflow-hidden rounded-[18px] border border-[#e2e8f0] bg-[#f8fafc] p-2.5 shadow-[0_20px_40px_rgba(15,23,42,0.08)] transition group-hover:shadow-[0_24px_48px_rgba(15,23,42,0.12)]">
                   <SitePreviewThumb priority template={heroTemplate} name={sampleBusiness(heroTemplate.category, heroTemplate.slug).name} services={sampleServices(heroTemplate.category, heroTemplate.slug)} content={demoContent(heroTemplate)} />
                 </div>
@@ -202,7 +202,7 @@ export default async function Home() {
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             {strip.map((t) => (
               <article key={t.id}>
-                <Link href={`/templates/${t.slug}`} className="group block" aria-label={`View ${t.name} template details`}>
+                <Link href={`/templates/${t.slug}`} className="group block">
                   <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5 transition group-hover:shadow-[0_16px_32px_rgba(15,23,42,0.08)]">
                     <SitePreviewThumb template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
                   </div>

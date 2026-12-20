@@ -27,7 +27,7 @@ export function ExpandablePreview({ template, children }: {
       </div>
       <button
         type="button" aria-expanded={open} aria-controls={regionId}
-        aria-label={open ? `Show ${template.name} thumbnail` : `See the full ${template.name} website`}
+        aria-label={open ? `Show thumbnail — ${template.name}` : `See full website — ${template.name}`}
         onClick={() => setOpen(!open)}
         className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent-deep"
       >

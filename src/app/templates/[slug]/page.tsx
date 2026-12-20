@@ -274,7 +274,7 @@ export default async function TemplateDetail(
           <div className="mt-8 grid gap-8 sm:grid-cols-2 md:grid-cols-3 md:gap-5 lg:gap-8">
             {related.map((r) => (
               <article key={r.id} className="group">
-                <Link href={`/templates/${r.slug}`} className="block" aria-label={`View ${r.name} template details`}>
+                <Link href={`/templates/${r.slug}`} className="block">
                   <div className="browser-frame transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[var(--shadow-lift)]">
                     <div className="browser-bar">
                       <span className="browser-dot" aria-hidden />

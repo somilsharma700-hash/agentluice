@@ -60,7 +60,6 @@ export function GalleryLightbox({ photos, name, palette }: { photos: string[]; n
       <div className="grid grid-cols-2 gap-2.5 @lg:grid-cols-4">
         {photos.slice(0, 8).map((src, i) => (
           <button key={src} type="button" onClick={() => setIdx(i)}
-            aria-label={`View photo ${i + 1} of ${Math.min(photos.length, 8)} full size`}
             className={`group relative overflow-hidden rounded-xl text-left ${photos.length === 1 ? "col-span-2 @lg:col-span-4" : i % 2 ? "@lg:mt-6" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt={`${name} — photo ${i + 2}`} loading="lazy"

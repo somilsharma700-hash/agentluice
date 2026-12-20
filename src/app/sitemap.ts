@@ -6,7 +6,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const pages = ["", "/plans", "/templates", "/builder", "/whatsapp", "/social-media", "/ads", "/geo", "/how-it-works", "/faq", "/contact", "/trust", "/privacy", "/terms"];
+  const pages = ["", "/plans", "/templates", "/builder", "/whatsapp", "/social-media", "/ads", "/geo", "/how-it-works", "/faq", "/contact", "/trust", "/privacy", "/terms", "/refund"];
   let templatePages: string[] = [];
   try {
     const templates = await db.template.findMany({

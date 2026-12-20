@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { buttonVariants } from "@/components/ui";
+import { buttonVariants } from "@/components/ui-primitives";
 import { cn } from "@/components/cn";
 
 /* Sticky try-it bar for the template detail page (docs/59: long
