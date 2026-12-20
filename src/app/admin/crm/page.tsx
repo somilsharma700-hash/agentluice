@@ -113,7 +113,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const tab = pick(sp.tab, ["leads", "orders", "delivery", "deliverables", "domains", "clients"])
     || (os ? "orders" : ts ? "delivery" : "leads");
   const leadSearch = q ? { OR: [{ name: ci(q) }, { email: ci(q) }, { business: ci(q) }, { phone: ci(q) }] } : {};
-  const leadWhere = { ...leadSearch, ...(ls ? { status: ls } : {}) };
+  // Saved views (doc 112 R14): one-tap work queues, state in the URL.
+  const view = pick(sp.view, ["overdue", "unassigned", "new"]);
+  const viewWhere = view === "overdue"
+    ? { followUpAt: { lt: new Date() }, status: { notIn: ["CONVERTED", "LOST"] } }
+    : view === "unassigned" ? { assignee: "", status: { notIn: ["CONVERTED", "LOST"] } }
+    : view === "new" ? { status: "NEW" } : {};
+  const leadWhere = { ...leadSearch, ...viewWhere, ...(ls ? { status: ls } : {}) };
   const orderSearch = q ? { OR: [{ itemName: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {};
   const orderWhere = { ...orderSearch, ...(os ? { status: os } : {}) };
   const taskWhere = ts ? { status: ts } : {};
@@ -151,6 +157,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   // RBAC read gate (docs/48): sections a role cannot view are scrubbed
   // server-side — no PII, counts or rows reach the HTML (direct URL safe).
   if (!can(admin.role, "leads:view")) { leads = []; leadTotal = 0; leadByStatus = []; }
+  // Lead timeline (doc 112 R14): audit events whose detail is the lead id.
+  const leadEvents = tab === "leads" && leads.length
+    ? await db.auditLog.findMany({ where: { detail: { in: leads.map((l) => l.id) } }, orderBy: { createdAt: "asc" }, take: 200, select: { detail: true, action: true, actor: true, createdAt: true } })
+    : [];
+  const eventsOf = (id: string) => leadEvents.filter((e) => e.detail === id);
   if (!can(admin.role, "orders:view")) { orders = []; orderTotal = 0; orderByStatus = []; }
   if (!can(admin.role, "delivery:view")) { tasks = []; taskTotal = 0; taskByStatus = []; deliverables = []; deliverableTotal = 0; }
   if (!can(admin.role, "domains:view")) { domains = []; domainTotal = 0; }
@@ -183,7 +194,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   // so paging one list never resets another). Search resets pages on purpose.
   const params: Record<string, string> = {
     tab,
-    ...(q ? { q } : {}), ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}),
+    ...(q ? { q } : {}), ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}), ...(view ? { view } : {}),
     ...(lp > 1 ? { lp: String(lp) } : {}), ...(op > 1 ? { op: String(op) } : {}),
     ...(tp > 1 ? { tp: String(tp) } : {}), ...(cp > 1 ? { cp: String(cp) } : {}),
     ...(dp > 1 ? { dp: String(dp) } : {}), ...(delp > 1 ? { delp: String(delp) } : {}),
@@ -237,6 +248,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           ["CONVERTED", "Converted", countOf(leadByStatus, "CONVERTED")],
           ["LOST", "Lost", countOf(leadByStatus, "LOST")],
         ]} />
+        <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[13px]">
+          <span className="font-semibold text-ink-soft">Saved views:</span>
+          {[["", "All leads"], ["new", "New"], ["overdue", "Follow-up overdue"], ["unassigned", "Unassigned"]].map(([v, label]) => (
+            <a key={v || "all"} href={`/admin/crm?${new URLSearchParams({ tab: "leads", ...(q ? { q } : {}), ...(v ? { view: v } : {}) })}#leads`}
+              aria-current={view === v ? "page" : undefined}
+              className={`inline-flex min-h-9 items-center rounded-full border px-3 py-1 font-semibold ${view === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface hover:border-accent"}`}>{label}</a>
+          ))}
+        </p>
         {can(admin.role, "leads:create") && (
           <details className="mt-3 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5">
             <summary className="cursor-pointer text-[13px] font-semibold text-accent-deep">Add a lead manually (phone / walk-in)</summary>
@@ -286,6 +305,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                             ? <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">Follow-up overdue · {fmtDate(l.followUpAt)}</span>
                             : <span className="text-xs text-ink-faint">Follow up {fmtDate(l.followUpAt)}</span>)}
                         </span>
+                        <details className="mt-1.5">
+                          <summary className="cursor-pointer text-[13px] font-medium text-accent-deep">Timeline</summary>
+                          <ol className="mt-1.5 space-y-1 border-l border-line pl-3 text-xs text-ink-soft">
+                            <li>{fmtDate(l.createdAt)} · Lead created ({l.source})</li>
+                            {eventsOf(l.id).map((e, i) => (
+                              <li key={i}>{fmtDate(e.createdAt)} · {e.action.replaceAll("-", " ")} · {e.actor}</li>
+                            ))}
+                            {l.followUpAt && <li>Follow-up due {fmtDate(l.followUpAt)}</li>}
+                          </ol>
+                        </details>
                       </span>
                     </span>
                   </Td>

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { SitePreviewThumb, demoContent, sampleBusiness, sampleServices } from "@/components/site-preview";
+import { SitePreview, SitePreviewThumb, demoContent, sampleBusiness, sampleServices } from "@/components/site-preview";
 import { buttonVariants } from "@/components/ui";
 
 export type InstantTemplate = {
@@ -20,6 +20,7 @@ export function InstantPreview({ templates }: { templates: InstantTemplate[] }) 
   const [category, setCategory] = useState(categories[0] ?? "");
   const inCategory = templates.filter((t) => t.category === category);
   const [slug, setSlug] = useState<string | null>(null);
+  const [full, setFull] = useState(false);
   const template = inCategory.find((t) => t.slug === slug) ?? inCategory[0] ?? templates[0];
   if (!template) return null;
 
@@ -89,13 +90,31 @@ export function InstantPreview({ templates }: { templates: InstantTemplate[] }) 
           <span className="browser-url">yourbusiness · preview</span>
         </div>
         <div className="bg-paper-deep/50 p-2.5">
-          <SitePreviewThumb
-            template={template}
-            name={displayName}
-            services={sampleServices(template.category, template.slug)}
-            content={{ ...content, headline }}
-          />
+          {full ? (
+            <div className="max-h-[640px] overflow-y-auto rounded-lg bg-white" aria-label="Full page preview, scroll inside">
+              <SitePreview
+                template={template}
+                name={displayName}
+                category={template.category}
+                services={sampleServices(template.category, template.slug)}
+                content={{ ...content, headline }}
+                demo
+              />
+            </div>
+          ) : (
+            <SitePreviewThumb
+              template={template}
+              name={displayName}
+              services={sampleServices(template.category, template.slug)}
+              content={{ ...content, headline }}
+            />
+          )}
         </div>
+        <button type="button" aria-pressed={full} onClick={() => setFull(!full)}
+          className="mt-3 inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold hover:border-accent">
+          {full ? "Show short preview" : "See the full page"}
+        </button>
+        {full && <p className="mt-2 text-sm text-ink-soft">Scroll inside the frame — this is the whole page your customers would see.</p>}
       </div>
     </section>
   );
