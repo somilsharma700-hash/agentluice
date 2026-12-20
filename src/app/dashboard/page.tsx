@@ -77,9 +77,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <h1 className="display-md">{user.name.split(" ")[0]}, your dashboard</h1>
           <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Your services, website and domain — all here.</p>
         </div>
-        <Link href="/plans" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          See plans <ArrowRight size={14} aria-hidden />
-        </Link>
+        {/* No duplicate CTA: when the next step itself is "See plans",
+            the header button would say the same thing twice (doc 102). */}
+        {nextEntry.action !== "See plans" && (
+          <Link href="/plans" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            See plans <ArrowRight size={14} aria-hidden />
+          </Link>
+        )}
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
@@ -287,7 +291,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           ) : (
             <div className="mt-3 [&>div]:px-4 [&>div]:py-6">
               <EmptyState title="No orders yet."
-                action={<Link href="/plans" className={buttonVariants({ size: "sm" })}>See plans</Link>}>
+                action={nextEntry.action === "See plans" ? undefined : <Link href="/plans" className={buttonVariants({ size: "sm" })}>See plans</Link>}>
                 Choose a plan to get started.
               </EmptyState>
             </div>

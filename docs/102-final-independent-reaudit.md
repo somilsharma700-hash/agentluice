@@ -71,3 +71,17 @@ saath; real customer/paisa NO-GO jab tak launch gate na khule.
 Gap band karne ka agla step: authenticated live screenshot round
 (admin Today fresh + client Active) + templates halka + duplicate CTA
 hatao; phir re-audit. Launch gate owner ke bolne par hi.
+
+## Gap fixes (2026-12-20 ~12:35 IST)
+- Templates: DB select only rendered fields (suggestions JSON out of
+  payload). Live before: HTML 222,875B, gzip 22,110B. Local dev HTML
+  not comparable; live after-measure pending deploy. Screenshot
+  docs/screenshots/gap-fixes/templates-390.png, overflow 0.
+- Duplicate "See plans": header button + orders empty-state button
+  both hidden when next step is See plans.
+- Admin Today: queue labels wrap (no truncate); attention sum counts
+  ALL queues (Devil catch: follow-ups/failed/expiring were missed,
+  "all queues clear" could lie); long-name rows break-words.
+- Devil+Guardian: first verdict conditional FAIL (scope bundle in
+  uncommitted parallel diff, no measurement); two catches fixed above.
+  tsc exit 0. Authenticated live visual NOT TESTED.

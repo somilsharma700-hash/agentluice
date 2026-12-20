@@ -154,9 +154,9 @@ export default async function AdminOverview() {
           <MetaLabel as="h2" className="text-ink-soft">Today's work</MetaLabel>
           <p className="text-xs text-ink-soft tabular-nums">
             {connected} of {integrations.length} connections live
-            {newLeads + pendingOrders + openTickets + domainsPending === 0
+            {queues.reduce((a, q) => a + q.count, 0) === 0
               ? " · all queues clear"
-              : ` · ${newLeads + pendingOrders + openTickets + domainsPending} items need attention`}
+              : ` · ${queues.reduce((a, q) => a + q.count, 0)} items need attention`}
           </p>
         </div>
         <ul className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 xl:divide-x">
@@ -165,7 +165,7 @@ export default async function AdminOverview() {
               <Link href={q.href} aria-label={`${q.label}: ${q.count}. ${q.action}.`} className="group flex items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-surface-2">
                 <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${q.count > 0 ? "bg-marigold" : "bg-accent"}`} />
                 <span className="text-xl leading-none font-semibold tracking-tight tabular-nums">{q.count}</span>
-                <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{q.label}</span>
+                <span className="min-w-0 flex-1 text-[13px] leading-tight font-medium break-words">{q.label}</span>
                 <ArrowRight size={14} aria-hidden className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5" />
               </Link>
             </li>
@@ -174,10 +174,10 @@ export default async function AdminOverview() {
       </section>
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Today queue</h2>
-          {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex flex-wrap gap-x-2 py-2.5 text-sm"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{t.service} · {t.status.replaceAll("_"," ")}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtDate(t.dueAt)}` : "No due date"}{t.assignee ? ` · ${t.assignee}` : ""}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open delivery tasks. Queue is clear.</p>}
+          {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{t.service} · {t.status.replaceAll("_"," ")}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtDate(t.dueAt)}` : "No due date"}{t.assignee ? ` · ${t.assignee}` : ""}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open delivery tasks. Queue is clear.</p>}
         </section>
         <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent activity</h2>
-          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex flex-wrap gap-x-2 py-2.5 text-sm"><span className="font-medium">{a.action}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
+          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><span className="font-medium">{a.action}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
         </section>
       </div>
       <dl className="panel mt-4 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-3 xl:grid-cols-5 xl:divide-x">

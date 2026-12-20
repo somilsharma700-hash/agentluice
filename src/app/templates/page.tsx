@@ -16,7 +16,12 @@ export const metadata = pageMetadata({
 });
 export default async function Templates({ searchParams }: { searchParams: Promise<Record<string,string>> }) {
   const sp = await searchParams;
-  const all = await db.template.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
+  // Select only what the library renders — suggestions JSON stays in
+  // the DB, keeping this page's payload light (doc 102 gap).
+  const all = await db.template.findMany({
+    where: { active: true }, orderBy: { sortOrder: "asc" },
+    select: { id: true, slug: true, name: true, category: true, tier: true, pricePaise: true, description: true, palette: true, surface: true, styleName: true, layout: true, sections: true },
+  });
   const cats = [...new Set(all.map(t=>t.category))];
   const list = all.filter(t => (!sp.category || t.category===sp.category) && (!sp.tier || t.tier===sp.tier));
   const user = await currentUser();
