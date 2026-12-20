@@ -15,8 +15,19 @@ export async function GET() {
       db.job.count({ where: { status: "QUEUED" } }).catch(() => -1),
       db.job.count({ where: { status: "DEAD" } }).catch(() => -1),
     ]);
+    // Ops warnings (names only, never values): a missing env silently
+    // disables cron/MFA, test payments left on give free Active, and
+    // DEAD jobs mean email/renewal work failed for good. Surface all
+    // three here so a monitor/admin sees them before a customer does.
+    const warnings: string[] = [];
+    if (process.env.NODE_ENV === "production") {
+      if (!process.env.CRON_SECRET) warnings.push("CRON_SECRET missing: renewal/expiry cron disabled");
+      if (!process.env.MFA_ENCRYPTION_KEY) warnings.push("MFA_ENCRYPTION_KEY missing: 2FA setup unavailable");
+      if (process.env.ALLOW_TEST_PAYMENTS === "1") warnings.push("ALLOW_TEST_PAYMENTS=1: checkout activates without real payment");
+    }
+    if (dead > 0) warnings.push(`${dead} DEAD job(s): failed email/renewal work needs attention`);
     return NextResponse.json(
-      { ok: true, db: isPostgres ? "postgres" : "sqlite-preview", version: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7), latencyMs: Date.now() - started, jobs: { queued, dead } },
+      { ok: true, degraded: warnings.length > 0, warnings, db: isPostgres ? "postgres" : "sqlite-preview", version: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7), latencyMs: Date.now() - started, jobs: { queued, dead } },
       { headers: { "cache-control": "no-store" } }
     );
   } catch {
