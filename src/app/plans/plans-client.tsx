@@ -202,12 +202,12 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
       </div>
 
       {/* ---------- Compare at a glance ---------- */}
-      <section className="mt-16" aria-label="Compare plans">
+      <section className="mt-12 min-w-0" aria-label="Compare plans">
         <div className="flex items-baseline gap-4 border-t border-line-strong pt-5">
           <h2 className="display-md">Compare at a glance</h2>
         </div>
         <p className="mt-3 text-sm text-ink-soft sm:hidden">Swipe sideways to compare all five plans.</p>
-        <div className="mt-3 overflow-x-auto rounded-2xl border border-line bg-surface sm:mt-6" tabIndex={0} role="region" aria-label="Compare plans table, scroll sideways to see all plans">
+        <div className="mt-3 max-w-full overflow-x-auto rounded-2xl border border-line bg-surface sm:mt-6" tabIndex={0} role="region" aria-label="Compare plans table, scroll sideways to see all plans">
           <table className="w-full min-w-[680px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line">

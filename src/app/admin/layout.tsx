@@ -68,7 +68,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       : Promise.resolve(0),
   ]);
   return (
-    <div className="py-4 sm:py-6 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-5">
+    <div className="py-3 sm:py-5 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-5">
       <AdminNav
         counts={{ newLeads, openTickets, deliveryOpen, pendingOrders, domainsPending, followUpsDue, deadJobs, expiringSoon }}
         allowed={allowed}

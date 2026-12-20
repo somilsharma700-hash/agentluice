@@ -81,7 +81,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const setupPct = Math.round((setupDone / setupSteps.length) * 100);
   const initials = user.name.split(" ").map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
   return (
-    <div className="grid gap-6 py-5 pb-10 sm:py-7 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8 lg:pb-8">
+    <div className="grid gap-5 py-4 pb-10 sm:py-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8 lg:pb-8">
       {/* Mobile: sticky top header + drawer. Must render BEFORE children —
           sticky only sticks once scrolled to, so placing it after the page
           content put the menu bar at the bottom of the page. */}

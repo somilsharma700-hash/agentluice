@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SERVICE_SIDEBAR, rupees } from "@/lib/catalog";
 import { isActive, inGrace, subState, label, ORDER_LABEL, DOMAIN_LABEL, TASK_LABEL, fmtDate } from "@/lib/status";
-import { Badge, EmptyState, Notice, buttonVariants, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, EmptyState, Notice, buttonVariants, MetaLabel } from "@/components/ui";
 export const dynamic = "force-dynamic";
 // One icon per service; GEO/AI is AI-answer visibility, so Sparkles —
 // not a template/layout glyph.
@@ -71,11 +71,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   : { text: "Everything is in order. Services below show what is Active.", href: "#services", action: "Your services" };
   return (
     <div className="rise">
-      <Eyebrow>Overview</Eyebrow>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div>
           <h1 className="display-md">{user.name.split(" ")[0]}, your dashboard</h1>
-          <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Your services, website and domain — all here.</p>
+          <p className="mt-0.5 text-[13px] text-ink-soft">Your services, website and domain — all here.</p>
         </div>
         {/* No duplicate CTA: when the next step itself is "See plans",
             the header button would say the same thing twice (doc 102). */}

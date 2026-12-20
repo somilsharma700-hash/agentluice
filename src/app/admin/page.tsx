@@ -8,7 +8,7 @@ import { isActive, label, ORDER_LABEL, fmtDate } from "@/lib/status";
 import {
   razorpayConfigured, emailConfigured, aiCopyConfigured, registrarConfigured, whatsappConfigured,
 } from "@/lib/integrations";
-import { Badge, Table, Th, Td, buttonVariants, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, Table, Th, Td, buttonVariants, MetaLabel } from "@/components/ui";
 import { mrrPaise, demoMrrPaise, isRealPaidSub, isDemoPaidSub, isRealPaid, isDemoPaid, realPaidTotal, demoPaidTotal } from "@/lib/revenue";
 export const dynamic = "force-dynamic";
 
@@ -148,12 +148,11 @@ export default async function AdminOverview() {
   const points = (vals: number[], max: number) => vals.map((v, i) => `${(i / 13) * 560},${86 - (v / max) * 72}`).join(" ");
   return (
     <div className="rise">
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
-        <div>
-          <Eyebrow>Admin · Today</Eyebrow>
-          <h1 className="display-md mt-2">Today</h1>
-          <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-            {now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })} · work needing attention
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line pb-3">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h1 className="display-md">Today</h1>
+          <p className="text-[13px] text-ink-soft tabular-nums">
+            {now.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0)} need attention
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -166,7 +165,7 @@ export default async function AdminOverview() {
           Temporary database — data may reset. Move to production before onboarding.
         </p>
       )}
-      <section aria-label="Work queues" className="panel mt-4 overflow-hidden">
+      <section aria-label="Work queues" className="panel mt-3 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2.5">
           <MetaLabel as="h2" className="text-ink-soft">Today's work</MetaLabel>
           <p className="text-xs text-ink-soft tabular-nums">
@@ -193,7 +192,7 @@ export default async function AdminOverview() {
           ))}
         </ul>
       </section>
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+      <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
         <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Today queue</h2>
           {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{t.service} · {t.status.replaceAll("_"," ")}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtDate(t.dueAt)}` : "No due date"}{t.assignee ? ` · ${t.assignee}` : ""}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open delivery tasks. Queue is clear.</p>}
         </section>
@@ -201,7 +200,7 @@ export default async function AdminOverview() {
           {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><span className="font-medium">{a.action}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
         </section>
       </div>
-      <dl className="panel mt-4 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-3 xl:grid-cols-5 xl:divide-x">
+      <dl className="panel mt-3 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-3 xl:grid-cols-5 xl:divide-x">
         {stats
           .filter((st) => canMoney || !/Revenue|MRR/.test(st.title))
           .filter((st) => canLeads || !st.title.startsWith("Leads"))
@@ -226,7 +225,7 @@ export default async function AdminOverview() {
           </Link>
         ))}
       </dl>
-      <section aria-label="14 day trend" className="panel mt-4 p-4">
+      <section aria-label="14 day trend" className="panel mt-3 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold">Leads & revenue — last 14 days</h2><p className="text-xs text-ink-soft"><span className="font-semibold text-accent-deep">— Leads</span> · <span className="font-semibold text-emerald-700">— Revenue (real paid)</span></p></div>
         <svg viewBox="0 0 560 96" className="mt-3 h-28 w-full" role="img" aria-label={`Leads per day: ${leadByDay.join(", ")}. Revenue paise per day: ${revByDay.join(", ")}`}>
           <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={points(leadByDay, maxLead)} />
@@ -235,7 +234,7 @@ export default async function AdminOverview() {
         <p className="text-xs text-ink-soft tabular-nums">{days[0]} → {days[13]} · {leadByDay.reduce((a,b)=>a+b,0)} leads · {rupees(revByDay.reduce((a,b)=>a+b,0))} real revenue</p>
       </section>
 
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+      <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
         {canOrders && (
         <section className="panel overflow-hidden">
           <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold tracking-tight">Recent orders</h2>
