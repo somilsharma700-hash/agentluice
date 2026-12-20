@@ -32,12 +32,27 @@ async function main() {
   const envPassword = process.env.ADMIN_SEED_PASSWORD;
   const existingAdmin = await db.user.findUnique({ where: { email: adminEmail } });
   let admin = existingAdmin;
+  const rotateAdmin = Boolean(envPassword && envPassword.length >= 12 && process.env.SEED_ROTATE_ADMIN === "1");
   if (existingAdmin && existingAdmin.role !== "ADMIN" && process.env.ALLOW_ADMIN_PROMOTION !== "1") {
     // Never silently promote a pre-registered account to ADMIN: an attacker
     // who signed up with the admin email first would inherit admin + keep
     // their live session. Owner must opt in explicitly.
     console.log("Refusing to promote existing non-admin account to ADMIN. Set ALLOW_ADMIN_PROMOTION=1 only if this account is really yours.");
-  } else if (!existingAdmin || (envPassword && envPassword.length >= 12 && process.env.SEED_ROTATE_ADMIN === "1")) {
+  } else if (existingAdmin && existingAdmin.role !== "ADMIN" && !rotateAdmin) {
+    // Explicit owner promotion (ALLOW_ADMIN_PROMOTION=1 checked above):
+    // promote the account the owner already registered, KEEPING their
+    // existing passwordHash — the password they chose stays valid.
+    // Rotation only happens via SEED_ROTATE_ADMIN=1 + env password below.
+    admin = await db.user.update({
+      where: { id: existingAdmin.id },
+      data: { role: "ADMIN", disabled: false },
+    });
+    // Role change revokes every existing session + reset token, so any
+    // pre-promotion session cannot ride into admin.
+    await db.session.deleteMany({ where: { userId: admin.id } }).catch(() => {});
+    await db.passwordReset.updateMany({ where: { userId: admin.id, usedAt: null }, data: { usedAt: new Date() } }).catch(() => {});
+    console.log("Existing account promoted to ADMIN; password unchanged.");
+  } else if (!existingAdmin || rotateAdmin) {
     const adminPassword = envPassword && envPassword.length >= 12
       ? envPassword
       : randomBytes(24).toString("base64url");
