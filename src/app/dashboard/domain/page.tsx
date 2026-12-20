@@ -15,6 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     db.site.findMany({ where: { userId: user.id }, select: { id: true, name: true, subdomain: true, status: true } }),
   ]);
   const ownDomains = domains.filter((d) => d.kind === "OWN");
+  const publishedSite = sites.find((s) => s.status === "PUBLISHED" && s.subdomain);
   return (
     <div className="rise">
       <Eyebrow>Domain</Eyebrow>
@@ -75,6 +76,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <span className="font-mono text-xs">{appUrl().replace("https://", "")}/site/yourbusiness</span> right away.
             A separate subdomain address is not serving yet, so we do not promise one.
           </p>
+          {publishedSite ? (
+            <div className="mt-4 flex flex-1 flex-col gap-3">
+              <p className="rounded-xl border border-accent/25 bg-accent-soft/60 px-4 py-3 text-sm leading-relaxed text-accent-deep">
+                Your website is live at{" "}
+                <Link href={`/site/${publishedSite.subdomain}`} className="font-mono text-[13px] font-semibold underline">
+                  {appUrl().replace("https://", "")}/site/{publishedSite.subdomain}
+                </Link>
+                {" "}— this is its one address. Saving another name would not serve your website, so there is nothing else to set up here.
+              </p>
+            </div>
+          ) : (
           <form action={domainAction} className="mt-4 flex flex-1 flex-col gap-3 [&>button]:mt-auto">
             <input type="hidden" name="kind" value="SUBDOMAIN" />
             <div>
@@ -92,6 +104,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             )}
             <SubmitButton className="rounded-full" pendingLabel="Saving…">Save website name</SubmitButton>
           </form>
+          )}
         </section>
 
         <section className="panel panel-hover flex flex-col p-5">

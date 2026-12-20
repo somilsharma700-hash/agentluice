@@ -432,6 +432,19 @@ export async function domainAction(fd: FormData) {
     const host = `${sub}.agentluice.site`;
     if (await domainCapReached(host, kind))
       redirect(err("/dashboard/domain", "You have reached the limit of saved names for this account (3 AgentLuice names). Remove one below, or contact support to add more."));
+    // One real address: a published website already has its address.
+    // Saving a different name here would create a second, dead address
+    // that confuses the owner — refuse and point at the live one.
+    const publishedSite = await db.site.findFirst({
+      where: { userId: user.id, status: "PUBLISHED", subdomain: { not: null } },
+      select: { subdomain: true },
+    });
+    if (publishedSite?.subdomain && publishedSite.subdomain !== sub)
+      redirect(err("/dashboard/domain",
+        `Your website is already live at /site/${publishedSite.subdomain} — that is its one address. A second name would not serve your website, so it was not saved.`));
+    if (publishedSite?.subdomain === sub)
+      redirect(note("/dashboard/domain",
+        `Your website is already live at ${appUrl()}/site/${sub}. Nothing changed.`));
     const siteTaken = await db.site.findUnique({ where: { subdomain: sub } });
     if (siteTaken && siteTaken.userId !== user.id)
       redirect(err("/dashboard/domain", "That name is already taken. Try another name."));

@@ -34,21 +34,6 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
       <p className="rise rise-1 mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
         Each service is priced separately — monthly or yearly, cancel any time. Tap a service to see what is included; extra charges, where they apply, are shown before payment.
       </p>
-      <ul className="rise rise-2 mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="All services and starting prices">
-        {plans.map((p) => (
-          <li key={p.id}>
-            <Link href={`#plan-${p.slug}`} className="block min-h-11 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-accent">
-              <span className="block text-sm font-semibold">{p.name}</span>
-              <span className="mt-0.5 block text-lg leading-tight font-bold tracking-tight text-accent-deep tabular-nums">
-                {rupees(p.monthlyPaise)}
-                <span className="text-[13px] font-medium text-ink-soft"> /month</span>
-              </span>
-              <span className="block text-[13px] text-ink-soft tabular-nums">or {rupees(p.yearlyPaise)} /year</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-
       <PlansClient
         initialYearly={yearly}
         plans={plans.map((p) => ({

@@ -34,8 +34,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const firstWaiting = deliverables.find((d) => d.status === "WAITING_APPROVAL");
   const steps = [
     { done: activeCount > 0, label: "Choose a plan (monthly or yearly)", href: "/plans" },
-    { done: domains.length > 0 || sites.some((s) => s.status === "PUBLISHED"), label: "Set up your website address or domain", href: "/dashboard/domain" },
     { done: sites.length > 0, label: "Choose a template and build your website", href: "/dashboard/builder" },
+    { done: domains.length > 0 || sites.some((s) => s.status === "PUBLISHED"), label: "Set up your website address or domain", href: "/dashboard/domain" },
     { done: sites.some((s) => s.status === "PUBLISHED"), label: "Publish and go live", href: sites[0] ? `/dashboard/builder/${sites[0].id}` : "/dashboard/builder" },
   ];
   // The register's next entry: the one real thing waiting on the
@@ -60,6 +60,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             ? { text: `${expired.label} has expired — renew to restart it.`, href: `/checkout?plan=${expired.slug}&billing=${bySlug.get(expired.slug)?.billing ?? "MONTHLY"}`, action: "Renew" }
             : activeCount === 0
               ? { text: "No service bought yet — start with one plan.", href: "/plans", action: "See plans" }
+              : sites.length === 0
+                ? { text: "Your plan is active — build your website first, the address comes at publish.", href: "/dashboard/builder", action: "Open builder" }
               : draftSite
                 ? { text: `"${draftSite.name}" is still a draft.`, href: `/dashboard/builder/${draftSite.id}`, action: "Open builder" }
                 : liveSite

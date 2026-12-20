@@ -290,6 +290,9 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   /* Sample photography: template previews + the labelled demo site.
      A real customer's published site still never wears stock imagery. */
   const samplePhotos = demo || Boolean(content.demoLabel);
+  /* Published hero always carries a photo: the customer's own first,
+     otherwise the template's photo — never a bare CSS-art panel. */
+  const heroSample = samplePhotos || published;
   const HeroHeading = semanticHeadings ? "h1" : "p";
   const SectionHeadingTag = semanticHeadings ? "h2" : "p";
   const headingHidden = semanticHeadings ? undefined : true;
@@ -340,7 +343,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <MessageCircle size={15} aria-hidden /> {content.cta || "Book on WhatsApp"}
         </span>
       ) : null}
-      {phone ? (
+      {phone && !published ? (
         <a href={`tel:${phone.replace(/[^+0-9]/g, "")}`}
           className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold ${tone === "light" ? "border-white/40 text-white" : "border-line-strong bg-white/80 text-ink"}`}>
           <Phone size={15} aria-hidden /> {phone}
@@ -795,7 +798,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
               </p>
             </div>
             <div className="relative order-first @lg:order-none">
-              <Art category={cat} palette={P} photo={samplePhotos} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-t-[999px] rounded-b-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[420px]" />
+              <Art category={cat} palette={P} photo={heroSample} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-t-[999px] rounded-b-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[420px]" />
               <p className="absolute right-4 bottom-4 max-w-[calc(100%-2rem)] truncate rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
                 {name}{city ? ` · ${city}` : ""}
               </p>
@@ -806,7 +809,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <div className="px-5 pt-10 @lg:px-10 @lg:pt-14">
           <div className="grid items-end gap-6 @lg:grid-cols-[7fr_5fr]">
             {heroCopy()}
-            <Art category={cat} palette={P} photo={samplePhotos} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={2} className="aspect-[4/3] w-full rounded-2xl" />
+            <Art category={cat} palette={P} photo={heroSample} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={2} className="aspect-[4/3] w-full rounded-2xl" />
           </div>
         </div>
       ) : layout === "menu" ? (
@@ -821,11 +824,11 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             {content.about && <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-ink-soft @lg:text-base">{content.about}</p>}
             <div className="flex justify-center [&>div]:justify-center">{ctaRow()}</div>
           </div>
-          <Art category={cat} palette={P} photo={samplePhotos} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="mt-9 aspect-[21/8] w-full rounded-2xl @lg:aspect-[21/6]" />
+          <Art category={cat} palette={P} photo={heroSample} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="mt-9 aspect-[21/8] w-full rounded-2xl @lg:aspect-[21/6]" />
         </div>
       ) : layout === "bold" ? (
         <div className="focus-on-dark relative overflow-hidden bg-ink px-5 py-12 text-paper @lg:px-10 @lg:py-16">
-          {heroPhoto || (samplePhotos && SAMPLE_PHOTO[cat]) ? (
+          {heroPhoto || (heroSample && SAMPLE_PHOTO[cat]) ? (
             <div className="absolute inset-y-0 right-0 hidden w-[38%] @lg:block">
               {heroPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -856,7 +859,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <div className="grid items-stretch gap-8 @lg:grid-cols-2 @lg:gap-12">
             <div className="flex flex-col justify-center">{heroCopy()}</div>
             <div className="order-first grid grid-cols-2 gap-3 @lg:order-none">
-              <Art category={cat} palette={P} photo={samplePhotos} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={0} className="aspect-[4/5] w-full rounded-2xl" />
+              <Art category={cat} palette={P} photo={heroSample} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={0} className="aspect-[4/5] w-full rounded-2xl" />
               <div className="flex flex-col gap-3 pt-8">
                 <Art category={cat} palette={P} variant={1} word={false} photo={samplePhotos} slug={template.slug} className="aspect-square w-full rounded-2xl"
                   photoSrc={galleryPhotos[0]} photoAlt={name} />
@@ -874,7 +877,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <div className="grid items-stretch gap-8 @lg:grid-cols-[6fr_5fr] @lg:gap-12">
             <div className="flex flex-col justify-center py-2">{heroCopy()}</div>
             <div className="relative order-first @lg:order-none">
-              <Art category={cat} palette={P} photo={samplePhotos} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[380px]" />
+              <Art category={cat} palette={P} photo={heroSample} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[380px]" />
               <p className="absolute bottom-4 left-4 max-w-[calc(100%-2rem)] truncate rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
                 {cat}{city ? ` · ${city}` : ""}
               </p>

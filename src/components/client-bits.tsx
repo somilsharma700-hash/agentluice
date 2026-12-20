@@ -222,7 +222,7 @@ export function SubmitButton({
   const toastId = useId();
   useEffect(() => {
     if (!pending) { toast.dismiss(toastId); return; }
-    const t = setTimeout(() => toast.loading(pendingLabel, { id: toastId }), 600);
+    const t = setTimeout(() => toast.loading(pendingLabel, { id: toastId }), 150);
     return () => { clearTimeout(t); toast.dismiss(toastId); };
   }, [pending, pendingLabel, toastId]);
   return (
@@ -232,11 +232,13 @@ export function SubmitButton({
       value={value}
       disabled={pending}
       aria-disabled={pending}
+      aria-busy={pending}
       className={cn(
         "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 whitespace-nowrap py-2.5 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,.55)] transition-all duration-200 hover:-translate-y-px hover:bg-accent-deep active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
         className
       )}
     >
+      {pending && <span aria-hidden className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />}
       {pending ? pendingLabel : children}
     </button>
   );

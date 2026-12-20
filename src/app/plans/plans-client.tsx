@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, Plus, X } from "lucide-react";
-import { buttonVariants } from "@/components/ui";
+import { buttonVariants } from "@/components/ui-primitives";
 import { choosePlanLabel, planCtaHref, useSignedIn } from "@/components/plan-cta";
 
 // Exact paise (mirrors lib/catalog rupees): never round away paise.
@@ -67,6 +67,25 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
         <button type="button" aria-pressed={yearly} onClick={() => choose(true)}
           className={`min-h-11 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${yearly ? "bg-accent text-white" : "text-ink-soft hover:text-ink"}`}>Yearly</button>
       </div></div>
+
+      {/* Price summary cards sit under the toggle and follow it, so
+          the first prices a visitor reads match the billing period. */}
+      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="All services and starting prices">
+        {plans.map((p) => (
+          <li key={p.id}>
+            <Link href={`#plan-${p.slug}`} className="block min-h-11 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-accent">
+              <span className="block text-sm font-semibold">{p.name}</span>
+              <span className="mt-0.5 block text-lg leading-tight font-bold tracking-tight text-accent-deep tabular-nums">
+                {rupees(yearly ? p.yearlyPaise : p.monthlyPaise)}
+                <span className="text-[13px] font-medium text-ink-soft"> /{yearly ? "year" : "month"}</span>
+              </span>
+              <span className="block text-[13px] text-ink-soft tabular-nums">
+                {yearly ? `${monthlyEquivalent(p.yearlyPaise)} /month billed yearly` : `or ${rupees(p.yearlyPaise)} /year`}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
 
       {/* ---------- Plan builder rows ---------- */}
       <div className="mt-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
@@ -167,7 +186,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
           <span className="numeral text-4xl text-brass">§</span>
           <h2 className="display-md">Compare at a glance</h2>
         </div>
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-line bg-surface">
+        <div className="mt-6 overflow-x-auto rounded-2xl border border-line bg-surface" tabIndex={0} role="region" aria-label="Compare plans table, scroll sideways to see all plans">
           <table className="w-full min-w-[680px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line">
