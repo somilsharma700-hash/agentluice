@@ -9,7 +9,7 @@ import { inputCls, btnGhost } from "@/components/ui";
  *  authenticator code; a successful check covers STEP_UP_MINUTES. */
 export function StepUpField({ id }: { id: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex min-w-44 flex-1 items-center gap-1.5 sm:max-w-56">
       <label htmlFor={id} className="sr-only">
         Confirm it is you: password or authenticator code
       </label>
@@ -17,7 +17,7 @@ export function StepUpField({ id }: { id: string }) {
         id={id} name="stepUp" type="password" autoComplete="current-password"
         placeholder="Confirm password"
         title={`Step-up confirmation for this sensitive action. Lasts ${STEP_UP_MINUTES} minutes.`}
-        className={`${inputCls} w-36 py-1.5 text-[13px]`}
+        className={`${inputCls} min-w-0 px-3 py-1.5 text-[13px]`}
       />
     </span>
   );
@@ -39,9 +39,8 @@ export function MfaEnrollPanel({
 }) {
   if (!configured) {
     return (
-      <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-        Two-factor setup will be available soon. Until then, sign-in
-        continues with your password only.
+      <p className="mt-1.5 text-xs text-ink-soft">
+        Setup coming soon — password sign-in for now.
       </p>
     );
   }
@@ -50,11 +49,8 @@ export function MfaEnrollPanel({
       <div className="mt-3 space-y-3">
         {pendingHidden && (
           <>
-            <p className="text-sm leading-relaxed text-ink-soft">
-              Your setup key was already shown once, so it is not displayed
-              again. If you added it to your authenticator app, enter the
-              current 6-digit code below to switch two-factor on. If you
-              missed the key, restart setup to get a fresh one.
+            <p className="text-xs text-ink-soft">
+              Setup key already shown once — enter the 6-digit code, or restart for a fresh key.
             </p>
             <form action={confirmMfaEnrollmentAction} className="flex flex-wrap items-center gap-2">
               <label htmlFor="mfa-confirm-code" className="sr-only">6-digit code</label>
@@ -71,10 +67,8 @@ export function MfaEnrollPanel({
         <form action={startMfaEnrollmentAction} className="flex flex-wrap items-center gap-2">
           {needsStepUp && <StepUpField id="mfa-start-stepup" />}
           <button className={btnGhost}>{pendingHidden ? "Restart setup with a fresh key" : "Set up two-factor authentication"}</button>
-          <p className="w-full text-xs leading-relaxed text-ink-soft">
-            You will need an authenticator app (Google Authenticator, Microsoft
-            Authenticator, 1Password, or similar). Setup takes about a minute.
-            The setup key is shown once.
+          <p className="w-full text-xs text-ink-soft">
+            Needs an authenticator app · about a minute · key shown once.
           </p>
         </form>
       </div>
@@ -107,10 +101,8 @@ export function MfaEnrollPanel({
         <StepUpField id="mfa-confirm-stepup" />
         <button className={btnGhost}>Switch on two-factor</button>
       </form>
-      <p className="text-xs leading-relaxed text-ink-soft">
-        This setup key is shown once — add it to your app now. Recovery
-        codes are shown once after setup. Save them somewhere safe —
-        they are the way back in if you lose your phone.
+      <p className="text-xs text-ink-soft">
+        Key and recovery codes are shown once — save them somewhere safe.
       </p>
     </div>
   );

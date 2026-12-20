@@ -10,7 +10,7 @@ import {
   adminSaveBusinessSettingsAction,
 } from "@/lib/admin-actions";
 import { getSettings } from "@/lib/settings";
-import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
 import { cookies } from "next/headers";
 import { mfaConfigured, mfaRequiredForRole, parseRecoveryHashes } from "@/lib/mfa";
 import { claimPendingSecret } from "@/lib/mfa-pending";
@@ -71,44 +71,38 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Settings</Eyebrow>
         <h1 className="display-md mt-2">Settings</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Account security, team, business details and connections.
-          Signed in as {admin.name} ({role}).
+        <p className="mt-1 text-[13px] text-ink-soft">
+          Signed in as {admin.name} ({role})
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
       <section className="panel mt-4 p-4" id="security">
-        <h2 className={h2}>Your account security</h2>
-        <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          Two-factor authentication (authenticator app) is{" "}
+        <h2 className={h2}>Account security</h2>
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+          <span className="font-medium text-ink">Two-factor</span>
           {ownMfa?.mfaEnabledAt
-            ? <><strong className="text-ink">on</strong> for your account since {ownMfa.mfaEnabledAt.toISOString().slice(0, 10)}. {parseRecoveryHashes(ownMfa.mfaRecoveryHashes).length} recovery code(s) remain.</>
-            : <><strong className="text-ink">off</strong>.{mfaRequired
-                ? ` Your role (${role}) requires it${admin.mfaGraceUntil ? ` — please set it up by ${admin.mfaGraceUntil.toISOString().slice(0, 10)}` : ""}.`
-                : " It is optional for your role, and recommended."}</>}
-          {" "}Refunds and team changes also ask for a step-up confirmation
-          (password or code) that lasts 5 minutes.
+            ? <><Badge tone="active">On</Badge>
+                <span>since {ownMfa.mfaEnabledAt.toISOString().slice(0, 10)} · {parseRecoveryHashes(ownMfa.mfaRecoveryHashes).length} recovery codes left</span></>
+            : <><Badge tone="pending">Off</Badge>
+                <span>{mfaRequired
+                  ? `required for ${role}${admin.mfaGraceUntil ? ` · set up by ${admin.mfaGraceUntil.toISOString().slice(0, 10)}` : ""}`
+                  : "optional, recommended"}</span></>}
         </p>
         {ownMfa?.mfaEnabledAt && (
-          <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-            Recovery drill: enter one saved recovery code to prove it still works — the drill
-            does not use the code up.{" "}
-            {ownMfa.mfaRecoveryDrillAt
-              ? `Last successful drill: ${ownMfa.mfaRecoveryDrillAt.toISOString().slice(0, 10)}.`
-              : "No successful drill yet — run one now, especially for the Owner account."}
+          <p className="mt-1.5 text-xs text-ink-soft">
+            Recovery drill {ownMfa.mfaRecoveryDrillAt
+              ? `last passed ${ownMfa.mfaRecoveryDrillAt.toISOString().slice(0, 10)}`
+              : "not run yet — run one below"}
             {parseRecoveryHashes(ownMfa.mfaRecoveryHashes).length <= 2 &&
-              " Warning: 2 or fewer recovery codes remain — issue new codes now."}
+              " · Warning: 2 or fewer recovery codes left."}
           </p>
         )}
         {recoveryCodes.length > 0 && (
           <div className="mt-3 rounded-xl border border-line bg-surface-2 p-4">
             <p className="text-sm font-semibold">Your recovery codes — shown once</p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-              Each code works once if you lose your phone. Store them somewhere
-              safe, not with your password.
-            </p>
+            <p className="mt-1 text-xs text-ink-soft">Each code works once. Store safely, not with your password.</p>
             <ul className="mt-2 grid grid-cols-2 gap-1 font-mono text-sm tabular-nums sm:grid-cols-4">
               {recoveryCodes.map((c) => <li key={c} className="select-all">{c}</li>)}
             </ul>
@@ -146,85 +140,91 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       {canTeam && (
         <section id="team" className="panel mt-4 scroll-mt-24 p-4">
           <h2 className={h2}>Team & roles <span className="text-ink-soft tabular-nums">({staff.length})</span></h2>
-          <Table className="mt-2 text-[13px] [&_td]:py-2 [&_th]:py-2">
-            <thead><tr><Th>Team member</Th><Th>Role</Th><Th>Can open</Th><Th>Actions</Th></tr></thead>
-            <tbody>
-              {staff.map((u) => {
-                const locked = u.id === admin.id || ["OWNER", "ADMIN"].includes(u.role);
-                return (
-                  <tr key={u.id} className="transition-colors hover:bg-surface-2">
-                    <Td><span className="font-medium">{u.name}</span>
-                      {u.disabled && <> <Badge tone="expired">Disabled</Badge></>}
-                      {u.mustChangePassword && <> <Badge tone="pending">Must change password</Badge></>}
-                      {mfaRequiredForRole(u.role) && (u.mfaEnabledAt
-                        ? <> <Badge tone="active">2FA on</Badge></>
-                        : <> <Badge tone="pending">2FA not set up</Badge></>)}
-                      <br /><span className="text-ink-soft">{u.email}</span></Td>
-                    <Td><Badge tone={["OWNER", "ADMIN"].includes(u.role) ? "ink" : "neutral"}>{u.role}</Badge></Td>
-                    <Td className="max-w-xs text-xs text-ink-soft">
-                      {[...new Set(permissionsFor(u.role).map((p) => p.split(":")[0]))].join(", ") || "—"}
-                    </Td>
-                    <Td>
-                      {locked ? (
-                        <span className="text-xs text-ink-faint">{u.id === admin.id ? "You" : "Owner account — role is fixed"}</span>
-                      ) : can(role, "team:edit") ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <form action={adminSetRoleAction} className="flex items-center gap-1.5">
-                            <input type="hidden" name="id" value={u.id} />
-                            <select name="role" defaultValue={u.role} className={sel} aria-label={`Role for ${u.email}`}>
-                              {ASSIGNABLE.map((r) => <option key={r} value={r}>{r}</option>)}
-                            </select>
-                            <StepUpField id={`stepup-role-${u.id}`} />
-                            <button className={btnGhost}>Set role</button>
-                          </form>
-                          <form action={adminToggleStaffAction} className="flex items-center gap-1.5">
-                            <input type="hidden" name="id" value={u.id} />
-                            <StepUpField id={`stepup-toggle-${u.id}`} />
-                            <button className={btnGhost}>{u.disabled ? "Enable" : "Disable"}</button>
-                          </form>
-                          {u.mfaEnabledAt && (
-                            <form action={adminResetMfaAction} className="flex items-center gap-1.5">
-                              <input type="hidden" name="id" value={u.id} />
-                              <StepUpField id={`stepup-mfa-${u.id}`} />
-                              <button className={btnGhost}>Reset 2FA</button>
-                            </form>
-                          )}
-                        </div>
-                      ) : <span className="text-xs text-ink-faint">View only</span>}
-                    </Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
+          <ul className="divide-y divide-line">
+            {staff.map((u) => {
+              const locked = u.id === admin.id || ["OWNER", "ADMIN"].includes(u.role);
+              const modules = new Set(permissionsFor(u.role).map((x) => x.split(":")[0])).size;
+              return (
+                <li key={u.id} className="py-2.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-sm font-medium">{u.name}</span>
+                    <Badge tone={["OWNER", "ADMIN"].includes(u.role) ? "ink" : "neutral"}>{u.role}</Badge>
+                    <span className="text-xs text-ink-soft">
+                      {["OWNER", "ADMIN"].includes(u.role) ? "Full access" : `${modules} modules`}
+                    </span>
+                    {u.disabled && <Badge tone="expired">Disabled</Badge>}
+                    {u.mustChangePassword && <Badge tone="pending">Must change password</Badge>}
+                    {mfaRequiredForRole(u.role) && (u.mfaEnabledAt
+                      ? <Badge tone="active">2FA on</Badge>
+                      : <Badge tone="pending">2FA off</Badge>)}
+                    {locked && (
+                      <span className="ml-auto text-xs text-ink-faint">
+                        {u.id === admin.id ? "You" : "Owner — fixed"}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs break-all text-ink-soft">{u.email}</p>
+                  {!locked && (can(role, "team:edit") ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <form action={adminSetRoleAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
+                        <input type="hidden" name="id" value={u.id} />
+                        <select name="role" defaultValue={u.role} className={sel} aria-label={`Role for ${u.email}`}>
+                          {ASSIGNABLE.map((r) => <option key={r} value={r}>{r}</option>)}
+                        </select>
+                        <StepUpField id={`stepup-role-${u.id}`} />
+                        <button className={`${btnGhost} shrink-0 whitespace-nowrap`}>Set role</button>
+                      </form>
+                      <form action={adminToggleStaffAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
+                        <input type="hidden" name="id" value={u.id} />
+                        <StepUpField id={`stepup-toggle-${u.id}`} />
+                        <button className={`${btnGhost} shrink-0 whitespace-nowrap`}>{u.disabled ? "Enable" : "Disable"}</button>
+                      </form>
+                      {u.mfaEnabledAt && (
+                        <form action={adminResetMfaAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
+                          <input type="hidden" name="id" value={u.id} />
+                          <StepUpField id={`stepup-mfa-${u.id}`} />
+                          <button className={`${btnGhost} shrink-0 whitespace-nowrap`}>Reset 2FA</button>
+                        </form>
+                      )}
+                    </div>
+                  ) : <p className="mt-1 text-xs text-ink-faint">View only</p>)}
+                </li>
+              );
+            })}
+          </ul>
           {can(role, "team:create") && (
-            <form action={adminCreateStaffAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
-              <div>
-                <MetaLabel as="label" htmlFor="staff-name" className="block text-ink-soft">Name</MetaLabel>
-                <input id="staff-name" name="name" required className={`${inputCls} mt-1.5 w-44 py-1.5 text-[13px]`} />
-              </div>
-              <div>
-                <MetaLabel as="label" htmlFor="staff-email" className="block text-ink-soft">Email</MetaLabel>
-                <input id="staff-email" name="email" type="email" required className={`${inputCls} mt-1.5 w-56 py-1.5 text-[13px]`} />
-              </div>
-              <div>
-                <MetaLabel as="label" htmlFor="staff-role" className="block text-ink-soft">Role</MetaLabel>
-                <select id="staff-role" name="role" className={`${sel} mt-1.5`}>
-                  {ASSIGNABLE.map((r) => <option key={r} value={r}>{r}</option>)}
-                </select>
-              </div>
-              <div>
-                <MetaLabel as="label" htmlFor="staff-password" className="block text-ink-soft">Temporary password</MetaLabel>
-                <input id="staff-password" name="password" type="password" required minLength={10} autoComplete="new-password"
-                  className={`${inputCls} mt-1.5 w-52 py-1.5 text-[13px]`} />
-              </div>
-              <StepUpField id="stepup-create-staff" />
-              <button className={btnGhost}>Add team member</button>
-              <p className="w-full text-xs text-ink-soft">
-                Share the temporary password through a safe channel. They must change it at first
-                sign-in. Staff accounts can never be created by self-signup.
-              </p>
-            </form>
+            <details className="mt-2 border-t border-line pt-1">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+                Add team member
+                <span className="ml-2 text-xs font-normal text-ink-soft">tap to open</span>
+              </summary>
+              <form action={adminCreateStaffAction} className="flex flex-wrap items-end gap-2 pb-2">
+                <div className="w-full sm:w-44">
+                  <MetaLabel as="label" htmlFor="staff-name" className="block text-ink-soft">Name</MetaLabel>
+                  <input id="staff-name" name="name" required className={`${inputCls} mt-1.5 py-1.5 text-[13px]`} />
+                </div>
+                <div className="w-full sm:w-56">
+                  <MetaLabel as="label" htmlFor="staff-email" className="block text-ink-soft">Email</MetaLabel>
+                  <input id="staff-email" name="email" type="email" required className={`${inputCls} mt-1.5 py-1.5 text-[13px]`} />
+                </div>
+                <div>
+                  <MetaLabel as="label" htmlFor="staff-role" className="block text-ink-soft">Role</MetaLabel>
+                  <select id="staff-role" name="role" className={`${sel} mt-1.5`}>
+                    {ASSIGNABLE.map((r) => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </div>
+                <div className="w-full sm:w-52">
+                  <MetaLabel as="label" htmlFor="staff-password" className="block text-ink-soft">Temporary password</MetaLabel>
+                  <input id="staff-password" name="password" type="password" required minLength={10} autoComplete="new-password"
+                    className={`${inputCls} mt-1.5 py-1.5 text-[13px]`} />
+                </div>
+                <StepUpField id="stepup-create-staff" />
+                <button className={`${btnGhost} shrink-0 whitespace-nowrap`}>Add member</button>
+                <p className="w-full text-xs text-ink-soft">
+                  They must change the temporary password at first sign-in.
+                </p>
+              </form>
+            </details>
           )}
         </section>
       )}
@@ -235,9 +235,6 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
             Business, tax &amp; contact
             <span className="ml-2 text-xs font-normal text-ink-soft">invoice identity, GST, public contact — tap to open</span>
           </summary>
-          <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-ink-soft">
-            Leave a field blank until the real value exists — blanks stay hidden.
-          </p>
           {can(role, "settings:edit") ? (
             <form action={adminSaveBusinessSettingsAction} className="mt-4 space-y-5">
               {([
@@ -336,10 +333,8 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
             {permissionsFor(role).length} permissions · tap to see details
           </span>
         </summary>
-        <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
-          Modules: {[...new Set(permissionsFor(role).map((x) => x.split(":")[0]))].join(", ") || "none"}.
-          Permissions are enforced on the server for every page and action; hiding a
-          menu item is never the control.
+        <p className="mt-2 text-[13px] text-ink-soft">
+          Modules: {[...new Set(permissionsFor(role).map((x) => x.split(":")[0]))].join(", ") || "none"} · enforced on the server.
         </p>
         <p className="mt-2 font-mono text-[11px] leading-relaxed break-words text-ink-faint">
           {permissionsFor(role).join(" · ") || "No staff modules for this role."}
