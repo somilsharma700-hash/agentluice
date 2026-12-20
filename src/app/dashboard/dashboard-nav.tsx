@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, BarChart3, Globe, MessageCircle, Sparkles, Megaphone, Share2,
-  LayoutTemplate, Link2, Bell, ReceiptText, LifeBuoy, ShieldCheck,
-  KeyRound, LogOut, ChevronRight, type LucideIcon,
+  LayoutDashboard, Globe, MessageCircle, Sparkles, Megaphone, Share2,
+  LayoutTemplate, Link2, Bell, ReceiptText, LifeBuoy, Settings,
+  ChartColumn, LogOut, ChevronRight, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
@@ -22,7 +22,6 @@ export type DashNavSection = { title: string; items: DashNavItem[] };
 
 const ICONS: Record<string, LucideIcon> = {
   overview: LayoutDashboard,
-  reports: BarChart3,
   website: Globe,
   whatsapp: MessageCircle,
   geo: Sparkles,
@@ -33,8 +32,8 @@ const ICONS: Record<string, LucideIcon> = {
   notifications: Bell,
   orders: ReceiptText,
   support: LifeBuoy,
-  security: ShieldCheck,
-  password: KeyRound,
+  reports: ChartColumn,
+  settings: Settings,
 };
 
 export const badgeCls = {

@@ -11,7 +11,9 @@ import {
   approveDeliverableAction, cancelSubscriptionAction, resumeSubscriptionAction,
 } from "@/lib/pdf-actions";
 import { Badge, Notice, buttonVariants, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
-import { SubmitButton } from "@/components/client-bits";
+import { IdemField, SubmitButton } from "@/components/client-bits";
+import { SERVICE_INPUT, serviceInputSubject } from "@/lib/service-input-config";
+import { submitServiceDetailsAction } from "@/lib/client-dashboard-actions";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params, searchParams,
@@ -21,11 +23,57 @@ export default async function Page({
   const sp = await searchParams;
   const plan = await db.plan.findUnique({ where: { slug } });
   if (!plan) notFound();
-  const [sub, task, deliverables] = await Promise.all([
+  const inputConfig = SERVICE_INPUT[slug];
+  const [sub, task, deliverables, detailTickets, site] = await Promise.all([
     db.subscription.findUnique({ where: { userId_planId: { userId: user.id, planId: plan!.id } } }),
     db.serviceTask.findFirst({ where: { userId: user.id, service: slug }, orderBy: { updatedAt: "desc" } }),
     db.serviceDeliverable.findMany({ where: { userId: user.id, service: slug }, orderBy: { createdAt: "desc" } }),
+    // The client's own detail submissions for this service (support
+    // mechanism) + team replies — shown in the timeline below.
+    inputConfig
+      ? db.supportTicket.findMany({
+          where: { userId: user.id, subject: serviceInputSubject(slug) },
+          orderBy: { createdAt: "desc" },
+          take: 10,
+          include: { replies: { orderBy: { createdAt: "asc" } } },
+        })
+      : Promise.resolve([]),
+    db.site.findFirst({
+      where: { userId: user.id },
+      orderBy: { updatedAt: "desc" },
+      select: { name: true, phone: true, whatsapp: true },
+    }),
   ]);
+  // Prefill only from real stored details — never invent a value.
+  const cleanPhone = (v?: string | null) => (v && !/x/i.test(v) ? v : "");
+  const prefill: Record<string, string> = {
+    number: cleanPhone(site?.whatsapp) || cleanPhone(user.phone),
+    displayName: site?.name ?? "",
+    phone: cleanPhone(site?.phone) || cleanPhone(user.phone),
+  };
+  // Status timeline from real records only: plan start, team status,
+  // deliverables, the client's detail submissions and team replies.
+  const timeline: { at: Date; title: string; detail?: string }[] = [
+    ...(sub ? [{ at: sub.createdAt, title: `${plan!.name} plan started` }] : []),
+    ...(task
+      ? [{ at: task.updatedAt, title: `Team status: ${label(TASK_LABEL, task.status)}`, detail: task.note || undefined }]
+      : []),
+    ...deliverables.map((d) => ({
+      at: d.createdAt,
+      title: d.title,
+      detail: label(DELIVERABLE_LABEL, d.status),
+    })),
+    ...detailTickets.flatMap((t) => [
+      { at: t.createdAt, title: "You sent your details", detail: t.body },
+      ...t.replies.map((r) => ({
+        at: r.createdAt,
+        title: r.authorRole === "ADMIN" ? "Our team replied" : "You replied",
+        detail: r.body,
+      })),
+    ]),
+  ]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, 20);
   const active = isActive(sub);
   const state = subState(sub);
   const waiting = deliverables.filter((d) => d.status === "WAITING_APPROVAL");
@@ -51,6 +99,7 @@ export default async function Page({
         {statusBadge}
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      {sp.notice && <div className="mt-4"><Notice tone="ok">{sp.notice}</Notice></div>}
       {grace && sub?.graceUntil && (
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-marigold/40 bg-warn-soft px-5 py-4" role="status">
           <p className="min-w-0 flex-1 text-[15px] leading-relaxed text-marigold">
@@ -105,6 +154,93 @@ export default async function Page({
               <p className="w-full text-xs text-ink-soft">Nothing is charged automatically.</p>
             </div>
           </section>
+
+          <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+            {inputConfig && (
+              <section className="panel p-5">
+                <h2 className="text-[15px] font-semibold tracking-tight">Share your details</h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{inputConfig.intro}</p>
+                <form action={submitServiceDetailsAction} className="mt-4 space-y-4">
+                  <IdemField />
+                  <input type="hidden" name="service" value={slug} />
+                  {inputConfig.fields.map((field) => (
+                    <div key={field.name}>
+                      <label htmlFor={`svc-${field.name}`} className="block text-[13px] font-semibold">
+                        {field.label}{field.required ? " *" : ""}
+                      </label>
+                      {field.type === "textarea" ? (
+                        <textarea id={`svc-${field.name}`} name={field.name} rows={3}
+                          required={field.required} maxLength={field.maxLength}
+                          defaultValue={prefill[field.name] ?? ""}
+                          className={`${inputCls} mt-1.5`} placeholder={field.placeholder} />
+                      ) : field.type === "select" ? (
+                        <select id={`svc-${field.name}`} name={field.name}
+                          required={field.required} className={`${inputCls} mt-1.5`} defaultValue="">
+                          <option value="" disabled>Choose one</option>
+                          {field.options?.map((o) => <option key={o} value={o}>{o}</option>)}
+                        </select>
+                      ) : (
+                        <input id={`svc-${field.name}`} name={field.name}
+                          type={field.type === "number" ? "number" : field.type}
+                          inputMode={field.type === "tel" ? "tel" : field.type === "number" ? "numeric" : undefined}
+                          min={field.type === "number" ? 100 : undefined}
+                          max={field.type === "number" ? 1000000 : undefined}
+                          required={field.required} maxLength={field.maxLength}
+                          defaultValue={prefill[field.name] ?? ""}
+                          className={`${inputCls} mt-1.5`} placeholder={field.placeholder} />
+                      )}
+                      {field.hint && <p className="mt-1 text-xs text-ink-soft">{field.hint}</p>}
+                    </div>
+                  ))}
+                  <div>
+                    <label htmlFor="svc-note" className="block text-[13px] font-semibold">
+                      Anything else for our team
+                    </label>
+                    <textarea id="svc-note" name="note" rows={2} maxLength={1000}
+                      className={`${inputCls} mt-1.5`} placeholder="Optional" />
+                  </div>
+                  <SubmitButton className="w-full rounded-full" pendingLabel="Sending…">
+                    Send details to our team
+                  </SubmitButton>
+                  <p className="text-xs leading-relaxed text-ink-soft">
+                    Sent details and our team&apos;s replies appear in the timeline
+                    {inputConfig ? " and in Support" : ""}. You can send updated details any time.
+                  </p>
+                </form>
+              </section>
+            )}
+
+            <section className="panel overflow-hidden">
+              <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">
+                Status timeline
+              </h2>
+              {timeline.length ? (
+                <ol className="px-5 py-4">
+                  {timeline.map((event, i) => (
+                    <li key={`${event.at.toISOString()}-${i}`} className="relative flex gap-3 pb-4 last:pb-0">
+                      {i < timeline.length - 1 && (
+                        <span aria-hidden className="absolute top-3 left-[5px] h-full w-px bg-line" />
+                      )}
+                      <span aria-hidden className="relative mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full border-2 border-accent bg-surface" />
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
+                          {event.title}
+                          <span className="text-xs font-normal text-ink-faint tabular-nums">{fmtDate(event.at)}</span>
+                        </p>
+                        {event.detail && (
+                          <p className="mt-0.5 text-sm leading-relaxed whitespace-pre-wrap text-ink-soft">{event.detail}</p>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="px-5 py-6 text-sm leading-relaxed text-ink-soft">
+                  Updates from our team will appear here.
+                </p>
+              )}
+            </section>
+          </div>
 
           <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <section className="panel p-5">

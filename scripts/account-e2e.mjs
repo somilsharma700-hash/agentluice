@@ -20,12 +20,12 @@ ok("export has no password hash", !JSON.stringify(data).includes("passwordHash")
 const anon = jar();
 r = await req(anon, "/api/account/export");
 ok("export blocked when signed out", r.status === 401, String(r.status));
-let html = await (await req(c, "/dashboard/security")).text();
+let html = await (await req(c, "/dashboard/settings?tab=security")).text();
 ok("security page shows export + delete", html.includes("Download my data") && html.includes("Delete my account"));
 const delId = formId(html, 'name="confirm"');
-r = await act(c, "/dashboard/security", delId, { password: "WrongPass@123", confirm: "DELETE" });
+r = await act(c, "/dashboard/settings?tab=security", delId, { password: "WrongPass@123", confirm: "DELETE" });
 ok("wrong password refused", dec(r).includes("did not match"), dec(r));
-r = await act(c, "/dashboard/security", delId, { password: "FlowTest@123", confirm: "DELETE" });
+r = await act(c, "/dashboard/settings?tab=security", delId, { password: "FlowTest@123", confirm: "DELETE" });
 ok("deletion redirects home", dec(r).includes("account has been deleted"), dec(r));
 r = await req(c, "/api/account/export");
 ok("session dead after deletion", r.status === 401, String(r.status));

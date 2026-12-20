@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { can, normalizeRole } from "@/lib/rbac";
@@ -13,13 +14,14 @@ import {
   adminDomainWrapAction, adminDeliverableWrapAction, adminToggleUserAction,
   adminResetPasswordWrapAction, adminSendResetLinkWrapAction, adminResolveTicketWrapAction,
   adminSupportReplyAction, adminClientNoteAction, adminSubscriptionAction,
+  chooseClientProfilePurposeAction,
 } from "@/lib/admin-actions";
 import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, buttonVariants, Eyebrow, MetaLabel } from "@/components/ui";
 import {
   PROFILE_PURPOSES, PROFILE_PURPOSE_LABELS, isProfilePurpose, recordClientProfileView,
-  groupsForPurpose,
+  groupsForPurpose, PROFILE_PURPOSE_COOKIE,
 } from "@/lib/client-profile";
-import { realPaidTotal, demoPaidTotal, testPaidTotal } from "@/lib/revenue";
+import { realPaidTotal, testPaidTotal } from "@/lib/revenue";
 import { StepUpField } from "@/components/mfa-bits";
 import { ConfirmButton } from "@/components/admin-confirm";
 export const dynamic = "force-dynamic";
@@ -44,24 +46,32 @@ export default async function ClientProfile({
   // purpose is stated and the access is recorded — fail-closed, same
   // gate as /api/admin/clients/[id]. The picker itself shows no client
   // identity.
-  const purpose = sp.purpose ?? "";
+  const remembered = (await cookies()).get(PROFILE_PURPOSE_COOKIE)?.value ?? "";
+  const rememberedPurpose = remembered.startsWith(`${admin.id}:`)
+    ? remembered.slice(admin.id.length + 1) : "";
+  const purpose = sp.change === "1" ? ""
+    : isProfilePurpose(sp.purpose) ? sp.purpose
+    : rememberedPurpose;
   if (!isProfilePurpose(purpose)) {
     return (
       <div className="rise">
         <div className="mt-2 border-b border-line pb-3">
           <Eyebrow><Link href="/admin/clients" className="hover:underline">Admin · Clients</Link> · Profile</Eyebrow>
           <h1 className="display-md mt-0.5">Open client profile</h1>
-          <p className="mt-0.5 text-sm text-ink-soft">Pick a reason — opening is recorded in the audit log.</p>
+          <p className="mt-0.5 text-sm text-ink-soft">Pick a reason — opening is recorded in the audit log. Your choice is remembered on this device for 7 days (Account review is asked every time); change it any time from the profile header.</p>
         </div>
         {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
         <ul className="panel mt-3 divide-y divide-line overflow-hidden">
           {PROFILE_PURPOSES.map((pp) => (
             <li key={pp}>
-              <Link href={`/admin/clients/${id}?purpose=${pp}`}
-                className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-[15px] font-medium transition-colors hover:bg-surface-2">
-                {PROFILE_PURPOSE_LABELS[pp]}
-                <span aria-hidden className="text-ink-faint">→</span>
-              </Link>
+              <form action={chooseClientProfilePurposeAction}>
+                <input type="hidden" name="id" value={id} />
+                <input type="hidden" name="purpose" value={pp} />
+                <button className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left text-[15px] font-medium transition-colors hover:bg-surface-2">
+                  {PROFILE_PURPOSE_LABELS[pp]}
+                  <span aria-hidden className="text-ink-faint">→</span>
+                </button>
+              </form>
             </li>
           ))}
         </ul>
@@ -97,12 +107,12 @@ export default async function ClientProfile({
       serviceTasks: { orderBy: { updatedAt: "desc" } },
       deliverables: { orderBy: { createdAt: "desc" }, take: 20 },
       templatePurchases: { include: { template: { select: { name: true } } } },
-      _count: { select: { orders: true, sites: true, tickets: true } },
+      _count: { select: { orders: true, sites: true, tickets: true, deliverables: true } },
     },
   });
   if (!client) notFound();
   const c = client!;
-  const [leads, events, notes, aiAgg, lastSession] = await Promise.all([
+  const [leads, events, notes, aiAgg, lastSession, leadsTotal, notesTotal, openTicketsTotal] = await Promise.all([
     db.lead.findMany({
       where: { OR: [{ userId: c.id }, { email: c.email }] },
       orderBy: { createdAt: "desc" }, take: 10,
@@ -116,17 +126,19 @@ export default async function ClientProfile({
       ? db.aiCallLog.aggregate({ where: { userId: c.id }, _count: true, _sum: { tokensIn: true, tokensOut: true, costMicroPaise: true } })
       : Promise.resolve(null),
     db.session.findFirst({ where: { userId: c.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true, expiresAt: true } }),
+    db.lead.count({ where: { OR: [{ userId: c.id }, { email: c.email }] } }),
+    db.auditLog.count({ where: { action: "client-note", detail: { startsWith: `${c.id}: ` } } }),
+    db.supportTicket.count({ where: { userId: c.id, status: { not: "RESOLVED" } } }),
   ]);
 
   const activeSubs = c.subscriptions.filter((s) => isActive(s));
-  const paidRows = await db.order.findMany({
-    where: { userId: c.id, status: "PAID" },
-    select: { status: true, testMode: true, amountPaise: true, paymentRef: true, idemKey: true },
-  });
-  const paidTotal = realPaidTotal(paidRows.map((o) => ({ ...o, user: { email: c.email } })));
-  const demoTotal = demoPaidTotal(paidRows.map((o) => ({ ...o, user: { email: c.email } })));
-  const testTotal = testPaidTotal(paidRows);
-  const openTickets = c.tickets.filter((t) => t.status !== "RESOLVED").length;
+  const [realAgg, testAgg] = await Promise.all([
+    db.order.aggregate({ where: { userId: c.id, status: "PAID", testMode: false }, _sum: { amountPaise: true } }),
+    db.order.aggregate({ where: { userId: c.id, status: "PAID", testMode: true }, _sum: { amountPaise: true } }),
+  ]);
+  const paidTotal = realAgg._sum.amountPaise ?? 0;
+  const testTotal = testAgg._sum.amountPaise ?? 0;
+  const openTickets = openTicketsTotal;
   // Timeline is scrubbed like every other section: order entries need
   // orders group+permission, notes need the notes group, raw events are
   // account-review only. Nothing reaches the HTML for other roles/purposes.
@@ -146,7 +158,7 @@ export default async function ClientProfile({
   const allStats: [string, string, string][] = [
     ["Active services", String(activeSubs.length), activeSubs.map((s) => s.plan.name).join(", ") || "No active plan"],
     ["Paid total (real payments)", rupees(paidTotal),
-      [testTotal > 0 ? `${rupees(testTotal)} test excluded` : "", demoTotal > 0 ? `${rupees(demoTotal)} demo excluded` : "", `${c._count.orders} orders in total`].filter(Boolean).join(" · ")],
+      testTotal > 0 ? `${rupees(testTotal)} in test payments excluded · ${c._count.orders} orders` : `${c._count.orders} orders in total`],
     ["Websites", String(c.sites.length), `${c.sites.filter((s) => s.status === "PUBLISHED").length} published`],
     ["Open tickets", String(openTickets), `${c._count.tickets} tickets in total`],
   ];
@@ -176,17 +188,25 @@ export default async function ClientProfile({
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/admin/clients" className={buttonVariants({ variant: "outline", size: "sm" })}>All clients</Link>
           <Link href={`/admin/crm?q=${encodeURIComponent(c.email)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>In CRM</Link>
-          {can(role, "delivery:view") && <Link href="/admin/delivery" className={buttonVariants({ variant: "outline", size: "sm" })}>Delivery board</Link>}
-          {can(role, "support:view") && <Link href="/admin/support" className={buttonVariants({ variant: "outline", size: "sm" })}>Support queue</Link>}
+          {can(role, "delivery:view") && <Link href={`/admin/delivery?q=${encodeURIComponent(c.email)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>Delivery board</Link>}
+          {can(role, "support:view") && <Link href={`/admin/support?s=ALL&q=${encodeURIComponent(c.email)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>Support queue</Link>}
           <span className="ml-auto text-xs text-ink-soft">Opened for: {PROFILE_PURPOSE_LABELS[purpose]} · recorded in audit log ·{" "}
-            <Link href={`/admin/clients/${id}`} className="font-semibold text-accent-deep hover:underline">Change purpose</Link></span>
+            <Link href={`/admin/clients/${id}?change=1`} className="font-semibold text-accent-deep hover:underline">Change purpose</Link></span>
         </div>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
       <nav aria-label="Client profile sections" className="mt-4 flex flex-wrap gap-1.5">
-        {[["Services","#services"],["Orders & invoices","#orders"],["Websites","#websites"],["Support","#support"],["Leads","#leads"],["Notes","#notes"],["Timeline","#timeline"]].map(([label,href]) => (
+        {([
+          ...(groups.has("services") ? [["Services", "#services"]] : []),
+          ...(groups.has("orders") && can(role, "orders:view") ? [["Orders & invoices", "#orders"]] : []),
+          ...(groups.has("website") ? [["Websites", "#websites"]] : []),
+          ...(groups.has("support") && can(role, "support:view") ? [["Support", "#support"]] : []),
+          ...(can(role, "leads:view") && (purpose === "sales" || purpose === "account-review") ? [["Leads", "#leads"]] : []),
+          ...(groups.has("notes") ? [["Notes", "#notes"]] : []),
+          ["Timeline", "#timeline"],
+        ] as [string, string][]).map(([label,href]) => (
           <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink-soft hover:border-accent hover:text-accent-deep">{label}</a>
         ))}
       </nav>
@@ -229,7 +249,7 @@ export default async function ClientProfile({
               <form action={adminToggleUserAction} className="flex items-center gap-1.5">
                 <input type="hidden" name="id" value={c.id} /><input type="hidden" name="returnTo" value={back} />
                 <StepUpField id="stepup-toggle-user" />
-                <ConfirmButton className={btnGhost} message={c.disabled ? `Enable ${c.name} (${c.email})? They will be able to sign in again.` : `Disable ${c.name} (${c.email})? They are signed out and cannot sign in until re-enabled.`}>{c.disabled ? "Enable account" : "Disable account"}</ConfirmButton>
+                <ConfirmButton className={btnGhost} message={c.disabled ? "Enable this account? The client will be able to sign in again." : "Disable this account? The client is signed out and cannot sign in until re-enabled."}>{c.disabled ? "Enable account" : "Disable account"}</ConfirmButton>
               </form>
             )}
             <details className="w-full text-xs text-ink-soft">
@@ -310,7 +330,8 @@ export default async function ClientProfile({
           )}
           {c.deliverables.length > 0 && (
             <>
-              <MetaLabel as="h3" className="mt-5 text-ink-soft">Deliverables</MetaLabel>
+              <MetaLabel as="h3" className="mt-5 text-ink-soft">Deliverables ({c._count.deliverables})</MetaLabel>
+              {c._count.deliverables > c.deliverables.length && <p className="mt-1 text-[13px] text-ink-soft">Showing the latest {c.deliverables.length} of {c._count.deliverables} deliverables.</p>}
               <Table className={dense}>
                 <thead><tr><Th>Deliverable</Th><Th>Status</Th><Th>Move</Th></tr></thead>
                 <tbody>{c.deliverables.map((d) => (
@@ -326,12 +347,11 @@ export default async function ClientProfile({
                           <input type="hidden" name="assignee" value={d.assignee} />
                           <select name="status" defaultValue={d.status}
                             className={sel} aria-label="Deliverable status">
-                            {d.status === "APPROVED" && <option value="APPROVED">Approved by client</option>}
-                            {d.status === "CHANGES_REQUESTED" && <option value="CHANGES_REQUESTED">Changes requested</option>}
-                            {d.status === "DELIVERED" && <option value="DELIVERED">Delivered</option>}
-                            {d.status !== "APPROVED" && d.status !== "DELIVERED" && <>
-                            {d.status !== "CHANGES_REQUESTED" && <option value="QUEUED">In queue</option>}<option value="IN_PROGRESS">{d.status === "CHANGES_REQUESTED" ? "Rework" : "In progress"}</option>
-                            <option value="WAITING_APPROVAL">{d.status === "CHANGES_REQUESTED" ? "Resend for approval" : "Send for approval"}</option></>}
+                        {d.status === "APPROVED" && <option value="APPROVED">Approved (current)</option>}
+                        {d.status === "CHANGES_REQUESTED" && <option value="CHANGES_REQUESTED">Changes requested (current)</option>}
+                        {d.status === "DELIVERED" && <option value="DELIVERED">Delivered (current)</option>}
+                            <option value="QUEUED">In queue</option><option value="IN_PROGRESS">In progress</option>
+                            <option value="WAITING_APPROVAL">Send for approval</option>
                             {d.status === "APPROVED" && <option value="DELIVERED">Mark delivered</option>}
                           </select>
                           <button className={btnGhost}>Save</button>
@@ -349,7 +369,8 @@ export default async function ClientProfile({
 
       {groups.has("orders") && can(role, "orders:view") && (
         <section className="panel mt-3 p-3">
-          <h2 id="orders" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Orders & invoices <span className="text-ink-soft tabular-nums">({c.orders.length})</span></h2>
+          <h2 id="orders" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Orders & invoices <span className="text-ink-soft tabular-nums">({c._count.orders})</span></h2>
+          {c._count.orders > c.orders.length && <p className="mt-2 text-[13px] text-ink-soft">Showing the latest {c.orders.length} of {c._count.orders} orders.</p>}
           {c.orders.length ? (
             <Table className={dense}>
               <thead><tr><Th>Item</Th><Th className="text-right">Amount</Th><Th>Status</Th><Th>Invoice</Th><Th>Actions</Th></tr></thead>
@@ -371,10 +392,9 @@ export default async function ClientProfile({
                           <form action={adminInvoiceWrapAction} className="flex items-center gap-1.5">
                             <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
                             <select name="status" defaultValue={o.invoice.status} className={sel} aria-label="Invoice status">
-                              <option value="ISSUED">Issued</option><option value="PAID">Paid</option><option value="VOID">Void invoice</option>
+                              <option value="ISSUED">Issued</option><option value="PAID">Paid</option><option value="VOID">Void</option>
                             </select>
-                            <ConfirmButton className={btnGhost} confirmWhenSelect={{ name: "status", value: "VOID" }}
-                              message={`Void invoice ${o.invoice.number}? It will no longer count as payable. This cannot be undone here.`}>Save</ConfirmButton>
+                            <button className={btnGhost}>Save</button>
                           </form>
                         )}
                       </span>
@@ -397,16 +417,14 @@ export default async function ClientProfile({
                       {o.status === "PENDING_PAYMENT" && can(role, "orders:edit") && (
                         <form action={adminOrderWrapAction}>
                           <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
-                          <ConfirmButton name="action" value="CANCEL" className={btnGhost}
-                            message={`Cancel the pending order ${o.itemName} for ${c.name} (${rupees(o.amountPaise)})?`}>Cancel order</ConfirmButton>
+                          <ConfirmButton name="action" value="CANCEL" className={btnGhost} message={`Cancel this pending order for ${c.name}?`}>Cancel order</ConfirmButton>
                         </form>
                       )}
                       {o.status === "PAID" && can(role, "refunds:approve") && (
                         <form action={adminOrderWrapAction} className="flex flex-wrap items-center gap-1.5">
                           <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
                           <StepUpField id={`stepup-refund-${o.id}`} />
-                          <ConfirmButton name="action" value="REFUND" className={btnGhost}
-                            message={`Refund ${o.itemName} for ${c.name} (${rupees(o.amountPaise)}) and revoke access? The invoice will be voided here.`}>Refund &amp; revoke</ConfirmButton>
+                          <ConfirmButton name="action" value="REFUND" className={btnGhost} message={`Refund this order for ${c.name} and revoke access? The invoice is voided.`}>Refund & revoke</ConfirmButton>
                         </form>
                       )}
                     </div>
@@ -461,15 +479,13 @@ export default async function ClientProfile({
                         {d.status === "ACTIVE" && d.kind !== "SUBDOMAIN" && (
                           <form action={adminDomainWrapAction}>
                             <input type="hidden" name="id" value={d.id} /><input type="hidden" name="returnTo" value={back} />
-                            <ConfirmButton name="action" value="PENDING_DNS" className={btnGhost}
-                            message={`Deactivate ${d.host}? The client's website will stop answering on this domain until it is activated again.`}>Deactivate</ConfirmButton>
+                            <button name="action" value="PENDING_DNS" className={btnGhost}>Deactivate</button>
                           </form>
                         )}
                         {can(role, "domains:delete") && (
                           <form action={adminDomainWrapAction}>
                             <input type="hidden" name="id" value={d.id} /><input type="hidden" name="returnTo" value={back} />
-                            <ConfirmButton name="action" value="DELETE" className={btnGhost}
-                            message={`Release ${d.host} from ${c.name}? This removes the domain record here and cannot be undone.`}>Release domain</ConfirmButton>
+                            <ConfirmButton name="action" value="DELETE" className={btnGhost} message={`Release this domain for ${c.name}? The site stops answering on it.`}>Release domain</ConfirmButton>
                           </form>
                         )}
                       </div>
@@ -484,7 +500,8 @@ export default async function ClientProfile({
 
       {groups.has("support") && can(role, "support:view") && (
         <section className="panel mt-3 p-3">
-          <h2 id="support" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Support <span className="text-ink-soft tabular-nums">({c.tickets.length})</span></h2>
+          <h2 id="support" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Support <span className="text-ink-soft tabular-nums">({c._count.tickets})</span></h2>
+          {c._count.tickets > c.tickets.length && <p className="mt-2 text-[13px] text-ink-soft">Showing the latest {c.tickets.length} of {c._count.tickets} tickets.</p>}
           {c.tickets.length ? c.tickets.map((t) => (
             <article key={t.id} className="mt-3 rounded-xl border border-line px-4 py-3">
               <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{t.subject}
@@ -502,7 +519,7 @@ export default async function ClientProfile({
                 <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
                   <form action={adminSupportReplyAction} className="flex flex-1 items-end gap-2">
                     <input type="hidden" name="id" value={t.id} /><input type="hidden" name="returnTo" value={back} />
-                    <input name="body" required maxLength={4000} className={inputCls} placeholder="Write a reply…"
+                    <textarea name="body" required maxLength={4000} rows={3} className={inputCls} placeholder="Write a reply…"
                       aria-label={`Reply to ticket: ${t.subject}`} />
                     <button className={`${btnGhost} shrink-0 py-2.5`}>Send reply</button>
                   </form>
@@ -521,7 +538,8 @@ export default async function ClientProfile({
 
       {can(role, "leads:view") && (purpose === "sales" || purpose === "account-review") && (
         <section className="panel mt-3 p-3">
-          <h2 id="leads" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Leads & enquiries <span className="text-ink-soft tabular-nums">({leads.length})</span></h2>
+          <h2 id="leads" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Leads & enquiries <span className="text-ink-soft tabular-nums">({leadsTotal})</span></h2>
+          {leadsTotal > leads.length && <p className="mt-2 text-[13px] text-ink-soft">Showing the latest {leads.length} of {leadsTotal} leads.</p>}
           {leads.length ? (
             <Table className={dense}>
               <thead><tr><Th>Lead</Th><Th>Message</Th><Th>Status / assign / notes</Th></tr></thead>
@@ -536,7 +554,6 @@ export default async function ClientProfile({
                         <input type="hidden" name="id" value={l.id} /><input type="hidden" name="returnTo" value={back} />
                         <select name="status" defaultValue={l.status} className={sel} aria-label="Lead status">
                           <option value="NEW">New</option><option value="CONTACTED">Contacted</option>
-                          <option value="QUALIFIED">Qualified</option><option value="PROPOSAL">Proposal sent</option>
                           <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
                         </select>
                         <input name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
@@ -555,7 +572,8 @@ export default async function ClientProfile({
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         {groups.has("notes") && (
           <section className="panel p-4">
-            <h2 id="notes" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Team notes</h2>
+            <h2 id="notes" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Team notes <span className="text-ink-soft tabular-nums">({notesTotal})</span></h2>
+            {notesTotal > notes.length && <p className="mt-2 text-[13px] text-ink-soft">Showing the latest {notes.length} of {notesTotal} notes.</p>}
             {can(role, "clients:edit") && (
               <form action={adminClientNoteAction} className="mt-3 flex items-end gap-2">
                 <input type="hidden" name="clientId" value={c.id} /><input type="hidden" name="returnTo" value={back} />

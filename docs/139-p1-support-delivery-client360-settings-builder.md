@@ -1,0 +1,7 @@
+# P1 round: support, delivery, Client360, client settings/tabs/service inputs, builder
+Base .al-fix (live b2bc082 + doc138). Three non-overlapping lanes.
+Admin: support default Needs-attention (Open+Replied), reply textarea, assignee only support-capable (server enforced), sort text honest; delivery search rendered, showing X of Y + real DB counts, client picker search+note; Client360 purpose remembered in admin-bound httpOnly cookie (Account review never remembered, audit unchanged), chips only visible sections, total counts, client-filtered deep links.
+Client: one Settings (Profile/Billing/Security/Password tabs), old routes redirect (mustChangePassword preserved); mobile tabs Overview/Reports/Services/Support/More; service input forms (WhatsApp/Social/Ads/GEO) via existing support-ticket mechanism, Active-only server check, status timeline. Daily/weekly report page preserved (lane overwrite caught and restored before push).
+Builder: editor section tabs (panels mounted+hidden so autosave ids intact), sticky preview/publish kept, template choose lands on create form.
+Tests: tsc clean, security-regression 55/55. Local next build failed on symlinked node_modules/turbopack root in this tree (environment, not code); live deploy build is the proof. NOT TESTED: authenticated live visual phone/laptop after push (parent browser), form submit runtime, cookie behaviour.
+Score: builder does not raise; overall 7/10, 8 gate FAIL until independent recheck.

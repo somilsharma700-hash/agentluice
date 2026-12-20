@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
-// Legacy route kept as a redirect to the current page.
+// Legacy route: billing now lives in the Settings Billing tab (full
+// order/invoice history stays at /dashboard/orders, linked from there).
 export default function Page() {
-  redirect("/dashboard/orders");
+  redirect("/dashboard/settings?tab=billing");
 }

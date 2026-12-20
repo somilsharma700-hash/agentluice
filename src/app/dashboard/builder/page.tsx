@@ -126,7 +126,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           return (
             <Link
               key={t.id}
-              href={`/dashboard/builder?template=${t.slug}${sp.category ? `&category=${encodeURIComponent(sp.category)}` : ""}`}
+              href={`/dashboard/builder?template=${t.slug}${sp.category ? `&category=${encodeURIComponent(sp.category)}` : ""}#business-basics`}
               aria-current={isSelected ? "page" : undefined}
               className={`panel panel-hover block overflow-hidden ${isSelected ? "border-accent ring-2 ring-accent/30" : ""}`}
             >
@@ -168,7 +168,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               Continue to business basics <ArrowRight size={14} aria-hidden />
             </a>
           </p>
-          <div className="browser-frame mt-4">
+          <div id="template-preview" className="browser-frame mt-4 scroll-mt-24">
             <div className="browser-bar">
               <span className="browser-dot" aria-hidden />
               <span className="browser-dot" aria-hidden />
@@ -199,14 +199,22 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">
               {selected.tier === "PAID" && !owned.has(selected.id)
                 ? "Premium template: build freely. Purchase is needed only to publish."
-                : "This template is ready to use."}
+                : "This template is ready to use."}{" "}
+              <a href="#template-preview" className="font-semibold text-accent-deep underline tap-inline underline-offset-4">
+                See the {selected.name} preview or change template
+              </a>
             </p>
             <form action={createSiteAction} className="mt-6 grid gap-5 sm:grid-cols-2">
               <IdemField />
               <input type="hidden" name="template" value={selected.slug} />
               <div>
                 <label htmlFor="b-name" className="block text-sm font-semibold">Business name</label>
-                <input id="b-name" name="name" required minLength={2} maxLength={80} className={`${inputCls} mt-1.5`} placeholder="For example: Sharma Salon" />
+                {/* autoFocus only after an explicit template choice, so
+                    choosing a template lands the owner in this form
+                    instead of back at the top of the page. */}
+                <input id="b-name" name="name" required minLength={2} maxLength={80}
+                  autoFocus={Boolean(sp.template && selected.slug === sp.template)}
+                  className={`${inputCls} mt-1.5 scroll-mt-24`} placeholder="For example: Sharma Salon" />
               </div>
               <div>
                 <label htmlFor="b-cat" className="block text-sm font-semibold">Business type</label>

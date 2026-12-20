@@ -17,6 +17,10 @@ export const PROFILE_PURPOSE_LABELS: Record<ProfilePurpose, string> = {
   "account-review": "Account review — checking the account overall",
 };
 
+/** Cookie remembering the last stated purpose (value "<adminId>:<purpose>",
+ *  set by chooseClientProfilePurposeAction; account-review is never stored). */
+export const PROFILE_PURPOSE_COOKIE = "la_profile_purpose";
+
 export const isProfilePurpose = (v: string | null | undefined): v is ProfilePurpose =>
   (PROFILE_PURPOSES as readonly string[]).includes(v ?? "");
 

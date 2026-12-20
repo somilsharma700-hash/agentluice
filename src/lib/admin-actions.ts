@@ -9,9 +9,11 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { db, audit } from "./db";
-import { requirePermission, hashPassword, assertStepUp } from "./auth";
+import { requirePermission, hashPassword, assertStepUp, cookieSecure } from "./auth";
 import { can, STAFF_ROLES, type Role } from "./rbac";
+import { isProfilePurpose, PROFILE_PURPOSE_COOKIE } from "./client-profile";
 import { notifyUser } from "./notify";
 import {
   adminLeadStatusAction, adminTaskStatusAction, adminOrderAction,
@@ -108,8 +110,11 @@ export async function adminTicketTriageAction(fd: FormData) {
   const assignee = str(fd, "assignee").slice(0, 120);
   if (assignee) {
     const staff = await db.user.findUnique({ where: { email: assignee }, select: { role: true, disabled: true } });
-    if (!staff || staff.disabled || !(STAFF_ROLES as readonly string[]).includes(staff.role))
-      redirect(`${to}?error=${encodeURIComponent("Assignee must be an active staff member.")}`);
+    if (!staff || staff.disabled || !can(staff.role, "support:edit")) {
+      const current = await db.supportTicket.findUnique({ where: { id: str(fd, "id") }, select: { assignee: true } });
+      if (current?.assignee !== assignee)
+        redirect(`${to}?error=${encodeURIComponent("Assignee must be an active staff member with support access.")}`);
+    }
   }
   const t = await db.supportTicket.updateMany({
     where: { id: str(fd, "id") },
@@ -119,6 +124,26 @@ export async function adminTicketTriageAction(fd: FormData) {
   await audit(admin.email, "support-triage", `${str(fd, "id")} ${priority} ${assignee || "unassigned"}`, admin.id);
   revalidatePath(to);
   redirect(`${to}?notice=${encodeURIComponent("Ticket updated.")}`);
+}
+
+/** Remember the stated client-profile purpose on this device so staff are
+    not asked on every click. Cookie is bound to the admin's id (another
+    admin on the same browser is asked again) and account-review — the
+    broadest view — is never remembered. Every open is still audit-logged
+    by the profile page before any client data is shown. */
+export async function chooseClientProfilePurposeAction(fd: FormData) {
+  const admin = await requirePermission("clients:view");
+  const id = str(fd, "id");
+  const purpose = str(fd, "purpose");
+  if (!/^[A-Za-z0-9_-]+$/.test(id) || !isProfilePurpose(purpose)) redirect("/admin/clients");
+  if (purpose !== "account-review") {
+    const jar = await cookies();
+    jar.set(PROFILE_PURPOSE_COOKIE, `${admin.id}:${purpose}`, {
+      httpOnly: true, sameSite: "lax", path: "/admin/clients",
+      maxAge: 7 * 24 * 3600, secure: cookieSecure(),
+    });
+  }
+  redirect(`/admin/clients/${id}?purpose=${purpose}`);
 }
 
 /** Internal client note. No notes table exists and schema is owned by the

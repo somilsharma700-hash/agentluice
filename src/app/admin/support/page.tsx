@@ -13,10 +13,12 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   const admin = await requirePermission("support:view");
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 120);
-  const status = ["OPEN", "REPLIED", "RESOLVED"].includes(sp.s) ? sp.s : "";
+  // Default view is the working queue (OPEN + REPLIED) so resolved tickets
+  // never bury open work; "All" is explicit via ?s=ALL.
+  const status = ["OPEN", "REPLIED", "RESOLVED", "ALL"].includes(sp.s) ? sp.s : "ACTIVE";
   const prio = ["HIGH", "MEDIUM", "LOW"].includes(sp.p) ? sp.p : "";
   const where = {
-    ...(status ? { status } : {}),
+    ...(status === "ACTIVE" ? { status: { in: ["OPEN", "REPLIED"] } } : status === "ALL" ? {} : { status }),
     ...(prio ? { priority: prio } : {}),
     ...(q ? { OR: [{ subject: ci(q) }, { body: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {}),
   };
@@ -28,7 +30,10 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
       include: { user: { select: { id: true, name: true, email: true } }, workspace: { select: { title: true } }, replies: { orderBy: { createdAt: "asc" } } },
     }),
     db.supportTicket.groupBy({ by: ["status"], _count: { status: true } }),
-    db.user.findMany({ where: { role: { in: ["OWNER", "ADMIN", "MANAGER", "DELIVERY", "SUPPORT", "SALES", "FINANCE"] }, disabled: false }, select: { name: true, email: true, role: true }, orderBy: { name: "asc" } }),
+    db.user.findMany({ where: { role: { in: ["OWNER", "ADMIN", "MANAGER", "DELIVERY", "SUPPORT", "SALES", "FINANCE"] }, disabled: false }, select: { name: true, email: true, role: true }, orderBy: { name: "asc" } })
+      // Only staff who can actually work a ticket (support:edit) are assignable;
+      // the triage action enforces the same rule server-side.
+      .then((rows) => rows.filter((u) => can(u.role, "support:edit"))),
   ]);
   const countOf = (s: string) => byStatus.find((r) => r.status === s)?._count.status ?? 0;
   const editable = can(admin.role, "support:edit");
@@ -50,27 +55,28 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
     return rank(a) - rank(b) || pw(a) - pw(b) || a.createdAt.getTime() - b.createdAt.getTime();
   });
   const chips: [string, string, number][] = [
-    ["", "All", byStatus.reduce((a, r) => a + r._count.status, 0)],
+    ["ACTIVE", "Needs attention", countOf("OPEN") + countOf("REPLIED")],
     ["OPEN", "Open", countOf("OPEN")],
     ["REPLIED", "Replied", countOf("REPLIED")],
     ["RESOLVED", "Resolved", countOf("RESOLVED")],
+    ["ALL", "All", byStatus.reduce((a, r) => a + r._count.status, 0)],
   ];
   return (
     <div className="rise">
       <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Support</Eyebrow>
         <h1 className="display-md mt-0.5">Support queue</h1>
-        <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">High priority first, then oldest unanswered. Internal target: first reply in 24h, resolved in 72h. {countOf("OPEN") + countOf("REPLIED")} need attention (open + replied).{overdue ? ` ${overdue} past target.` : ""}</p>
+        <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">Unanswered first, then replied, resolved last; within each group, high priority first, then oldest. Internal target: first reply in 24h, resolved in 72h. {countOf("OPEN") + countOf("REPLIED")} need attention (open + replied).{overdue ? ` ${overdue} past target.` : ""}</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
       <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
         <AdminSearch action="/admin/support" q={q} placeholder="Subject, message, client…"
-          hidden={status ? { s: status } : undefined} />
+          hidden={{ ...(status !== "ACTIVE" ? { s: status } : {}), ...(prio ? { p: prio } : {}) }} />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
           {chips.map(([v, l, n]) => (
-            <Link key={v || "all"}
-              href={`/admin/support${v || q ? `?${new URLSearchParams({ ...(v ? { s: v } : {}), ...(q ? { q } : {}) })}` : ""}`}
+            <Link key={v}
+              href={`/admin/support?${new URLSearchParams({ ...(v !== "ACTIVE" ? { s: v } : {}), ...(q ? { q } : {}), ...(prio ? { p: prio } : {}) })}`}
               aria-current={status === v ? "true" : undefined}
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium ${status === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
               {l}<span className={`text-[11px] font-semibold tabular-nums ${status === v ? "text-white/85" : "text-ink-faint"}`}>{n}</span>
@@ -80,7 +86,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Filter by priority">
         {[["", "All priorities"], ["HIGH", "High"], ["MEDIUM", "Medium"], ["LOW", "Low"]].map(([v, l]) => (
-          <Link key={v || "all"} href={`/admin/support?${new URLSearchParams({ ...(status ? { s: status } : {}), ...(q ? { q } : {}), ...(v ? { p: v } : {}) })}`}
+          <Link key={v || "all"} href={`/admin/support?${new URLSearchParams({ ...(status !== "ACTIVE" ? { s: status } : {}), ...(q ? { q } : {}), ...(v ? { p: v } : {}) })}`}
             aria-current={prio === v ? "true" : undefined}
             className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1 text-[13px] font-medium ${prio === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>{l}</Link>
         ))}
@@ -124,6 +130,9 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
                   <label htmlFor={`asg-${t.id}`} className="text-xs font-medium text-ink-soft">Assignee</label>
                   <select id={`asg-${t.id}`} name="assignee" defaultValue={t.assignee} className={`${inputCls} mt-1 py-2`}>
                     <option value="">Unassigned</option>
+                    {t.assignee && !staff.some((u) => u.email === t.assignee) && (
+                      <option value={t.assignee}>{t.assignee} (no support access — reassign)</option>
+                    )}
                     {staff.map((u) => <option key={u.email} value={u.email}>{u.name} ({u.role})</option>)}
                   </select>
                 </div>
@@ -137,7 +146,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
                   <input type="hidden" name="returnTo" value="/admin/support" />
                   <div className="min-w-0 flex-1">
                     <label htmlFor={`admin-reply-${t.id}`} className="sr-only">Reply to ticket: {t.subject}</label>
-                    <input id={`admin-reply-${t.id}`} name="body" required maxLength={4000} className={inputCls} placeholder={t.status === "RESOLVED" ? "Replying reopens the conversation for the customer…" : "Write a reply…"} />
+                    <textarea id={`admin-reply-${t.id}`} name="body" required maxLength={4000} rows={3} className={inputCls} placeholder={t.status === "RESOLVED" ? "Replying reopens the conversation for the customer…" : "Write a reply…"} />
                   </div>
                   <button className={`${btnGhost} shrink-0 py-2.5`}>Send reply</button>
                 </form>
@@ -162,7 +171,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
         {tickets.length === 0 && (
           <div className="rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center">
             <p className="font-display text-xl font-semibold tracking-tight">No tickets</p>
-            <p className="mt-1.5 text-sm text-ink-soft">{q || status ? "No tickets match this filter." : "When a customer writes to support, it will appear here."}</p>
+            <p className="mt-1.5 text-sm text-ink-soft">{q || prio || status !== "ACTIVE" ? "No tickets match this filter." : countOf("RESOLVED") ? "Queue clear — nothing open or replied. Resolved tickets are under the Resolved filter." : "When a customer writes to support, it will appear here."}</p>
           </div>
         )}
       </div>

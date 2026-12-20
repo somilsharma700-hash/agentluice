@@ -6,6 +6,90 @@ import { SitePreview, type SiteContent } from "@/components/site-preview";
 
 type PreviewProps = Parameters<typeof SitePreview>[0];
 
+// Section tabs for the editor. Panels stay MOUNTED and are only hidden:
+// autosave, the live preview, the SEO score and click-to-edit all read
+// fields by id from the DOM, so unmounting an inactive tab would break
+// them (blank autosave payloads, lost basics snapshot, dead preview).
+export function revealField(el: HTMLElement | null) {
+  if (!el) return;
+  const panel = el.closest<HTMLElement>("[data-builder-panel]")?.dataset.builderPanel;
+  if (panel) window.dispatchEvent(new CustomEvent("builder-tab", { detail: panel }));
+  // Wait a tick so the panel is unhidden before scrolling/focusing —
+  // a display:none field cannot take focus.
+  window.setTimeout(() => {
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.focus({ preventScroll: true });
+  }, panel ? 80 : 0);
+}
+
+export function EditorTabs({ siteId, initialTab, panels }: {
+  siteId: string;
+  // Set only when the server knows where the owner must land (field
+  // error). Otherwise the last-used tab is restored, so a save/publish
+  // redirect does not throw the owner back to the first tab.
+  initialTab?: string;
+  panels: { id: string; label: string; node: React.ReactNode }[];
+}) {
+  const [active, setActive] = useState(initialTab ?? panels[0]?.id ?? "");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const select = (id: string) => {
+    setActive(id);
+    try { sessionStorage.setItem(`builder-tab:${siteId}`, id); } catch { /* private mode */ }
+  };
+  useEffect(() => {
+    if (!initialTab) {
+      try {
+        const saved = sessionStorage.getItem(`builder-tab:${siteId}`);
+        if (saved && panels.some((p) => p.id === saved)) setActive(saved);
+      } catch { /* private mode */ }
+    }
+    const onTab = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (panels.some((p) => p.id === id)) select(id);
+    };
+    window.addEventListener("builder-tab", onTab);
+    return () => window.removeEventListener("builder-tab", onTab);
+    // panels/siteId are stable for this mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div ref={rootRef} className="min-w-0 scroll-mt-40 lg:scroll-mt-[9.5rem]">
+      {/* Sticky only at xl, where the publish bar above is one row tall
+          (top 4.75rem + ~4.4rem); below that it wraps and a fixed offset
+          would slide the tabs underneath it. */}
+      <div role="tablist" aria-label="Website editor sections"
+        className="panel flex gap-1.5 overflow-x-auto p-1.5 xl:sticky xl:top-[9.25rem] xl:z-30"
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          const i = panels.findIndex((p) => p.id === active);
+          const next = panels[(i + (e.key === "ArrowRight" ? 1 : panels.length - 1)) % panels.length];
+          select(next.id);
+          rootRef.current?.querySelector<HTMLButtonElement>(`[data-builder-tab="${next.id}"]`)?.focus();
+        }}>
+        {panels.map((p) => (
+          <button key={p.id} type="button" role="tab" data-builder-tab={p.id}
+            aria-selected={active === p.id} aria-controls={`builder-panel-${p.id}`}
+            onClick={() => {
+              select(p.id);
+              rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors ${
+              active === p.id ? "bg-accent text-white" : "text-ink-soft hover:bg-accent-soft hover:text-accent-deep"
+            }`}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+      {panels.map((p) => (
+        <div key={p.id} id={`builder-panel-${p.id}`} role="tabpanel" aria-label={p.label}
+          data-builder-panel={p.id} hidden={active !== p.id} className="mt-6 space-y-6">
+          {p.node}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // True live-typing preview: every keystroke in the builder forms updates
 // the preview instantly from local state — no save, no refresh, no wait.
 // Autosave still persists the draft in the background.
@@ -139,16 +223,13 @@ export function AutosaveWatcher({ siteId, initialUpdatedAt }: { siteId: string; 
         e.preventDefault();
         setState("basics");
         const saveBtn = document.querySelector<HTMLButtonElement>("#d-name")?.closest("form")?.querySelector<HTMLButtonElement>('button[type="submit"]');
-        saveBtn?.scrollIntoView({ behavior: "smooth", block: "center" });
-        saveBtn?.focus({ preventScroll: true });
+        revealField(saveBtn ?? null);
         return;
       }
       if (!form.querySelector("#s-head") && !form.querySelector('input[name="suggestion"]') && blankRequired()) {
         e.preventDefault();
         setState("blank");
-        const field = document.getElementById("s-head") as HTMLInputElement | null;
-        field?.scrollIntoView({ behavior: "smooth", block: "center" });
-        field?.focus({ preventScroll: true });
+        revealField(document.getElementById("s-head"));
         return;
       }
       // Manual text Save submits the fields itself, but must not race an
@@ -204,7 +285,7 @@ export function AutosaveWatcher({ siteId, initialUpdatedAt }: { siteId: string; 
         {" "}or use Save edits below.</>}
       {state === "conflict" && "This draft changed in another tab, so autosave stopped to protect the newer edit. Refresh this page to continue."}
       {state === "blank" && "Headline and About cannot be empty. Add text again — until then, your last saved words stay on the draft and publishing is paused."}
-      {state === "basics" && "Business details changed. Press \u201cSave business details\u201d below before publishing, so the live website matches this preview."}
+      {state === "basics" && "Business details changed. Press \u201cSave business details\u201d in the Business details tab before publishing, so the live website matches this preview."}
       {state === "idle" && "Text edits autosave as a draft. Business details save with their own button. Publishing is always your choice."}
     </p>
   );
@@ -390,8 +471,7 @@ export function ClickToEdit({ children }: { children: React.ReactNode }) {
     setSelected(name);
     const slug = name.toLowerCase().replace(/[^a-z]+/g, "-");
     const fieldId = name === "Offers" ? "s-offers" : name === "Services" ? "d-services" : name === "Hero" ? "s-head" : `s-block-${slug}`;
-    const field = document.getElementById(fieldId) as HTMLInputElement | HTMLTextAreaElement | null;
-    if (field) { field.scrollIntoView({ behavior: "smooth", block: "center" }); field.focus({ preventScroll: true }); }
+    revealField(document.getElementById(fieldId));
   };
   return (
     <div>

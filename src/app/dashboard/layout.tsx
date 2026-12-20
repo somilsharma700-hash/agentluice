@@ -28,7 +28,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       title: "Main",
       items: [
         { href: "/dashboard", label: "Overview", icon: "overview" },
-        { href: "/dashboard/reports", label: "Daily & weekly report", icon: "reports" },
+        { href: "/dashboard/reports", label: "Reports", icon: "reports" },
         { href: "/dashboard/notifications", label: "Notifications", icon: "notifications",
           ...(unread > 0 ? { badge: String(unread), badgeTone: "active" as const } : {}) },
       ],
@@ -66,8 +66,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
       items: [
         { href: "/dashboard/orders", label: "Orders & invoices", icon: "orders" },
         { href: "/dashboard/support", label: "Support", icon: "support" },
-        { href: "/dashboard/security", label: "Security & passkey", icon: "security" },
-        { href: "/dashboard/change-password", label: "Change password", icon: "password" },
+        // One Settings place (Profile/Billing/Security/Password tabs) —
+        // no separate Security / Change password nav duplicates.
+        { href: "/dashboard/settings", label: "Settings", icon: "settings" },
       ],
     },
   ];

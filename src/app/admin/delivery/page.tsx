@@ -6,6 +6,7 @@ import { label, TASK_LABEL, DELIVERABLE_LABEL, fmtDate } from "@/lib/status";
 import { adminTaskAction, adminDeliverableWrapAction } from "@/lib/admin-actions";
 import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
 import { AdminSearch } from "@/components/admin-controls";
+import { ci } from "@/lib/search";
 export const dynamic = "force-dynamic";
 
 const sel = "max-w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
@@ -26,8 +27,17 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
   const admin = await requirePermission("delivery:view");
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().toLowerCase().slice(0, 120);
+  // Separate search for the new-deliverable client picker, so finding an
+  // older client does not filter the boards (and vice versa).
+  const cq = (sp.cq ?? "").trim().slice(0, 120);
   const editable = can(admin.role, "delivery:edit");
-  const [tasks, deliverables, clients] = await Promise.all([
+  const clientWhere = {
+    role: "CLIENT",
+    ...(cq ? { OR: [{ name: ci(cq) }, { email: ci(cq) }] } : {}),
+  };
+  const now = new Date();
+  const [tasks, deliverables, clients, taskTotal, delTotal, clientsTotal, clientsMatchTotal,
+    openTasks, overdueTasks, unassignedTasks, openDeliverables] = await Promise.all([
     db.serviceTask.findMany({
       orderBy: { updatedAt: "desc" }, take: 200,
       include: { user: { select: { id: true, name: true, email: true } } },
@@ -36,7 +46,15 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       orderBy: { updatedAt: "desc" }, take: 200,
       include: { user: { select: { id: true, name: true, email: true } } },
     }),
-    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { createdAt: "desc" }, take: 200, select: { id: true, name: true, email: true } }),
+    db.user.findMany({ where: clientWhere, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, name: true, email: true } }),
+    db.serviceTask.count(),
+    db.serviceDeliverable.count(),
+    db.user.count({ where: { role: "CLIENT" } }),
+    db.user.count({ where: clientWhere }),
+    db.serviceTask.count({ where: { status: { not: "LIVE" } } }),
+    db.serviceTask.count({ where: { status: { not: "LIVE" }, dueAt: { lt: now } } }),
+    db.serviceTask.count({ where: { status: { not: "LIVE" }, assignee: "" } }),
+    db.serviceDeliverable.count({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } } }),
   ]);
   const overdue = (d: Date | null, done: boolean) => !!d && !done && d < new Date();
   const match = (text: string) => !q || text.toLowerCase().includes(q);
@@ -52,16 +70,24 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft tabular-nums" aria-label="Delivery summary">
-        <span><strong className="font-semibold text-ink">{tasks.filter((t) => t.status !== "LIVE").length}</strong> open tasks</span>
-        <span><strong className="font-semibold text-brick">{tasks.filter((t) => overdue(t.dueAt, t.status === "LIVE")).length}</strong> overdue</span>
-        <span><strong className="font-semibold text-ink">{tasks.filter((t) => !t.assignee && t.status !== "LIVE").length}</strong> unassigned</span>
-        <span><strong className="font-semibold text-ink">{deliverables.filter((d) => ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"].includes(d.status)).length}</strong> open deliverables</span>
-        <span><strong className="font-semibold text-ink">{deliverables.length}</strong> deliverables total</span>
+        <span><strong className="font-semibold text-ink">{openTasks}</strong> open tasks</span>
+        <span><strong className="font-semibold text-brick">{overdueTasks}</strong> overdue</span>
+        <span><strong className="font-semibold text-ink">{unassignedTasks}</strong> unassigned</span>
+        <span><strong className="font-semibold text-ink">{openDeliverables}</strong> open deliverables</span>
+        <span><strong className="font-semibold text-ink">{delTotal}</strong> deliverables total</span>
       </p>
 
+      <div className="mt-3">
+        <AdminSearch action="/admin/delivery" q={q} placeholder="Service, client name or email, assignee…"
+          hidden={cq ? { cq } : undefined} />
+      </div>
+
       <h2 className="mt-4 text-[15px] font-semibold tracking-tight">
-        Service tasks <span className="text-ink-soft tabular-nums">({shownTasks.length}{q ? ` of ${tasks.length}` : ""})</span>
+        Service tasks <span className="text-ink-soft tabular-nums">(showing {shownTasks.length} of {taskTotal})</span>
       </h2>
+      {tasks.length < taskTotal && (
+        <p className="mt-1 text-[13px] text-ink-soft">Board loads the {tasks.length} most recently updated of {taskTotal} tasks; search covers those {tasks.length}.</p>
+      )}
       <div className="mt-2.5 grid items-start gap-2.5 md:grid-cols-2 xl:grid-cols-4">
         {TASK_COLS.map((col) => {
           const colTasks = shownTasks.filter((t) => t.status === col);
@@ -106,7 +132,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                         </select>
                         <input name="note" defaultValue={t.note} className={`${inputCls} py-1.5 text-[13px]`}
                           aria-label="Note the client sees" />
-                        <button className={`${btnGhost} whitespace-nowrap`}>Save</button>
+                        <button className={`${btnGhost} whitespace-nowrap`}>Save & move</button>
                       </form>
                       </details>
                     )}
@@ -120,8 +146,23 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       </div>
 
       <h2 className="mt-5 text-[15px] font-semibold tracking-tight">
-        Deliverables for client approval <span className="text-ink-soft tabular-nums">({shownDeliverables.length}{q ? ` of ${deliverables.length}` : ""})</span>
+        Deliverables for client approval <span className="text-ink-soft tabular-nums">(showing {shownDeliverables.length} of {delTotal})</span>
       </h2>
+      {deliverables.length < delTotal && (
+        <p className="mt-1 text-[13px] text-ink-soft">Board loads the {deliverables.length} most recently updated of {delTotal} deliverables; search covers those {deliverables.length}.</p>
+      )}
+      {editable && (
+        <form method="get" action="/admin/delivery" className="mt-3 flex min-w-0 max-w-lg items-end gap-2" role="search">
+          {q && <input type="hidden" name="q" value={q} />}
+          <div className="min-w-0 flex-1">
+            <MetaLabel as="label" htmlFor="del-client-search" className="block text-ink-soft">Find client for a new deliverable</MetaLabel>
+            <input id="del-client-search" name="cq" defaultValue={cq} maxLength={120} autoComplete="off"
+              placeholder="Client name or email…" className={`${inputCls} mt-1.5 py-2`} />
+          </div>
+          <button className={`${btnGhost} shrink-0 py-2`}>Search clients</button>
+          {cq && <Link href={`/admin/delivery${q ? `?q=${encodeURIComponent(q)}` : ""}`} className={`${btnGhost} shrink-0 py-2`}>Clear</Link>}
+        </form>
+      )}
       {editable && (
         <form action={adminDeliverableWrapAction} className="panel mt-3 flex min-w-0 flex-wrap items-end gap-2 p-4">
           <input type="hidden" name="returnTo" value="/admin/delivery" />
@@ -131,6 +172,13 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
               <option value="">Choose client</option>
               {clients.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}
             </select>
+            <p className="mt-1 text-xs text-ink-soft">
+              {cq
+                ? `Showing ${clients.length} of ${clientsMatchTotal} clients matching “${cq}”.`
+                : clientsTotal > clients.length
+                  ? `Showing the ${clients.length} newest of ${clientsTotal} clients — search above to find an older client.`
+                  : `${clientsTotal} client${clientsTotal === 1 ? "" : "s"} in total.`}
+            </p>
           </div>
           <div>
             <MetaLabel as="label" htmlFor="del-service" className="block text-ink-soft">Service</MetaLabel>
@@ -197,8 +245,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                         <input type="hidden" name="id" value={d.id} />
                         <input type="hidden" name="returnTo" value="/admin/delivery" />
                         <div className="flex flex-wrap gap-1.5">
-                          <select name="status" defaultValue={col} className={sel} aria-label="Move deliverable to">
-                            <option value={col}>Keep: {label(DELIVERABLE_LABEL, col)}</option>
+                          <select name="status" defaultValue={col} className={sel} aria-label="Move deliverable to"><option value={col}>Keep: {label(DELIVERABLE_LABEL, col)}</option>
                             {DEL_MOVES[col].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                           </select>
                           <input name="assignee" defaultValue={d.assignee} placeholder="Assignee"
@@ -211,7 +258,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                           className={`${inputCls} py-1.5 text-[13px]`} aria-label="Note the client sees" />
                         <input name="previewUrl" type="url" defaultValue={d.previewUrl} placeholder="Preview link https://… (client opens before approving)"
                           className={`${inputCls} py-1.5 text-[13px]`} aria-label="Preview link the client opens before approving" />
-                        <button className={`${btnGhost} whitespace-nowrap`}>Save</button>
+                        <button className={`${btnGhost} whitespace-nowrap`}>Save & move</button>
                       </form>
                       </details>
                     )}

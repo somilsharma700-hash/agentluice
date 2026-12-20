@@ -15,7 +15,7 @@ import { Badge, Notice, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { type SiteContent } from "@/components/site-preview";
 import { NoticeToast } from "./notice-toast";
-import { AutosaveWatcher, MediaUpload, BuilderPreview, MediaDelete, MediaMakeMain, MediaMove, MediaRename, ClickToEdit, LiveSitePreview, SeoScore } from "./builder-tools";
+import { AutosaveWatcher, MediaUpload, BuilderPreview, MediaDelete, MediaMakeMain, MediaMove, MediaRename, ClickToEdit, LiveSitePreview, SeoScore, EditorTabs } from "./builder-tools";
 import { fmtDate } from "@/lib/status";
 export const dynamic = "force-dynamic";
 
@@ -173,10 +173,16 @@ export default async function Page({
       </div>
 
       {/* DOM order is forms first, preview second — matching the desktop
-          layout (forms left, sticky preview right). On mobile the preview
-          still shows first via order utilities. */}
+          layout (tabbed editor left, sticky preview right; the sticky
+          publish bar above stays visible in every tab). On mobile the
+          preview still shows first via order utilities. Panels stay
+          mounted (hidden only) so autosave/preview keep reading fields. */}
       <div className="mt-10 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      <div className="order-2 min-w-0 space-y-6 xl:order-1">
+      <div className="order-2 min-w-0 xl:order-1">
+      <EditorTabs siteId={site!.id}
+        initialTab={nameFieldError ? "details" : textFieldError ? "content" : undefined}
+        panels={[
+          { id: "content", label: "Content & offers", node: (<>
       <section className="panel p-6 sm:p-8">
         <Eyebrow>Suggestion cards</Eyebrow>
         <h2 className="display-md mt-2.5">Suggestion cards for {site!.template.name}</h2>
@@ -286,6 +292,8 @@ Ready-made prompts for this template. Your own edits stay safe.
         </ol>
       </section>
 
+          </>) },
+          { id: "details", label: "Business details", node: (
       <section className="panel p-6 sm:p-8">
         <Eyebrow>On the site</Eyebrow>
         <h2 className="display-md mt-2.5">Business details</h2>
@@ -332,45 +340,9 @@ Ready-made prompts for this template. Your own edits stay safe.
           </div>
         </form>
       </section>
-
-      </div>
-
-      <aside aria-label="Your website, live view" className="order-1 min-w-0 xl:sticky xl:top-24 xl:order-2 xl:max-h-[calc(100vh-7.5rem)] xl:overflow-y-auto xl:pr-1">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 className="display-md">Live view</h2>
-        <p className="text-sm text-ink-soft">Updates as you type. Visitors see the last published version.</p>
-      </div>
-      <div id="preview" className="browser-frame mt-4 scroll-mt-48 xl:scroll-mt-40">
-        <div className="browser-bar">
-          <span className="browser-dot" aria-hidden />
-          <span className="browser-dot" aria-hidden />
-          <span className="browser-dot" aria-hidden />
-          <span className="browser-url">
-            {published && site!.subdomain ? `${appUrl().replace("https://", "")}/site/${site!.subdomain}` : `${site!.name} — draft`}
-          </span>
-          <span className="ml-auto">
-            <Badge tone={published ? "active" : "neutral"}>{published ? "Published" : "Draft"}</Badge>
-          </span>
-        </div>
-        <div className="bg-paper-deep/50 p-3 sm:p-5">
-          <ClickToEdit><BuilderPreview siteId={site!.id} initialMobile={site!.previewMode === "MOBILE"}>
-            <LiveSitePreview key={`${site!.updatedAt.toISOString()}-${site!.template.slug}-${media.map((m) => m.id).join(",")}`} template={site!.template} name={site!.name} category={site!.category} city={site!.city}
-              phone={site!.phone} whatsapp={site!.whatsapp} services={site!.services} content={content}
-              photos={media.map((m) => `/api/media/${m.id}`)} />
-          </BuilderPreview></ClickToEdit>
-          <SeoScore />
-        </div>
-      </div>
-      {published && (
-        <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          This is your working copy. Your live website shows the last published version until you republish.
-        </p>
-      )}
-      </aside>
-
-      </div>
-
-      <section className="panel mt-8 p-6 sm:p-8">
+          ) },
+          { id: "photos", label: media.length ? `Photos · ${media.length}` : "Photos", node: (
+      <section className="panel p-6 sm:p-8">
         <Eyebrow>Photos</Eyebrow>
         <h2 className="display-md mt-2.5">Your photos</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
@@ -397,7 +369,9 @@ JPG, PNG or WebP — up to 10 at a time, large phone photos are shrunk automatic
         )}
       </section>
 
-      <section className="panel mt-8 p-6 sm:p-8">
+          ) },
+          { id: "history", label: "History", node: (
+      <section className="panel p-6 sm:p-8">
         <Eyebrow>History</Eyebrow>
         <h2 className="display-md mt-2.5">Version history</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
@@ -444,7 +418,9 @@ Restore a version to your draft, or roll back your live website.
         </ul>
       </section>
 
-      <section className="band-ink mt-8 rounded-2xl p-6 sm:p-8">
+          ) },
+          { id: "publish", label: "Publish", node: (
+      <section className="band-ink rounded-2xl p-6 sm:p-8">
         <MetaLabel as="p" className="text-paper/60">Go live</MetaLabel>
         <h2 className="display-md mt-2.5 text-paper">Publish</h2>
         <ul className="mt-6 divide-y divide-white/12 border-y border-white/12 text-sm leading-relaxed">
@@ -499,6 +475,45 @@ Restore a version to your draft, or roll back your live website.
           )}
         </div>
       </section>
+          ) },
+        ]} />
+      </div>
+
+      <aside aria-label="Your website, live view" className="order-1 min-w-0 xl:sticky xl:top-24 xl:order-2 xl:max-h-[calc(100vh-7.5rem)] xl:overflow-y-auto xl:pr-1">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h2 className="display-md">Live view</h2>
+        <p className="text-sm text-ink-soft">Updates as you type. Visitors see the last published version.</p>
+      </div>
+      <div id="preview" className="browser-frame mt-4 scroll-mt-48 xl:scroll-mt-40">
+        <div className="browser-bar">
+          <span className="browser-dot" aria-hidden />
+          <span className="browser-dot" aria-hidden />
+          <span className="browser-dot" aria-hidden />
+          <span className="browser-url">
+            {published && site!.subdomain ? `${appUrl().replace("https://", "")}/site/${site!.subdomain}` : `${site!.name} — draft`}
+          </span>
+          <span className="ml-auto">
+            <Badge tone={published ? "active" : "neutral"}>{published ? "Published" : "Draft"}</Badge>
+          </span>
+        </div>
+        <div className="bg-paper-deep/50 p-3 sm:p-5">
+          <ClickToEdit><BuilderPreview siteId={site!.id} initialMobile={site!.previewMode === "MOBILE"}>
+            <LiveSitePreview key={`${site!.updatedAt.toISOString()}-${site!.template.slug}-${media.map((m) => m.id).join(",")}`} template={site!.template} name={site!.name} category={site!.category} city={site!.city}
+              phone={site!.phone} whatsapp={site!.whatsapp} services={site!.services} content={content}
+              photos={media.map((m) => `/api/media/${m.id}`)} />
+          </BuilderPreview></ClickToEdit>
+          <SeoScore />
+        </div>
+      </div>
+      {published && (
+        <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+          This is your working copy. Your live website shows the last published version until you republish.
+        </p>
+      )}
+      </aside>
+
+      </div>
+
     </div>
   );
 }
