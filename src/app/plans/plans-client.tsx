@@ -107,7 +107,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
           {GOALS.map(([label, slugs]) => (
             <button key={label} type="button" aria-pressed={goal === label}
               onClick={() => { setGoal(label); setSelected(slugs.filter((x) => plans.some((p) => p.slug === x))); }}
-              className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${goal === label ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-semibold ${goal === label ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
               {label}
             </button>
           ))}
@@ -119,7 +119,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
           return (
             <article key={p.id} id={`plan-${p.slug}`} className={`scroll-mt-24 ${recommended
               ? "relative my-4 grid gap-6 rounded-3xl border border-accent/50 bg-accent-soft/40 px-5 py-9 shadow-[0_18px_40px_-24px_rgba(37,99,235,.45)] sm:px-7 md:grid-cols-12 md:gap-6 lg:gap-8"
-              : "grid gap-6 border-b border-line py-9 transition-colors hover:bg-surface-2 md:grid-cols-12 md:gap-6 lg:gap-8 lg:px-3"}`}>
+              : "grid gap-6 border-b border-line px-5 py-9 transition-colors hover:bg-surface-2 sm:px-7 md:grid-cols-12 md:gap-6 lg:gap-8"}`}>
               <div className="md:col-span-4">
                 <p className="flex flex-wrap items-center gap-3">
                   <span className="numeral text-5xl text-brass">{String(i + 1).padStart(2, "0")}</span>
@@ -142,7 +142,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
                   );
                 })}
               </ul>
-              <div className="md:col-span-3 md:pt-7 md:text-right">
+              <div className="min-w-0 md:col-span-3 md:pt-7 md:text-right">
                 <p>
                   <span className="text-[28px] leading-none font-bold tracking-tight tabular-nums">{rupees(yearly ? p.yearlyPaise : p.monthlyPaise)}</span>{" "}
                   <span className="text-sm text-ink-soft">/ {yearly ? "year" : "month"}</span>
@@ -152,11 +152,11 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
                     ? `${monthlyEquivalent(p.yearlyPaise)} / month, billed yearly${p.yearlyPaise < p.monthlyPaise * 12 ? ` · you save ${rupees(p.monthlyPaise * 12 - p.yearlyPaise)} a year` : ""}`
                     : `${rupees(p.yearlyPaise)} / year if you switch`}
                 </p>
-                <Link href={planCtaHref(`/checkout?plan=${p.slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}`, signedIn)} className={`${buttonVariants({ size: "md", variant: recommended ? "primary" : "outline" })} mt-5 md:w-full md:justify-center lg:w-auto`}>
+                <Link href={planCtaHref(`/checkout?plan=${p.slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}`, signedIn)} className={`${buttonVariants({ size: "md", variant: recommended ? "primary" : "outline" })} mt-5 w-full justify-center`}>
                   {choosePlanLabel(p.name, signedIn)} <ArrowRight size={15} aria-hidden />
                 </Link>
                 <button type="button" aria-pressed={selected.includes(p.slug)} onClick={() => toggle(p.slug)}
-                  className={`mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors md:w-full lg:ml-2 lg:w-auto ${selected.includes(p.slug) ? "border-accent bg-accent-soft text-accent-deep" : "border-line-strong bg-surface text-ink-soft hover:border-ink hover:text-ink"}`}>
+                  className={`mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors ${selected.includes(p.slug) ? "border-accent bg-accent-soft text-accent-deep" : "border-line-strong bg-surface text-ink-soft hover:border-ink hover:text-ink"}`}>
                   {selected.includes(p.slug) ? <Check size={15} aria-hidden /> : <Plus size={15} aria-hidden />}
                   {selected.includes(p.slug) ? "Selected" : "Add service"}
                 </button>

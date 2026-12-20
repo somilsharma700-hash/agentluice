@@ -294,7 +294,7 @@ export default async function AdminOverview() {
                 <li key={o.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 py-2.5 text-sm">
                   <span className="min-w-0">
                     <Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link>
-                    <span className="block text-xs break-all text-ink-soft">{o.user.email}</span>
+                    <span className="block truncate text-xs text-ink-soft" title={o.user.email}>{o.user.email}</span>
                   </span>
                   <span className="min-w-0 text-ink-soft">{o.itemName}</span>
                   <span className="ml-auto flex items-center gap-2">
@@ -316,7 +316,7 @@ export default async function AdminOverview() {
                 <li key={l.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 py-3 text-sm">
                   {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <Link href="/admin/crm#leads" className="font-medium hover:underline">{l.name}</Link>}
                   <Badge>{l.interest}</Badge>
-                  <span className="min-w-0 break-all text-ink-soft">{l.business} · {l.email}</span>
+                  <span className="min-w-0 truncate text-ink-soft" title={`${l.business} · ${l.email}`}>{l.business} · {l.email}</span>
                   <span className="ml-auto text-xs text-ink-faint tabular-nums">{fmtDate(l.createdAt)}</span>
                 </li>
               ))}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Globe, MessageCircle, Sparkles, Megaphone, Share2,
   LayoutTemplate, Link2, Bell, ReceiptText, LifeBuoy, ShieldCheck,
@@ -51,6 +52,8 @@ export function isNavActive(pathname: string, href: string) {
  *  clear active state. Same data drives the mobile drawer. */
 export function DashboardSidebarNav({ sections }: { sections: DashNavSection[] }) {
   const pathname = usePathname();
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => { setPending(null); }, [pathname]);
   return (
     <nav aria-label="Dashboard" className="px-2 pb-2">
       {sections.map((section) => (
@@ -61,11 +64,12 @@ export function DashboardSidebarNav({ sections }: { sections: DashNavSection[] }
           <ul className="space-y-0.5">
             {section.items.map((item) => {
               const Icon = ICONS[item.icon] ?? LayoutDashboard;
-              const active = isNavActive(pathname, item.href);
+              const active = pending ? pending === item.href : isNavActive(pathname, item.href);
               return (
                 <li key={`${section.title}-${item.label}`}>
                   <Link
                     href={item.href}
+                    onClick={() => setPending(item.href)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors",
@@ -106,6 +110,8 @@ export function DashboardDrawerNav({ sections, onNavigate }: {
   onNavigate: () => void;
 }) {
   const pathname = usePathname();
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => { setPending(null); }, [pathname]);
   return (
     <div className="px-3 pb-3">
       {sections.map((section) => (
@@ -116,12 +122,12 @@ export function DashboardDrawerNav({ sections, onNavigate }: {
           <ul className="space-y-0.5">
             {section.items.map((item) => {
               const Icon = ICONS[item.icon] ?? LayoutDashboard;
-              const active = isNavActive(pathname, item.href);
+              const active = pending ? pending === item.href : isNavActive(pathname, item.href);
               return (
                 <li key={`${section.title}-${item.label}`}>
                   <Link
                     href={item.href}
-                    onClick={onNavigate}
+                    onClick={() => { setPending(item.href); onNavigate(); }}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 text-sm",

@@ -69,17 +69,17 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
             <section key={col} aria-label={label(TASK_LABEL, col)} className={`panel min-w-0 overflow-hidden ${colTasks.length === 0 ? "max-md:opacity-70" : ""}`}>
               <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">
                 {label(TASK_LABEL, col)}
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colTasks.length}</span>
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colTasks.length}</span>
               </MetaLabel>
               <div className="space-y-2 p-2">
                 {colTasks.map((t) => (
-                  <article key={t.id} className="min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5 break-words">
-                    <p className="text-sm font-semibold capitalize">{t.service}</p>
-                    <p className="mt-0.5 text-[13px] text-ink-soft">
+                  <article key={t.id} className="min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5">
+                    <p className="truncate text-sm font-semibold capitalize" title={t.service}>{t.service}</p>
+                    <p className="mt-0.5 truncate text-[13px] text-ink-soft">
                       <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
-                      {" · "}<span className="break-all">{t.user.email}</span>
                     </p>
-                    <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-ink-soft">
+                    <p className="truncate text-[13px] text-ink-soft" title={t.user.email}>{t.user.email}</p>
+                    <p className="mt-1 flex min-h-8 flex-wrap content-start gap-x-2 text-xs leading-4 text-ink-soft">
                       <span>{t.assignee ? `Owner: ${t.assignee}` : "Unassigned"}</span>
                       <span>{t.deliveryMode.replaceAll("_", " ").toLowerCase()}</span>
                       {t.dueAt && <span className={overdue(t.dueAt, col === "LIVE") ? "font-semibold text-brick" : ""}>
@@ -172,17 +172,17 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
             <section key={col} aria-label={label(DELIVERABLE_LABEL, col)} className="panel min-w-0 overflow-hidden">
               <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">
                 {label(DELIVERABLE_LABEL, col)}
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colItems.length}</span>
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colItems.length}</span>
               </MetaLabel>
               <div className="space-y-2 p-2">
                 {colItems.map((d) => (
-                  <article key={d.id} className="min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5 break-words">
-                    <p className="text-sm font-semibold">{d.title}</p>
-                    <p className="mt-0.5 text-[13px] text-ink-soft">
+                  <article key={d.id} className="min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5">
+                    <p className="truncate text-sm font-semibold" title={d.title}>{d.title}</p>
+                    <p className="mt-0.5 truncate text-[13px] text-ink-soft">
                       <Link href={`/admin/clients/${d.user.id}`} className="font-medium text-accent-deep hover:underline">{d.user.name}</Link>
                       {" · "}{d.service} · {fmtDate(d.createdAt)}
                     </p>
-                    <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-ink-soft">
+                    <p className="mt-1 flex min-h-8 flex-wrap content-start gap-x-2 text-xs leading-4 text-ink-soft">
                       <span>{d.assignee ? `Owner: ${d.assignee}` : "Unassigned"}</span>
                       {d.dueAt && <span className={overdue(d.dueAt, col === "DELIVERED") ? "font-semibold text-brick" : ""}>
                         Due {fmtDate(d.dueAt)}{overdue(d.dueAt, col === "DELIVERED") ? " · overdue" : ""}</span>}

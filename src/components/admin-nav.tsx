@@ -65,6 +65,8 @@ export function AdminNav({ counts, allowed, userName, role }: {
   const [open, setOpen] = useState(false);
   const [hash, setHash] = useState("");
   const [tab, setTab] = useState("");
+  const [synced, setSynced] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   // Close via Escape / overlay / X returns focus to the Menu trigger
@@ -82,6 +84,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
     const sync = () => {
       setHash(window.location.hash);
       setTab(new URLSearchParams(window.location.search).get("tab") ?? "");
+      setSynced(true);
     };
     sync();
     window.addEventListener("hashchange", sync);
@@ -94,7 +97,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
     .filter((s) => s.items.length > 0), [allowed]);
 
   // Close on navigation; lock scroll + Escape while the drawer is open.
-  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => { setOpen(false); setPendingHref(null); }, [pathname]);
   useScrollLock(open);
   useEffect(() => {
     if (!open) return;
@@ -110,9 +113,13 @@ export function AdminNav({ counts, allowed, userName, role }: {
   // by hash; with no/unknown hash the default section (leads)
   // highlights instead of none/all.
   const isActive = (href: string) => {
+    // Clicked item lights immediately and alone; the old section must
+    // not stay lit beside it while the next page loads (dual flash).
+    if (pendingHref) return href === pendingHref;
     const [path, frag] = href.split("#");
     if (frag) {
       if (pathname !== path) return false;
+      if (!synced) return false; // no wrong Leads flash before tab sync
       // CRM renders one ?tab= section; HashScroll rewrites #orders to
       // ?tab=orders and drops the hash, so the tab param is the truth.
       // A CRM tab with no sidebar item (delivery/deliverables/clients)
@@ -149,7 +156,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
                 const Icon = item.icon;
                 return (
                   <li key={`${item.href}-${item.label}`}>
-                    <Link href={item.href} onClick={() => setOpen(false)}
+                    <Link href={item.href} onClick={() => { setOpen(false); setPendingHref(item.href); }}
                       aria-current={active ? "page" : undefined}
                       aria-label={count > 0 ? `${item.label}, ${count} ${item.countLabel}` : undefined}
                       className={cn(
@@ -172,10 +179,10 @@ export function AdminNav({ counts, allowed, userName, role }: {
           </div>
         ))}
       </nav>
-      <div className="flex items-center gap-2 border-t border-line px-3.5 py-1.5">
-        {userName && <p className="min-w-0 flex-1 truncate text-sm font-semibold">{userName}</p>}
+      <div className="border-t border-line px-3.5 py-2">
+        {userName && <p className="text-[13px] leading-snug font-semibold break-words" title={userName}>{userName}</p>}
         <form action={logoutAction}>
-          <button className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] lg:min-h-9 font-medium whitespace-nowrap text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink">
+          <button className="mt-0.5 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] lg:min-h-9 font-medium whitespace-nowrap text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink">
             <LogOut size={15} aria-hidden /> Log out
           </button>
         </form>

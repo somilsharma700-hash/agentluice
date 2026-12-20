@@ -96,7 +96,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
               <span className={`text-xs font-medium tabular-nums ${waitLabel(t).includes("past") ? "text-brick" : "text-ink-faint"}`}>{waitLabel(t)}</span>
               <p className="ml-auto text-xs text-ink-faint tabular-nums">
                 <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
-                {" · "}<span className="break-all">{t.user.email}</span>{t.workspace ? ` · ${t.workspace.title}` : ""} · {t.createdAt.toLocaleString("en-IN")}
+                {" · "}<span className="break-words" title={t.user.email}>{t.user.email}</span>{t.workspace ? ` · ${t.workspace.title}` : ""} · {t.createdAt.toLocaleString("en-IN")}
               </p>
             </div>
             <div className="px-3.5 py-2.5">
