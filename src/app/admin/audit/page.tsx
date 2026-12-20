@@ -33,15 +33,15 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
   ]);
   return (
     <div className="rise">
-      <div className="mt-5 border-b border-line pb-4">
+      <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Audit</Eyebrow>
-        <h1 className="display-md mt-2">Audit log</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+        <h1 className="display-md mt-0.5">Audit log</h1>
+        <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">
 Newest team actions first.
         </p>
       </div>
       {(parkedJobs > 0 || queuedJobs > 0) && (
-        <section className="panel mt-5 p-5">
+        <section className="panel mt-3 p-3">
           <h2 className="text-base font-semibold">Background jobs waiting ({parkedJobs + queuedJobs})</h2>
           <p className="mt-1 text-sm leading-relaxed text-ink-soft">
             {parkedJobs > 0 && <>{parkedJobs} parked because the email/AI provider is not connected yet — kept safely, sent when it connects, stale email expires after 72 hours. </>}
@@ -50,7 +50,7 @@ Newest team actions first.
         </section>
       )}
       {deadJobs.length > 0 && (
-        <section className="panel mt-5 p-5">
+        <section className="panel mt-3 p-3">
           <h2 className="text-base font-semibold">Failed background jobs ({deadJobs.length})</h2>
           <p className="mt-1 text-sm text-ink-soft">These emails or AI jobs failed after all retries. Fix the cause, then requeue.</p>
           <ul className="mt-3 divide-y divide-line text-sm">
@@ -69,11 +69,11 @@ Newest team actions first.
           </ul>
         </section>
       )}
-      <div className="mt-5">
+      <div className="mt-3">
         <AdminSearch action="/admin/audit" q={q} placeholder="Actor, action, or detail…" />
       </div>
-      <section className="panel mt-4 overflow-hidden px-4 py-1.5">
-        <Table className="text-[13px] [&_td]:py-2 [&_th]:py-2">
+      <section className="panel mt-3 overflow-hidden px-4 py-1.5">
+        <Table className="text-[13px] [&_td]:py-1.5 [&_th]:py-1.5">
           <thead>
             <tr><Th>Time</Th><Th>Actor</Th><Th>Action</Th><Th>Detail</Th></tr>
           </thead>
@@ -81,9 +81,9 @@ Newest team actions first.
             {logs.map((l) => (
               <tr key={l.id} className="transition-colors hover:bg-surface-2">
                 <Td className="font-mono text-xs whitespace-nowrap text-ink-soft tabular-nums">{l.createdAt.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</Td>
-                <Td className="font-medium break-all">{l.actor}</Td>
-                <Td className="font-mono text-xs font-semibold">{l.action}</Td>
-                <Td className="text-ink-soft">{l.detail}</Td>
+                <Td className="max-w-56 truncate font-medium" title={l.actor}>{l.actor}</Td>
+                <Td className="text-[13px] font-semibold whitespace-nowrap">{l.action.replaceAll("-", " ").replaceAll("_", " ")}</Td>
+                <Td className="max-w-md truncate text-ink-soft" title={l.detail}>{l.detail}</Td>
               </tr>
             ))}
             {logs.length === 0 && (

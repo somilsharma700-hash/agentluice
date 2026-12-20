@@ -132,7 +132,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 152px; }
 .admin-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-paper-muted); }
 .admin-shell .display-md { font-size: clamp(1.15rem, 1.6vw, 1.35rem); line-height: 1.2; }
 .admin-shell .display-lg { font-size: clamp(1.3rem, 2vw, 1.6rem); line-height: 1.15; }
-.admin-shell table th, .admin-shell table td { padding-block: .5rem; }
+.admin-shell table th, .admin-shell table td { padding-block: .375rem; }
+.admin-shell .eyebrow { font-size: 11px; }
+.admin-shell details > summary { min-height: 36px; display: flex; align-items: center; }
 .admin-shell .panel { border-radius: 10px; }
 
 /* Tablet range (768-1279px, docs/59: tablet was neglected).

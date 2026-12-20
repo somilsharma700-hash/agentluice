@@ -255,7 +255,7 @@ export default async function AdminOverview() {
         );
       })()}
       {(canLeads || canMoney) && (
-      <section aria-label="14 day trend" className="panel mt-3 p-4">
+      <section aria-label="14 day trend" className="panel mt-3 p-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-semibold">{canLeads && canMoney ? "Leads & revenue" : canLeads ? "Leads" : "Revenue"} — last 14 days</h2>
           <p className="text-xs text-ink-soft">
@@ -291,7 +291,7 @@ export default async function AdminOverview() {
         <section className="panel overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-[15px] font-semibold tracking-tight">Recent orders</h2><Link href="/admin/crm#orders" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
           {recentOrders.length ? (
-            <div className="px-4 py-1.5 [&_td]:py-2 [&_th]:py-2">
+            <div className="px-4 py-1.5 [&_td]:py-1.5 [&_th]:py-1.5">
               <Table>
                 <thead><tr><Th>Client</Th><Th>Item</Th><Th className="text-right">Amount</Th><Th>Status</Th></tr></thead>
                 <tbody>

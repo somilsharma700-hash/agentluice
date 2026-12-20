@@ -57,14 +57,14 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   ];
   return (
     <div className="rise">
-      <div className="mt-5 border-b border-line pb-4">
+      <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Support</Eyebrow>
-        <h1 className="display-md mt-2">Support queue</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">High priority first, then oldest unanswered. Internal target: first reply in 24h, resolved in 72h.{overdue ? ` ${overdue} past target.` : ""}</p>
+        <h1 className="display-md mt-0.5">Support queue</h1>
+        <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">High priority first, then oldest unanswered. Internal target: first reply in 24h, resolved in 72h.{overdue ? ` ${overdue} past target.` : ""}</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
         <AdminSearch action="/admin/support" q={q} placeholder="Subject, message, client…"
           hidden={status ? { s: status } : undefined} />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
@@ -78,17 +78,17 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
           ))}
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter by priority">
+      <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Filter by priority">
         {[["", "All priorities"], ["HIGH", "High"], ["MEDIUM", "Medium"], ["LOW", "Low"]].map(([v, l]) => (
           <Link key={v || "all"} href={`/admin/support?${new URLSearchParams({ ...(status ? { s: status } : {}), ...(q ? { q } : {}), ...(v ? { p: v } : {}) })}`}
             aria-current={prio === v ? "true" : undefined}
             className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1 text-[13px] font-medium ${prio === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>{l}</Link>
         ))}
       </div>
-      <div className="mt-5 space-y-3">
+      <div className="mt-3 space-y-2.5">
         {sorted.map((t) => (
           <article key={t.id} className="panel overflow-hidden">
-            <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-line px-3.5 py-2.5">
               <h2 className="text-sm font-semibold">{t.subject}</h2>
               <Badge tone={t.status === "RESOLVED" ? "active" : "pending"}>{t.status}</Badge>
               <Badge tone={t.priority === "HIGH" ? "expired" : t.priority === "LOW" ? "neutral" : "pending"}>{t.priority}</Badge>
@@ -99,7 +99,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
                 {" · "}<span className="break-all">{t.user.email}</span>{t.workspace ? ` · ${t.workspace.title}` : ""} · {t.createdAt.toLocaleString("en-IN")}
               </p>
             </div>
-            <div className="px-4 py-3">
+            <div className="px-3.5 py-2.5">
             <MetaLabel as="p" className="text-ink-faint">Customer</MetaLabel>
             <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{t.body}</p>
             {t.replies.map((r) => (
@@ -111,7 +111,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
               </div>
             ))}
             {editable && (
-              <form action={adminTicketTriageAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
+              <form action={adminTicketTriageAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
                 <input type="hidden" name="id" value={t.id} />
                 <input type="hidden" name="returnTo" value="/admin/support" />
                 <div>
@@ -131,7 +131,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
               </form>
             )}
             {editable && (
-              <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
+              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
                 <form action={adminSupportReplyAction} className="flex min-w-0 flex-1 basis-full items-end gap-2 sm:basis-auto">
                   <input type="hidden" name="id" value={t.id} />
                   <input type="hidden" name="returnTo" value="/admin/support" />

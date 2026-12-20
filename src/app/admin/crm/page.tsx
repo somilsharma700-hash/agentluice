@@ -21,7 +21,7 @@ import { adminCreateLeadAction } from "@/lib/admin-actions";
 import { HashScroll } from "@/components/hash-scroll";
 export const dynamic = "force-dynamic";
 const sel = "max-w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
-const dense = "crm-cards mt-2 text-[13px] [&_td]:py-2 [&_th]:py-2";
+const dense = "crm-cards mt-2 text-[13px] [&_td]:py-1.5 [&_th]:py-1.5";
 // 10/section: six sections render on one page, 20 each made ~587KB HTML (doc 115).
 const PAGE = 10;
 
@@ -81,7 +81,7 @@ function FilterChips({ param, current, options, params, anchor }: {
     return `/admin/crm${qs ? `?${qs}` : ""}#${anchor}`;
   };
   return (
-    <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+    <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
       {options.map(([value, labelText, count]) => {
         const active = current === value;
         return (
@@ -206,13 +206,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <div className="rise min-w-0 max-w-full">
       <HashScroll tabs={["leads", "orders", "delivery", "deliverables", "domains", "clients"]} />
-      <div className="mt-5 border-b border-line pb-4">
+      <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · CRM</Eyebrow>
-        <h1 className="display-md mt-2">CRM</h1>
+        <h1 className="display-md mt-0.5">CRM</h1>
 <p className="mt-1 text-sm text-ink-soft">Leads, orders, delivery and domains — one queue.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
-      <div className="mt-4 flex flex-wrap items-end gap-3">
+      <div className="mt-3 flex flex-wrap items-end gap-2">
         <AdminSearch action="/admin/crm" q={q} placeholder="Search name, email, domain"
           hidden={{ tab, ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}) }} />
         <span className="flex flex-wrap gap-2">
@@ -222,7 +222,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </div>
 
       <nav aria-label="CRM sections"
-        className="mt-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
+        className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
         {[
           ["leads", "Leads", leadTotal], ["orders", "Orders", orderTotal],
           ["delivery", "Delivery", taskTotal], ["deliverables", "Deliverables", deliverableTotal],
@@ -230,14 +230,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         ].map(([id, labelText, count]) => (
           <a key={id} href={`/admin/crm?${new URLSearchParams({ tab: String(id), ...(q ? { q } : {}) })}`}
             aria-current={tab === id ? "page" : undefined}
-            className={`panel block px-3 py-2.5 transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
-            <span className="block text-xl leading-none font-semibold tabular-nums">{count}</span>
-            <span className="mt-1 block text-xs font-medium text-ink-soft">{labelText}</span>
+            className={`panel flex min-h-11 items-baseline gap-2 px-3 py-2 transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
+            <span className="text-lg leading-none font-semibold tabular-nums">{count}</span>
+            <span className="text-xs font-medium text-ink-soft">{labelText}</span>
           </a>
         ))}
       </nav>
 
-      {tab === "leads" && (<section id="leads" className="panel mt-4 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "leads" && (<section id="leads" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Leads & enquiries <span className="text-ink-soft tabular-nums">({leadTotal})</span></h2>
         <FilterChips param="ls" current={ls} params={params} anchor="leads" options={[
           ["", "All", totalOf(leadByStatus)],
@@ -248,7 +248,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           ["CONVERTED", "Converted", countOf(leadByStatus, "CONVERTED")],
           ["LOST", "Lost", countOf(leadByStatus, "LOST")],
         ]} />
-        <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[13px]">
+        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
           <span className="font-semibold text-ink-soft">Saved views:</span>
           {[["", "All leads"], ["new", "New"], ["overdue", "Follow-up overdue"], ["unassigned", "Unassigned"]].map(([v, label]) => (
             <a key={v || "all"} href={`/admin/crm?${new URLSearchParams({ tab: "leads", ...(q ? { q } : {}), ...(v ? { view: v } : {}) })}#leads`}
@@ -257,7 +257,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           ))}
         </p>
         {can(admin.role, "leads:create") && (
-          <details className="mt-3 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5">
+          <details className="mt-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2">
             <summary className="cursor-pointer text-[13px] font-semibold text-accent-deep">Add a lead manually (phone / walk-in)</summary>
             <form action={adminCreateLeadAction} className="mt-3 flex flex-wrap items-end gap-2">
               <input name="name" required placeholder="Name" aria-label="Lead name" className={`${inputCls} max-w-full w-40 py-1.5 text-[13px]`} />
@@ -352,7 +352,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="lp" page={lp} total={leadTotal} params={params} anchor="leads" />
       </section>)}
 
-      {tab === "orders" && (<section id="orders" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "orders" && (<section id="orders" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({orderTotal})</span></h2>
         <FilterChips param="os" current={os} params={params} anchor="orders" options={[
           ["", "All", totalOf(orderByStatus)],
@@ -423,7 +423,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="op" page={op} total={orderTotal} params={params} anchor="orders" />
       </section>)}
 
-      {tab === "delivery" && (<section id="delivery" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "delivery" && (<section id="delivery" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Service delivery queue <span className="text-ink-soft tabular-nums">({taskTotal})</span></h2>
         <FilterChips param="ts" current={ts} params={params} anchor="delivery" options={[
           ["", "All", totalOf(taskByStatus)],
@@ -464,7 +464,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="tp" page={tp} total={taskTotal} params={params} anchor="delivery" />
       </section>)}
 
-      {tab === "deliverables" && (<section id="deliverables" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "deliverables" && (<section id="deliverables" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Deliverables for client approval <span className="text-ink-soft tabular-nums">({deliverableTotal})</span></h2>
         {can(admin.role, "delivery:edit") && (
         <form action={adminDeliverableAction} className="mt-3 flex min-w-0 flex-wrap items-end gap-2">
@@ -528,7 +528,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="delp" page={delp} total={deliverableTotal} params={params} anchor="deliverables" />
       </section>)}
 
-      {tab === "domains" && (<section id="domains" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "domains" && (<section id="domains" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Domains ({domainTotal})</h2>
         {domains.length ? (
           <Table className={dense}>
@@ -567,10 +567,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="dp" page={dp} total={domainTotal} params={params} anchor="domains" />
       </section>)}
 
-      {tab === "clients" && (<section id="clients" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "clients" && (<section id="clients" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Clients <span className="text-ink-soft tabular-nums">({clientTotal})</span></h2>
         {clients.length ? (
-          <div className="mt-2 min-w-0 max-w-full text-[13px] [&_td]:py-2 [&_th]:py-2">
+          <div className="mt-2 min-w-0 max-w-full text-[13px] [&_td]:py-1.5 [&_th]:py-1.5">
             <ClientsTable rows={clients.map((c) => ({ id: c.id, name: c.name + (c.disabled ? " (disabled)" : ""), email: c.email + (c.phone ? ` · ${c.phone}` : ""), services: c.subscriptions.filter((x) => isActive(x)).map((x) => x.currentPeriodEnd <= new Date() ? `${x.plan.name} (grace, renew soon)` : x.plan.name).join(", ") || "—", orders: c._count.orders, sites: c._count.sites, joined: fmtDate(c.createdAt) }))} />
           </div>
         ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No clients{q ? " match that search" : " yet"}.</p>}

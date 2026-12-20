@@ -55,10 +55,10 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
   const chips: [string, string][] = [["", "All clients"], ["active", "Active plan"], ["no-plan", "No active plan"], ["disabled", `Disabled (${disabledCount})`]];
   return (
     <div className="rise">
-      <div className="mt-5 border-b border-line pb-4">
+      <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Clients</Eyebrow>
-        <h1 className="display-md mt-2">Clients</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Open a client for services, orders and invoices.</p>
+        <h1 className="display-md mt-0.5">Clients</h1>
+        <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">Open a client for services, orders and invoices.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
@@ -88,8 +88,8 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
           ))}
         </div>
       </div>
-      <section className="panel mt-4 overflow-hidden px-4 py-1.5">
-        <Table className="text-[13px] [&_td]:py-2 [&_th]:py-2">
+      <section className="panel mt-3 overflow-hidden px-4 py-1.5">
+        <Table className="text-[13px] [&_td]:py-1.5 [&_th]:py-1.5">
           <thead><tr>
             <Th>Client</Th><Th>Active services</Th><Th className="text-right">Paid total (real)</Th>
             <Th>Websites</Th><Th>Domains</Th><Th>Tickets</Th><Th>Joined</Th><Th>Profile</Th>

@@ -25,7 +25,7 @@ import { ConfirmButton } from "@/components/admin-confirm";
 export const dynamic = "force-dynamic";
 
 const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
-const dense = "mt-2 text-[13px] [&_td]:py-2 [&_th]:py-2";
+const dense = "mt-2 text-[13px] [&_td]:py-1.5 [&_th]:py-1.5";
 const h2 = "flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight";
 const empty = "mt-3 rounded-xl border border-dashed border-line-strong px-4 py-4 text-center text-sm text-ink-soft";
 
@@ -48,13 +48,13 @@ export default async function ClientProfile({
   if (!isProfilePurpose(purpose)) {
     return (
       <div className="rise">
-        <div className="mt-5 border-b border-line pb-4">
+        <div className="mt-2 border-b border-line pb-3">
           <Eyebrow><Link href="/admin/clients" className="hover:underline">Admin · Clients</Link> · Profile</Eyebrow>
-          <h1 className="display-md mt-2">Open client profile</h1>
-          <p className="mt-1.5 text-[15px] text-ink-soft">Pick a reason — opening is recorded in the audit log.</p>
+          <h1 className="display-md mt-0.5">Open client profile</h1>
+          <p className="mt-0.5 text-sm text-ink-soft">Pick a reason — opening is recorded in the audit log.</p>
         </div>
         {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
-        <ul className="panel mt-4 divide-y divide-line overflow-hidden">
+        <ul className="panel mt-3 divide-y divide-line overflow-hidden">
           {PROFILE_PURPOSES.map((pp) => (
             <li key={pp}>
               <Link href={`/admin/clients/${id}?purpose=${pp}`}
@@ -157,7 +157,7 @@ export default async function ClientProfile({
     : groups.has("services"));
   return (
     <div className="rise">
-      <div className="mt-5 border-b border-line pb-4">
+      <div className="mt-2 border-b border-line pb-3">
         <Eyebrow><Link href="/admin/clients" className="hover:underline">Admin · Clients</Link> · Profile</Eyebrow>
         <div className="mt-2 flex flex-wrap items-center gap-2.5">
           <h1 className="display-md">{c.name}</h1>
@@ -165,7 +165,7 @@ export default async function ClientProfile({
           {c.emailVerifiedAt ? <Badge tone="active">Email verified</Badge> : <Badge tone="pending">Email not verified</Badge>}
           {c.mustChangePassword && <Badge tone="pending">Must change password</Badge>}
         </div>
-        <p className="mt-1.5 text-[15px] text-ink-soft">
+        <p className="mt-0.5 text-sm text-ink-soft">
           <a className="underline" href={`mailto:${c.email}`}>{c.email}</a>
           {c.phone && <> · <a className="underline" href={`tel:${c.phone}`}>{c.phone}</a>
             {" · "}<a className="underline" href={`https://wa.me/${c.phone.replace(/[^0-9]/g, "")}`}>WhatsApp</a></>}
@@ -189,7 +189,7 @@ export default async function ClientProfile({
           <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink-soft hover:border-accent hover:text-accent-deep">{label}</a>
         ))}
       </nav>
-      <dl className="panel mt-4 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
+      <dl className="panel mt-3 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
         {stats.map(([t, v, sub], i) => (
           <div key={t} className={`px-4 py-3 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
             <MetaLabel as="dt" className="text-ink-soft">{t}</MetaLabel>
@@ -200,7 +200,7 @@ export default async function ClientProfile({
       </dl>
 
       {groups.has("actions") && (
-        <section id="actions" className="panel mt-4 scroll-mt-44 p-4 sm:scroll-mt-36" aria-label="Account actions">
+        <section id="actions" className="panel mt-3 scroll-mt-44 p-4 sm:scroll-mt-36" aria-label="Account actions">
           <h2 className={h2}>Account actions</h2>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             {can(role, "team:edit") && (
@@ -240,7 +240,7 @@ export default async function ClientProfile({
       )}
 
       {groups.has("services") && (
-        <section className="panel mt-4 p-4">
+        <section className="panel mt-3 p-3">
           <h2 id="services" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Services & delivery</h2>
           {c.subscriptions.length ? (
             <Table className={dense}>
@@ -343,7 +343,7 @@ export default async function ClientProfile({
       )}
 
       {groups.has("orders") && can(role, "orders:view") && (
-        <section className="panel mt-4 p-4">
+        <section className="panel mt-3 p-3">
           <h2 id="orders" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Orders & invoices <span className="text-ink-soft tabular-nums">({c.orders.length})</span></h2>
           {c.orders.length ? (
             <Table className={dense}>
@@ -416,7 +416,7 @@ export default async function ClientProfile({
       )}
 
       {groups.has("website") && (
-        <section className="panel mt-4 p-4">
+        <section className="panel mt-3 p-3">
           <h2 id="websites" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Websites & domains</h2>
           {c.sites.length ? (
             <Table className={dense}>
@@ -473,7 +473,7 @@ export default async function ClientProfile({
       )}
 
       {groups.has("support") && can(role, "support:view") && (
-        <section className="panel mt-4 p-4">
+        <section className="panel mt-3 p-3">
           <h2 id="support" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Support <span className="text-ink-soft tabular-nums">({c.tickets.length})</span></h2>
           {c.tickets.length ? c.tickets.map((t) => (
             <article key={t.id} className="mt-3 rounded-xl border border-line px-4 py-3">
@@ -510,7 +510,7 @@ export default async function ClientProfile({
       )}
 
       {can(role, "leads:view") && (purpose === "sales" || purpose === "account-review") && (
-        <section className="panel mt-4 p-4">
+        <section className="panel mt-3 p-3">
           <h2 id="leads" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Leads & enquiries <span className="text-ink-soft tabular-nums">({leads.length})</span></h2>
           {leads.length ? (
             <Table className={dense}>

@@ -71,9 +71,9 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
   return (
     <div className="rise">
       <HashScroll />
-      <div className="mt-5 border-b border-line pb-4">
+      <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Settings</Eyebrow>
-        <h1 className="display-md mt-2">Settings</h1>
+        <h1 className="display-md mt-0.5">Settings</h1>
         <p className="mt-1 text-[13px] text-ink-soft">
           Signed in as {admin.name} ({role})
         </p>
@@ -81,7 +81,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
-      <section className="panel mt-4 scroll-mt-40 p-4 lg:scroll-mt-28" id="security">
+      <section className="panel mt-3 scroll-mt-40 p-3 lg:scroll-mt-28" id="security">
         <h2 className={h2}>Account security</h2>
         <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
           <span className="font-medium text-ink">Two-factor</span>
@@ -141,7 +141,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       </section>
 
       {canTeam && (
-        <section id="team" className="panel mt-4 scroll-mt-40 p-4 lg:scroll-mt-28">
+        <section id="team" className="panel mt-3 scroll-mt-40 p-3 lg:scroll-mt-28">
           <h2 className={h2}>Team & roles <span className="text-ink-soft tabular-nums">({staff.length})</span></h2>
           <ul className="divide-y divide-line">
             {staffSorted.map((u) => {
@@ -236,7 +236,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       )}
 
       {canSettings && biz && (
-        <details className="panel mt-4 scroll-mt-40 p-4 lg:scroll-mt-28" id="business">
+        <details className="panel mt-3 scroll-mt-40 p-3 lg:scroll-mt-28" id="business">
           <summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-semibold tracking-tight">
             Business, tax &amp; contact
             <span className="ml-2 text-xs font-normal text-ink-soft">invoice identity, GST, public contact — tap to open</span>
@@ -308,8 +308,8 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         </details>
       )}
 
-      <details className="panel mt-4 scroll-mt-40 overflow-hidden lg:scroll-mt-28" id="connections">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-[15px] font-semibold tracking-tight">
+      <details className="panel mt-3 scroll-mt-40 overflow-hidden lg:scroll-mt-28" id="connections">
+        <summary className="flex min-h-11 cursor-pointer items-center px-3.5 py-2.5 text-[15px] font-semibold tracking-tight">
           Connections &amp; database
           <span className="ml-2 text-xs font-normal text-ink-soft">{connections.filter(([, on]) => on).length} of {connections.length} connected — tap to open</span>
         </summary>
@@ -329,7 +329,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           </li>
         </ul>
       </details>
-      <details className="panel mt-4 p-4">
+      <details className="panel mt-3 p-3">
         <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold tracking-tight">
           Your access
           <Badge tone={["OWNER", "ADMIN"].includes(role) ? "ink" : "neutral"}>

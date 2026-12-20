@@ -45,10 +45,10 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
 
   return (
     <div className="rise min-w-0 max-w-full">
-      <div className="mt-5 border-b border-line pb-4">
+      <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Delivery</Eyebrow>
-        <h1 className="display-md mt-2">Delivery queue</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Assign owners and due dates; send deliverables for approval.</p>
+        <h1 className="display-md mt-0.5">Delivery queue</h1>
+        <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">Assign owners and due dates; send deliverables for approval.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft tabular-nums" aria-label="Delivery summary">
@@ -58,10 +58,10 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         <span><strong className="font-semibold text-ink">{deliverables.length}</strong> deliverables</span>
       </p>
 
-      <h2 className="mt-6 text-[15px] font-semibold tracking-tight">
+      <h2 className="mt-4 text-[15px] font-semibold tracking-tight">
         Service tasks <span className="text-ink-soft tabular-nums">({shownTasks.length}{q ? ` of ${tasks.length}` : ""})</span>
       </h2>
-      <div className="mt-3 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-2.5 grid items-start gap-2.5 md:grid-cols-2 xl:grid-cols-4">
         {TASK_COLS.map((col) => {
           const colTasks = shownTasks.filter((t) => t.status === col);
           return (
@@ -70,9 +70,9 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                 {label(TASK_LABEL, col)}
                 <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colTasks.length}</span>
               </MetaLabel>
-              <div className="space-y-2.5 p-2.5">
+              <div className="space-y-2 p-2">
                 {colTasks.map((t) => (
-                  <article key={t.id} className="min-w-0 rounded-xl border border-line bg-surface px-3.5 py-3 break-words">
+                  <article key={t.id} className="min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5 break-words">
                     <p className="text-sm font-semibold capitalize">{t.service}</p>
                     <p className="mt-0.5 text-[13px] text-ink-soft">
                       <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
@@ -118,7 +118,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         })}
       </div>
 
-      <h2 className="mt-8 text-[15px] font-semibold tracking-tight">
+      <h2 className="mt-5 text-[15px] font-semibold tracking-tight">
         Deliverables for client approval <span className="text-ink-soft tabular-nums">({shownDeliverables.length}{q ? ` of ${deliverables.length}` : ""})</span>
       </h2>
       {editable && (
@@ -173,9 +173,9 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                 {label(DELIVERABLE_LABEL, col)}
                 <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colItems.length}</span>
               </MetaLabel>
-              <div className="space-y-2.5 p-2.5">
+              <div className="space-y-2 p-2">
                 {colItems.map((d) => (
-                  <article key={d.id} className="min-w-0 rounded-xl border border-line bg-surface px-3.5 py-3 break-words">
+                  <article key={d.id} className="min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5 break-words">
                     <p className="text-sm font-semibold">{d.title}</p>
                     <p className="mt-0.5 text-[13px] text-ink-soft">
                       <Link href={`/admin/clients/${d.user.id}`} className="font-medium text-accent-deep hover:underline">{d.user.name}</Link>

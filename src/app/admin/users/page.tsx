@@ -47,21 +47,21 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   }));
   return (
     <div className="rise min-w-0 max-w-full">
-      <div className="mt-5 border-b border-line pb-4">
+      <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Users</Eyebrow>
-        <h1 className="display-md mt-2">Users</h1>
-        <p className="mt-1.5 text-[15px] text-ink-soft">Client and team accounts · roles in Settings.</p>
+        <h1 className="display-md mt-0.5">Users</h1>
+        <p className="mt-0.5 text-sm text-ink-soft">Client and team accounts · roles in Settings.</p>
         <details className="mt-1 text-sm text-ink-soft">
           <summary className="cursor-pointer font-medium">Locked-out client?</summary>
           <p className="mt-1 max-w-2xl">Email them a reset link — nobody on the team should know a client&apos;s password. Only the Owner/Admin can set a temporary password directly.</p>
         </details>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
-      <div className="mt-5">
+      <div className="mt-3">
         <AdminSearch action="/admin/users" q={q} placeholder="Name or email…" />
       </div>
-      <section className="panel mt-4 min-w-0 overflow-hidden px-4 py-1.5">
-        <Table className="text-[13px] [&_td]:py-2 [&_th]:py-2 lg:table-fixed">
+      <section className="panel mt-3 min-w-0 overflow-hidden px-4 py-1.5">
+        <Table className="text-[13px] [&_td]:py-1.5 [&_th]:py-1.5 lg:table-fixed">
           <thead>
             <tr>
               <Th className="lg:w-[26%]">User</Th><Th className="lg:w-[10%]">Role</Th><Th className="lg:w-[14%]">Active services</Th><Th className="pr-2 lg:w-[7%]">Orders</Th>
@@ -82,13 +82,13 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                   </span>
                 </Td>
                 <Td className="break-words">{u.subscriptions.filter((s) => isActive(s)).map((s) => s.plan.name).join(", ") || "—"}</Td>
-                <Td className="pr-2 font-mono text-xs tabular-nums">{u._count.orders}</Td>
-                <Td className="pr-2 font-mono text-xs tabular-nums">{u._count.sites}</Td>
-                <Td className="pr-2 font-mono text-xs tabular-nums">{u._count.tickets}</Td>
+                <Td className="pr-2 text-center font-mono text-xs tabular-nums">{u._count.orders}</Td>
+                <Td className="pr-2 text-center font-mono text-xs tabular-nums">{u._count.sites}</Td>
+                <Td className="pr-2 text-center font-mono text-xs tabular-nums">{u._count.tickets}</Td>
                 <Td className="text-ink-soft tabular-nums">{fmtDate(u.createdAt)}</Td>
                 <Td className="pr-0">
                   {u.role === "CLIENT" && (can(admin.role, "team:edit") || can(admin.role, "support:edit")) && (
-                    <div className="flex min-w-0 flex-col items-start gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                       {can(admin.role, "team:edit") && (
                       <form action={toggleUserDisabledAction} className="flex max-w-full flex-wrap items-center gap-1.5">
                         <input type="hidden" name="id" value={u.id} />

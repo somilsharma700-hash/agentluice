@@ -75,17 +75,17 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   ];
   return (
     <div className="rise">
-      <div className="mt-5 border-b border-line pb-4">
+      <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Analytics</Eyebrow>
-        <h1 className="display-md mt-2">Business analytics</h1>
-        <p className="mt-1.5 text-[15px] text-ink-soft">Buyers, revenue and renewals — revenue counts real payments only; test and demo payments are excluded.</p>
+        <h1 className="display-md mt-0.5">Business analytics</h1>
+        <p className="mt-0.5 text-sm text-ink-soft">Buyers, revenue and renewals — revenue counts real payments only; test and demo payments are excluded.</p>
         <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Analytics range">
           {[7, 30, 90].map((d) => (
             <Link key={d} href={`/admin/analytics?days=${d}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
           ))}
         </div>
       </div>
-      <dl className={`panel mt-4 grid grid-cols-2 overflow-hidden ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+      <dl className={`panel mt-3 grid grid-cols-2 overflow-hidden ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
         {cards.map(([t, v, s, href]) => {
           const inner = (<>
             <MetaLabel as="dt" className="flex items-center justify-between gap-2 text-ink-soft">{t}{href && <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />}</MetaLabel>
@@ -118,7 +118,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
             </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No real buyers yet in the last {days} days.</p>}
         </section>
       </div>
-      <section className="panel mt-4 px-4 py-4" aria-label="Subscriptions and renewals">
+      <section className="panel mt-3 px-3.5 py-3" aria-label="Subscriptions and renewals">
         <h2 className="text-[15px] font-semibold">Subscriptions &amp; renewals</h2>
         <p className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft tabular-nums">
           <span><strong className="font-semibold text-ink">{activeSubs}</strong> active</span>

@@ -21,10 +21,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const shownTemplates = templates.filter((t) => !q || `${t.name} ${t.slug} ${t.category}`.toLowerCase().includes(q));
   return (
     <div className="rise">
-      <div className="mt-5 border-b border-line pb-4">
+      <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Catalog</Eyebrow>
-        <h1 className="display-md mt-2">Plans &amp; templates</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+        <h1 className="display-md mt-0.5">Plans &amp; templates</h1>
+        <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">
           Changes go live on the website immediately and are preserved across deploys.{editable ? "" : " View only for your role."}
         </p>
       </div>
@@ -33,13 +33,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       <div className="mt-4"><AdminSearch action="/admin/catalog" q={sp.q ?? ""} placeholder="Plan or template name…" /></div>
       {q && shownPlans.length === 0 && shownTemplates.length === 0 && (
-        <p className="panel mt-4 p-5 text-sm text-ink-soft">No plan or template matches “{sp.q}”.</p>
+        <p className="panel mt-3 p-3 text-sm text-ink-soft">No plan or template matches “{sp.q}”.</p>
       )}
-      <h2 className="mt-8 flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">Plans <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{plans.length}</span></h2>
+      <h2 className="mt-5 flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">Plans <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{plans.length}</span></h2>
       <div className="mt-3 space-y-4">
         {shownPlans.map((p) => (
           <details key={p.id} className="panel overflow-hidden">
-            <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-[15px] font-semibold">
+            <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-3.5 py-2.5 text-[15px] font-semibold">
               {p.name}
               <Badge tone={p.active ? "active" : "neutral"}>{p.active ? "Selling" : "Hidden"}</Badge>
               <span className="ml-auto text-sm font-normal text-ink-soft tabular-nums">{rupees(p.monthlyPaise)}/month · {rupees(p.yearlyPaise)}/year</span>
@@ -93,7 +93,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="mt-3 space-y-4">
         {shownTemplates.map((t) => (
           <details key={t.id} className="panel overflow-hidden">
-            <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-[15px] font-semibold">
+            <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-3.5 py-2.5 text-[15px] font-semibold">
               {t.name}
               <Badge>{t.category}</Badge>
               <span className="ml-auto text-sm font-normal text-ink-soft">{t.tier === "PAID" ? `Premium · ${rupees(t.pricePaise)}` : "Included"}</span>
