@@ -66,7 +66,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
     <div className="rise">
       <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Support</Eyebrow>
-        <h1 className="display-md mt-0.5">Support queue</h1>
+        <h1 className="display-md mt-0.5">Support</h1>
         <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">Unanswered first, then replied, resolved last; within each group, high priority first, then oldest. Internal target: first reply in 24h, resolved in 72h. {countOf("OPEN") + countOf("REPLIED")} need attention (open + replied).{overdue ? ` ${overdue} past target.` : ""}</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}

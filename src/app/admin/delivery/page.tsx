@@ -66,7 +66,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
     <div className="rise min-w-0 max-w-full">
       <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Delivery</Eyebrow>
-        <h1 className="display-md mt-0.5">Delivery queue</h1>
+        <h1 className="display-md mt-0.5">Delivery</h1>
         <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">Assign owners and due dates; send deliverables for approval.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}

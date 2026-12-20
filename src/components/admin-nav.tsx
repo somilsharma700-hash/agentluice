@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate,
+  LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate, Moon, Sun, LayoutGrid,
   SquareKanban, ContactRound, Settings, LogOut, Menu, X,
   ShoppingBag, Globe, BarChart3,
 } from "lucide-react";
@@ -26,7 +26,7 @@ type Item = {
 // Management. Every item still appears only when the server passes its
 // href in `allowed` for this role.
 const SECTIONS: { title: string; items: Item[] }[] = [
-  { title: "Workspace", items: [
+  { title: "Owner Workspace", items: [
     { href: "/admin", label: "Overview", icon: LayoutDashboard, keywords: "overview today home metrics revenue queues" },
     { href: "/admin/analytics", label: "Analytics", icon: BarChart3, keywords: "analytics revenue leads funnel clients plans" },
   ]},
@@ -34,18 +34,18 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     { href: "/admin/crm#leads", label: "CRM · Leads", icon: Briefcase, countKey: "newLeads", countLabel: "new leads", keywords: "leads enquiry pipeline follow up" },
     // One door for orders + invoices (same screen): two identical links
     // both lighting up read as a duplicate, not as two places.
-    { href: "/admin/crm#orders", label: "Orders & Invoices", icon: ShoppingBag, countKey: "pendingOrders", countLabel: "pending payments", keywords: "orders invoices billing payments pending pdf" },
+    { href: "/admin/crm#orders", label: "Orders", icon: ShoppingBag, countKey: "pendingOrders", countLabel: "pending payments", keywords: "orders invoices billing payments pending pdf" },
     { href: "/admin/crm#domains", label: "Domains", icon: Globe, countKey: "domainsPending", countLabel: "domains pending", keywords: "domains dns registration" },
     { href: "/admin/delivery", label: "Delivery", icon: SquareKanban, countKey: "deliveryOpen", countLabel: "open delivery items", keywords: "delivery tasks queue board" },
     { href: "/admin/support", label: "Support", icon: LifeBuoy, countKey: "openTickets", countLabel: "tickets needing attention", keywords: "support tickets help" },
   ]},
-  { title: "Business", items: [
+  { title: "Product & Team", items: [
     { href: "/admin/clients", label: "Clients", icon: ContactRound, keywords: "clients customers profile websites" },
-    { href: "/admin/catalog", label: "Plans & Templates", icon: LayoutTemplate, keywords: "plans pricing templates catalog" },
+    { href: "/admin/catalog", label: "Catalogue", icon: LayoutTemplate, keywords: "plans pricing templates catalog" },
   ]},
-  { title: "Management", items: [
-    { href: "/admin/users", label: "Users", icon: Users, keywords: "users accounts disable" },
-    { href: "/admin/audit", label: "Audit Log", icon: ScrollText, keywords: "audit log activity history" },
+  { title: "System", items: [
+    { href: "/admin/users", label: "Users & Roles", icon: Users, keywords: "users accounts disable" },
+    { href: "/admin/audit", label: "Audit Logs", icon: ScrollText, keywords: "audit log activity history" },
     { href: "/admin/settings", label: "Settings", icon: Settings, keywords: "settings business connections security mfa" },
   ]},
 ];
@@ -67,6 +67,18 @@ export function AdminNav({ counts, allowed, userName, role }: {
   const [tab, setTab] = useState("");
   const [synced, setSynced] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const saved = window.localStorage.getItem("agentluice-admin-theme");
+    const isDark = saved === "dark";
+    setDark(isDark);
+    document.querySelector(".admin-shell")?.setAttribute("data-admin-theme", isDark ? "dark" : "light");
+  }, []);
+  const toggleTheme = () => {
+    const next = !dark; setDark(next);
+    window.localStorage.setItem("agentluice-admin-theme", next ? "dark" : "light");
+    document.querySelector(".admin-shell")?.setAttribute("data-admin-theme", next ? "dark" : "light");
+  };
   const closeRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   // Close via Escape / overlay / X returns focus to the Menu trigger
@@ -136,19 +148,19 @@ export function AdminNav({ counts, allowed, userName, role }: {
   const body = (
     <>
       <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
-        <p className="flex items-baseline gap-2">
-          <span className="font-display text-base font-semibold tracking-tight">AgentLuice</span>
-          <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-paper uppercase">{role === "OWNER" || role === "ADMIN" ? "Owner" : role ?? "Admin"}</span>
+        <p className="flex items-center gap-2.5">
+          <span aria-hidden className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/12 font-display text-lg font-bold text-white">A</span>
+          <span className="font-display text-[17px] font-semibold tracking-tight text-white">AgentLuice</span>
         </p>
         <button ref={closeRef} type="button" onClick={closeDrawer} aria-label="Close admin menu"
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-soft hover:bg-paper-deep hover:text-ink lg:hidden">
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white lg:hidden">
           <X size={18} aria-hidden />
         </button>
       </div>
       <nav aria-label="Admin" className="admin-scroll flex-1 overflow-y-auto px-2 pb-2">
         {sections.map((section) => (
           <div key={section.title} className="mt-2.5 first:mt-0.5">
-            <p className="px-2.5 pb-0.5 font-mono text-[10px] font-semibold tracking-[0.08em] text-ink-faint uppercase">{section.title}</p>
+            <p className="side-label px-2.5 pt-1 pb-1 text-[10px] font-semibold tracking-[0.14em] uppercase">{section.title}</p>
             <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const active = isActive(item.href);
@@ -159,15 +171,14 @@ export function AdminNav({ counts, allowed, userName, role }: {
                     <Link href={item.href} onClick={() => { setOpen(false); setPendingHref(item.href); }}
                       aria-current={active ? "page" : undefined}
                       aria-label={count > 0 ? `${item.label}, ${count} ${item.countLabel}` : undefined}
+                      data-active={active}
                       className={cn(
-                        "flex min-h-11 items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] whitespace-nowrap transition-colors lg:min-h-9",
-                        active
-                          ? "bg-accent-soft font-semibold text-accent-deep shadow-[inset_0_0_0_1px_rgba(37,99,235,0.18)]"
-                          : "font-medium text-ink-soft hover:bg-paper-deep hover:text-ink")}>
-                      <Icon size={15} aria-hidden className={active ? "shrink-0 text-accent" : "shrink-0 text-ink-faint"} />
+                        "side-link flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] whitespace-nowrap transition-colors lg:min-h-10",
+                        active ? "font-semibold" : "font-medium")}>
+                      <Icon size={16} aria-hidden className="shrink-0 opacity-90" />
                       <span className="flex-1">{item.label}</span>
                       {count > 0 && (
-                        <span aria-hidden className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white tabular-nums">
+                        <span aria-hidden className="side-badge inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold tabular-nums">
                           {count}
                         </span>
                       )}
@@ -179,13 +190,23 @@ export function AdminNav({ counts, allowed, userName, role }: {
           </div>
         ))}
       </nav>
-      <div className="border-t border-line px-3.5 py-2">
-        {userName && <p className="text-[13px] leading-snug font-semibold break-words" title={userName}>{userName}</p>}
-        <form action={logoutAction}>
-          <button className="mt-0.5 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] lg:min-h-9 font-medium whitespace-nowrap text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink">
-            <LogOut size={15} aria-hidden /> Log out
+      <div className="mx-3 mb-3 hidden rounded-2xl bg-white/8 p-3.5 lg:block">
+        <p className="text-[13px] leading-snug font-semibold text-white">Grow client businesses with digital services</p>
+        <p className="side-label mt-1 text-xs">Website · WhatsApp · Social · Ads</p>
+      </div>
+      <div className="side-foot px-3.5 py-2.5">
+        {userName && <p className="text-[13px] leading-snug font-semibold break-words text-white" title={userName}>{userName}<span className="side-label block text-[11px] font-medium">{role === "OWNER" || role === "ADMIN" ? "Owner" : role ?? "Admin"}</span></p>}
+        <div className="mt-1 flex items-center gap-1">
+          <button type="button" onClick={toggleTheme} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} aria-pressed={dark}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium whitespace-nowrap text-white/85 transition-colors hover:bg-white/10 hover:text-white lg:min-h-9">
+            {dark ? <Sun size={15} aria-hidden /> : <Moon size={15} aria-hidden />} {dark ? "Light" : "Dark"}
           </button>
-        </form>
+          <form action={logoutAction}>
+            <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium whitespace-nowrap text-white/85 transition-colors hover:bg-white/10 hover:text-white lg:min-h-9">
+              <LogOut size={15} aria-hidden /> Log out
+            </button>
+          </form>
+        </div>
       </div>
     </>
   );
@@ -194,7 +215,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
     <>
       {/* Mobile top bar: brand + pending-work badge at a glance, one tap
           to the drawer. No long name/role string crowding the bar. */}
-      <div className="panel sticky top-2 z-40 mb-3 flex items-center gap-1 bg-surface px-2 py-1.5 shadow-md lg:hidden">
+      <div className="panel sticky top-2 z-40 mb-3 flex items-center gap-1 px-2 py-1.5 shadow-md lg:hidden">
         <button ref={menuRef} type="button" onClick={() => setOpen(true)} aria-expanded={open}
           aria-label={pendingTotal > 0 ? `Open admin menu, ${pendingTotal} items need attention` : "Open admin menu"}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold hover:bg-paper-deep">
@@ -207,7 +228,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
         </button>
         <span className="ml-auto flex items-baseline gap-2 pr-2">
           <span className="font-display text-[15px] font-semibold tracking-tight">AgentLuice</span>
-          <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-paper uppercase">{role === "OWNER" || role === "ADMIN" ? "Owner" : role ?? "Admin"}</span>
+          <button type="button" onClick={toggleTheme} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} aria-pressed={dark} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-paper-deep">{dark ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}</button>
         </span>
       </div>
       {/* Mobile drawer */}
@@ -217,12 +238,32 @@ export function AdminNav({ counts, allowed, userName, role }: {
       )}
       <aside aria-label="Admin sidebar"
         className={cn(
-          "panel flex flex-col overflow-hidden",
+          "admin-side flex flex-col overflow-hidden shadow-xl",
           "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:h-dvh max-lg:w-[min(84vw,300px)] max-lg:rounded-none max-lg:shadow-2xl max-lg:transition-[transform,visibility] max-lg:duration-200",
           open ? "max-lg:visible max-lg:translate-x-0" : "max-lg:invisible max-lg:pointer-events-none max-lg:-translate-x-full",
           "lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:self-start")}>
         {body}
       </aside>
+      <nav aria-label="Admin quick navigation" className="admin-bottomnav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 lg:hidden">
+        {[
+          { href: "/admin", label: "Overview", icon: LayoutDashboard },
+          { href: "/admin/crm#leads", label: "Leads", icon: Briefcase },
+          { href: "/admin/crm#orders", label: "Orders", icon: ShoppingBag },
+          { href: "/admin/delivery", label: "Delivery", icon: SquareKanban },
+        ].filter((i) => !allowed || allowed.includes(i.href)).map((i) => {
+          const Icon = i.icon; const active = isActive(i.href);
+          return (
+            <Link key={i.href} href={i.href} onClick={() => setPendingHref(i.href)} aria-current={active ? "page" : undefined}
+              className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px]", active ? "font-semibold text-accent-deep" : "font-medium text-ink-soft")}>
+              <Icon size={19} aria-hidden />{i.label}
+            </Link>
+          );
+        })}
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label="Open admin menu"
+          className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-soft">
+          <LayoutGrid size={19} aria-hidden />Menu
+        </button>
+      </nav>
     </>
   );
 }

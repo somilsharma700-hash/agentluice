@@ -56,7 +56,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
     <div className="rise min-w-0 max-w-full">
       <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Users</Eyebrow>
-        <h1 className="display-md mt-0.5">Users</h1>
+        <h1 className="display-md mt-0.5">Users &amp; Roles</h1>
         <p className="mt-0.5 text-sm text-ink-soft">Client and team accounts · roles in Settings.</p>
         <details className="mt-1 text-sm text-ink-soft">
           <summary className="cursor-pointer font-medium">Locked-out client?</summary>

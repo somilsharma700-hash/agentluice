@@ -214,3 +214,56 @@ img { transition: opacity .25s ease; }
    tokens above. Auth screens additionally use tight page padding so
    the whole form fits one laptop viewport. */
 @media (min-width: 1024px) { html { font-size: 15px; } }
+
+/* ===== Owner Admin redesign (reference 2026-12-21) =====
+   Deep-green sidebar, warm cream canvas, soft rounded cards.
+   Scoped to .admin-shell; public/client keep B Minimal SaaS.
+   Dark theme via [data-admin-theme="dark"] on the shell. */
+.admin-shell{
+  --color-paper:#f6f4ec; --color-paper-deep:#efece0; --color-surface:#fffdf7; --color-surface-2:#faf7ee;
+  --color-ink:#14261d; --color-ink-soft:#4c5d53; --color-ink-faint:#5d6f63;
+  --color-line:#e6e1d0; --color-line-strong:#d4cdb4;
+  --color-accent:#0b6b43; --color-accent-deep:#084f31; --color-accent-soft:#e2f0e4;
+  --color-brass:#0b6b43; --color-brass-soft:#e2f0e4;
+  --admin-side:#06351f; --admin-side-2:#0a4a2b; --admin-side-ink:#eaf4ec; --admin-side-soft:#a9c8b2;
+  --shadow-card:0 1px 2px rgba(20,50,35,.05),0 10px 28px -14px rgba(20,50,35,.18);
+  --shadow-lift:0 2px 6px rgba(20,50,35,.07),0 22px 44px -18px rgba(20,50,35,.28);
+  background:var(--color-paper); color:var(--color-ink);
+  border-radius:20px; padding-inline:14px;
+}
+.admin-shell[data-admin-theme="dark"]{
+  --color-paper:#0d1712; --color-paper-deep:#16241b; --color-surface:#14211a; --color-surface-2:#182820;
+  --color-ink:#e9f2ea; --color-ink-soft:#b3c4b6; --color-ink-faint:#93a897;
+  --color-line:#24382c; --color-line-strong:#33503e;
+  --color-accent:#3fae74; --color-accent-deep:#7fd3a4; --color-accent-soft:#173325;
+  --color-brass:#3fae74; --color-brass-soft:#173325;
+  --color-warn-soft:#2c2410; --color-brick-soft:#2e1616;
+  --shadow-card:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+.admin-shell .panel{border-radius:16px}
+.admin-shell h1.display-md,.admin-shell h1.display-lg{font-size:clamp(1.45rem,2.4vw,1.9rem);letter-spacing:-.02em}
+.admin-shell input,.admin-shell select,.admin-shell textarea{background:var(--color-surface);color:var(--color-ink);border-radius:12px}
+.admin-shell input:focus,.admin-shell select:focus,.admin-shell textarea:focus{border-color:var(--color-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 22%,transparent)}
+.admin-shell table th{font-size:11px;letter-spacing:.07em}
+.admin-shell tbody tr{transition:background-color .15s ease}
+.admin-shell tbody tr:hover{background:var(--color-surface-2)}
+.admin-shell details{border-radius:14px}
+.admin-shell .skeleton{background:var(--color-paper-deep)}
+/* Sidebar */
+.admin-side{background:linear-gradient(180deg,var(--admin-side-2),var(--admin-side) 55%);color:var(--admin-side-ink);border:1px solid rgba(255,255,255,.08);border-radius:18px}
+.admin-side .side-label{color:var(--admin-side-soft)}
+.admin-side a.side-link{color:#d7e9db}
+.admin-side a.side-link:hover{background:rgba(255,255,255,.08);color:#fff}
+.admin-side a.side-link[data-active="true"]{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.admin-side .side-badge{background:#e9f5ec;color:#084f31}
+.admin-side .side-foot{border-top:1px solid rgba(255,255,255,.12)}
+/* KPI + action cards */
+.admin-kpi{background:var(--color-surface);border:1px solid var(--color-line);border-radius:16px;box-shadow:var(--shadow-card);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.admin-kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-lift);border-color:var(--color-line-strong)}
+.admin-icon-chip{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:var(--color-accent-soft);color:var(--color-accent-deep);flex-shrink:0}
+.admin-action{background:var(--color-surface-2);border:1px solid var(--color-line);border-radius:14px;transition:border-color .18s ease,background-color .18s ease}
+.admin-action:hover{border-color:var(--color-accent);background:var(--color-accent-soft)}
+/* Mobile bottom nav */
+.admin-bottomnav{background:color-mix(in srgb,var(--color-surface) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--color-line);padding-bottom:env(safe-area-inset-bottom)}
+@media (max-width:1023px){.admin-shell{padding-bottom:84px;border-radius:14px}}

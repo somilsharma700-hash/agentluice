@@ -35,7 +35,7 @@ export function BulkLeadBar() {
       className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5">
       {ids.map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
       <label className="inline-flex items-center gap-2 text-[13px] font-medium">
-        <input type="checkbox" className="h-4 w-4 accent-[#2563eb]"
+        <input type="checkbox" className="h-4 w-4 accent-[#0b6b43]"
           aria-label="Select all new leads on this page"
           onChange={(e) => toggleAll(e.target.checked)} />
         Select new leads

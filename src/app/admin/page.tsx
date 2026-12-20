@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Users, Wallet, ShoppingBag, ContactRound, ShieldAlert } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { db } from "@/lib/db";
@@ -25,7 +25,7 @@ export default async function AdminOverview() {
     leads7, leads30, newLeads, orders30, paidOrders, pendingOrders,
     subs, sitesPublished, sitesTotal, clients, openTickets, recentOrders,
     recentLeads, events30, domainsPending,
-    leadsPrev7, ordersPrev30, paidPrev30, clients30, followUpsDue, deadJobs, queuedJobs, trendLeads, trendOrders, todayTasks, recentAudit, deliveryOpen,
+    leadsPrev7, ordersPrev30, paidPrev30, clients30, followUpsDue, deadJobs, queuedJobs, trendLeads, trendOrders, todayTasks, recentAudit, deliveryOpen, leadStages,
   ] = await Promise.all([
     db.lead.count({ where: { createdAt: { gte: d7 } } }),
     db.lead.count({ where: { createdAt: { gte: d30 } } }),
@@ -55,6 +55,7 @@ export default async function AdminOverview() {
     db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
     // Same delivery-open definition as the nav badge in layout.tsx.
     db.serviceDeliverable.count({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } } }),
+    db.lead.groupBy({ by: ["status"], _count: { status: true } }),
   ]);
   // RBAC read gate: every count/list is scrubbed server-side per
   // permission — direct URL never renders data the role cannot view.
@@ -78,7 +79,7 @@ export default async function AdminOverview() {
     .filter((a) => !/^(login|mfa-login-ok)/.test(a.action))
     .filter((a, i, rows) => i === 0 || rows[i - 1].action !== a.action || rows[i - 1].actor !== a.actor)
     .slice(0, 6);
-  if (!canLeads) trendLeads = []; if (!canMoney) trendOrders = [];
+  if (!canLeads) { trendLeads = []; leadStages = []; } if (!canMoney) trendOrders = [];
   if (!canMoney) { paidOrders = []; paidPrev30 = []; }
   if (!canOrders) { orders30 = 0; pendingOrders = 0; ordersPrev30 = 0; recentOrders = []; }
   if (!canClients) { clients = 0; clients30 = 0; sitesPublished = 0; sitesTotal = 0; subs = []; }
@@ -160,16 +161,21 @@ export default async function AdminOverview() {
   return (
     <div className="rise">
       {!admin.mfaEnabledAt && admin.mfaGraceUntil && (
-        <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-accent-soft/60 px-3.5 py-2.5 text-sm text-ink" role="status">
-          Two-factor authentication is required for your role — set it up by {admin.mfaGraceUntil.toISOString().slice(0, 10)}.
-          <Link href="/admin/settings#security" className="font-semibold text-accent-deep underline-offset-2 hover:underline">Set up now</Link>
-        </p>
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-amber-300/60 bg-warn-soft px-4 py-3 text-sm text-ink" role="status">
+          <ShieldAlert size={18} aria-hidden className="shrink-0 text-marigold" />
+          <span className="min-w-0 flex-1"><strong className="font-semibold">Two-factor authentication required</strong>
+          <span className="block text-[13px] text-ink-soft">Add an extra layer of security to your account by {admin.mfaGraceUntil.toISOString().slice(0, 10)}.</span></span>
+          <Link href="/admin/settings#security" className={buttonVariants({ size: "sm" })}>Set up <ArrowRight size={14} aria-hidden /></Link>
+        </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line pb-3">
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 pb-1">
+        <div>
           <h1 className="display-md">Overview</h1>
-          <p className="text-[13px] text-ink-soft tabular-nums">
-            {now.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0) === 0 ? "all queues clear" : `${queues.reduce((a, q) => a + q.count, 0)} need attention`}
+          <p className="mt-0.5 text-[13.5px] text-ink-soft">
+            Welcome back{admin.name ? `, ${admin.name.split(" ")[0]}` : ""}! Here&apos;s what&apos;s happening with AgentLuice today.
+          </p>
+          <p className="mt-1 inline-flex rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-soft tabular-nums">
+            {now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0) === 0 ? "all queues clear" : `${queues.reduce((a, q) => a + q.count, 0)} need attention`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -188,7 +194,7 @@ export default async function AdminOverview() {
       )}
       <section aria-label="Work queues" className="panel mt-3 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2.5">
-          <MetaLabel as="h2" className="text-ink-soft">Today's work</MetaLabel>
+          <span><h2 className="text-[15px] font-semibold tracking-tight">Action Centre</h2><span className="text-xs text-ink-soft">Key items that need your attention today.</span></span>
           <p className="text-xs text-ink-soft tabular-nums">
             {connected} of {integrations.length} connections on
           </p>
@@ -197,10 +203,10 @@ export default async function AdminOverview() {
             left each label ~35px and words broke mid-word (Pend/ing).
             Overlapping -1px borders draw dividers at any column count
             without a grey empty cell when the last row is short. */}
-        <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 lg:grid-cols-4">
           {queues.map((q) => (
-            <li key={q.label} className="-mt-px -ml-px border border-line bg-surface">
-              <Link href={q.href} aria-label={`${q.label}: ${q.count}. ${q.action}.`} className="group flex h-full min-h-11 items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-surface-2">
+            <li key={q.label}>
+              <Link href={q.href} aria-label={`${q.label}: ${q.count}. ${q.action}.`} className="admin-action group flex h-full min-h-14 items-center gap-2.5 px-3.5 py-3">
                 <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${q.count > 0 ? "bg-marigold" : "bg-accent"}`} />
                 <span className="text-xl leading-none font-semibold tracking-tight tabular-nums">{q.count}</span>
                 <span className="min-w-0 flex-1 text-[13px] leading-tight font-medium hyphens-none [overflow-wrap:normal]">{q.label}</span>
@@ -236,15 +242,17 @@ export default async function AdminOverview() {
         const cols = visibleStats.length >= 5 ? "lg:grid-cols-3 xl:grid-cols-5"
           : visibleStats.length === 4 ? "lg:grid-cols-4"
           : visibleStats.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
+        const kpiIcon = (t: string) => t.startsWith("Leads") ? Users : t.startsWith("Orders") ? ShoppingBag : t === "Clients" ? ContactRound : Wallet;
         return (
-      <dl className={`panel mt-3 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r xl:divide-x ${cols}`}>
+      <dl className={`mt-4 grid grid-cols-2 gap-3 ${cols}`}>
         {visibleStats.map(({ title, value, sub, note, href, delta: d }, i) => (
-          <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className={`group block cursor-pointer px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none focus-visible:ring-inset ${i >= 2 ? "border-t border-line" : ""} ${i >= 3 ? "xl:border-t-0" : ""} ${i === 2 ? "lg:border-t-0 xl:border-t-0" : ""}`}>
+          <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className="admin-kpi group block cursor-pointer px-4 py-4 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">
             <span className="flex items-start justify-between gap-2">
-              <MetaLabel as="dt" className="text-ink-soft">{title}</MetaLabel>
+              <span className="admin-icon-chip">{(() => { const I = kpiIcon(title); return <I size={18} aria-hidden />; })()}</span>
               <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />
             </span>
-            <dd className="mt-1 text-[22px] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
+            <MetaLabel as="dt" className="mt-3 block text-ink-soft">{title}</MetaLabel>
+            <dd className="mt-1 text-[26px] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
             <dd className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed text-ink-soft tabular-nums">
               {d && (
                 <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold ${d.up ? "bg-accent-soft text-accent-deep" : "bg-brick/10 text-brick"}`}>
@@ -260,7 +268,8 @@ export default async function AdminOverview() {
         );
       })()}
       {(canLeads || canMoney) && (
-      <section aria-label="14 day trend" className="panel mt-3 p-3">
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
+      <section aria-label="14 day trend" className="panel p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-semibold">{canLeads && canMoney ? "Leads & revenue" : canLeads ? "Leads" : "Revenue"} — last 14 days</h2>
           <p className="text-xs text-ink-soft">
@@ -289,9 +298,28 @@ export default async function AdminOverview() {
           {canMoney && ` · ${rupees(revByDay.reduce((a,b)=>a+b,0))} real revenue`}
         </p>
       </section>
+      {canLeads && (() => {
+        const stage = (k: string) => leadStages.find((x) => x.status === k)?._count.status ?? 0;
+        const rows: [string, number][] = [["New leads", stage("NEW")], ["Contacted", stage("CONTACTED")], ["Qualified", stage("QUALIFIED")], ["Proposal", stage("PROPOSAL")], ["Converted", stage("CONVERTED")]];
+        const total = rows.reduce((a, [, n]) => a + n, 0);
+        return (
+          <section aria-label="Lead conversion funnel" className="panel p-4">
+            <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold tracking-tight">Lead Conversion Funnel</h2><Link href="/admin/crm#leads" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
+            {total ? <ul className="mt-4 space-y-3">{rows.map(([label2, n], i) => (
+              <li key={label2} className="grid grid-cols-[86px_1fr_34px] items-center gap-2.5 text-[13px]">
+                <span className="font-medium">{label2}</span>
+                <span className="flex items-center gap-2"><span className="font-semibold tabular-nums">{n}</span>
+                <span aria-hidden className="h-2.5 flex-1 overflow-hidden rounded-full bg-paper-deep"><span className="block h-full rounded-full" style={{ width: `${Math.round((n / Math.max(1, total)) * 100)}%`, background: `color-mix(in srgb, var(--color-accent) ${100 - i * 16}%, white)` }} /></span></span>
+                <span className="text-right text-ink-soft tabular-nums">{Math.round((n / total) * 100)}%</span>
+              </li>))}</ul>
+            : <p className="py-6 text-sm text-ink-soft">No leads yet — the funnel fills as enquiries arrive.</p>}
+          </section>
+        );
+      })()}
+      </div>
       )}
 
-      <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         {canOrders && (
         <section className="panel overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-[15px] font-semibold tracking-tight">Recent orders</h2><Link href="/admin/crm#orders" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>

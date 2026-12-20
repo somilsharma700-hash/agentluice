@@ -36,7 +36,7 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
     <div className="rise">
       <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Audit</Eyebrow>
-        <h1 className="display-md mt-0.5">Audit log</h1>
+        <h1 className="display-md mt-0.5">Audit Logs</h1>
         <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">
 Newest team actions first.
         </p>

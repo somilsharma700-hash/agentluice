@@ -89,7 +89,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
     <div className="rise">
       <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · Analytics</Eyebrow>
-        <h1 className="display-md mt-0.5">Business analytics</h1>
+        <h1 className="display-md mt-0.5">Analytics</h1>
         <p className="mt-0.5 text-sm text-ink-soft">Buyers, revenue and renewals — revenue counts real payments only; test and demo payments are excluded.</p>
         <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Analytics range">
           {[7, 30, 90].map((d) => (
@@ -104,14 +104,14 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
           <span className="text-xs text-ink-faint">{includeDemo ? "Seeded demo leads, clients and orders are included in the counts and labelled." : "Seeded demo records are excluded from every count on this page."}</span>
         </div>
       </div>
-      <dl className={`panel mt-3 grid grid-cols-2 overflow-hidden ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+      <dl className={`mt-4 grid grid-cols-2 gap-3 ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
         {cards.map(([t, v, s, href]) => {
           const inner = (<>
             <MetaLabel as="dt" className="flex items-center justify-between gap-2 text-ink-soft">{t}{href && <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />}</MetaLabel>
-            <dd className="mt-1 text-[28px] leading-none font-semibold tabular-nums">{v}</dd>
+            <dd className="mt-2 text-[28px] leading-none font-semibold tracking-tight tabular-nums">{v}</dd>
             <dd className="mt-1.5 text-xs text-ink-soft">{s}</dd>
           </>);
-          const cls = "border-line px-4 py-4 max-lg:odd:border-r lg:border-r lg:last:border-r-0";
+          const cls = "admin-kpi px-4 py-4";
           return href ? (
             <Link key={t} href={href} className={`group block cursor-pointer transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${cls}`}>{inner}</Link>
           ) : (<div key={t} className={cls}>{inner}</div>);
