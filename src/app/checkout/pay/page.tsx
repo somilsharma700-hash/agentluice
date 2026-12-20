@@ -11,7 +11,7 @@ import { PaymentMarks } from "../payment-marks";
 import { Suspense } from "react";
 import { NoticeToast } from "@/components/library-bits";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Pay — Agent Louis", robots: { index: false, follow: false } };
+export const metadata = { title: "Pay — AgentLuice", robots: { index: false, follow: false } };
 /** Checkout progress: Plan → Account → Payment. `current` is 1-based. */
 function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
   const steps = ["Choose plan", "Your account", "Payment"];
@@ -112,7 +112,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <PaymentMarks configured />
       <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-ink-soft">
         <ShieldCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
-        <span>Payment is processed securely by Razorpay — your card details never touch Agent Louis. Your service activates and the invoice appears in your dashboard once payment is confirmed.</span>
+        <span>Payment is processed securely by Razorpay — your card details never touch AgentLuice. Your service activates and the invoice appears in your dashboard once payment is confirmed.</span>
       </p>
     </div>
   );

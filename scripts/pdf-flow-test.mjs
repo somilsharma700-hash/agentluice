@@ -1,4 +1,4 @@
-// Louis Agent full journey: inquiry -> signup (return-to) -> one-click test
+// AgentLuice full journey: inquiry -> signup (return-to) -> one-click test
 // payment -> Active + invoice -> domain -> builder -> premium template ->
 // publish -> public site -> support reply -> admin CRM/catalog/overview.
 import { ok, summary, jar, req, formId, act, loc, dec, adminCreds, signup } from "./test-helpers.mjs";
@@ -60,7 +60,7 @@ async function main() {
 
   // Domain: subdomain + own (DNS records) + buy choice
   html = await (await req(A, "/dashboard/domain")).text();
-  ok("domain 3 options + providers", html.includes("Agent Louis address") || html.includes("website link") && html.includes("Buy a domain") && html.includes("Own domain") && html.includes("Namecheap") && html.includes("Cloudflare"));
+  ok("domain 3 options + providers", html.includes("AgentLuice address") || html.includes("website link") && html.includes("Buy a domain") && html.includes("Own domain") && html.includes("Namecheap") && html.includes("Cloudflare"));
   ok("domain buy honest line", html.includes("register it in your name"));
   const sub = `flow-salon-${stamp % 100000}`;
   r = await act(A, "/dashboard/domain", formId(html, 'name="subdomain"'), { kind: "SUBDOMAIN", subdomain: sub });

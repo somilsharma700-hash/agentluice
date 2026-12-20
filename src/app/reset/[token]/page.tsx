@@ -1,7 +1,7 @@
 import { resetAction } from "@/lib/actions";
 import { Notice, btnCls } from "@/components/ui";
 import { PasswordField } from "@/app/login/password-field";
-export const metadata = { title: "Reset password — Agent Louis", robots: { index: false, follow: false } };
+export const metadata = { title: "Reset password — AgentLuice", robots: { index: false, follow: false } };
 
 export default async function Reset({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<Record<string, string>> }) {
   const { token } = await params;
@@ -13,7 +13,7 @@ export default async function Reset({ params, searchParams }: { params: Promise<
     <div className="mx-auto grid max-w-5xl gap-6 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
       <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-8 lg:flex lg:flex-col">
         <p className="font-display text-[22px] font-semibold tracking-tight">
-          Agent<span className="text-mint"> Louis</span>
+          Agent<span className="text-mint">Luice</span>
         </p>
         <div className="mt-auto">
           <p className="display-md max-w-sm text-paper-band">
@@ -31,7 +31,7 @@ export default async function Reset({ params, searchParams }: { params: Promise<
             ))}
           </ul>
         </div>
-        <p className="mt-10 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">Agent Louis</p>
+        <p className="mt-10 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
         <p className="eyebrow">Password</p>

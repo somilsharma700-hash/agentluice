@@ -42,7 +42,7 @@ export function RazorpayCheckout(p: {
         key: p.keyId,
         amount: p.amountPaise,
         currency: "INR",
-        name: "Agent Louis",
+        name: "AgentLuice",
         order_id: p.razorpayOrderId,
         prefill: { name: p.name, email: p.email },
         handler: (resp: Record<string, string>) => {

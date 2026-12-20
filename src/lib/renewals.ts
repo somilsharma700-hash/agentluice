@@ -69,7 +69,7 @@ export async function runRenewalSweep(now = new Date()) {
     const [title, body] = COPY[stage](sub.plan.name, end, graceEnd);
     await notifyUser(sub.userId, `renewal-${stage}`, title, body, "/dashboard/orders");
     await enqueueJob("USER_EMAIL",
-      { to: sub.user.email, subject: `Agent Louis: ${title}`, text: `${body}\n\nOpen your dashboard to renew.` },
+      { to: sub.user.email, subject: `AgentLuice: ${title}`, text: `${body}\n\nOpen your dashboard to renew.` },
       `renewal:${sub.id}:${key}`);
     reminded++;
   }

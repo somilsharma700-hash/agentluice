@@ -49,7 +49,7 @@ async function main() {
   ok("reserved subdomain blocked", dec(r).includes("reserved"), loc(r));
   html = await (await req(A, "/dashboard/domain")).text();
   r = await act(A, "/dashboard/domain", formId(html, 'name="provider"'),
-    { kind: "OWN", domain: "victim.louisagent.site", provider: "Manual DNS" });
+    { kind: "OWN", domain: "victim.agentluice.site", provider: "Manual DNS" });
   ok("platform domain squatting blocked", dec(r).includes("yourbusiness.com"), loc(r));
   html = await (await req(A, "/dashboard/domain")).text();
   r = await act(A, "/dashboard/domain", formId(html, 'name="provider"'),

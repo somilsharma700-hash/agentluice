@@ -41,7 +41,7 @@ export async function siteEnquiryAction(fd: FormData) {
   // Store a clearly internal placeholder (never mailed) and say so in
   // notes, instead of forcing a fake-looking address from the visitor.
   const digits = phone.replace(/[^0-9]/g, "");
-  const email = emailRaw || `no-email-${digits}@enquiry.agentlouis.local`;
+  const email = emailRaw || `no-email-${digits}@enquiry.agentluice.local`;
 
   const key = str(fd, "idem").slice(0, 80) || null;
   if (key && (await db.lead.findFirst({ where: { idemKey: key, email } }))) back("?enquiry=sent");

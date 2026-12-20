@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 /** Canonical site origin. `agentluice` is only the repository/Vercel
- * slug fallback; the product brand is Agent Louis. Set APP_URL when a
- * real Agent Louis domain starts serving. */
+ * slug fallback; the product brand is AgentLuice. Set APP_URL when a
+ * real AgentLuice domain starts serving. */
 export function siteUrl(): string {
   return (process.env.APP_URL ?? "https://agentluice.vercel.app").replace(/\/$/, "");
 }
@@ -11,7 +11,7 @@ const OG_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "Agent Louis — Website, WhatsApp, Social Media and Ads for local businesses",
+  alt: "AgentLuice — Website, WhatsApp, Social Media and Ads for local businesses",
 };
 
 /**
@@ -42,7 +42,7 @@ export function pageMetadata({
       description: ogDescription ?? description,
       type: "website",
       url: path,
-      siteName: "Agent Louis",
+      siteName: "AgentLuice",
       images: [OG_IMAGE],
     },
     twitter: {
@@ -66,7 +66,7 @@ export function organizationJsonLd() {
       {
         "@type": "Organization",
         "@id": `${base}/#organization`,
-        name: "Agent Louis",
+        name: "AgentLuice",
         url: `${base}/`,
         logo: `${base}/icon`,
         description:
@@ -75,7 +75,7 @@ export function organizationJsonLd() {
       {
         "@type": "WebSite",
         "@id": `${base}/#website`,
-        name: "Agent Louis",
+        name: "AgentLuice",
         url: `${base}/`,
         publisher: { "@id": `${base}/#organization` },
       },

@@ -1,5 +1,5 @@
-// Louis Agent — plans, template builder, client dashboard, admin CRM.
-// (Repository/Vercel slug remains "agentluice"; product name is Louis Agent.)
+// AgentLuice — plans, template builder, client dashboard, admin CRM.
+// (Repository/Vercel slug remains "agentluice"; product name is AgentLuice.)
 // Local dev: SQLite. NOTE (governance): SQLite has no Row Level Security;
 // real customer data is No-Go until PostgreSQL + RLS policies are implemented
 // and tested. Schema avoids SQLite-only features for that migration.

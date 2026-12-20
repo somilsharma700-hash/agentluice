@@ -1,4 +1,4 @@
-// Agent Louis MFA — TOTP (RFC 6238 / RFC 4226) implemented with node:crypto.
+// AgentLuice MFA — TOTP (RFC 6238 / RFC 4226) implemented with node:crypto.
 // No new dependency: the algorithm is small, standard, and testable against
 // the RFC test vectors (scripts/mfa-test.ts). Secrets are encrypted at rest
 // with AES-256-GCM; the key comes from MFA_ENCRYPTION_KEY (32 bytes, hex or
@@ -88,8 +88,8 @@ export function verifyTotp(
 }
 
 export const otpauthUri = (email: string, secretBase32: string): string =>
-  `otpauth://totp/${encodeURIComponent(`Agent Louis:${email}`)}` +
-  `?secret=${secretBase32}&issuer=${encodeURIComponent("Agent Louis")}&digits=6&period=30`;
+  `otpauth://totp/${encodeURIComponent(`AgentLuice:${email}`)}` +
+  `?secret=${secretBase32}&issuer=${encodeURIComponent("AgentLuice")}&digits=6&period=30`;
 
 // ---------- Secret encryption at rest (AES-256-GCM) ----------
 export function mfaEncryptionKey(env: NodeJS.ProcessEnv = process.env): Buffer | null {

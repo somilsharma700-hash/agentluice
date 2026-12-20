@@ -1,4 +1,4 @@
-/* Agent Louis logo — monochrome mark, B Minimal SaaS (one colour everywhere). */
+/* AgentLuice logo — monochrome mark, B Minimal SaaS (one colour everywhere). */
 export function LogoMark({ className = "h-8 w-8", tone = "ink" }: { className?: string; tone?: "ink" | "paper" | "mono" }) {
   const fill = tone === "paper" ? "#ffffff" : "#2563eb";
   return (
@@ -8,5 +8,5 @@ export function LogoMark({ className = "h-8 w-8", tone = "ink" }: { className?: 
   );
 }
 export function LogoWordmark({ className = "text-[19px] sm:text-[21px]", dark = false }: { className?: string; dark?: boolean }) {
-  return <span className={`font-sans font-extrabold tracking-tight whitespace-nowrap ${className} ${dark ? "text-white" : "text-[#0b1220]"}`}>Agent Louis</span>;
+  return <span className={`font-sans font-extrabold tracking-tight whitespace-nowrap ${className} ${dark ? "text-white" : "text-[#0b1220]"}`}>AgentLuice</span>;
 }

@@ -114,8 +114,8 @@ export async function activateOrder(orderId: string, actor: string, paymentRef =
     if (buyer)
       await enqueueJob("USER_EMAIL", {
         to: buyer.email,
-        subject: `Agent Louis payment received: ${o.itemName}`,
-text: "Payment received. Your service is active in your Agent Louis dashboard.",
+        subject: `AgentLuice payment received: ${o.itemName}`,
+text: "Payment received. Your service is active in your AgentLuice dashboard.",
       }, `order-paid-email:${o.id}`);
   }
   return result;

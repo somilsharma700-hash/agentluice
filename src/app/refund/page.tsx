@@ -3,8 +3,8 @@ import { Eyebrow } from "@/components/ui";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Refunds — Agent Louis",
-  description: "Agent Louis refund policy in plain words: what is refunded in full, how partial delivery is assessed, and how to ask.",
+  title: "Refunds — AgentLuice",
+  description: "AgentLuice refund policy in plain words: what is refunded in full, how partial delivery is assessed, and how to ask.",
   path: "/refund",
 });
 

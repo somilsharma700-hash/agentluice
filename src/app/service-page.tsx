@@ -23,7 +23,7 @@ async function loadPlan(slug: string): Promise<Plan> {
 }
 
 function splitDeliverables(plan: Plan) {
-  const lines = plan.deliverables.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis").split("\n").filter(Boolean);
+  const lines = plan.deliverables.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice").split("\n").filter(Boolean);
   return {
     included: lines.filter((x) => !x.startsWith("Not included:")),
     notIncluded: lines.filter((x) => x.startsWith("Not included:")),
@@ -87,7 +87,7 @@ function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <div className="md:col-span-7">
           <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
           <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
-          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
+          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
           <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
           <div className="rise rise-3 mt-8 max-w-xl">
             <PricePanel plan={plan} />
@@ -148,7 +148,7 @@ function SocialLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <div className="md:col-span-7">
           <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
           <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
-          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
+          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
           <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
         </div>
         <div className="rise rise-2 md:col-span-5">
@@ -215,7 +215,7 @@ function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <div className="md:col-span-7">
           <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
           <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
-          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
+          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
           <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
         </div>
         <div className="rise rise-2 md:col-span-5">
@@ -232,7 +232,7 @@ function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <SectionHeading index="01" title="Two separate amounts" />
         <div className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
           <div className="bg-surface p-7">
-            <MetaLabel>Paid to Agent Louis</MetaLabel>
+            <MetaLabel>Paid to AgentLuice</MetaLabel>
             <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">
               {rupees(plan.monthlyPaise)} <span className="text-base font-medium text-ink-soft">/ month plan fee</span>
             </p>
@@ -289,7 +289,7 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
       <div className="rise max-w-3xl">
         <Eyebrow rule>{plan.name} plan</Eyebrow>
         <h1 className="display-xl mt-6">{plan.tagline}</h1>
-        <p className="lede mt-6 max-w-xl">{plan.description.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
+        <p className="lede mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
         <BillingStrip className="mt-8 border-t border-line pt-5 text-ink-faint" />
       </div>
 

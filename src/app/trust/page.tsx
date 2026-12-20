@@ -5,8 +5,8 @@ import { BuyerTrust } from "@/components/buyer-trust";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Trust & support — Agent Louis",
-  description: "Agent Louis ownership, refund, data-export, support and security rules, stated plainly before you pay. Your domain stays in your name; no lock-in tricks.",
+  title: "Trust & support — AgentLuice",
+  description: "AgentLuice ownership, refund, data-export, support and security rules, stated plainly before you pay. Your domain stays in your name; no lock-in tricks.",
   path: "/trust",
 });
 

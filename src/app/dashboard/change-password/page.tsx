@@ -4,7 +4,7 @@ import { Notice, Eyebrow } from "@/components/ui";
 import { SubmitButton } from "@/components/client-bits";
 import { PasswordField } from "@/app/login/password-field";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Change password — Agent Louis" };
+export const metadata = { title: "Change password — AgentLuice" };
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const user = await requireUser();
   const sp = await searchParams;

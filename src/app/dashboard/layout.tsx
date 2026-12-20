@@ -8,7 +8,7 @@ import { DashboardMobileBar } from "./mobile-bottom-bar";
 import { Suspense } from "react";
 import { NoticeToast } from "@/components/library-bits";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Dashboard — Agent Louis", robots: { index: false, follow: false } };
+export const metadata = { title: "Dashboard — AgentLuice", robots: { index: false, follow: false } };
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   if (user.role === "ADMIN") return <><Suspense fallback={null}><NoticeToast /></Suspense>{children}</>;

@@ -58,7 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 {t.replies.map((r) => (
                   <div key={r.id} className={`rounded-xl border px-4 py-3 ${r.authorRole === "ADMIN" ? "border-accent/25 bg-accent-soft/60" : "border-line bg-surface-2"}`}>
                     <MetaLabel as="p" className={`${r.authorRole === "ADMIN" ? "text-accent-deep" : "text-ink-faint"}`}>
-                      {r.authorRole === "ADMIN" ? "Agent Louis team" : "You"}
+                      {r.authorRole === "ADMIN" ? "AgentLuice team" : "You"}
                     </MetaLabel>
                     <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{r.body}</p>
                   </div>

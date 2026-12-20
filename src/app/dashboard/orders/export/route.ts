@@ -19,7 +19,7 @@ export async function GET() {
   return new Response(rows.map((r) => r.map(esc).join(",")).join("\n"), {
     headers: {
       "content-type": "text/csv",
-      "content-disposition": 'attachment; filename="louis-agent-orders.csv"',
+      "content-disposition": 'attachment; filename="agentluice-orders.csv"',
       "cache-control": "private, no-store",
     },
   });

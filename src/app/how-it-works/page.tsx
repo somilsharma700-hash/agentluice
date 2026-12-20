@@ -4,7 +4,7 @@ import {buttonVariants, Eyebrow} from "@/components/ui";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "How it works — Agent Louis",
+  title: "How it works — AgentLuice",
   description: "From plan to live website in five steps: choose a monthly or yearly plan, confirm your order, set up your website link or domain, build from a template, and go live.",
   path: "/how-it-works",
 });
@@ -12,7 +12,7 @@ export const metadata = pageMetadata({
 const steps: [string, string][] = [
   ["Choose a plan", "Website, WhatsApp, Social Media, Ads or GEO / AI — monthly or yearly. You can start with one service and upgrade the rest later."],
   ["Confirm your order", "Our team confirms your order and sets up your service. Your invoice appears in your dashboard."],
-  ["Set up your address", "In your dashboard: publish on an Agent Louis website link (/site/yourbusiness), ask us to register a domain in your name, or connect a domain you already own — custom-domain setup is assisted by our team."],
+  ["Set up your address", "In your dashboard: publish on an AgentLuice website link (/site/yourbusiness), ask us to register a domain in your name, or connect a domain you already own — custom-domain setup is assisted by our team."],
   ["Build your website", "Pick a template first. Add your business details, use the suggestion cards made for that template, then review and refine the draft before publishing."],
   ["Go live", "Publish when the draft is ready — the draft is yours to refine first, and going live is a separate step you control. The service you bought shows as Active in your dashboard; delivery status and deliverables appear on its service page. Services you have not bought stay visible with an Upgrade button."],
 ];

@@ -17,7 +17,7 @@ import { FunnelBeacon } from "@/components/funnel-beacon";
    Marketing routes get the marketing header/footer. App routes
    (dashboard, admin, auth, checkout) get a compact topbar and no
    marketing footer. A customer's published site (/site/*) is bare:
-   no Louis chrome, palette or toaster in its DOM at all.
+   no AgentLuice chrome, palette or toaster in its DOM at all.
    usePathname is known during SSR, so the served HTML is already the
    right shell — no CSS hiding, no flash. Page files do not move. */
 
@@ -44,7 +44,7 @@ function AppTopbar({ pathname }: { pathname: string }) {
     <header className="sticky top-0 z-40 border-b border-line bg-paper">
       <a href="#main" className="skip-link">Skip to content</a>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2.5 sm:px-6 lg:px-8">
-        <Link href={home} className="flex min-h-11 shrink-0 items-center gap-2" aria-label={`Agent Louis ${label}`}>
+        <Link href={home} className="flex min-h-11 shrink-0 items-center gap-2" aria-label={`AgentLuice ${label}`}>
           <LogoMark className="h-8 w-8 shrink-0" />
           <LogoWordmark className="text-[17px] sm:text-lg" />
           <span className="hidden rounded-full bg-paper-deep px-2.5 py-1 sm:inline-block font-mono text-[11px] font-semibold tracking-wide text-ink-soft uppercase">{label}</span>
@@ -360,7 +360,7 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-[#eef2f7] bg-white">
       <a href="#main" className="skip-link">Skip to content</a>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-1.5 px-2 py-3 min-[400px]:px-3 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
-        <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Agent Louis home">
+        <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5" aria-label="AgentLuice home">
           <LogoMark className="h-7 w-7 shrink-0 min-[400px]:h-8 min-[400px]:w-8 sm:h-9 sm:w-9" />
           <LogoWordmark className="text-[15px] min-[400px]:text-[19px] sm:text-[21px]" />
         </Link>

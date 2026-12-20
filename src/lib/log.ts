@@ -45,14 +45,14 @@ export async function captureError(error: unknown, context: Record<string, unkno
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${u.username}, sentry_client=louis-agent/1.0`,
+        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${u.username}, sentry_client=agentluice/1.0`,
       },
       body: JSON.stringify({
         event_id: crypto.randomUUID().replaceAll("-", ""),
         timestamp: new Date().toISOString(),
         platform: "node",
         level: "error",
-        logger: "louis-agent",
+        logger: "agentluice",
         message: { formatted: message.slice(0, 500) },
         extra: scrub(context),
         environment: process.env.NODE_ENV ?? "development",

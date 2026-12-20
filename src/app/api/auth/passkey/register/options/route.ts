@@ -12,7 +12,7 @@ export async function POST() {
     return NextResponse.json({ error: "Passkey limit reached. Remove an old passkey first." }, { status: 400 });
   const existing = await db.passkey.findMany({ where: { userId: user.id }, select: { credentialId: true, transports: true } });
   const options = await generateRegistrationOptions({
-    rpName: "Agent Louis", rpID: rpId(),
+    rpName: "AgentLuice", rpID: rpId(),
     userName: user.email, userDisplayName: user.name,
     userID: new TextEncoder().encode(user.id),
     attestationType: "none",

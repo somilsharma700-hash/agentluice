@@ -30,8 +30,8 @@ const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const err = (p: string, m: string) => `${p}?error=${encodeURIComponent(m)}`;
 const note = (p: string, m: string) => `${p}${p.includes("?") ? "&" : "?"}notice=${encodeURIComponent(m)}`;
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
-const RESERVED = new Set(["admin", "www", "api", "app", "support", "louis", "louisagent", "mail", "login", "signup", "dashboard", "plans", "templates", "checkout", "site", "geo", "builder", "contact", "faq", "terms", "privacy", "trust", "ads", "whatsapp", "social-media", "how-it-works",
-  "billing", "pay", "payment", "secure", "account", "auth", "help", "status", "official", "agentluice", "louis-agent", "verify", "reset", "register", "invoice", "internal", "staging", "demo", "team", "staff", "owner", "system", "root", "webmail", "ftp", "cdn", "assets", "static", "blog", "news", "careers", "legal", "security", "abuse", "postmaster", "noreply", "no-reply"]);
+const RESERVED = new Set(["admin", "www", "api", "app", "support", "louis", "agentluice", "mail", "login", "signup", "dashboard", "plans", "templates", "checkout", "site", "geo", "builder", "contact", "faq", "terms", "privacy", "trust", "ads", "whatsapp", "social-media", "how-it-works",
+  "billing", "pay", "payment", "secure", "account", "auth", "help", "status", "official", "agentluice", "agentluice", "verify", "reset", "register", "invoice", "internal", "staging", "demo", "team", "staff", "owner", "system", "root", "webmail", "ftp", "cdn", "assets", "static", "blog", "news", "careers", "legal", "security", "abuse", "postmaster", "noreply", "no-reply"]);
 const isReservedSub = (sub: string) =>
   RESERVED.has(sub) || sub.includes("louis") || sub.includes("agentluice");
 const idem = (fd: FormData) => {
@@ -404,7 +404,7 @@ export async function domainAction(fd: FormData) {
   if (!["SUBDOMAIN", "BUY", "OWN"].includes(kind))
     redirect(err("/dashboard/domain", "Choose one of the three domain options."));
   // Basic caps so one account cannot reserve names/domains without
-  // limit: max 10 domains total, max 3 Agent Louis subdomains.
+  // limit: max 10 domains total, max 3 AgentLuice subdomains.
   // Re-saving a host already on the account never counts as new.
   const domainCapReached = async (host: string, kind: string) => {
     const mine = await db.domain.findUnique({ where: { host }, select: { userId: true } });
@@ -429,9 +429,9 @@ export async function domainAction(fd: FormData) {
     const sub = slugify(str(fd, "subdomain"));
     if (sub.length < 3 || isReservedSub(sub))
       redirect(err("/dashboard/domain", "Choose a name of at least 3 letters or numbers. Some names are reserved."));
-    const host = `${sub}.louisagent.site`;
+    const host = `${sub}.agentluice.site`;
     if (await domainCapReached(host, kind))
-      redirect(err("/dashboard/domain", "You have reached the limit of saved names for this account (3 Agent Louis names). Remove one below, or contact support to add more."));
+      redirect(err("/dashboard/domain", "You have reached the limit of saved names for this account (3 AgentLuice names). Remove one below, or contact support to add more."));
     const siteTaken = await db.site.findUnique({ where: { subdomain: sub } });
     if (siteTaken && siteTaken.userId !== user.id)
       redirect(err("/dashboard/domain", "That name is already taken. Try another name."));
@@ -444,7 +444,7 @@ const claim = await claimDomain(user.id, host, kind, { status: "ACTIVE", siteId:
   }
 
   const host = cleanHost(str(fd, "domain"));
-  if (!HOST_RE.test(host) || host.length > 253 || host.endsWith(".louisagent.site") || host === "louisagent.site")
+  if (!HOST_RE.test(host) || host.length > 253 || host.endsWith(".agentluice.site") || host === "agentluice.site")
     redirect(err("/dashboard/domain", "Enter a domain like yourbusiness.com or yourbusiness.co.in."));
   if (await domainCapReached(host, kind))
     redirect(err("/dashboard/domain", "Domain limit reached for this account (10 domains). Remove one below, or contact support to add more."));
@@ -501,11 +501,11 @@ export async function checkDomainAction(fd: FormData) {
       new Promise<T>((r) => setTimeout(() => r(fallback), 3000))]);
   try {
     const txt = await withTimeout(dns.resolveTxt(host), [] as string[][]);
-    const txtSub = await withTimeout(dns.resolveTxt(`_louisagent.${host}`), [] as string[][]);
+    const txtSub = await withTimeout(dns.resolveTxt(`_agentluice.${host}`), [] as string[][]);
     const allTxt = [...txt, ...txtSub].map((r) => r.join(""));
     // Only the per-account TXT token proves ownership. A shared CNAME
     // target does not (anyone can point a domain they do not own at us).
-    if (token && allTxt.some((v) => v.includes(`louisagent-verify=${token}`))) verified = true;
+    if (token && allTxt.some((v) => v.includes(`agentluice-verify=${token}`))) verified = true;
     found = allTxt.length ? "Some DNS records were found, but not the verification record yet." : "No verification record was found yet.";
   } catch {
     found = "We could not read DNS for this domain yet.";
@@ -529,7 +529,7 @@ export async function deleteDomainAction(fd: FormData) {
   const user = await requireUser();
   const d = await db.domain.findFirst({ where: { id: str(fd, "id"), userId: user.id } });
   if (!d) redirect(err("/dashboard/domain", "Domain not found."));
-  const sub = d!.host.replace(/\.louisagent\.site$/, "");
+  const sub = d!.host.replace(/\.agentluice\.site$/, "");
   const liveSite = d!.kind === "SUBDOMAIN"
     ? await db.site.findFirst({ where: { subdomain: sub, userId: user.id, status: "PUBLISHED" } })
     : null;
@@ -813,7 +813,7 @@ export async function publishSiteAction(fd: FormData) {
     if (isReservedSub(candidate) || candidate.length < 3) return false;
     const [s, d] = await Promise.all([
       db.site.findUnique({ where: { subdomain: candidate } }),
-      db.domain.findUnique({ where: { host: `${candidate}.louisagent.site` } }),
+      db.domain.findUnique({ where: { host: `${candidate}.agentluice.site` } }),
     ]);
     return (!s || s.id === site!.id) && (!d || (d.userId === user.id && (!d.siteId || d.siteId === site!.id)));
   };
@@ -822,7 +822,7 @@ export async function publishSiteAction(fd: FormData) {
     const reserved = await db.domain.findFirst({
       where: { userId: user.id, kind: "SUBDOMAIN", status: "ACTIVE" }, orderBy: { createdAt: "desc" },
     });
-    const reservedSlug = reserved?.host.replace(/\.louisagent\.site$/, "");
+    const reservedSlug = reserved?.host.replace(/\.agentluice\.site$/, "");
     if (reservedSlug && (await nameAvailable(reservedSlug))) sub_ = reservedSlug;
   }
   if (!sub_) {
@@ -834,7 +834,7 @@ export async function publishSiteAction(fd: FormData) {
     where: { siteId: site!.id, userId: user.id, status: "READY" },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], take: 12, select: { id: true },
   });
-  const claim = await claimDomain(user.id, `${sub_}.louisagent.site`, "SUBDOMAIN", { status: "ACTIVE", siteId: site!.id });
+  const claim = await claimDomain(user.id, `${sub_}.agentluice.site`, "SUBDOMAIN", { status: "ACTIVE", siteId: site!.id });
   if (!claim.ok) redirect(err(back, "That website address was just taken. Press Publish again to get another address."));
   const publishedOk = await db.$transaction(async (tx) => {
     await tx.site.update({

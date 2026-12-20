@@ -20,13 +20,15 @@ export default async function Analytics() {
     db.order.groupBy({ by: ["itemName"], where: { status: "PAID", createdAt: { gte: d30 } }, _count: { itemName: true }, _sum: { amountPaise: true }, orderBy: { _count: { itemName: "desc" } } }),
     db.order.findMany({ where: { status: "PAID", createdAt: { gte: d30 } }, orderBy: { createdAt: "desc" }, take: 10, include: { user: { select: { id: true, name: true, email: true } } } }),
   ]);
-  const revenue = paid.reduce((a, o) => a + o.amountPaise, 0);
+  const canMoney = can(admin.role, "invoices:view");
+  const revenue = canMoney ? paid.reduce((a, o) => a + o.amountPaise, 0) : 0;
+  const revenueHidden = paid.reduce((a, o) => a + o.amountPaise, 0);
   const conv = leads ? Math.round((converted / leads) * 100) : 0;
   const cards: [string, string, string][] = [
     ["Leads (30d)", String(leads), `${converted} converted · ${conv}% conversion`],
     ["Clients", String(clients), `+${clients30} in 30 days`],
     ["Orders (30d)", String(orders), `${pending} pending payment · ${refunded} refunded`],
-    ["Revenue (30d)", rupees(revenue), `${paid.length} real paid orders, test excluded`],
+    ["Revenue (30d)", canMoney ? rupees(revenue) : "Hidden", canMoney ? `${paid.length} real paid orders, test excluded` : "Needs invoices permission"],
   ];
   return (
     <div className="rise">
@@ -51,7 +53,7 @@ export default async function Analytics() {
             <li key={r.itemName} className="flex items-center gap-3 py-3 text-sm">
               <span className="flex-1 font-medium">{r.itemName}</span>
               <span className="tabular-nums text-ink-soft">{r._count.itemName} orders</span>
-              <span className="font-semibold tabular-nums">{rupees(r._sum.amountPaise ?? 0)}</span>
+              {canMoney && <span className="font-semibold tabular-nums">{rupees(r._sum.amountPaise ?? 0)}</span>}
             </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No paid orders in the last 30 days.</p>}
         </section>
         <section className="panel overflow-hidden">
@@ -60,7 +62,7 @@ export default async function Analytics() {
             <li key={o.id} className="flex flex-wrap items-center gap-x-2 py-3 text-sm">
               <Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link>
               <span className="text-ink-soft">{o.itemName}</span>
-              <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}{o.testMode ? " · test" : ""}</span>
+              {canMoney && <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}{o.testMode ? " · test" : ""}</span>}
             </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No buyers yet in the last 30 days.</p>}
         </section>
       </div>

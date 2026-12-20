@@ -1,4 +1,4 @@
-// Agent Louis catalogue seed data. Prices and deliverables are editable in
+// AgentLuice catalogue seed data. Prices and deliverables are editable in
 // /admin/catalog; the website reads them from the database on every request.
 export const PLAN_SEED = [
   {
@@ -9,7 +9,7 @@ export const PLAN_SEED = [
     deliverables: [
       "1 business website (home page with services, offers, FAQ and contact)",
       "Included templates + suggestion cards for your template",
-      "Publish on an Agent Louis address; connect your own domain",
+      "Publish on an AgentLuice address; connect your own domain",
       "Call and WhatsApp buttons with your numbers",
       "Up to 4 content edits a month by our team, or edit anytime yourself",
       "Hosting and SSL while the plan is active",
@@ -36,7 +36,7 @@ export const PLAN_SEED = [
   {
     slug: "social", name: "Social Media",
     tagline: "Regular posts, planned with our team.",
-    description: "Monthly social media posts for your business, planned and delivered by the Agent Louis team. You approve before anything is published.",
+    description: "Monthly social media posts for your business, planned and delivered by the AgentLuice team. You approve before anything is published.",
     monthlyPaise: 499900, sortOrder: 3,
     deliverables: [
       "12 posts a month for Instagram and Facebook",

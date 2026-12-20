@@ -207,7 +207,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <ul className="mt-3 divide-y divide-line">
               {domains.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
-                  <span className="font-mono text-[13px] font-medium">{d.kind === "SUBDOMAIN" ? `/site/${d.host.replace(/\.louisagent\.site$/, "")}` : d.host}</span>
+                  <span className="font-mono text-[13px] font-medium">{d.kind === "SUBDOMAIN" ? `/site/${d.host.replace(/\.agentluice\.site$/, "")}` : d.host}</span>
                   <Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge>
                 </li>
               ))}

@@ -8,10 +8,10 @@ import { pageMetadata, organizationJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/json-ld";
 export const revalidate = 60;
 export const metadata = pageMetadata({
-  title: "Agent Louis — Website, WhatsApp, social media and ads for local businesses",
+  title: "AgentLuice — Website, WhatsApp, social media and ads for local businesses",
   description: "For salons, restaurants, gyms, clinics and local shops in India. Website from ₹999/month, WhatsApp, social media and ads from one dashboard. Monthly or yearly, cancel anytime.",
   path: "/",
-  ogTitle: "Agent Louis — your business online, from ₹999/month",
+  ogTitle: "AgentLuice — your business online, from ₹999/month",
   ogDescription: "Website, WhatsApp, social media and ads for Indian local businesses, managed from one dashboard.",
 });
 
@@ -252,7 +252,7 @@ export default async function Home() {
           />
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {plans.map((p) => {
-              const included = p.deliverables.split("\n").map((x) => x.trim()).filter((x) => x && !/^not included/i.test(x)).slice(0, 3).map((x) => x.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis"));
+              const included = p.deliverables.split("\n").map((x) => x.trim()).filter((x) => x && !/^not included/i.test(x)).slice(0, 3).map((x) => x.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice"));
               return (
                 <article key={p.id} className={`flex flex-col rounded-2xl border p-6 transition hover:shadow-[0_16px_32px_rgba(15,23,42,0.07)] ${p.slug === "website" ? "border-[#2563eb] ring-1 ring-[#2563eb]" : "border-[#e2e8f0] hover:border-[#bfdbfe]"}`}>
                   <div className="flex items-center gap-2">
@@ -261,7 +261,7 @@ export default async function Home() {
                       <span className="rounded-full bg-[#2563eb] px-2.5 py-0.5 text-xs font-semibold text-white">Start here</span>
                     )}
                   </div>
-                  <p className="mt-1 text-sm leading-relaxed text-[#475569]">{servicePlain[p.slug] ?? p.tagline.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-[#475569]">{servicePlain[p.slug] ?? p.tagline.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
                   <p className="mt-5">
                     <span className="text-3xl font-bold tracking-tight tabular-nums">{rupees(p.monthlyPaise)}</span>{" "}
                     <span className="text-sm text-[#64748b]">/ month · or {rupees(p.yearlyPaise)}/year</span>

@@ -56,7 +56,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const selected = templates.find((t) => t.slug === sp.template) ?? templates[0];
   return (
     <div>
-      <Eyebrow>Agent Louis · Website</Eyebrow>
+      <Eyebrow>AgentLuice · Website</Eyebrow>
       <h1 className="display-lg mt-3">Website builder</h1>
       <p className="lede mt-3 max-w-2xl">
         Choose a template, add your business basics, then use the suggestion cards made for your template. Review, refine and publish.

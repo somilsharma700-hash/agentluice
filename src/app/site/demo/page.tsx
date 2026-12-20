@@ -13,9 +13,9 @@ import { demoEnquiryAction } from "./actions";
    customer's site carries their own name, photos, prices and number, and
    its enquiry form sends leads to their CRM. */
 export const metadata: Metadata = {
-  title: "Glow Studio Salon, Jaipur — demo website by Agent Louis",
+  title: "Glow Studio Salon, Jaipur — demo website by AgentLuice",
   description:
-    "A sample published website built with Agent Louis: services and prices, current offer, gallery, timings and directions for a Jaipur salon.",
+    "A sample published website built with AgentLuice: services and prices, current offer, gallery, timings and directions for a Jaipur salon.",
 };
 
 const content: SiteContent = {
@@ -39,7 +39,7 @@ const content: SiteContent = {
       "Mon–Sat · 10 am – 8 pm\nSunday · 11 am – 6 pm\nShop 12, Calgeri Marg, Malviya Nagar, Jaipur",
   },
   demoLabel:
-    "Demo website by Agent Louis — Glow Studio Salon is a sample business and these details are illustrative. Your business gets its own name, photos, prices and number.",
+    "Demo website by AgentLuice — Glow Studio Salon is a sample business and these details are illustrative. Your business gets its own name, photos, prices and number.",
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ enquiry?: string }> }) {

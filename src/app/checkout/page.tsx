@@ -16,7 +16,7 @@ import { BuyerTrust, loadPublicSettings, payablePaise } from "@/components/buyer
 import { Suspense } from "react";
 import { NoticeToast } from "@/components/library-bits";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Checkout — Agent Louis", robots: { index: false, follow: false } };
+export const metadata = { title: "Checkout — AgentLuice", robots: { index: false, follow: false } };
 /** Checkout progress: Plan → Account → Payment. `current` is 1-based. */
 function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
   const steps = ["Choose plan", "Your account", "Payment"];
@@ -80,7 +80,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <Suspense fallback={null}><NoticeToast /></Suspense>
       <div className="border-b border-line pb-5">
         <h1 className="display-md">{plan!.name} plan</h1>
-        <p className="mt-1.5 text-[15px] text-ink-soft">{plan!.tagline.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
+        <p className="mt-1.5 text-[15px] text-ink-soft">{plan!.tagline.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
         <CheckoutSteps current={user ? 3 : 2} />
       </div>
       {(sp.error || !razorpayConfigured()) && (
@@ -110,7 +110,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </div>
           <h3 className="mt-6 font-mono text-[11px] font-semibold tracking-[0.14em] text-ink-soft uppercase">What is included</h3>
           <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-soft">
-            {plan!.deliverables.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis").split("\n").filter(Boolean).map((x) => (
+            {plan!.deliverables.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice").split("\n").filter(Boolean).map((x) => (
               <li key={x} className={`flex gap-2.5 ${x.startsWith("Not included:") ? "text-ink-faint" : ""}`}>
                   {x.startsWith("Not included:")
                     ? <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-brick-soft"><X size={11} className="text-brick" aria-hidden /></span>
@@ -182,7 +182,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <p className="mt-4 flex items-start gap-2 border-t border-line pt-4 text-[13px] leading-relaxed text-ink-soft">
               <ShieldCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
               <span>{payMode === "gateway"
-                ? "Payment is processed securely by Razorpay — your card details never touch Agent Louis. "
+                ? "Payment is processed securely by Razorpay — your card details never touch AgentLuice. "
                 : ""}
                 Cancel any time; your invoice appears in your dashboard.</span>
             </p>

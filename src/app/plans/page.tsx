@@ -6,7 +6,7 @@ import { BuyerTrust, TotalCostChecklist } from "@/components/buyer-trust";
 import { pageMetadata } from "@/lib/seo";
 export const revalidate = 60;
 export const metadata = pageMetadata({
-  title: "Plans and pricing — Agent Louis",
+  title: "Plans and pricing — AgentLuice",
   description: "Monthly or yearly Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses. Prices shown up front, with ad spend and message charges kept separate.",
   path: "/plans",
   ogDescription: "Monthly or yearly plans for your website, WhatsApp, social media and ads. You choose; cancel any time.",
@@ -81,7 +81,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
             {
               label: "Domain",
               value: "Registration fee separate",
-              note: "Publish on your Agent Louis website link (/site/yourbusiness). Custom-domain setup is assisted by our team. Registering a new domain costs its registration fee, shown before you confirm, and the domain stays in your name.",
+              note: "Publish on your AgentLuice website link (/site/yourbusiness). Custom-domain setup is assisted by our team. Registering a new domain costs its registration fee, shown before you confirm, and the domain stays in your name.",
             },
             {
               label: "Ad spend and message charges",

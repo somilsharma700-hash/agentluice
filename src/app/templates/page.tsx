@@ -9,7 +9,7 @@ import { currentUser } from "@/lib/auth";
 import { pageMetadata } from "@/lib/seo";
 export const revalidate = 60;
 export const metadata = pageMetadata({
-  title: "Website templates — Agent Louis",
+  title: "Website templates — AgentLuice",
   description: "Browse website templates for salons, restaurants, clinics, coaching, boutiques, gyms and local services. Included templates come with the Website plan; premium templates are paid once, only when you publish.",
   path: "/templates",
   ogDescription: "See templates at desktop and mobile sizes, then build with your own business details.",

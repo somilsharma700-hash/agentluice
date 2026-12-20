@@ -20,7 +20,7 @@ export type SiteContent = {
   headline?: string; about?: string; servicesIntro?: string; offers?: string;
   faq?: { q: string; a: string }[]; cta?: string;
   blocks?: Record<string, string>; manual?: string[]; priceList?: boolean; sectionOrder?: string[];
-  /** Set only on the seeded Agent Louis demo site: honest demo label. */
+  /** Set only on the seeded AgentLuice demo site: honest demo label. */
   demoLabel?: string;
 };
 type TemplateLike = {

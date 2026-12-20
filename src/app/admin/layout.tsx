@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { NoticeToast } from "@/components/library-bits";
 import { CommandPalette } from "@/components/command-palette";
 
-export const metadata = { title: "Admin — Agent Louis", robots: { index: false, follow: false } };
+export const metadata = { title: "Admin — AgentLuice", robots: { index: false, follow: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();

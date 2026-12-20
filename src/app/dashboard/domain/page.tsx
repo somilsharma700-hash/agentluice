@@ -31,7 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">Your domains</h2>
           <ul className="divide-y divide-line px-5">
             {domains.map((d) => {
-              const sub = d.host.replace(/\.louisagent\.site$/, "");
+              const sub = d.host.replace(/\.agentluice\.site$/, "");
               const linkedSite = sites.find((s) => s.id === d.siteId) ?? sites.find((s) => s.subdomain === sub);
               return (
                 <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5 text-sm">
@@ -157,9 +157,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <thead><tr><Th>Type</Th><Th>Host / Name</Th><Th>Value</Th><Th><span className="sr-only">Copy</span></Th></tr></thead>
               <tbody>
                 <tr>
-                  <Td>TXT</Td><Td className="font-mono text-xs">_louisagent</Td>
-                  <Td className="font-mono text-xs break-all">louisagent-verify={d.verificationToken}</Td>
-                  <Td><CopyButton value={`louisagent-verify=${d.verificationToken}`} /></Td>
+                  <Td>TXT</Td><Td className="font-mono text-xs">_agentluice</Td>
+                  <Td className="font-mono text-xs break-all">agentluice-verify={d.verificationToken}</Td>
+                  <Td><CopyButton value={`agentluice-verify=${d.verificationToken}`} /></Td>
                 </tr>
               </tbody>
             </Table>

@@ -31,7 +31,7 @@ const MATRIX: { label: string; keywords: string[]; strip?: string }[] = [
 ];
 
 function matrixCell(plan: PlanData, row: (typeof MATRIX)[number]): string {
-  const lines = plan.deliverables.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis").split("\n").filter(Boolean);
+  const lines = plan.deliverables.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice").split("\n").filter(Boolean);
   if (row.keywords.length === 0) return lines[0] ?? "—";
   const hit = lines.find((l) => row.keywords.some((k) => l.toLowerCase().includes(k.toLowerCase())));
   if (!hit) return "—";
@@ -87,10 +87,10 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
                 </p>
                 <h2 className="display-md mt-3">{p.name}</h2>
                 <p className="mt-2 font-medium text-accent-deep">{p.tagline}</p>
-                <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">{p.description.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
+                <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">{p.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
               </div>
               <ul className="grid content-start gap-x-6 gap-y-2.5 text-sm leading-relaxed text-ink-soft sm:grid-cols-2 md:col-span-5 md:grid-cols-1 md:pt-9 lg:grid-cols-2">
-                {p.deliverables.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("a Agent Louis", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis").split("\n").filter(Boolean).map((x) => {
+                {p.deliverables.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice").split("\n").filter(Boolean).map((x) => {
                   const excluded = x.startsWith("Not included:");
                   return (
                     <li key={x} className={`flex gap-2 ${excluded ? "text-ink-faint" : ""}`}>

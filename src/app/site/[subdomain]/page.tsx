@@ -60,7 +60,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <h1 className="display-md mt-3">{site!.name}</h1>
           <p className="mx-auto mt-4 max-w-md leading-relaxed text-ink-soft">
             This website is temporarily unavailable. If this is your business,
-            log in to your Agent Louis dashboard and renew the Website plan to
+            log in to your AgentLuice dashboard and renew the Website plan to
             bring it back — your content and address are saved.
           </p>
           {basics.phone && (
@@ -73,7 +73,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           )}
           <p className="mt-6 text-sm">
             <Link href="/login" className="font-semibold text-accent-deep underline tap-inline underline-offset-4">
-              Log in to Agent Louis
+              Log in to AgentLuice
             </Link>
           </p>
         </div>

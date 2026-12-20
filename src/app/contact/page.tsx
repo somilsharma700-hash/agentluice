@@ -6,8 +6,8 @@ import { BuyerTrust, loadPublicSettings } from "@/components/buyer-trust";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Contact — Agent Louis",
-  description: "Send an inquiry about Agent Louis Website, WhatsApp, Social Media, Ads or GEO / AI plans for your local business.",
+  title: "Contact — AgentLuice",
+  description: "Send an inquiry about AgentLuice Website, WhatsApp, Social Media, Ads or GEO / AI plans for your local business.",
   path: "/contact",
 });
 

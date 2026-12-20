@@ -118,7 +118,7 @@ export async function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 px-4 py-1 text-xs text-ink-soft sm:px-6 lg:px-8 [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center [&_a:hover]:text-accent-deep">
-          <span>© {new Date().getFullYear()} Agent Louis</span>
+          <span>© {new Date().getFullYear()} AgentLuice</span>
           <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refund">Refunds</Link>
           <span className="ml-auto hidden sm:inline">Made for local businesses in India</span>
         </div>

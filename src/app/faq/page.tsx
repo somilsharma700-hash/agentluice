@@ -6,13 +6,13 @@ import { pageMetadata, faqJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/json-ld";
 
 export const metadata = pageMetadata({
-  title: "FAQ — Agent Louis",
-  description: "Straight answers on Agent Louis plans: how long the website takes, what the Website plan includes, domain ownership, prices, renewal, cancellation and refunds.",
+  title: "FAQ — AgentLuice",
+  description: "Straight answers on AgentLuice plans: how long the website takes, what the Website plan includes, domain ownership, prices, renewal, cancellation and refunds.",
   path: "/faq",
 });
 
 const faqs: [string, string][] = [
-  ["How long does the website take?", "Choose a template, add your business details, review and refine the draft, then publish on your Agent Louis website link (/site/yourbusiness). Custom-domain setup is assisted by our team and can take longer because DNS changes need time to spread — your website link stays live meanwhile."],
+  ["How long does the website take?", "Choose a template, add your business details, review and refine the draft, then publish on your AgentLuice website link (/site/yourbusiness). Custom-domain setup is assisted by our team and can take longer because DNS changes need time to spread — your website link stays live meanwhile."],
   ["What is included in the Website plan?", "The builder, included templates, publishing on a website link, hosting while the plan is active, and assisted custom-domain setup. Premium templates are bought separately, after building with your own details."],
   ["Who owns my domain?", "You do. Domains we register for you are set up in your name, and you can take your domain with you."],
   ["Are prices final?", "Prices shown are starting prices. Anything extra — ad spend and message charges — is shown separately before payment."],

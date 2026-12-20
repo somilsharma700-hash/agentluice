@@ -12,7 +12,7 @@ const NAV: [string, string][] = [
   ["/dashboard", "Client dashboard"], ["/dashboard/domain", "Domain setup"], ["/dashboard/orders", "Orders and invoices"],
 ];
 const ADMIN_NAV: [string, string][] = [["/admin", "Admin home"], ["/admin/crm", "Admin CRM"], ["/admin/clients", "Admin clients"], ["/admin/catalog", "Admin catalog"]];
-export const PALETTE_EVENT = "louis:open-palette";
+export const PALETTE_EVENT = "agentluice:open-palette";
 
 /** Visible ⌘K hint in the header so the palette is discoverable. */
 export function PaletteHint() {

@@ -1,4 +1,5 @@
 import { requirePermission } from "@/lib/auth";
+import { can } from "@/lib/rbac";
 import { db, audit } from "@/lib/db";
 
 /* CSV export for agency operations (clients / leads / orders).
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
     const leads = await db.lead.findMany({ orderBy: { createdAt: "desc" }, take: 5000 });
     body = csv(["Name", "Business", "Email", "Phone", "Interest", "Status", "Assignee", "Created"],
       leads.map((l) => [l.name, l.business, l.email, l.phone, l.interest, l.status, l.assignee, l.createdAt.toISOString()]));
-    name = "agent-louis-leads.csv";
+    name = "agentluice-leads.csv";
     await audit(admin.email, "export-csv", `leads:${leads.length}`, admin.id);
   } else if (type === "orders") {
     const admin = await requirePermission("orders:view");
@@ -29,9 +30,9 @@ export async function GET(req: Request) {
       include: { user: { select: { name: true, email: true } }, invoice: { select: { number: true, status: true } } },
     });
     body = csv(["Item", "Client", "Email", "Amount (₹)", "Status", "Invoice", "Invoice status", "Created"],
-      orders.map((o) => [o.itemName, o.user.name, o.user.email, o.amountPaise / 100, o.status,
-        o.invoice?.number ?? "", o.invoice?.status ?? "", o.createdAt.toISOString()]));
-    name = "agent-louis-orders.csv";
+      orders.map((o) => [o.itemName, o.user.name, o.user.email, can(admin.role, "invoices:view") ? o.amountPaise / 100 : "", o.status,
+        can(admin.role, "invoices:view") ? (o.invoice?.number ?? "") : "", can(admin.role, "invoices:view") ? (o.invoice?.status ?? "") : "", o.createdAt.toISOString()]));
+    name = "agentluice-orders.csv";
     await audit(admin.email, "export-csv", `orders:${orders.length}`, admin.id);
   } else {
     const admin = await requirePermission("clients:view");
@@ -44,7 +45,7 @@ export async function GET(req: Request) {
       clients.map((c) => [c.name, c.email, c.phone ?? "", c.disabled ? "yes" : "no",
         c.subscriptions.map((s) => `${s.plan.name}:${s.status}:until ${s.currentPeriodEnd.toISOString().slice(0, 10)}`).join("; "),
         c.createdAt.toISOString()]));
-    name = "agent-louis-clients.csv";
+    name = "agentluice-clients.csv";
     await audit(admin.email, "export-csv", `clients:${clients.length}`, admin.id);
   }
   return new Response(body, {

@@ -31,7 +31,7 @@ deletion + admin seed authorization handled by main chat (not duplicated).
   all 8 `/samples/*.webp` and fails if any is not served.
 - Templates filter now sticky on mobile too, single-row horizontal
   scroll (no tall wrapped bar covering content).
-- Seeded admin display name "Louis Agent Admin" renamed by seed.
+- Seeded admin display name "AgentLuice Admin" renamed by seed.
 
 ## Builder timing (honest)
 `scripts/builder-timing-test.mjs`, local production build, system time

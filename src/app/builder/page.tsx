@@ -10,7 +10,7 @@ import { pageMetadata } from "@/lib/seo";
 import { PlanCta } from "@/components/plan-cta";
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
-  title: "Website builder — Agent Louis",
+  title: "Website builder — AgentLuice",
   description: "Pick a template, answer a few business questions, use ready-made prompt suggestions, and publish on a website link. Custom-domain setup is assisted by our team, and your domain stays in your name.",
   path: "/builder",
   ogDescription: "Template-first website building for local businesses, with your own name, services, prices and photos.",
@@ -37,7 +37,7 @@ export default async function Page() {
       <div className="rise max-w-3xl">
         <p className="eyebrow">{plan!.name} plan</p>
         <h1 className="display-xl mt-4">{plan!.tagline}</h1>
-        <p className="lede mt-5">{plan!.description.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis")}</p>
+        <p className="lede mt-5">{plan!.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <PlanCta checkoutPath={`/checkout?plan=${plan!.slug}&billing=MONTHLY`} planName={plan!.name} iconSize={16}
             className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })} />
@@ -110,7 +110,7 @@ export default async function Page() {
           <section className="panel p-6 sm:p-8">
             <h2 className="display-md">What is included</h2>
             <ul className="mt-5 grid gap-x-8 gap-y-3 text-sm leading-relaxed text-ink-soft sm:grid-cols-2">
-              {plan!.deliverables.replaceAll("a Louis Agent", "an Agent Louis").replaceAll("Louis Agent", "Agent Louis").split("\n").filter(Boolean).map((x) => (
+              {plan!.deliverables.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice").split("\n").filter(Boolean).map((x) => (
                 <li key={x} className={`flex gap-2.5 ${x.startsWith("Not included:") ? "text-ink-faint" : ""}`}>
                   {x.startsWith("Not included:") ? (
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brick-soft text-brick">
@@ -130,7 +130,7 @@ export default async function Page() {
             <h2 className="display-md">Before you publish</h2>
             <ul className="mt-5 space-y-4">
               {[
-                ["Your address", "Publish on an Agent Louis website link (/site/yourbusiness). Custom-domain setup is assisted by our team — buy a domain or connect your own, and it stays in your name."],
+                ["Your address", "Publish on an AgentLuice website link (/site/yourbusiness). Custom-domain setup is assisted by our team — buy a domain or connect your own, and it stays in your name."],
                 ["Premium templates", "Build with a premium template freely; you pay for it once, only when you publish."],
                 ["Your words stay yours", "Suggestion cards never overwrite text you edited yourself, and no invented reviews, prices or results go on your website."],
               ].map(([title, body]) => (

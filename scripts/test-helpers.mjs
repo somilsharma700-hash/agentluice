@@ -42,7 +42,7 @@ export const dec = (r) => decodeURIComponent(loc(r));
 export function adminCreds() {
   if (process.env.FLOW_ADMIN_PASSWORD)
     return { email: process.env.FLOW_ADMIN_EMAIL || "admin@louisagent.in", password: process.env.FLOW_ADMIN_PASSWORD };
-  const t = readFileSync(new URL("../../your_files/louis-agent-admin-credentials.txt", import.meta.url), "utf8");
+  const t = readFileSync(new URL("../../your_files/agentluice-admin-credentials.txt", import.meta.url), "utf8");
   return {
     email: t.match(/Admin email:\s*(\S+)/)[1],
     password: t.match(/Admin password:\s*(\S+)/)[1],

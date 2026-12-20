@@ -24,9 +24,9 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { slug } = await params;
   const t = await getTemplate(slug);
-  if (!t) return { title: "Template not found — Agent Louis" };
+  if (!t) return { title: "Template not found — AgentLuice" };
   return pageMetadata({
-    title: `${t.name} template for ${t.category} — Agent Louis`,
+    title: `${t.name} template for ${t.category} — AgentLuice`,
     description: `${t.description} ${t.tier === "PAID" ? `Premium template, ${rupees(t.pricePaise)} one-time, paid only when you publish.` : "Included with the Website plan."} See it in full, then build with your own details.`,
     path: `/templates/${t.slug}`,
   });
@@ -245,7 +245,7 @@ export default async function TemplateDetail(
                     "Bought once — it stays available on your account permanently.",
                   ]
                 : [
-                    "Licensed for one business website on your account while you use Agent Louis.",
+                    "Licensed for one business website on your account while you use AgentLuice.",
                     "Premium templates remain available later if you want a different layout.",
                   ]
               ).map((x) => (
