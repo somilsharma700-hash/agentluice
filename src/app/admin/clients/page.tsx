@@ -32,7 +32,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
     ...(filter === "expiring" ? { subscriptions: { some: { status: "ACTIVE", currentPeriodEnd: { gt: now, lte: new Date(now.getTime() + 7 * 86400000) } } } } : {}),
     ...searchWhere,
   };
-  const [total, clients, activeCount, disabledCount, allCount, noPlanCount] = await Promise.all([
+  const [total, clients, activeCount, disabledCount, allCount, noPlanCount, expiringCount] = await Promise.all([
     db.user.count({ where }),
     db.user.findMany({
       where, orderBy: sort === "name" ? { name: "asc" } : { createdAt: sort === "oldest" ? "asc" : "desc" }, skip: (page - 1) * PAGE, take: PAGE,
@@ -47,6 +47,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
     db.user.count({ where: { role: "CLIENT", disabled: true, ...searchWhere } }),
     db.user.count({ where: { role: "CLIENT", ...searchWhere } }),
     db.user.count({ where: { role: "CLIENT", subscriptions: { none: activeSub }, ...searchWhere } }),
+    db.user.count({ where: { role: "CLIENT", subscriptions: { some: { status: "ACTIVE", currentPeriodEnd: { gt: now, lte: new Date(now.getTime() + 7 * 86400000) } } }, ...searchWhere } }),
   ]);
   // List minimisation: paid totals need invoices:view, phone needs a
   // contact reason, ticket/domain counts need their module permission.
@@ -61,7 +62,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
     },
   }));
   const rows = scrubbed;
-  const chips: [string, string][] = [["", `All clients (${allCount})`], ["active", `Active plan (${activeCount})`], ["no-plan", `No active plan (${noPlanCount})`], ["disabled", `Disabled (${disabledCount})`]];
+  const chips: [string, string][] = [["", `All clients (${allCount})`], ["active", `Active plan (${activeCount})`], ["no-plan", `No active plan (${noPlanCount})`], ["expiring", `Expiring soon (${expiringCount})`], ["disabled", `Disabled (${disabledCount})`]];
   return (
     <div className="rise">
       <div className="mt-2 border-b border-line pb-3">

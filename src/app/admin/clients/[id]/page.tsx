@@ -229,7 +229,7 @@ export default async function ClientProfile({
               <form action={adminToggleUserAction} className="flex items-center gap-1.5">
                 <input type="hidden" name="id" value={c.id} /><input type="hidden" name="returnTo" value={back} />
                 <StepUpField id="stepup-toggle-user" />
-                <ConfirmButton className={btnGhost} message={c.disabled ? "Enable this account? The client will be able to sign in again." : "Disable this account? The client is signed out and cannot sign in until re-enabled."}>{c.disabled ? "Enable account" : "Disable account"}</ConfirmButton>
+                <ConfirmButton className={btnGhost} message={c.disabled ? `Enable ${c.name} (${c.email})? They will be able to sign in again.` : `Disable ${c.name} (${c.email})? They are signed out and cannot sign in until re-enabled.`}>{c.disabled ? "Enable account" : "Disable account"}</ConfirmButton>
               </form>
             )}
             <details className="w-full text-xs text-ink-soft">
@@ -330,7 +330,7 @@ export default async function ClientProfile({
                             {d.status === "CHANGES_REQUESTED" && <option value="CHANGES_REQUESTED">Changes requested</option>}
                             {d.status === "DELIVERED" && <option value="DELIVERED">Delivered</option>}
                             {d.status !== "APPROVED" && d.status !== "DELIVERED" && <>
-                            <option value="QUEUED">In queue</option><option value="IN_PROGRESS">{d.status === "CHANGES_REQUESTED" ? "Rework" : "In progress"}</option>
+                            {d.status !== "CHANGES_REQUESTED" && <option value="QUEUED">In queue</option>}<option value="IN_PROGRESS">{d.status === "CHANGES_REQUESTED" ? "Rework" : "In progress"}</option>
                             <option value="WAITING_APPROVAL">{d.status === "CHANGES_REQUESTED" ? "Resend for approval" : "Send for approval"}</option></>}
                             {d.status === "APPROVED" && <option value="DELIVERED">Mark delivered</option>}
                           </select>

@@ -96,7 +96,7 @@ export default async function AdminOverview() {
   const testSubs = activeSubs.length - realPaidSubs - demoSubs;
   const byPlan = new Map<string, number>();
   for (const s of activeSubs) byPlan.set(s.plan.name, (byPlan.get(s.plan.name) ?? 0) + 1);
-  const expiring = activeSubs.filter((s) => s.currentPeriodEnd <= in7);
+  const expiring = [...new Set(subs.filter((s) => s.status === "ACTIVE" && s.currentPeriodEnd > now && s.currentPeriodEnd <= in7).map((s) => s.userId))];
   const revenue30 = realPaidTotal(paidOrders);
   const realPaidCount30 = paidOrders.filter(isRealPaid).length;
   const demoRevenue30 = demoPaidTotal(paidOrders);
@@ -146,7 +146,7 @@ export default async function AdminOverview() {
     ...(canLeads ? [{ label: "New leads", count: newLeads, note: "Waiting for first contact", href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
     ...(canOrders ? [{ label: "Unpaid orders", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
     ...(canSupport ? [{ label: "Tickets to answer", count: openTickets, note: "Open + replied, not resolved", href: "/admin/support", action: "Support queue" }] : []),
-    ...(canDomains ? [{ label: "Domains", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm?tab=domains#domains", action: "View domains" }] : []),
+    ...(canDomains ? [{ label: "Domains", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm?tab=domains&ds=pending#domains", action: "View domains" }] : []),
     ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm?view=overdue#leads", action: "Work follow-ups" }] : []),
     ...(canAudit ? [{ label: "Failed jobs", count: deadJobs, note: `${queuedJobs} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
     ...(canClients ? [{ label: "Expiring soon", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=expiring", action: "View clients" }] : []),

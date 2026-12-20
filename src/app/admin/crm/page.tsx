@@ -125,7 +125,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const orderWhere = { ...orderSearch, ...(os ? { status: os } : {}) };
   const taskWhere = ts ? { status: ts } : {};
   const clientWhere = { role: "CLIENT", ...(q ? { OR: [{ name: ci(q) }, { email: ci(q) }] } : {}) };
-  const domainWhere = q ? { host: ci(q) } : {};
+  const domainWhere = { ...(q ? { host: ci(q) } : {}), ...(sp.ds === "pending" ? { status: { in: ["PENDING_DNS", "PENDING_REGISTRATION"] } } : {}) };
   let [
     leads, leadTotal, orders, orderTotal, clients, clientTotal,
     tasks, taskTotal, domains, domainTotal, deliverables, deliverableTotal, allClients,
@@ -525,7 +525,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         {d.status === "CHANGES_REQUESTED" && <option value="CHANGES_REQUESTED">Changes requested</option>}
                         {d.status === "DELIVERED" && <option value="DELIVERED">Delivered</option>}
                         {d.status !== "APPROVED" && d.status !== "DELIVERED" && <>
-                        <option value="QUEUED">In queue</option><option value="IN_PROGRESS">{d.status === "CHANGES_REQUESTED" ? "Rework" : "In progress"}</option>
+                        {d.status !== "CHANGES_REQUESTED" && <option value="QUEUED">In queue</option>}<option value="IN_PROGRESS">{d.status === "CHANGES_REQUESTED" ? "Rework" : "In progress"}</option>
                         <option value="WAITING_APPROVAL">{d.status === "CHANGES_REQUESTED" ? "Resend for approval" : "Send for approval"}</option></>}
                         {d.status === "APPROVED" && <option value="DELIVERED">Mark delivered</option>}
                       </select>
