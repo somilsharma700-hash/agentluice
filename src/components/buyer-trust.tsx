@@ -23,6 +23,7 @@ export function contactFromSettings(s: PublicSettings): SupportContact {
     whatsapp: orNull(s.whatsapp),
     email: orNull(s.email),
     supportHours: orNull(s.supportHours),
+    isDemo: s.contactIsDemo,
   };
 }
 
@@ -100,8 +101,8 @@ export async function SiteFooter() {
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">Website, WhatsApp, social media and ads for local businesses, from one dashboard.</p>
           {(phone || whatsapp || email) ? (
             <p className="mt-3 flex flex-wrap gap-x-4 text-sm font-medium">
-              {whatsapp && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp {whatsapp}</a>}
-              {phone && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`tel:${phone.replace(/[\s()-]/g, "")}`}>Call {phone}</a>}
+              {whatsapp && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp {whatsapp}{s.contactIsDemo ? " (demo)" : ""}</a>}
+              {phone && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`tel:${phone.replace(/[\s()-]/g, "")}`}>Call {phone}{s.contactIsDemo ? " (demo)" : ""}</a>}
               {email && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`mailto:${email}`}>{email}</a>}
             </p>
           ) : <p className="mt-3 text-sm text-ink-soft">Questions? <Link href="/contact" className="font-semibold text-accent-deep underline">Send an enquiry</Link> — our team replies.</p>}

@@ -6,6 +6,7 @@
 // real values in Admin -> Settings, and surfaces must hide/qualify empty
 // values instead of showing placeholders as facts.
 import { db } from "./db";
+import { SITE_CONFIG } from "./site-config";
 
 export const SETTING_KEYS = [
   // Legal identity (invoice seller + legal pages)
@@ -81,13 +82,17 @@ export async function getSettings(): Promise<BusinessSettings> {
   return out;
 }
 
-/** For the marketing frontend: only real, owner-entered contact/legal
- *  values. Empty string = hide that element; never render a placeholder. */
+/** Marketing frontend contact: owner-entered Admin -> Settings values
+ *  win; until then the central DEMO config (site-config.ts) fills in,
+ *  flagged contactIsDemo so surfaces label it demo. Legal/GST values
+ *  are NEVER demo-filled. */
 export async function getPublicSettings() {
   const s = await getSettings();
+  const demo = SITE_CONFIG.contact;
   return {
-    phone: s["contact.phone"], whatsapp: s["contact.whatsapp"],
-    email: s["contact.email"], supportHours: s["contact.supportHours"],
+    phone: s["contact.phone"] || demo.phone, whatsapp: s["contact.whatsapp"] || demo.whatsapp,
+    email: s["contact.email"] || demo.email, supportHours: s["contact.supportHours"] || demo.supportHours,
+    contactIsDemo: !(s["contact.phone"] || s["contact.whatsapp"] || s["contact.email"]),
     legalName: s["legal.name"], legalAddress: s["legal.address"],
     gstin: s["legal.gstin"], grievanceName: s["legal.grievanceName"],
     grievanceEmail: s["legal.grievanceEmail"], grievancePhone: s["legal.grievancePhone"],
