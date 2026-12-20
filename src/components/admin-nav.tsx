@@ -65,6 +65,11 @@ export function AdminNav({ counts, allowed, userName, role }: {
   const [open, setOpen] = useState(false);
   const [hash, setHash] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
+  // Close via Escape / overlay / X returns focus to the Menu trigger
+  // (keyboard users must not be dropped to <body>); close via a nav
+  // link or route change does not — focus belongs to the new page.
+  const closeDrawer = () => { setOpen(false); menuRef.current?.focus(); };
   const pendingTotal = counts
     ? counts.newLeads + counts.openTickets + counts.deliveryOpen + counts.pendingOrders +
       counts.domainsPending + counts.followUpsDue + counts.deadJobs + counts.expiringSoon
@@ -89,7 +94,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
   useEffect(() => {
     if (!open) return;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeDrawer(); };
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("keydown", onKey); };
   }, [open ]);
@@ -118,7 +123,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
           <span className="font-display text-base font-semibold tracking-tight">AgentLuice</span>
           <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-paper uppercase">{role === "OWNER" || role === "ADMIN" ? "Owner" : role ?? "Admin"}</span>
         </p>
-        <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close admin menu"
+        <button ref={closeRef} type="button" onClick={closeDrawer} aria-label="Close admin menu"
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-soft hover:bg-paper-deep hover:text-ink lg:hidden">
           <X size={18} aria-hidden />
         </button>
@@ -173,7 +178,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
       {/* Mobile top bar: brand + pending-work badge at a glance, one tap
           to the drawer. No long name/role string crowding the bar. */}
       <div className="panel sticky top-2 z-40 mb-3 flex items-center gap-1 bg-surface px-2 py-1.5 shadow-md lg:hidden">
-        <button type="button" onClick={() => setOpen(true)} aria-expanded={open}
+        <button ref={menuRef} type="button" onClick={() => setOpen(true)} aria-expanded={open}
           aria-label={pendingTotal > 0 ? `Open admin menu, ${pendingTotal} items need attention` : "Open admin menu"}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold hover:bg-paper-deep">
           <Menu size={18} aria-hidden /> Menu
@@ -190,14 +195,14 @@ export function AdminNav({ counts, allowed, userName, role }: {
       </div>
       {/* Mobile drawer */}
       {open && (
-        <button type="button" aria-label="Close admin menu" onClick={() => setOpen(false)}
+        <button type="button" aria-label="Close admin menu" onClick={closeDrawer}
           className="fixed inset-0 z-40 bg-ink/45 lg:hidden" />
       )}
       <aside aria-label="Admin sidebar"
         className={cn(
           "panel flex flex-col overflow-hidden",
-          "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:h-dvh max-lg:w-[min(84vw,300px)] max-lg:rounded-none max-lg:shadow-2xl max-lg:transition-transform max-lg:duration-200",
-          open ? "max-lg:translate-x-0" : "max-lg:pointer-events-none max-lg:-translate-x-full",
+          "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:h-dvh max-lg:w-[min(84vw,300px)] max-lg:rounded-none max-lg:shadow-2xl max-lg:transition-[transform,visibility] max-lg:duration-200",
+          open ? "max-lg:visible max-lg:translate-x-0" : "max-lg:invisible max-lg:pointer-events-none max-lg:-translate-x-full",
           "lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:self-start")}>
         {body}
       </aside>

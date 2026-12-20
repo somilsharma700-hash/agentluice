@@ -61,7 +61,7 @@ Newest team actions first.
                 {canRequeue ? (
                   <form action={adminRequeueJobAction}>
                     <input type="hidden" name="id" value={j.id} />
-                    <button type="submit" className="font-semibold text-accent-deep underline underline-offset-4">Requeue</button>
+                    <button type="submit" className="inline-flex min-h-11 items-center px-1 font-semibold text-accent-deep underline underline-offset-4">Requeue</button>
                   </form>
                 ) : <span className="text-xs text-ink-faint">Owner/Admin requeues</span>}
               </li>
