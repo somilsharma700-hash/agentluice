@@ -55,7 +55,8 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         <span><strong className="font-semibold text-ink">{tasks.filter((t) => t.status !== "LIVE").length}</strong> open tasks</span>
         <span><strong className="font-semibold text-brick">{tasks.filter((t) => overdue(t.dueAt, t.status === "LIVE")).length}</strong> overdue</span>
         <span><strong className="font-semibold text-ink">{tasks.filter((t) => !t.assignee && t.status !== "LIVE").length}</strong> unassigned</span>
-        <span><strong className="font-semibold text-ink">{deliverables.length}</strong> deliverables</span>
+        <span><strong className="font-semibold text-ink">{deliverables.filter((d) => ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"].includes(d.status)).length}</strong> open deliverables</span>
+        <span><strong className="font-semibold text-ink">{deliverables.length}</strong> deliverables total</span>
       </p>
 
       <h2 className="mt-4 text-[15px] font-semibold tracking-tight">

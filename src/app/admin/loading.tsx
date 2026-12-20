@@ -1,5 +1,5 @@
 import { LoadingState } from "@/components/ui-primitives";
 
 export default function Loading() {
-  return <LoadingState title="Loading admin overview" />;
+  return <LoadingState title="Loading admin" />;
 }

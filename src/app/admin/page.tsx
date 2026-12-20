@@ -6,9 +6,9 @@ import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
 import { isActive, label, ORDER_LABEL, fmtDate } from "@/lib/status";
 import {
-  razorpayConfigured, emailConfigured, aiCopyConfigured, registrarConfigured, whatsappConfigured,
+  razorpayConfigured, emailConfigured, aiCopyConfigured, registrarConfigured, whatsappConfigured, testPaymentsAllowed,
 } from "@/lib/integrations";
-import { Badge, Table, Th, Td, buttonVariants, MetaLabel } from "@/components/ui";
+import { Badge, buttonVariants, MetaLabel } from "@/components/ui";
 import { mrrPaise, demoMrrPaise, isRealPaidSub, isDemoPaidSub, isRealPaid, isDemoPaid, realPaidTotal, demoPaidTotal } from "@/lib/revenue";
 export const dynamic = "force-dynamic";
 
@@ -104,6 +104,7 @@ export default async function AdminOverview() {
   const temporaryDb = (process.env.DATABASE_URL ?? "").startsWith("file:/tmp/");
   const integrations: [string, boolean, string][] = [
     ["Payments (Razorpay)", razorpayConfigured(), "Test checkout until payment keys are connected."],
+    ["Checkout without payment", testPaymentsAllowed(), "One-click start is off; orders wait for the team to confirm payment."],
     ["Email (Resend)", emailConfigured(), "Password reset and notifications wait for the email provider."],
     ["AI copy", aiCopyConfigured(), "Builder drafts use template copy until an AI key is connected."],
     ["Domain registrar", registrarConfigured(), "Domain choices are saved; the team registers them in the client's name."],
@@ -144,7 +145,7 @@ export default async function AdminOverview() {
   const queues: { label: string; count: number; note: string; href: string; action: string }[] = [
     ...(canLeads ? [{ label: "New leads", count: newLeads, note: "Waiting for first contact", href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
     ...(canOrders ? [{ label: "Unpaid orders", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
-    ...(canSupport ? [{ label: "Open tickets", count: openTickets, note: "Support waiting on the team", href: "/admin/support", action: "Support queue" }] : []),
+    ...(canSupport ? [{ label: "Tickets to answer", count: openTickets, note: "Open + replied, not resolved", href: "/admin/support", action: "Support queue" }] : []),
     ...(canDomains ? [{ label: "Domains", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm#domains", action: "View domains" }] : []),
     ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm#leads", action: "Work follow-ups" }] : []),
     ...(canAudit ? [{ label: "Failed jobs", count: deadJobs, note: `${queuedJobs} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
@@ -161,7 +162,7 @@ export default async function AdminOverview() {
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           <h1 className="display-md">Overview</h1>
           <p className="text-[13px] text-ink-soft tabular-nums">
-            {now.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0)} need attention
+            {now.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0) === 0 ? "all queues clear" : `${queues.reduce((a, q) => a + q.count, 0)} need attention`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -182,10 +183,7 @@ export default async function AdminOverview() {
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2.5">
           <MetaLabel as="h2" className="text-ink-soft">Today's work</MetaLabel>
           <p className="text-xs text-ink-soft tabular-nums">
-            {connected} of {integrations.length} connections live
-            {queues.reduce((a, q) => a + q.count, 0) === 0
-              ? " · all queues clear"
-              : ` · ${queues.reduce((a, q) => a + q.count, 0)} items need attention`}
+            {connected} of {integrations.length} connections on
           </p>
         </div>
         {/* Max 4 columns: at 1440 the admin column is ~945px, so 7-up
@@ -291,21 +289,21 @@ export default async function AdminOverview() {
         <section className="panel overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-[15px] font-semibold tracking-tight">Recent orders</h2><Link href="/admin/crm#orders" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
           {recentOrders.length ? (
-            <div className="px-4 py-1.5 [&_td]:py-1.5 [&_th]:py-1.5">
-              <Table>
-                <thead><tr><Th>Client</Th><Th>Item</Th><Th className="text-right">Amount</Th><Th>Status</Th></tr></thead>
-                <tbody>
-                  {recentOrders.map((o) => (
-                    <tr key={o.id} className="transition-colors hover:bg-surface-2">
-                      <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><br /><span className="text-xs break-all text-ink-soft">{o.user.email}</span></Td>
-                      <Td>{o.itemName}</Td>
-                      <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
-                      <Td><Badge tone={o.status === "PAID" ? "active" : "pending"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
+            <ul className="divide-y divide-line px-4">
+              {recentOrders.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 py-2.5 text-sm">
+                  <span className="min-w-0">
+                    <Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link>
+                    <span className="block text-xs break-all text-ink-soft">{o.user.email}</span>
+                  </span>
+                  <span className="min-w-0 text-ink-soft">{o.itemName}</span>
+                  <span className="ml-auto flex items-center gap-2">
+                    <span className="font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
+                    <Badge tone={o.status === "PAID" ? "active" : "pending"}>{label(ORDER_LABEL, o.status)}</Badge>
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : <p className="px-4 py-5 text-sm text-ink-soft">No orders yet.</p>}
         </section>
         )}

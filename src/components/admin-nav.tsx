@@ -37,7 +37,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     { href: "/admin/crm#orders", label: "Orders & Invoices", icon: ShoppingBag, countKey: "pendingOrders", countLabel: "pending payments", keywords: "orders invoices billing payments pending pdf" },
     { href: "/admin/crm#domains", label: "Domains", icon: Globe, countKey: "domainsPending", countLabel: "domains pending", keywords: "domains dns registration" },
     { href: "/admin/delivery", label: "Delivery", icon: SquareKanban, countKey: "deliveryOpen", countLabel: "open delivery items", keywords: "delivery tasks queue board" },
-    { href: "/admin/support", label: "Support", icon: LifeBuoy, countKey: "openTickets", countLabel: "open tickets", keywords: "support tickets help" },
+    { href: "/admin/support", label: "Support", icon: LifeBuoy, countKey: "openTickets", countLabel: "tickets needing attention", keywords: "support tickets help" },
   ]},
   { title: "Business", items: [
     { href: "/admin/clients", label: "Clients", icon: ContactRound, keywords: "clients customers profile websites" },
@@ -64,6 +64,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [hash, setHash] = useState("");
+  const [tab, setTab] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   // Close via Escape / overlay / X returns focus to the Menu trigger
@@ -78,10 +79,14 @@ export function AdminNav({ counts, allowed, userName, role }: {
   // Track the URL hash so CRM section links (Leads / Orders / Domains)
   // highlight one at a time instead of all together.
   useEffect(() => {
-    const sync = () => setHash(window.location.hash);
+    const sync = () => {
+      setHash(window.location.hash);
+      setTab(new URLSearchParams(window.location.search).get("tab") ?? "");
+    };
     sync();
     window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    return () => { window.removeEventListener("hashchange", sync); window.removeEventListener("popstate", sync); };
   }, [pathname]);
 
   const sections = useMemo(() => SECTIONS
@@ -108,6 +113,11 @@ export function AdminNav({ counts, allowed, userName, role }: {
     const [path, frag] = href.split("#");
     if (frag) {
       if (pathname !== path) return false;
+      // CRM renders one ?tab= section; HashScroll rewrites #orders to
+      // ?tab=orders and drops the hash, so the tab param is the truth.
+      // A CRM tab with no sidebar item (delivery/deliverables/clients)
+      // highlights none of the three instead of wrongly lighting Leads.
+      if (tab) return tab === frag;
       if (hash === `#${frag}`) return true;
       return !["#leads", "#orders", "#domains"].includes(hash) && frag === "leads";
     }
