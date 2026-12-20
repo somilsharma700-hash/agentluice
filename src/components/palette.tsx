@@ -15,17 +15,6 @@ const NAV: [string, string][] = [
 const ADMIN_NAV: [string, string][] = [["/admin", "Admin home"], ["/admin/crm", "Admin CRM"], ["/admin/clients", "Admin clients"], ["/admin/catalog", "Admin catalog"]];
 export const PALETTE_EVENT = "agentluice:open-palette";
 
-/** Visible ⌘K hint in the header so the palette is discoverable. */
-export function PaletteHint() {
-  return (
-    <button type="button" aria-label="Search pages (Command K)"
-      onClick={() => window.dispatchEvent(new Event(PALETTE_EVENT))}
-      className="hidden min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-3.5 text-[13px] font-medium text-ink-soft transition-colors hover:border-ink hover:text-ink xl:inline-flex">
-      <Search size={14} aria-hidden /> Search
-      <kbd className="rounded-full border border-line bg-paper px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-faint">⌘K</kbd>
-    </button>
-  );
-}
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);

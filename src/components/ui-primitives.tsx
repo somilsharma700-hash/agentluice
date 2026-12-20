@@ -48,27 +48,12 @@ export function Badge({
   return <span className={cn(badgeVariants({ tone }), className)} {...props} />;
 }
 
-// VERIFIED in the database is displayed as "Stated by you": the user said
-// it, and it has not been externally verified.
-export function EvidenceBadge({ value }: { value: string }) {
-  const tone = value === "VERIFIED" ? "active" : value === "INFERRED" ? "premium" : "expired";
-  const label = value === "VERIFIED" ? "Stated by you" : value === "INFERRED" ? "Inferred" : "Unknown";
-  return <Badge tone={tone}>{label}</Badge>;
-}
 
 export const inputCls =
   "w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-ink-faint";
 export const btnCls = buttonVariants({ variant: "primary", size: "md" });
 export const btnGhost = buttonVariants({ variant: "outline", size: "sm" });
 
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLElement>) {
-  return (
-    <section
-      className={cn("panel", className)}
-      {...props}
-    />
-  );
-}
 
 /* Mobile stacked-card labels, root fix: the thead labels are copied onto
    each body cell as data-label, and globals.css renders them above the

@@ -4,13 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, ChevronDown, Copy, LogOut, Menu, X } from "lucide-react";
+import { Check, ChevronDown, Copy, LogOut, Menu, Search, X } from "lucide-react";
 import { logoutAction } from "@/lib/actions";
 import { cn } from "@/components/cn";
 import { toast, Toaster } from "sonner";
 import { AuthButtons } from "@/components/auth-buttons";
 import { LogoMark, LogoWordmark } from "@/components/logo";
-import { CommandPalette, PaletteHint } from "@/components/palette";
+import dynamic from "next/dynamic";
+// Palette is keyboard-only chrome: load it after first paint so every
+// marketing page does not pay for it in the initial bundle (doc 95).
+const CommandPalette = dynamic(() => import("@/components/palette").then((m) => m.CommandPalette), { ssr: false });
 import { FunnelBeacon } from "@/components/funnel-beacon";
 
 /* ---------- Route-aware shell (docs/47 slice A) ----------
@@ -20,6 +23,21 @@ import { FunnelBeacon } from "@/components/funnel-beacon";
    no AgentLuice chrome, palette or toaster in its DOM at all.
    usePathname is known during SSR, so the served HTML is already the
    right shell — no CSS hiding, no flash. Page files do not move. */
+
+
+/** Visible ⌘K hint in the header so the palette is discoverable.
+    Lives in the shell (not palette.tsx) so the palette itself can
+    stay lazy-loaded — see CommandPalette dynamic import above. */
+function PaletteHint() {
+  return (
+    <button type="button" aria-label="Search pages (Command K)"
+      onClick={() => window.dispatchEvent(new Event("agentluice:open-palette"))}
+      className="hidden min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-3.5 text-[13px] font-medium text-ink-soft transition-colors hover:border-ink hover:text-ink xl:inline-flex">
+      <Search size={14} aria-hidden /> Search
+      <kbd className="rounded-full border border-line bg-paper px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-faint">⌘K</kbd>
+    </button>
+  );
+}
 
 const APP_PREFIXES = ["/dashboard", "/admin", "/checkout"];
 const AUTH_PREFIXES = ["/login", "/signup", "/forgot", "/reset", "/verify"];
@@ -274,57 +292,6 @@ export function IdemField() {
       : Math.random().toString(36).slice(2) + Date.now().toString(36)
   );
   return <input type="hidden" name="idem" value={key} />;
-}
-
-/** Dashboard sidebar with active state; collapses on mobile via <details>. */
-export function DashboardNav({ items }: {
-  items: { href: string; label: string; badge?: string; badgeTone?: "active" | "upgrade" | "warn" }[];
-}) {
-  const pathname = usePathname();
-  const list = (
-    <nav aria-label="Your services" className="space-y-1">
-      {items.map((item) => {
-        const active = item.href === "/dashboard"
-          ? pathname === "/dashboard"
-          : pathname.startsWith(item.href.split("?")[0]);
-        return (
-          <Link
-            key={item.label}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex min-h-11 items-center justify-between gap-2 rounded-full px-4 py-2 text-sm",
-              active ? "bg-accent-soft font-semibold text-accent-deep" : "text-ink hover:bg-paper-deep"
-            )}
-          >
-            <span>{item.label}</span>
-            {item.badge && (
-              <span className={cn(
-                "rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide uppercase",
-                item.badgeTone === "active" ? "bg-accent-soft text-accent-deep"
-                  : item.badgeTone === "warn" ? "bg-brass-soft text-brass"
-                  : "text-accent-deep"
-              )}>{item.badge}</span>
-            )}
-          </Link>
-        );
-      })}
-      <form action={logoutAction} className="pt-2">
-        <button className="flex min-h-11 w-full items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-ink hover:bg-paper-deep">
-          <LogOut size={15} aria-hidden /> Log out
-        </button>
-      </form>
-    </nav>
-  );
-  return (
-    <>
-      <details className="rounded-2xl border border-line bg-surface lg:hidden">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-sm font-semibold">Your services menu</summary>
-        <div className="border-t border-line px-2 py-2">{list}</div>
-      </details>
-      <div className="hidden lg:block">{list}</div>
-    </>
-  );
 }
 
 /** Desktop/mobile width toggle for template previews. */
