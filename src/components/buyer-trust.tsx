@@ -97,7 +97,7 @@ export async function SiteFooter() {
       <div className="mx-auto grid max-w-7xl grid-cols-3 gap-x-4 gap-y-6 px-4 py-8 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1fr] lg:px-8">
         <div className="col-span-3 md:col-span-1">
           <p className="flex items-center gap-2"><LogoMark className="h-8 w-8" /><LogoWordmark className="text-xl" /></p>
-          <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">Your AI Business Co-Founder — website, WhatsApp, social media and ads for local businesses, from one dashboard.</p>
+          <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">Website, WhatsApp, social media and ads for local businesses, from one dashboard.</p>
           {(phone || whatsapp || email) ? (
             <p className="mt-3 flex flex-wrap gap-x-4 text-sm font-medium">
               {whatsapp && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp {whatsapp}</a>}

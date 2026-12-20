@@ -45,7 +45,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
 
 
       <div className="sticky top-[68px] z-30 mt-6 flex flex-wrap md:top-[76px] items-center gap-x-4 gap-y-2 overflow-x-auto rounded-2xl border border-line bg-paper px-3 py-2.5 shadow-[0_12px_28px_-18px_rgba(15,23,42,.35)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex shrink-0 flex-nowrap items-center gap-2" role="group" aria-label="Template tier">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 max-md:w-full" role="group" aria-label="Template tier">
           <span className="meta-label mr-1">Tier</span>
           <Link href="/templates" aria-current={!sp.category&&!sp.tier?"page":undefined} className={`${buttonVariants({variant:!sp.category&&!sp.tier?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>All · {all.length}</Link>
           <Link href={filterHref(sp.category, "BASIC")} aria-current={sp.tier==="BASIC"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="BASIC"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>Included · {chipIncluded}</Link>

@@ -309,7 +309,7 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
           Search and AI tools quote what they can find. The work is making every source say the
           same true thing about your business — register below, using your details.
         </p>
-        <div className="panel mt-6 overflow-x-auto">
+        <div className="panel mt-6 overflow-x-auto" tabIndex={0} role="region" aria-label="Comparison table, scroll sideways">
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead>
               <tr className="border-b border-line-strong bg-surface-2">
@@ -402,12 +402,12 @@ function WhatsAppProof({ bare = false }: { bare?: boolean }) {
       <p className={`${bubble} rounded-bl-md bg-surface-2 text-ink`}>Hello, do you have a slot for a haircut tomorrow morning?</p>
       <p className={`${bubble} ml-auto rounded-br-md bg-accent text-white`}>
         Yes — 11:00 AM is open. Shall I book it for you?
-        <span className="mt-1 flex items-center justify-end gap-1 text-[11px] text-white/70">11:02 <CheckCheck size={13} /></span>
+        <span className="mt-1 flex items-center justify-end gap-1 text-[11px] text-white/90">11:02 <CheckCheck size={13} /></span>
       </p>
       <p className={`${bubble} rounded-bl-md bg-surface-2 text-ink`}>Yes please. See you at 11.</p>
       <p className={`${bubble} ml-auto rounded-br-md bg-accent text-white`}>
         Booked. We will keep your time ready.
-        <span className="mt-1 flex items-center justify-end gap-1 text-[11px] text-white/70">11:03 <CheckCheck size={13} /></span>
+        <span className="mt-1 flex items-center justify-end gap-1 text-[11px] text-white/90">11:03 <CheckCheck size={13} /></span>
       </p>
     </div>
   );
