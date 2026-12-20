@@ -346,7 +346,7 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
           </table>
         </div>
         <p className="mt-3 text-xs text-ink-soft">
-          Register shape. No ranking or placement result is promised — accuracy is the deliverable.
+          Example listing check. No ranking or placement result is promised — accuracy is the deliverable.
         </p>
       </section>
 
@@ -446,7 +446,7 @@ function AdsProof() {
   const bars = [52, 38, 64, 44, 58, 36, 62, 48];
   return (
     <ProofShell title="How your monthly report looks"
-      caption="Report shape — bars only, no promised numbers. Weeks go up and down; you see what was run, what it cost, and what came in.">
+      caption="Example report — bars only, no promised numbers. Weeks go up and down; you see what was run, what it cost, and what came in.">
       <div aria-hidden>
         <div className="flex items-end gap-2" role="presentation">
           {bars.map((h, i) => (

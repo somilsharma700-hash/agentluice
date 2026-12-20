@@ -14,7 +14,7 @@ const rows: [string, string][] = [
   ["What our team can see", "Enquiries and orders reach our team dashboard so we can deliver your service and raise invoices. Support messages are visible to our team. Access to account content is limited to team members who need it for delivery or support, and privileged actions are recorded in an audit log."],
   ["Service providers", "We use hosting, database, email, payment, domain and AI providers to run AgentLuice. They process data only to provide those services to us. When a provider is not connected, that feature works inside your dashboard only and we say so at the point of use."],
   ["Your domain and content", "Domains we register for you are set up in your name. Your business content remains yours; you can ask us for an export of your account data."],
-  ["How long we keep it", "Account, order and invoice records are kept while your account is active and afterwards as needed for our records. Login attempts are deleted after 7 days, read notifications after 180 days, and completed background job records after 90 days. Website version history keeps your published versions and your newest 50 draft versions."],
+  ["How long we keep it", "Account, order and invoice records are kept while your account is active and afterwards as needed for our records. Login attempts are deleted after 7 days, read notifications after 180 days, and completed automated task records after 90 days. Website version history keeps your published versions and your newest 50 draft versions."],
   ["Your rights", "You may ask to access, correct or delete your personal data, or withdraw consent for optional processing, by contacting us through the Contact page. Some records (for example invoices) must be kept where the law requires it; we will tell you if that applies."],
   ["Security", "Passwords are stored hashed, sessions can be revoked, admin access is separate from client access, and uploads and payments are validated on our servers. No system is perfectly secure; if we discover a breach affecting your data, we will inform you and the authorities as the law requires."],
   ["Cookies", "We use only the cookies needed to keep you signed in and to remember your choices. We do not use advertising cookies."],
@@ -24,8 +24,8 @@ const rows: [string, string][] = [
 
 export default function Page() {
   return (
-    <div className="py-8 sm:py-10">
-      <div className="grid gap-8 lg:grid-cols-12">
+    <div className="py-14 sm:py-20">
+      <div className="grid gap-12 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <div className="lg:sticky lg:top-28">
             <Eyebrow rule className="rise">Privacy</Eyebrow>

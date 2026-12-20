@@ -134,7 +134,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           )}
         </section>
 
-        <section className="panel overflow-hidden md:sticky md:top-20">
+        <section id="order-summary" className="panel scroll-mt-24 overflow-hidden md:sticky md:top-20">
           <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">Order summary</h2>
           <div className="px-5 py-4">
             <dl className="space-y-2.5 text-sm text-ink-soft">
@@ -204,6 +204,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="panel mt-4 px-5 py-4">
         <BuyerTrust variant="compact" />
       </div>
+      {/* Phone: total + confirm always one tap away (re-audit P1). */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        <div className="mx-auto flex max-w-xl items-center gap-3">
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="block text-xs text-ink-soft">{plan!.name} · {billing === "YEARLY" ? "1 year" : "1 month"}{payMode !== "gateway" ? " · no payment today" : ""}</span>
+            <span className="text-lg font-semibold tabular-nums">{rupees(dueTodayPaise)}</span>
+          </p>
+          <a href="#order-summary" className={`${buttonVariants({ size: "lg" })} shrink-0`}>
+            {user ? (payMode === "gateway" ? "Review & pay" : "Review & confirm") : "Continue"}
+          </a>
+        </div>
+      </div>
+      <div aria-hidden className="h-20 md:hidden" />
     </div>
   );
 }

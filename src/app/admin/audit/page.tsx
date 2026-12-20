@@ -76,12 +76,12 @@ Newest team actions first.
       <section className="panel mt-3 overflow-hidden px-4 py-1.5">
         <Table className="text-[13px] [&_td]:py-1.5 [&_th]:py-1.5">
           <thead>
-            <tr><Th>Time</Th><Th>Actor</Th><Th>Action</Th><Th>Detail</Th></tr>
+            <tr><Th>Time (IST)</Th><Th>Actor</Th><Th>Action</Th><Th>Detail</Th></tr>
           </thead>
           <tbody>
             {logs.map((l) => (
               <tr key={l.id} className="transition-colors hover:bg-surface-2">
-                <Td className="font-mono text-xs whitespace-nowrap text-ink-soft tabular-nums">{l.createdAt.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</Td>
+                <Td className="font-mono text-xs whitespace-nowrap text-ink-soft tabular-nums">{l.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</Td>
                 <Td className="max-w-56 truncate font-medium" title={l.actor}>{l.actor}</Td>
                 <Td className="text-[13px] font-semibold whitespace-nowrap">{l.action.replaceAll("-", " ").replaceAll("_", " ")}</Td>
                 <Td className="max-w-md truncate text-ink-soft" title={l.detail}>{l.detail}</Td>

@@ -25,7 +25,7 @@ export default function Page() {
         <div className="md:col-span-8">
           <Eyebrow rule className="rise">About</Eyebrow>
           <h1 className="display-xl rise rise-1 mt-6">
-            A growth team for local businesses, <em className="not-italic">on one monthly plan.</em>
+            A growth team for local businesses, <em className="not-italic">on simple monthly plans.</em>
           </h1>
         </div>
         <p className="lede rise rise-2 max-w-md md:col-span-4 md:pb-2">

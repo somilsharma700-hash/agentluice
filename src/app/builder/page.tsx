@@ -12,14 +12,14 @@ import { InstantPreview } from "@/components/instant-preview";
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
   title: "Website builder — AgentLuice",
-  description: "Pick a template, answer a few business questions, use ready-made prompt suggestions, and publish on a website link. Custom-domain setup is assisted by our team, and your domain stays in your name.",
+  description: "Pick a template, answer a few business questions, use ready-made suggestions, and publish on a website link. Custom-domain setup is assisted by our team, and your domain stays in your name.",
   path: "/builder",
   ogDescription: "Template-first website building for local businesses, with your own name, services, prices and photos.",
 });
 
 const POINTS = [
   "Choose a template from the library first — basic templates are included, premium templates can be seen in full before buying.",
-  "Answer a few business questions, then use ready-made prompt suggestions made for your template.",
+  "Answer a few business questions, then use ready-made suggestions made for your template.",
   "Review and refine it, then publish on your website link.",
   "Your website service shows as Active in your dashboard, ready to edit and republish.",
 ];
