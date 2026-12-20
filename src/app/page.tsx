@@ -34,6 +34,13 @@ const serviceIcon: Record<string, typeof Globe> = {
   geo: Search,
 };
 /* Plain words first; the plan name from the catalogue stays visible. */
+const serviceHref: Record<string, string> = {
+  website: "/builder",
+  whatsapp: "/whatsapp",
+  social: "/social-media",
+  ads: "/ads",
+  geo: "/geo",
+};
 const servicePlain: Record<string, string> = {
   website: "Your website, with call and WhatsApp buttons.",
   whatsapp: "Bookings and enquiries on your WhatsApp number.",
@@ -162,7 +169,7 @@ export default async function Home() {
               const included = p.deliverables.split("\n").map((x) => x.trim()).filter((x) => x && !/^not included/i.test(x)).slice(0, 1);
               return (
                 <li key={p.id}>
-                  <Link href="/plans" className="flex min-h-11 items-center gap-3 px-4 py-4 transition hover:bg-[#eff6ff]/60 sm:gap-4 sm:px-6">
+                  <Link href={serviceHref[p.slug] ?? "/plans"} aria-label={`${p.name} — see what is included`} className="flex min-h-11 items-center gap-3 px-4 py-4 transition hover:bg-[#eff6ff]/60 sm:gap-4 sm:px-6">
                     <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#eff6ff] text-[#2563eb] sm:flex">
                       <Icon size={18} aria-hidden />
                     </span>

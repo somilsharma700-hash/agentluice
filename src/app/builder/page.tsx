@@ -21,7 +21,7 @@ const POINTS = [
   "Choose a template from the library first — basic templates are included, premium templates can be seen in full before buying.",
   "Answer a few business questions, then use ready-made prompt suggestions made for your template.",
   "Review and refine it, then publish on your website link.",
-  "Your website service shows as Active in your dashboard sidebar.",
+  "Your website service shows as Active in your dashboard, ready to edit and republish.",
 ];
 
 export default async function Page() {
@@ -43,7 +43,10 @@ export default async function Page() {
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <PlanCta checkoutPath={`/checkout?plan=${plan!.slug}&billing=MONTHLY`} planName={plan!.name} iconSize={16}
             className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })} />
-          <Link href="/templates" className={buttonVariants({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}>
+          <Link href="#try-preview" className={buttonVariants({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}>
+            Try it with your business name
+          </Link>
+          <Link href="/templates" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-deep underline tap-inline underline-offset-4">
             Browse templates
           </Link>
         </div>
@@ -65,7 +68,9 @@ export default async function Page() {
         ))}
       </ol>
 
-      <InstantPreview templates={templates.map((t) => ({ slug: t.slug, name: t.name, category: t.category, palette: t.palette, surface: t.surface, layout: t.layout, tier: t.tier }))} />
+      <div id="try-preview" className="scroll-mt-24">
+        <InstantPreview templates={templates.map((t) => ({ slug: t.slug, name: t.name, category: t.category, palette: t.palette, surface: t.surface, layout: t.layout, tier: t.tier }))} />
+      </div>
 
       {/* live template demos */}
       <div className="mt-16 flex flex-wrap items-end justify-between gap-3">

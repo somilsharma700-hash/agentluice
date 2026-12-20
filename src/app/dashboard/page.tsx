@@ -87,6 +87,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
+      <section aria-label="Your next step" className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-accent-soft/50 px-4 py-4">
+        <div className="min-w-0">
+          <MetaLabel className="text-brass">Your next step</MetaLabel>
+          <p className="mt-1 text-[15px] font-semibold tracking-tight">{nextEntry.text}</p>
+        </div>
+        <Link href={nextEntry.href} className={`${buttonVariants({ size: "sm" })} ml-auto`}>
+          {nextEntry.action} <ArrowRight size={14} aria-hidden />
+        </Link>
+      </section>
+
       <nav aria-label="Quick actions" className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[
           { href: "/dashboard/builder", label: "Website builder", Icon: LayoutTemplate },
@@ -131,15 +141,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </Link>
           ))}
         </dl>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line bg-accent-soft/50 px-4 py-4">
-          <div className="min-w-0">
-            <MetaLabel className="text-brass">Your next step</MetaLabel>
-            <p className="mt-1 text-[15px] font-semibold tracking-tight">{nextEntry.text}</p>
-          </div>
-          <Link href={nextEntry.href} className={`${buttonVariants({ size: "sm" })} ml-auto`}>
-            {nextEntry.action} <ArrowRight size={14} aria-hidden />
-          </Link>
-        </div>
       </section>
 
       <div id="services" className="mt-8 flex scroll-mt-24 items-baseline justify-between gap-3">
@@ -170,7 +171,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   : state === "expired" ? <Badge tone="expired">Expired</Badge>
                   : state === "cancelled" ? <Badge>Cancelled</Badge>
                   : state === "pending-payment" ? <Badge tone="pending">Pending payment</Badge>
-                  : <Badge>Inactive</Badge>}
+                  : <Badge>Not purchased</Badge>}
               </div>
               <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-soft">
                 {grace && sub?.graceUntil
@@ -192,7 +193,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   : active
                   ? <Link href={s.slug === "website" ? "/dashboard/builder" : `/dashboard/service/${s.slug}`} className={`${buttonVariants({ variant: "outline", size: "sm" })} w-full sm:w-auto`}>Open service <ArrowRight size={14} aria-hidden /></Link>
                   : <Link href={`/checkout?plan=${s.slug}&billing=${sub?.billing ?? "MONTHLY"}`} className={`${buttonVariants({ size: "sm" })} w-full tabular-nums sm:w-auto`}>
-                      {state === "expired" || state === "cancelled" ? "Renew" : "Upgrade"}{price.has(s.slug) ? (sub?.billing === "YEARLY" ? ` · ${rupees(price.get(s.slug)!.yearlyPaise)}/year` : ` · ${rupees(price.get(s.slug)!.monthlyPaise)}/month`) : ""}
+                      {state === "pending-payment" ? "Complete payment" : state === "expired" || state === "cancelled" ? "Renew" : "Upgrade"}{price.has(s.slug) ? (sub?.billing === "YEARLY" ? ` · ${rupees(price.get(s.slug)!.yearlyPaise)}/year` : ` · ${rupees(price.get(s.slug)!.monthlyPaise)}/month`) : ""}
                     </Link>}
               </div>
             </section>

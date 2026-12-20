@@ -72,9 +72,9 @@ export default async function Templates({ searchParams }: { searchParams: Promis
           <Link href={filterHref(sp.category, "BASIC")} aria-current={sp.tier==="BASIC"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="BASIC"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>Included · {chipIncluded}</Link>
           <Link href={filterHref(sp.category, "PAID")} aria-current={sp.tier==="PAID"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="PAID"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>Premium · {chipPremium}</Link>
         </div>
-        <div className="flex shrink-0 flex-nowrap items-center gap-2 max-md:order-3 max-md:w-full max-md:overflow-x-auto max-md:pb-1 max-md:[mask-image:linear-gradient(to_right,black_88%,transparent)]" role="group" aria-label="Business category">
-          <span className="meta-label mr-1">For</span>
-          {cats.map(c=>(<Link key={c} href={filterHref(c, sp.tier)} aria-current={sp.category===c?"page":undefined} className={`${buttonVariants({variant:sp.category===c?"ink":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>{c} · {all.filter(t=>t.category===c && (!sp.tier || t.tier===sp.tier)).length}</Link>))}
+        <div className="flex shrink-0 flex-nowrap items-center gap-2 pr-2 max-md:order-3 max-md:w-full max-md:overflow-x-auto max-md:pb-1 max-md:pr-10 max-md:[mask-image:linear-gradient(to_right,black_88%,transparent)]" role="group" aria-label="Business category">
+          <span className="meta-label mr-1 shrink-0">For</span>
+          {cats.map(c=>(<Link key={c} href={filterHref(c, sp.tier)} aria-current={sp.category===c?"page":undefined} className={`${buttonVariants({variant:sp.category===c?"ink":"outline",size:"sm"})} shrink-0 rounded-full px-3.5 py-2 whitespace-nowrap`}>{c} · {all.filter(t=>t.category===c && (!sp.tier || t.tier===sp.tier)).length}</Link>))}
         </div>
         <p className="ml-auto shrink-0 text-sm whitespace-nowrap text-ink-soft" role="status">
           Showing {visible.length} of {list.length}{list.length !== all.length ? ` · ${all.length} total` : ""}
