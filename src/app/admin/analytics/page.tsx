@@ -4,6 +4,7 @@ import { can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
 import { Eyebrow, MetaLabel } from "@/components/ui";
+import { ArrowUpRight } from "lucide-react";
 import { isRealPaid, isDemoPaid, isDemoOrder, realPaidTotal, demoPaidTotal } from "@/lib/revenue";
 export const dynamic = "force-dynamic";
 export default async function Analytics({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -12,7 +13,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   const days = [7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 30;
   const d30 = new Date(Date.now() - days * 86400000);
   const in30 = new Date(Date.now() + 30 * 86400000);
-  const [leads, converted, clients, clients30, orders, paidAll, pending, refunded, activeSubRows] = await Promise.all([
+  const [leads, converted, clients, clients30, orders, paidAll, pending, refunded, demoLeads, demoClients, demoOrders, activeSubRows] = await Promise.all([
     db.lead.count({ where: { createdAt: { gte: d30 } } }),
     db.lead.count({ where: { status: "CONVERTED", createdAt: { gte: d30 } } }),
     db.user.count({ where: { role: "CLIENT" } }),
@@ -25,6 +26,9 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
     db.order.count({ where: { status: "REFUNDED", createdAt: { gte: d30 } } }),
     // Active subscriptions with demo markers, so demo plans are not
     // counted as real active/renewing subscriptions below.
+    db.lead.count({ where: { createdAt: { gte: d30 }, email: { endsWith: "@example.com" } } }),
+    db.user.count({ where: { role: "CLIENT", email: { endsWith: "@example.com" } } }),
+    db.order.count({ where: { createdAt: { gte: d30 }, idemKey: { startsWith: "demo-seed-" } } }),
     db.subscription.findMany({
       where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date() } },
       select: {
@@ -57,11 +61,11 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   const canOrders = can(admin.role, "orders:view");
   const aov = realPaid.length ? Math.round(revenue / realPaid.length) : 0;
   const refundRate = realPaid.length + refunded ? Math.round((refunded / (realPaid.length + refunded)) * 100) : 0;
-  const cards: [string, string, string][] = [
-    [`Leads (${days}d)`, canLeads ? String(leads) : "Hidden", canLeads ? `${converted} converted · ${conv}% conversion` : "Needs leads permission"],
-    ["Clients", canClients ? String(clients) : "Hidden", canClients ? `+${clients30} in ${days} days` : "Needs clients permission"],
-    [`Orders (${days}d)`, canOrders ? String(orders) : "Hidden", canOrders ? `${pending} pending payment · ${refunded} refunded (${refundRate}%)` : "Needs orders permission"],
-    [`Revenue (${days}d)`, canMoney ? rupees(revenue) : "Hidden", canMoney ? `${realPaid.length} real paid orders · avg ${rupees(aov)} · test excluded${demoPaidCount > 0 ? ` · Demo orders excluded: ${rupees(demoRevenue)} (${demoPaidCount})` : ""}` : "Owner/Manager/Finance only"],
+  const cards: [string, string, string, string | null][] = [
+    [`Leads (${days}d)`, canLeads ? String(leads) : "Hidden", canLeads ? `${converted} converted · ${conv}% conversion${demoLeads > 0 ? ` · includes ${demoLeads} demo` : ""}` : "Needs leads permission", canLeads ? "/admin/crm#leads" : null],
+    ["Clients", canClients ? String(clients) : "Hidden", canClients ? `+${clients30} in ${days} days${demoClients > 0 ? ` · includes ${demoClients} demo` : ""}` : "Needs clients permission", canClients ? "/admin/clients" : null],
+    [`Orders (${days}d)`, canOrders ? String(orders) : "Hidden", canOrders ? `${pending} pending payment · ${refunded} refunded (${refundRate}%)${demoOrders > 0 ? ` · includes ${demoOrders} demo` : ""}` : "Needs orders permission", canOrders ? "/admin/crm#orders" : null],
+    [`Revenue (${days}d)`, canMoney ? rupees(revenue) : "Hidden", canMoney ? `${realPaid.length} real paid orders · avg ${rupees(aov)} · test excluded${demoPaidCount > 0 ? ` · Demo orders excluded: ${rupees(demoRevenue)} (${demoPaidCount})` : ""}` : "Owner/Manager/Finance only", canMoney ? "/admin/crm#orders" : null],
   ];
   return (
     <div className="rise">
@@ -76,13 +80,17 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
         </div>
       </div>
       <dl className="panel mt-4 grid grid-cols-2 overflow-hidden lg:grid-cols-4">
-        {cards.map(([t, v, s]) => (
-          <div key={t} className="border-line px-4 py-4 max-lg:odd:border-r lg:border-r lg:last:border-r-0">
-            <MetaLabel as="dt" className="text-ink-soft">{t}</MetaLabel>
+        {cards.map(([t, v, s, href]) => {
+          const inner = (<>
+            <MetaLabel as="dt" className="flex items-center justify-between gap-2 text-ink-soft">{t}{href && <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />}</MetaLabel>
             <dd className="mt-1 text-[28px] leading-none font-semibold tabular-nums">{v}</dd>
             <dd className="mt-1.5 text-xs text-ink-soft">{s}</dd>
-          </div>
-        ))}
+          </>);
+          const cls = "border-line px-4 py-4 max-lg:odd:border-r lg:border-r lg:last:border-r-0";
+          return href ? (
+            <Link key={t} href={href} className={`group block cursor-pointer transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${cls}`}>{inner}</Link>
+          ) : (<div key={t} className={cls}>{inner}</div>);
+        })}
       </dl>
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         <section className="panel overflow-hidden">
