@@ -32,6 +32,11 @@ export async function GET() {
       if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) warnings.push("Email not connected: password reset goes to support ticket, not inbox");
       if (!process.env.RAZORPAY_WEBHOOK_SECRET) warnings.push("RAZORPAY_WEBHOOK_SECRET missing: payment webhooks rejected");
       if (process.env.DEMO_DATA_SEED !== "0") warnings.push("Demo seed data present (labelled Demo; launch: DEMO_DATA_SEED=0)");
+      // Backup freshness must be visible, not assumed: the scheduled
+      // backup script prints BACKUP_LAST_VERIFIED_AT to record here.
+      const backupAt = Date.parse(process.env.BACKUP_LAST_VERIFIED_AT ?? "");
+      if (!backupAt) warnings.push("Backup freshness unknown: no verified scheduled backup recorded (run scripts/backup-scheduled.mjs, set BACKUP_LAST_VERIFIED_AT)");
+      else if (Date.now() - backupAt > 48 * 3600000) warnings.push("Backup stale: last verified scheduled backup is over 48h old");
     }
     if (dead > 0) warnings.push(`${dead} DEAD job(s): failed email/renewal work needs attention`);
     if (parked > 0) warnings.push(`${parked} job(s) parked: email/AI provider not connected, kept until it connects (stale email expires after 72h)`);

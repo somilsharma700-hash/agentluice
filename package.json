@@ -16,6 +16,7 @@
     "test:edge": "node scripts/edge-test.mjs",
     "db:cleanup": "tsx scripts/production-cleanup.ts",
     "db:backup": "tsx scripts/db-backup.ts",
+    "db:backup:scheduled": "node scripts/backup-scheduled.mjs",
     "db:restore": "tsx scripts/db-restore.ts",
     "db:retention": "tsx scripts/db-retention.ts",
     "test:acceptance": "tsx scripts/acceptance-test.ts",

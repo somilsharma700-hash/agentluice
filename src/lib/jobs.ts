@@ -99,10 +99,29 @@ async function runHandler(kind: string, payload: Record<string, unknown>): Promi
 /** Process up to `limit` due jobs. Returns counts; safe to call anywhere. */
 export async function processJobs(limit = 10) {
   await expireStaleEmailJobs();
+  // Starvation guard: parked jobs (provider not connected) must not eat
+  // the batch slots of runnable work. With a daily cron and limit 25, ~20
+  // parked rows re-due every hour filled the batch and real due jobs
+  // behind them never ran. A parked job becomes eligible again only when
+  // its provider is actually configured; until then it stays QUEUED,
+  // visible in health as parked, and consumes no worker slot.
+  const { emailConfigured, aiCopyConfigured } = await import("./integrations");
+  const emailReady = emailConfigured();
+  const aiReady = aiCopyConfigured();
   const due = await db.job.findMany({
-    where: { status: "QUEUED", runAfter: { lte: new Date() } },
+    where: {
+      status: "QUEUED", runAfter: { lte: new Date() },
+      OR: [
+        { NOT: { result: { startsWith: "park:" } } },
+        ...(emailReady ? [{ kind: { in: ["TEAM_EMAIL", "USER_EMAIL"] } }] : []),
+        ...(aiReady ? [{ kind: "AI_DRAFT" }] : []),
+      ],
+    },
     orderBy: { runAfter: "asc" }, take: limit,
   }).catch(() => []);
+  const skippedParked = await db.job.count({
+    where: { status: "QUEUED", result: { startsWith: "park:" } },
+  }).catch(() => 0);
   let succeeded = 0, failed = 0, dead = 0;
   for (const job of due) {
     // Atomic claim: only the worker that flips QUEUED->RUNNING runs it.
@@ -125,7 +144,8 @@ export async function processJobs(limit = 10) {
           continue;
         }
         // Provider not connected yet: park, never consume. The job sends
-        // after the provider connects (cron picks it up within the hour).
+        // after the provider connects (next cron/opportunistic run then
+        // treats it as eligible again — see starvation guard above).
         // Parked growth is capped at enqueue (PARKED_JOB_CAP) and stale
         // email expires above, so parking cannot accumulate forever.
         await db.job.updateMany({
@@ -168,7 +188,7 @@ export async function processJobs(limit = 10) {
         ? { status: "DEAD", lastError: "worker died repeatedly" }
         : { status: "QUEUED", runAfter: new Date() },
     }).catch(() => {});
-  return { processed: succeeded + failed + dead, succeeded, failed, dead };
+  return { processed: succeeded + failed + dead, succeeded, failed, dead, skippedParked };
 }
 
 /** Enqueue a team email and process opportunistically after the response.
