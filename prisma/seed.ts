@@ -311,3 +311,5 @@ async function main() {
   console.log("Seeded catalogue:", PLAN_SEED.length, "plans,", TEMPLATE_SEED.length, "templates. Admin:", admin?.email);
 }
 main().finally(() => db.$disconnect());
+
+// SEED_OWNER rotation guard (2026-12-20).
