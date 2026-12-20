@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {orders.length ? (
           <div className="px-4 py-1.5 [&_td]:py-2.5 [&_th]:py-2">
             <Table>
-              <thead><tr><Th>Item</Th><Th>Billing</Th><Th className="text-right">Amount</Th><Th>Status</Th><Th>Invoice</Th><Th>Action</Th><Th className="text-right">Date</Th></tr></thead>
+              <thead><tr><Th>Item</Th><Th>Billing</Th><Th className="text-right">Amount</Th><Th>Status</Th><Th>Invoice</Th>{pendingCount > 0 && <Th>Action</Th>}<Th className="text-right">Date</Th></tr></thead>
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id} className="transition-colors hover:bg-surface-2">
@@ -65,7 +65,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         </span>
                       ) : <span className="text-ink-faint">—</span>}
                     </Td>
-                    <Td>
+                    {pendingCount > 0 && <Td>
                       {o.status === "PENDING_PAYMENT" ? (
                         <span className="flex flex-wrap gap-1.5">
                           <form action={resumePendingOrderAction}>
@@ -78,7 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                           </form>
                         </span>
                       ) : <span className="text-ink-faint">—</span>}
-                    </Td>
+                    </Td>}
                     <Td className="text-right whitespace-nowrap text-ink-soft tabular-nums">{fmtDate(o.createdAt)}</Td>
                   </tr>
                 ))}

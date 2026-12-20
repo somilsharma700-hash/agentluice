@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, LayoutTemplate, Menu, ReceiptText, LifeBuoy, X, LogOut } from "lucide-react";
+import { House, LayoutTemplate, Menu, ReceiptText, LifeBuoy, Bell, X, LogOut } from "lucide-react";
 import { DashboardDrawerNav, type DashNavSection } from "./dashboard-nav";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
@@ -119,7 +119,7 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
             <p className="text-xs text-ink-soft">{statusLabel} · Setup {setupPct}%</p>
           </div>
           <Link href="/dashboard/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-line-strong bg-surface">
-            <LifeBuoy size={18} aria-hidden />{unread > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{unread}</span>}
+            <Bell size={18} aria-hidden />{unread > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{unread}</span>}
           </Link>
         </div>
         <nav aria-label="Dashboard" className="-mb-px flex gap-1 overflow-x-auto">

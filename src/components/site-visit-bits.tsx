@@ -62,10 +62,10 @@ export function GalleryLightbox({ photos, name, palette }: { photos: string[]; n
           <button key={src} type="button" onClick={() => setIdx(i)}
             className={`group relative overflow-hidden rounded-xl text-left ${photos.length === 1 ? "col-span-2 @lg:col-span-4" : i % 2 ? "@lg:mt-6" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt={`${name} — photo ${i + 2}`} loading="lazy"
+            <img src={src} alt={`${name} — photo ${i + 1}`} loading="lazy"
               className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${photos.length === 1 ? "aspect-[16/10] @lg:aspect-[21/8]" : i % 2 ? "aspect-[4/5]" : "aspect-[4/4.4]"}`} />
             <span aria-hidden className="absolute right-2 bottom-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white">
-              {String(i + 2).padStart(2, "0")}
+              {String(i + 1).padStart(2, "0")}
             </span>
           </button>
         ))}
@@ -76,7 +76,7 @@ export function GalleryLightbox({ photos, name, palette }: { photos: string[]; n
         {idx !== null && (
           <figure className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photos[idx]} alt={`${name} — photo ${idx + 2}`} className="max-h-[82dvh] w-full object-contain" />
+            <img src={photos[idx]} alt={`${name} — photo ${idx + 1}`} className="max-h-[82dvh] w-full object-contain" />
             <figcaption className="flex items-center justify-between px-4 py-3 text-sm text-white/85">
               <span>{name} · {idx + 1} / {Math.min(photos.length, 8)}</span>
               <span className="flex gap-2">
@@ -174,6 +174,13 @@ export function StickyVisitBar({ phone, waHref, directionsHref, palette, showEnq
   /** False where no enquiry form exists (e.g. /site/demo): no dead anchor. */
   showEnquire?: boolean;
 }) {
+  const [pastHero, setPastHero] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setPastHero(window.scrollY > 520);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const items = [
     phone ? { href: `tel:${phone.replace(/[^+0-9]/g, "")}`, label: "Call", Icon: Phone, primary: false } : null,
     waHref ? { href: waHref, label: "WhatsApp", Icon: MessageCircle, primary: true } : null,
@@ -182,7 +189,7 @@ export function StickyVisitBar({ phone, waHref, directionsHref, palette, showEnq
   ].filter(Boolean) as { href: string; label: string; Icon: typeof Phone; primary: boolean }[];
   return (
     <nav aria-label="Quick actions"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(15,23,42,.10)] backdrop-blur @lg:hidden">
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(15,23,42,.10)] backdrop-blur transition-transform duration-300 @lg:hidden ${pastHero ? "translate-y-0" : "pointer-events-none translate-y-full"}`}>
       <div className="mx-auto grid max-w-xl" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
         {items.map(({ href, label, Icon, primary }) => (
           <a key={label} href={href} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}

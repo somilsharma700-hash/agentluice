@@ -173,7 +173,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 {grace && sub?.graceUntil
                   ? `Your ${sub.billing === "YEARLY" ? "yearly" : "monthly"} period ended on ${fmtDate(sub.currentPeriodEnd)}. Your service stays on until ${fmtDate(sub.graceUntil)} — renew before then to keep it live.`
                   : active && sub
-                  ? `${sub.billing === "YEARLY" ? "Yearly" : "Monthly"} plan · active until ${fmtDate(sub.currentPeriodEnd)}${sub.cancelAtPeriodEnd ? " · will not renew" : ""}${task ? ` · ${label(TASK_LABEL, task.status)}` : ""}`
+                  ? `${sub.billing === "YEARLY" ? "Yearly" : "Monthly"} plan is Active until ${fmtDate(sub.currentPeriodEnd)}${sub.cancelAtPeriodEnd ? " · will not renew" : ""}${task && task.status !== "LIVE" ? ` · Our team is still ${label(TASK_LABEL, task.status).toLowerCase()} the service — Active means your plan is paid and on.` : task ? " · Service is live." : ""}`
                   : state === "expired" && sub
                     ? `Your plan ended on ${fmtDate(sub.currentPeriodEnd)}. Renew to restart the service.`
                     : state === "pending-payment"
@@ -209,7 +209,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <ul className="mt-3 divide-y divide-line">
               {domains.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
-                  <span className="font-mono text-[13px] font-medium">{d.kind === "SUBDOMAIN" ? `/site/${d.host.replace(/\.agentluice\.site$/, "")}` : d.host}</span>
+                  <span className="font-mono text-[13px] font-medium">{d.kind === "SUBDOMAIN" ? `/site/${d.host.split(".")[0]}` : d.host}</span>
                   <Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge>
                 </li>
               ))}

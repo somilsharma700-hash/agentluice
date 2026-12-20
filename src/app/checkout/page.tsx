@@ -82,6 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <h1 className="display-md">{plan!.name} plan</h1>
         <p className="mt-1.5 text-[15px] text-ink-soft">{plan!.tagline.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
         <CheckoutSteps current={user ? 3 : 2} />
+        <p className="mt-2 text-[13px] text-ink-soft">Step 1 choose plan · Step 2 your account · Step 3 payment. {user ? "You are signed in, so only payment is left." : "Create your account next — your plan choice stays selected."}</p>
       </div>
       {(sp.error || !razorpayConfigured()) && (
         <div className="mt-4 space-y-3">
@@ -100,12 +101,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </div>
           <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface-2 p-1" role="group" aria-label="Billing period">
             <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`} aria-current={billing === "MONTHLY" ? "page" : undefined}
-              className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2.5 text-center text-sm transition-colors ${billing === "MONTHLY" ? "bg-surface font-semibold text-ink shadow-[0_1px_3px_rgba(15,23,42,0.12)] ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
-              Monthly · <span className="tabular-nums">{rupees(plan!.monthlyPaise)}</span>
+              className={`flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 py-2.5 text-center text-[13px] whitespace-nowrap transition-colors ${billing === "MONTHLY" ? "bg-surface font-semibold text-ink shadow-[0_1px_3px_rgba(15,23,42,0.12)] ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
+              Monthly · <span className="tabular-nums">{rupees(plan!.monthlyPaise)}/month</span>
             </Link>
             <Link href={`/checkout?plan=${plan!.slug}&billing=YEARLY${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`} aria-current={billing === "YEARLY" ? "page" : undefined}
-              className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2.5 text-center text-sm transition-colors ${billing === "YEARLY" ? "bg-surface font-semibold text-ink shadow-[0_1px_3px_rgba(15,23,42,0.12)] ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
-              Yearly · <span className="tabular-nums">{rupees(plan!.yearlyPaise)}</span>
+              className={`flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 py-2.5 text-center text-[13px] whitespace-nowrap transition-colors ${billing === "YEARLY" ? "bg-surface font-semibold text-ink shadow-[0_1px_3px_rgba(15,23,42,0.12)] ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
+              Yearly · <span className="tabular-nums">{rupees(plan!.yearlyPaise)}/year</span>
             </Link>
           </div>
           <h3 className="mt-6 font-mono text-[11px] font-semibold tracking-[0.14em] text-ink-soft uppercase">What is included</h3>
@@ -186,6 +187,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 : ""}
                 Cancel any time; your invoice appears in your dashboard.</span>
             </p>
+            <p className="mt-3 text-[13px] font-medium text-ink-soft">{payMode === "gateway" ? "Payment method: UPI, cards and netbanking via Razorpay." : payMode === "instant" ? "Payment method: confirm here and your service starts — no card details are asked on this page." : "Payment method: nothing is charged on this page; our team shares the payment step next."}</p>
             <PaymentMarks configured={razorpayConfigured()} />
             <p className="mt-3 text-xs leading-relaxed text-ink-soft">
               {payMode === "confirm-only" ? "By confirming you agree to our" : "By paying you agree to our"} <Link href="/terms" className="underline tap-inline underline-offset-2">terms</Link>. Cancel any time from your dashboard; the plan stays active until the end of the paid period. If we cannot deliver a service you paid for, we refund it in full.

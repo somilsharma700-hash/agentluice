@@ -268,13 +268,13 @@ async function main() {
         cta: "Book on WhatsApp",
         faq: [
           { q: "Do I need an appointment?", a: "Walk-ins are welcome, but an enquiry or booking means your chair and stylist are kept ready before you arrive." },
-          { q: "Where are you located?", a: "Shop 12, Calgeri Marg, Malviya Nagar, Jaipur. Tap Get directions on this page for the exact route." },
+          { q: "Where are you located?", a: "Shop 12, Calgiri Marg, Malviya Nagar, Jaipur. Tap Get directions on this page for the exact route." },
           { q: "Do you take bridal bookings?", a: "Yes — a trial session comes first, then the full look on the day. Wedding-season dates fill early, so enquire with your date." },
         ],
         blocks: {
           "Bridal": "Bridal makeup, hair and draping — trial session before the day.\nParty makeup for family and guests.\nBook your date early in wedding season.",
           "Gallery": "Haircuts, colour and bridal work from our chairs.",
-          "Timings & location": "Mon–Sat · 10 am – 8 pm\nSunday · 11 am – 6 pm\nShop 12, Calgeri Marg, Malviya Nagar, Jaipur",
+          "Timings & location": "Mon–Sat · 10 am – 8 pm\nSunday · 11 am – 6 pm\nShop 12, Calgiri Marg, Malviya Nagar, Jaipur",
         },
         demoLabel: "Demo website by AgentLuice — Glow Studio Salon is a sample business and these details are illustrative. Your business gets its own name, photos, prices and number.",
       };

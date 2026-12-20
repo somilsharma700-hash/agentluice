@@ -32,11 +32,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">Your domains</h2>
           <ul className="divide-y divide-line px-5">
             {domains.map((d) => {
-              const sub = d.host.replace(/\.agentluice\.site$/, "");
+              const sub = d.host.split(".")[0];
               const linkedSite = sites.find((s) => s.id === d.siteId) ?? sites.find((s) => s.subdomain === sub);
               return (
                 <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5 text-sm">
-                  <span className="font-mono text-[13px] font-semibold">{d.kind === "SUBDOMAIN" ? `/site/${sub}` : d.host}</span>
+                  {!(d.kind === "SUBDOMAIN" && linkedSite?.status === "PUBLISHED") && <span className="font-mono text-[13px] font-semibold">{d.kind === "SUBDOMAIN" ? `/site/${sub}` : d.host}</span>}
                   <Badge tone={d.status === "ACTIVE" && !(d.kind === "SUBDOMAIN" && linkedSite?.status !== "PUBLISHED") ? "active" : "pending"}>{d.kind === "SUBDOMAIN" && linkedSite?.status !== "PUBLISHED" ? "Saved — publish to go live" : label(DOMAIN_LABEL, d.status)}</Badge>
                   <span className="text-ink-soft">
                     {d.kind === "SUBDOMAIN" ? "Your website link" : d.kind === "BUY" ? "Registration requested" : `Own domain${d.provider ? ` · ${d.provider}` : ""}`}
@@ -56,10 +56,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       </SubmitButton>
                     </form>
                   )}
-                  <form action={deleteDomainAction} className="ml-auto">
-                    <input type="hidden" name="id" value={d.id} />
-                    <button className={btnGhost}>Remove</button>
-                  </form>
+                  {d.kind === "SUBDOMAIN" && linkedSite?.status === "PUBLISHED" ? (
+                    <span className="ml-auto text-xs text-ink-soft">Live address — kept while your website is published</span>
+                  ) : (
+                    <form action={deleteDomainAction} className="ml-auto">
+                      <input type="hidden" name="id" value={d.id} />
+                      <button className={btnGhost} title="Remove this saved address. Your website and plan stay as they are.">Remove saved address</button>
+                    </form>
+                  )}
                 </li>
               );
             })}

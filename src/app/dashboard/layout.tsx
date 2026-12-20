@@ -47,7 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         return {
           href: `/checkout?plan=${s.slug}&billing=${sub?.billing ?? "MONTHLY"}`,
           label: s.label, icon: s.slug,
-          badge: price.has(s.slug) ? `Upgrade · ${rupees(price.get(s.slug)!)}` : "Upgrade",
+          badge: price.has(s.slug) ? `Upgrade · ${rupees(price.get(s.slug)!)}/month` : "Upgrade",
           badgeTone: "upgrade" as const,
         };
       }),
