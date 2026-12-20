@@ -14,6 +14,7 @@ import { Badge, Notice, buttonVariants, inputCls, Eyebrow, MetaLabel } from "@/c
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { SERVICE_INPUT, serviceInputSubject } from "@/lib/service-input-config";
 import { submitServiceDetailsAction } from "@/lib/client-dashboard-actions";
+import { IntegrationStatus } from "@/components/integration-status";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params, searchParams,
@@ -110,6 +111,11 @@ export default async function Page({
           </Link>
         </div>
       )}
+
+      {/* Honest connection state for this service (P0-2): shown whether
+          purchased or not, so "automatic" is never implied while an
+          integration is off. */}
+      <IntegrationStatus slug={slug} />
 
       {active ? (
         <>

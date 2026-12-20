@@ -24,7 +24,7 @@ async function loadSite(subdomain: string) {
 export async function generateMetadata({ params }: { params: Promise<{ subdomain: string }> }): Promise<Metadata> {
   const { subdomain } = await params;
   const site = await loadSite(subdomain);
-  if (!site) return { title: "Website not found" };
+  if (!site) return { title: "Website not found", robots: { index: false, follow: false } };
   // Published snapshot only — draft content/basics never leak into metadata.
   const basics = safeJson<Record<string, string>>(site.publishedBasics || "{}", {});
   const content = safeJson<SiteContent>(site.publishedContent || "{}", {});

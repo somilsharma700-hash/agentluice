@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { rupees, monthlyEquivalent } from "@/lib/catalog";
 import { Eyebrow, MetaLabel, SectionHeading, buttonVariants } from "@/components/ui";
 import { PlanCta } from "@/components/plan-cta";
+import { IntegrationHonestLine } from "@/components/integration-status";
+import { whatsappConfigured } from "@/lib/integrations";
 export const revalidate = 60;
 
 /* Per-service layouts (docs/51): each service gets its own page shape —
@@ -43,7 +45,7 @@ function BillingStrip({ className = "" }: { className?: string }) {
 function PricePanel({ plan, sticky = false }: { plan: Plan; sticky?: boolean }) {
   return (
     <div className={`panel panel-hover card-pad ${sticky ? "lg:sticky lg:top-28" : ""}`}>
-      <MetaLabel>Starting price</MetaLabel>
+      <MetaLabel>Monthly price</MetaLabel>
       <p className="mt-3">
         <span className="text-5xl font-bold tracking-tight tabular-nums">{rupees(plan.monthlyPaise)}</span>{" "}
         <span className="text-ink-soft">/ month</span>
@@ -89,6 +91,7 @@ function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
           <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
           <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
           <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
+          <IntegrationHonestLine slug="whatsapp" className="rise rise-3 mt-4" />
           <div className="rise rise-3 mt-8 max-w-xl">
             <PricePanel plan={plan} />
           </div>
@@ -150,6 +153,7 @@ function SocialLayout({ plan, points }: { plan: Plan; points: string[] }) {
           <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
           <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
           <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
+          <IntegrationHonestLine slug="social" className="rise rise-3 mt-4" />
         </div>
         <div className="rise rise-2 md:col-span-5">
           <PricePanel plan={plan} sticky />
@@ -217,6 +221,7 @@ function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
           <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
           <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
           <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
+          <IntegrationHonestLine slug="ads" className="rise rise-3 mt-4" />
         </div>
         <div className="rise rise-2 md:col-span-5">
           <PricePanel plan={plan} sticky />
@@ -296,6 +301,7 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <p className="lede mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
         <p className="mt-6 text-lg font-semibold tabular-nums">{rupees(plan.monthlyPaise)}<span className="text-sm font-medium text-ink-soft"> / month · or {rupees(plan.yearlyPaise)} / year</span></p>
         <BillingStrip className="mt-6 border-t border-line pt-5 text-ink-faint" />
+        <IntegrationHonestLine slug="geo" className="mt-4" />
       </div>
 
       <div className="rise rise-1 mt-10 grid items-start gap-8 md:grid-cols-12">
@@ -428,7 +434,9 @@ function WhatsAppProof({ bare = false }: { bare?: boolean }) {
   }
   return (
     <ProofShell title="How a booking conversation looks"
-      caption="Your customers message your business number; bookings and enquiries land in one place.">
+      caption={whatsappConfigured()
+        ? "Your customers message your business number; automatic messaging is being switched on and our team handles enquiries by hand until it is live."
+        : "Your customers message your business number; our team handles bookings and enquiries by hand until automatic messaging is connected."}>
       {chat}
     </ProofShell>
   );

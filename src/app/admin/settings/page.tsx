@@ -21,6 +21,7 @@ import {
 import { MfaEnrollPanel, StepUpField } from "@/components/mfa-bits";
 import { HashScroll } from "@/components/hash-scroll";
 import { ConfirmButton } from "@/components/admin-confirm";
+import { fmtIstDate, fmtIstDateTime } from "@/lib/report-period";
 export const dynamic = "force-dynamic";
 
 const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
@@ -41,7 +42,9 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
     canTeam
       ? db.user.findMany({
           where: { role: { in: STAFF_ROLES } }, orderBy: { createdAt: "asc" },
-          select: { id: true, name: true, email: true, role: true, disabled: true, createdAt: true, mustChangePassword: true, mfaEnabledAt: true },
+          select: { id: true, name: true, email: true, role: true, disabled: true, createdAt: true, mustChangePassword: true, mfaEnabledAt: true,
+            // Last login derived from newest completed sign-in session (no schema change).
+            sessions: { where: { mfaPending: false }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
         })
       : Promise.resolve([]),
   ]);
@@ -168,6 +171,9 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                     )}
                   </div>
                   <p className="mt-0.5 text-xs break-all text-ink-soft">{u.email}</p>
+                  <p className="mt-0.5 text-xs text-ink-soft tabular-nums">Last login: {u.sessions[0]
+                    ? <span title={fmtIstDate(u.sessions[0].createdAt)}>{fmtIstDateTime(u.sessions[0].createdAt)} IST</span>
+                    : "No login recorded (signing out clears it)"}</p>
                   {!locked && (can(role, "team:edit") ? (
                     <details className="mt-1">
                       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[13px] font-medium text-accent-deep">Manage</summary>

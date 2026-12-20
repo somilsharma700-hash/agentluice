@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { toggleUserDisabledAction, adminResetUserPasswordAction, adminSendPasswordResetLinkAction } from "@/lib/actions";
 import { PAGE_SIZE, parsePage } from "@/lib/admin-metrics";
 import { isActive, fmtDate } from "@/lib/status";
+import { fmtIstDate, fmtIstDateTime } from "@/lib/report-period";
 import { AdminSearch, AdminPagination } from "@/components/admin-controls";
 import Link from "next/link";
 import { can } from "@/lib/rbac";
@@ -30,6 +31,10 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       select: {
         id: true, name: true, email: true, phone: true, role: true, disabled: true, createdAt: true,
         subscriptions: { select: { status: true, currentPeriodEnd: true, plan: { select: { name: true } } } },
+        // Last login is derived from the newest completed sign-in session
+        // (no schema change). mfaPending sessions never finished signing
+        // in, so they do not count.
+        sessions: { where: { mfaPending: false }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
         _count: { select: { orders: true, sites: true, tickets: true } },
       },
     }),
@@ -66,8 +71,8 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         <Table className="text-[13px] [&_td]:py-1.5 [&_th]:py-1.5 lg:table-fixed">
           <thead>
             <tr>
-              <Th className="lg:w-[26%]">User</Th><Th className="lg:w-[10%]">Role</Th><Th className="lg:w-[14%]">Active services</Th><Th className="pr-2 lg:w-[7%]">Orders</Th>
-              <Th className="pr-2 lg:w-[8%]">Websites</Th><Th className="pr-2 lg:w-[7%]">Tickets</Th><Th className="lg:w-[10%]">Joined</Th><Th className="pr-0 lg:w-[18%]">Actions</Th>
+              <Th className="lg:w-[23%]">User</Th><Th className="lg:w-[9%]">Role</Th><Th className="lg:w-[13%]">Active services</Th><Th className="pr-2 lg:w-[6%]">Orders</Th>
+              <Th className="pr-2 lg:w-[7%]">Websites</Th><Th className="pr-2 lg:w-[6%]">Tickets</Th><Th className="lg:w-[9%]">Joined</Th><Th className="lg:w-[11%]">Last login</Th><Th className="pr-0 lg:w-[16%]">Actions</Th>
             </tr>
           </thead>
           <tbody>
@@ -88,6 +93,9 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                 <Td className="pr-2 text-center font-mono text-xs tabular-nums">{u._count.sites}</Td>
                 <Td className="pr-2 text-center font-mono text-xs tabular-nums">{u._count.tickets}</Td>
                 <Td className="text-ink-soft tabular-nums">{fmtDate(u.createdAt)}</Td>
+                <Td className="text-ink-soft tabular-nums">{u.sessions[0]
+                  ? <span title={fmtIstDate(u.sessions[0].createdAt)}>{fmtIstDateTime(u.sessions[0].createdAt)} IST</span>
+                  : "No login recorded"}</Td>
                 <Td className="pr-0">
                   {u.role === "CLIENT" && (can(admin.role, "team:edit") || can(admin.role, "support:edit")) && (
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -124,11 +132,12 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
               </tr>
             ))}
             {users.length === 0 && (
-              <tr><Td colSpan={8} className="py-8 text-center text-ink-soft">No users match{q ? ` “${q}”` : ""}.</Td></tr>
+              <tr><Td colSpan={9} className="py-8 text-center text-ink-soft">No users match{q ? ` “${q}”` : ""}.</Td></tr>
             )}
           </tbody>
         </Table>
         <AdminPagination base="/admin/users" q={q} page={page} total={total} pageSize={PAGE_SIZE} />
+        <p className="px-1 pb-2 text-xs text-ink-faint">Last login comes from sign-in records — signing out clears it, so “No login recorded” can also mean the person has signed out.</p>
       </section>
     </div>
   );

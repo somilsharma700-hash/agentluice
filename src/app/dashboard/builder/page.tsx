@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { db, safeJson } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
 import { createSiteAction } from "@/lib/pdf-actions";
+import { duplicateSiteAction, deleteSiteDraftAction } from "@/lib/site-draft-actions";
+import { ConfirmButton } from "@/components/admin-confirm";
 import { HONEST } from "@/lib/status";
 import { aiCopyConfigured } from "@/lib/integrations";
 import { Badge, Notice, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
@@ -91,13 +93,33 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <Link href={`/dashboard/builder/${s.id}`} className="font-display text-[17px] font-semibold text-ink tap-inline underline-offset-4 hover:underline">{s.name}</Link>
                 <Badge tone={s.status === "PUBLISHED" ? "active" : "neutral"}>{s.status === "PUBLISHED" ? "Published" : "Draft"}</Badge>
                 <span className="text-ink-soft">{s.template.name}</span>
-                <span className="ml-auto flex items-center gap-4">
+                <span className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
                   {s.status === "PUBLISHED" && s.subdomain && (
                     <Link href={`/site/${s.subdomain}`} className="font-semibold text-accent-deep underline tap-inline underline-offset-4">View live</Link>
                   )}
-                  <Link href={`/dashboard/builder/${s.id}`} className="inline-flex items-center gap-1 font-semibold text-accent-deep">
+                  <Link href={`/dashboard/builder/${s.id}`} className="inline-flex min-h-11 items-center gap-1 font-semibold text-accent-deep">
                     Open <ArrowRight size={13} aria-hidden />
                   </Link>
+                  <form action={duplicateSiteAction}>
+                    <IdemField />
+                    <input type="hidden" name="siteId" value={s.id} />
+                    <button className="inline-flex min-h-11 items-center font-semibold text-accent-deep underline-offset-4 hover:underline"
+                      aria-label={`Duplicate ${s.name} as a new draft`}>
+                      Duplicate
+                    </button>
+                  </form>
+                  {s.status !== "PUBLISHED" ? (
+                    <form action={deleteSiteDraftAction}>
+                      <input type="hidden" name="siteId" value={s.id} />
+                      <ConfirmButton
+                        className="inline-flex min-h-11 items-center font-semibold text-red-700 underline-offset-4 hover:underline"
+                        message={`Delete the draft "${s.name}"? Its text, services and photos will be permanently removed. This cannot be undone.`}>
+                        Delete
+                      </ConfirmButton>
+                    </form>
+                  ) : (
+                    <span className="text-xs text-ink-faint">Unpublish to delete</span>
+                  )}
                 </span>
               </li>
             ))}

@@ -27,9 +27,9 @@ export function contactFromSettings(s: PublicSettings): SupportContact {
   };
 }
 
-export async function BuyerTrust({ variant = "panel" }: { variant?: "panel" | "dark" | "compact" }) {
+export async function BuyerTrust({ variant = "panel", onContactPage = false }: { variant?: "panel" | "dark" | "compact"; onContactPage?: boolean }) {
   const settings = await loadPublicSettings();
-  return <SupportBand contact={contactFromSettings(settings)} variant={variant} />;
+  return <SupportBand contact={contactFromSettings(settings)} variant={variant} onContactPage={onContactPage} />;
 }
 
 /* ---------- Price math (totals must match what checkout charges) ----------

@@ -155,7 +155,7 @@ export default async function Page() {
         </div>
 
         <aside className="band-ink rounded-2xl p-6 sm:p-8 lg:sticky lg:top-24">
-          <p className="meta-label text-paper/60">Starting price</p>
+          <p className="meta-label text-paper/60">Monthly price</p>
           <p className="mt-3">
             <span className="text-5xl font-bold tracking-tight tabular-nums">{rupees(plan!.monthlyPaise)}</span>{" "}
             <span className="text-sm text-paper/70">/ month</span>

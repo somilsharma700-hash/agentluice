@@ -79,7 +79,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </div>
       </div>
       <div className="mt-14">
-        <BuyerTrust />
+        <BuyerTrust onContactPage />
       </div>
     </div>
   );

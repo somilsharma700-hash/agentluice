@@ -13,6 +13,7 @@ import { demoEnquiryAction } from "./actions";
    customer's site carries their own name, photos, prices and number, and
    its enquiry form sends leads to their CRM. */
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "Glow Studio Salon, Jaipur — demo website by AgentLuice",
   description:
     "A sample published website built with AgentLuice: services and prices, current offer, gallery, timings and directions for a Jaipur salon.",

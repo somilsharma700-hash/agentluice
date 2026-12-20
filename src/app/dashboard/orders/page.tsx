@@ -2,9 +2,9 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
-import { label, ORDER_LABEL, INVOICE_LABEL, fmtDate } from "@/lib/status";
+import { label, ORDER_LABEL, INVOICE_LABEL, fmtDate, isActive, inGrace } from "@/lib/status";
 import { Badge, EmptyState, Notice, Table, Th, Td, buttonVariants } from "@/components/ui";
-import { resumePendingOrderAction, cancelPendingOrderAction } from "@/lib/pdf-actions";
+import { resumePendingOrderAction, cancelPendingOrderAction, cancelSubscriptionAction, resumeSubscriptionAction } from "@/lib/pdf-actions";
 export const metadata = { title: "Orders & invoices — AgentLuice" };
 export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -13,6 +13,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const orders = await db.order.findMany({
     where: { userId: user.id }, orderBy: { createdAt: "desc" }, include: { invoice: true },
   });
+  // Active plans live in billing too, so Cancel/Resume is reachable here
+  // (the refund policy points clients to this page), not only on the
+  // service page. Same actions as the service page — no second logic.
+  const subscriptions = await db.subscription.findMany({
+    where: { userId: user.id, status: "ACTIVE" },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true, status: true, billing: true, cancelAtPeriodEnd: true,
+      currentPeriodEnd: true, graceUntil: true,
+      plan: { select: { name: true, slug: true } },
+      order: { select: { testMode: true } },
+    },
+  });
+  const activePlans = subscriptions.filter((s) => isActive(s));
   // Test payments are not money paid — exclude from the total, say so.
   const paidTotal = orders.filter((o) => o.status === "PAID" && !o.testMode).reduce((sum, o) => sum + o.amountPaise, 0);
   const testPaidCount = orders.filter((o) => o.status === "PAID" && o.testMode).length;
@@ -42,6 +56,60 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </div>
           ))}
         </dl>
+      )}
+      {activePlans.length > 0 && (
+        <section className="panel mt-4 overflow-hidden" aria-label="Your plans">
+          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold tracking-tight">Your plans</h2>
+          <ul className="divide-y divide-line px-4">
+            {activePlans.map((s) => {
+              const grace = inGrace(s);
+              return (
+                <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      <Link href={`/dashboard/service/${s.plan.slug}`} className="hover:underline">{s.plan.name}</Link>
+                      {s.cancelAtPeriodEnd
+                        ? <Badge tone="pending">Cancels on {fmtDate(s.currentPeriodEnd)}</Badge>
+                        : grace
+                          ? <Badge tone="pending">Active · renew soon</Badge>
+                          : <Badge tone="active">Active</Badge>}
+                      {s.order?.testMode && <span className="text-xs font-medium text-marigold">test payment — no money taken</span>}
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-ink-soft tabular-nums">
+                      {s.billing === "YEARLY" ? "Yearly" : "Monthly"} ·{" "}
+                      {s.cancelAtPeriodEnd
+                        ? `service stays active until ${fmtDate(s.currentPeriodEnd)}, then stops — it will not renew`
+                        : grace && s.graceUntil
+                          ? `period ended ${fmtDate(s.currentPeriodEnd)} · stays on until ${fmtDate(s.graceUntil)} — renew before then`
+                          : `current period ends ${fmtDate(s.currentPeriodEnd)} — renew before then to continue`}
+                    </p>
+                  </div>
+                  {s.cancelAtPeriodEnd ? (
+                    <form action={resumeSubscriptionAction}>
+                      <input type="hidden" name="plan" value={s.plan.slug} />
+                      <button className={buttonVariants({ variant: "outline", size: "sm" })}>Resume plan</button>
+                    </form>
+                  ) : (
+                    <details className="group">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-medium text-ink-soft hover:text-brick [&::-webkit-details-marker]:hidden">Cancel plan <span aria-hidden className="ml-1 text-ink-faint">▾</span></summary>
+                      <form action={cancelSubscriptionAction} className="mt-2 max-w-sm rounded-xl border border-brick/30 bg-brick-soft/40 p-3">
+                        <input type="hidden" name="plan" value={s.plan.slug} />
+                        <p className="mb-2 text-xs leading-relaxed text-ink-soft">
+                          Cancel {s.plan.name}?{" "}
+                          {grace
+                            ? "Cancelling stops renewal and ends the grace period — the service stops now. Refunds follow the refund policy."
+                            : `Cancelling stops renewal; service stays active until ${fmtDate(s.currentPeriodEnd)}. Refunds follow the refund policy.`}
+                        </p>
+                        <button className={buttonVariants({ variant: "outline", size: "sm" })}>Confirm cancellation</button>
+                      </form>
+                    </details>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="border-t border-line px-4 py-2.5 text-xs text-ink-soft">Nothing is charged automatically — renewal happens only when you pay again.</p>
+        </section>
       )}
       <section className="panel mt-4 overflow-hidden">
         {orders.length ? (

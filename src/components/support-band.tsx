@@ -18,9 +18,13 @@ export type SupportContact = {
 export function SupportBand({
   contact,
   variant = "panel",
+  onContactPage = false,
 }: {
   contact: SupportContact;
   variant?: "panel" | "dark" | "compact";
+  /** On /contact itself the enquiry CTA would link to the same page;
+      point it at plans instead. */
+  onContactPage?: boolean;
 }) {
   const dark = variant === "dark";
   const whatsappDigits = contact.whatsapp?.replace(/\D/g, "");
@@ -49,12 +53,12 @@ export function SupportBand({
           <Mail size={16} aria-hidden /> {contact.email}
         </a>
       )}
-      <Link href="/contact"
+      <Link href={onContactPage ? "/plans" : "/contact"}
         className={cn("inline-flex min-h-12 items-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-semibold transition-colors",
           hasDirect
             ? dark ? "text-paper underline underline-offset-4 hover:text-brass-soft" : "text-accent-deep underline underline-offset-4"
             : dark ? "bg-paper text-ink hover:bg-brass-soft" : "bg-accent text-white hover:bg-accent-deep")}>
-        Send an enquiry <ArrowRight size={15} aria-hidden />
+        {onContactPage ? "See plans & prices" : "Send an enquiry"} <ArrowRight size={15} aria-hidden />
       </Link>
     </div>
   );

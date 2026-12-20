@@ -338,7 +338,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <MessageCircle size={15} aria-hidden /> {content.cta || "Book on WhatsApp"}
         </a>
       ) : demo || enquiryDemo ? (
-        <span className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-sm"
+        <span role="button" aria-disabled="true" aria-label={`${content.cta || "Book on WhatsApp"} (switched off on this demo website)`}
+          className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold opacity-60 saturate-50 shadow-sm"
           style={{ background: tone === "light" ? "#fff" : P, color: tone === "light" ? dark : "#fff" }}>
           <MessageCircle size={15} aria-hidden /> {content.cta || "Book on WhatsApp"}
         </span>
@@ -349,7 +350,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <Phone size={15} aria-hidden /> {phone}
         </a>
       ) : demo ? (
-        <span className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold ${tone === "light" ? "border-white/40 text-white" : "border-line-strong bg-white/80 text-ink"}`}>
+        <span role="button" aria-disabled="true" aria-label="Call us (switched off on this demo website)"
+          className={`inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold opacity-60 saturate-50 ${tone === "light" ? "border-white/40 text-white" : "border-line-strong bg-white/80 text-ink"}`}>
           <Phone size={15} aria-hidden /> Call us
         </span>
       ) : null}
@@ -777,7 +779,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             <MessageCircle size={13} aria-hidden /><span className="@md:hidden">WhatsApp</span><span className="hidden @md:inline">{content.cta || "Book on WhatsApp"}</span>
           </a>
         ) : demo || enquiryDemo ? (
-          <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-semibold text-white" style={{ background: P }}>
+          <span role="button" aria-disabled="true" aria-label={`${content.cta || "Book on WhatsApp"} (switched off on this demo website)`}
+            className="inline-flex min-h-11 shrink-0 cursor-not-allowed items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-semibold text-white opacity-60 saturate-50" style={{ background: P }}>
             <MessageCircle size={13} aria-hidden /><span className="@md:hidden">WhatsApp</span><span className="hidden @md:inline">{content.cta || "Book on WhatsApp"}</span>
           </span>
         ) : phone ? (

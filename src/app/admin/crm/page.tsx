@@ -19,6 +19,7 @@ import { can } from "@/lib/rbac";
 import { StepUpField } from "@/components/mfa-bits";
 import { ConfirmButton } from "@/components/admin-confirm";
 import { adminCreateLeadAction } from "@/lib/admin-actions";
+import { adminDeleteLeadAction } from "@/lib/lead-actions";
 import { HashScroll } from "@/components/hash-scroll";
 export const metadata = { title: "CRM — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
@@ -214,6 +215,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 <p className="mt-1 text-sm text-ink-soft">Leads, orders, delivery and domains — one queue.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <AdminSearch action="/admin/crm" q={q} placeholder="Search name, email, domain"
           hidden={{ tab, ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}) }} />
@@ -348,6 +350,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         </span>
                       </details>
                     </form>
+                    {can(admin.role, "leads:delete") && (
+                      <form action={adminDeleteLeadAction} className="mt-1">
+                        <input type="hidden" name="id" value={l.id} />
+                        <ConfirmButton className="inline-flex min-h-9 items-center text-[13px] font-semibold text-red-700 underline-offset-4 hover:underline"
+                          message={`Delete the enquiry from ${l.name}${l.business ? ` (${l.business})` : ""}? The lead, its message and follow-up will be permanently removed. This cannot be undone.`}>
+                          Delete enquiry
+                        </ConfirmButton>
+                      </form>
+                    )}
                   </Td>
                 </tr>
               ))}

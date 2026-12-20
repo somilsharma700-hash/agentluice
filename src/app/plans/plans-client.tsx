@@ -78,7 +78,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
 
       {/* Price summary cards sit under the toggle and follow it, so
           the first prices a visitor reads match the billing period. */}
-      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="All services and starting prices">
+      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="All services and monthly prices">
         {plans.map((p) => (
           <li key={p.id}>
             <Link href={`#plan-${p.slug}`} className="block min-h-11 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-accent">
