@@ -22,6 +22,26 @@ export const dynamic = "force-dynamic";
 const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
 const dense = "crm-cards mt-2 text-[13px] [&_td]:py-2 [&_th]:py-2";
 const PAGE = 20;
+
+/** Lead card bits (user screenshot 2026-12-20: profile looked plain/tall).
+ *  Avatar initials + colour-by-meaning status pill + one-tap contact. */
+const AVATAR_TONES = [
+  "bg-blue-100 text-blue-700", "bg-emerald-100 text-emerald-700",
+  "bg-amber-100 text-amber-700", "bg-violet-100 text-violet-700",
+  "bg-rose-100 text-rose-700", "bg-cyan-100 text-cyan-700",
+];
+const initialsOf = (name: string) =>
+  name.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
+const avatarTone = (name: string) =>
+  AVATAR_TONES[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_TONES.length];
+const LEAD_PILL: Record<string, string> = {
+  NEW: "bg-amber-100 text-amber-800",
+  CONTACTED: "bg-blue-100 text-blue-800",
+  QUALIFIED: "bg-violet-100 text-violet-800",
+  PROPOSAL: "bg-cyan-100 text-cyan-800",
+  CONVERTED: "bg-emerald-100 text-emerald-800",
+  LOST: "bg-red-100 text-red-700",
+};
 const pageOf = (v?: string) => Math.max(1, Math.min(500, Number(v) || 1));
 
 function Pager({ param, page, total, params }: {
@@ -206,7 +226,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         )}
         {leads.length ? (<>
           <BulkLeadBar />
-          <Table className={dense}>
+          <Table className={`${dense} [&_[data-label=Interest]]:col-span-2 [&_[data-label=Select]]:[grid-column:auto]`}>
             <thead><tr><Th><span className="sr-only">Select</span></Th><Th>Lead</Th><Th>Interest</Th><Th>Message</Th><Th>Status / assign</Th></tr></thead>
             <tbody>
               {leads.map((l) => (
@@ -219,19 +239,38 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     ) : <span aria-hidden className="text-ink-faint">—</span>}
                   </Td>
                   <Td>
-                    {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <span className="font-medium">{l.name}</span>}<br />
-                    <span className="text-ink-soft">{l.business} · <a className="break-all underline" href={`mailto:${l.email}`}>{l.email}</a>
-                      {l.phone && <> · <a className="underline" href={`tel:${l.phone}`}>{l.phone}</a>
-                      {" "}<a className="underline" href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`}>WhatsApp</a></>}
-                    </span><br />
-                    <span className="text-xs text-ink-soft">{fmtDate(l.createdAt)} · Source: {l.source}{l.followUpAt ? ` · Follow up ${fmtDate(l.followUpAt)}${l.followUpAt < new Date() && !["CONVERTED","LOST"].includes(l.status) ? " · OVERDUE" : ""}` : ""}{l.userId ? " · has account — open profile" : ""}</span>
+                    <span className="flex items-start gap-2.5">
+                      <span aria-hidden className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${avatarTone(l.name)}`}>{initialsOf(l.name)}</span>
+                      <span className="min-w-0">
+                        {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <span className="font-semibold">{l.name}</span>}
+                        {l.business && <span className="block truncate text-ink-soft">{l.business}</span>}
+                        <a className="block truncate text-xs text-ink-faint hover:text-accent-deep hover:underline" href={`mailto:${l.email}`}>{l.email}</a>
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {l.phone && <>
+                            <a href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer"
+                              className="inline-flex min-h-8 items-center rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700">WhatsApp</a>
+                            <a href={`tel:${l.phone}`}
+                              className="inline-flex min-h-8 items-center rounded-full border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold hover:border-accent hover:text-accent-deep">Call</a>
+                          </>}
+                          <span className="text-xs text-ink-faint">{fmtDate(l.createdAt)} · {l.source}</span>
+                          {l.followUpAt && (l.followUpAt < new Date() && !["CONVERTED", "LOST"].includes(l.status)
+                            ? <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">Follow-up overdue · {fmtDate(l.followUpAt)}</span>
+                            : <span className="text-xs text-ink-faint">Follow up {fmtDate(l.followUpAt)}</span>)}
+                        </span>
+                      </span>
+                    </span>
                   </Td>
-                  <Td>{l.interest}<br /><Badge tone={l.status === "NEW" ? "pending" : l.status === "CONVERTED" ? "active" : "neutral"}>{l.status.charAt(0) + l.status.slice(1).toLowerCase()}</Badge></Td>
-                  <Td className="max-w-xs"><span className="line-clamp-2 text-ink-soft">{l.message}</span></Td>
                   <Td>
-                    <form action={adminLeadStatusAction} className="flex flex-wrap items-center gap-2">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      {l.interest && <span className="inline-flex items-center rounded-full bg-paper-deep px-2 py-0.5 text-[11px] font-semibold text-ink-soft">{l.interest}</span>}
+                      <Badge className={LEAD_PILL[l.status] ?? ""}>{l.status.charAt(0) + l.status.slice(1).toLowerCase()}</Badge>
+                    </span>
+                  </Td>
+                  <Td className="max-w-xs"><span className="line-clamp-2 text-[13px] text-ink-soft">{l.message}</span></Td>
+                  <Td>
+                    <form action={adminLeadStatusAction} className="flex flex-wrap items-center gap-1.5">
                       <input type="hidden" name="id" value={l.id} />
-                      <select name="status" defaultValue={l.status} className={sel} aria-label="Lead status">
+                      <select name="status" defaultValue={l.status} className={`${sel} min-h-9 flex-1 basis-32`} aria-label="Lead status">
                         <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="QUALIFIED">Qualified</option><option value="PROPOSAL">Proposal sent</option>
                         <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
                       </select>
