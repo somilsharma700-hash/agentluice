@@ -136,7 +136,17 @@ export async function requireUser() {
 
 export async function requireAdmin() {
   const user = await requireUser();
-  if (!isStaff(user.role)) redirect("/dashboard");
+  if (!isStaff(user.role)) {
+    // Signed in as a client: never silently bounce to the client
+    // dashboard (owner clicked Admin and landed in a client account
+    // with no explanation). Send them to the login form with the
+    // reason stated and the admin page preserved as the return path;
+    // signing in with the admin account replaces the client session.
+    let next = "/admin";
+    try { next = safeNext((await headers()).get("x-pathname")) || "/admin"; } catch { /* no header */ }
+    const msg = `You are signed in as a client (${user.email}). The admin panel needs the admin account — log in with that email below.`;
+    redirect(`/login?next=${encodeURIComponent(next)}&error=${encodeURIComponent(msg)}`);
+  }
   return user;
 }
 
