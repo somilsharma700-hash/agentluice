@@ -38,6 +38,9 @@
   --spacing-card: 1.25rem;
 }
 html, body { overflow-x: clip; }
+/* Reserve the scrollbar gutter: opening a modal/menu (scroll lock)
+   must not widen the page and shift every line (aiforui layout-shift). */
+html { scrollbar-gutter: stable; }
 /* Grid items must be allowed to shrink below their min-content size,
    otherwise one long word / preview sets the column width and the
    page overflows at 320-360px (Framer/Shopify-style containment). */

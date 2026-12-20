@@ -25,12 +25,24 @@ export function CommandPalette() {
   const [isAdmin, setIsAdmin] = useState(false);
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const returnFocusRef = useRef<Element | null>(null);
+  const close = () => {
+    setOpen(false);
+    // Keyboard: focus must land back where it was, never on <body>.
+    (returnFocusRef.current as HTMLElement | null)?.focus?.();
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((v) => !v); }
-      if (e.key === "Escape") setOpen(false);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((v) => {
+          if (!v) returnFocusRef.current = document.activeElement;
+          return !v;
+        });
+      }
     };
-    const onOpen = () => setOpen(true);
+    const onOpen = () => { returnFocusRef.current = document.activeElement; setOpen(true); };
     document.addEventListener("keydown", onKey);
     window.addEventListener(PALETTE_EVENT, onOpen);
     return () => { document.removeEventListener("keydown", onKey); window.removeEventListener(PALETTE_EVENT, onOpen); };
@@ -48,9 +60,20 @@ export function CommandPalette() {
   }, [query, authed, isAdmin]);
   if (!open) return null;
   const go = (href: string) => { setOpen(false); router.push(href); };
+  const onDialogKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") { e.preventDefault(); close(); return; }
+    if (e.key !== "Tab") return;
+    const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'input, button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+    if (!focusables?.length) return;
+    const first = focusables[0], last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
   return (
-    <div className="fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm" onClick={() => setOpen(false)}>
-      <div role="dialog" aria-modal="true" aria-label="Go to a page" onClick={(e) => e.stopPropagation()}
+    <div className="fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm" onClick={close}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Go to a page"
+        onClick={(e) => e.stopPropagation()} onKeyDown={onDialogKey}
         className="panel fixed top-[12vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-hidden">
         <div className="flex items-center gap-2 border-b border-line px-4">
           <Search size={16} className="text-ink-faint" aria-hidden />
@@ -61,14 +84,17 @@ export function CommandPalette() {
               if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
               if (e.key === "Enter" && results[active]) go(results[active][0]);
             }}
-            placeholder="Go to a page…" className="w-full bg-transparent py-3.5 text-base outline-none placeholder:text-ink-faint" aria-label="Search pages" />
+            placeholder="Go to a page…" className="w-full bg-transparent py-3.5 text-base outline-none placeholder:text-ink-faint" aria-label="Search pages"
+            role="combobox" aria-expanded="true" aria-controls="palette-results"
+            aria-activedescendant={results[active] ? `palette-item-${active}` : undefined} />
           <kbd className="rounded-full border border-line px-1.5 font-mono text-[10px] text-ink-faint">ESC</kbd>
         </div>
-        <ul className="max-h-80 overflow-y-auto p-2">
+        <ul id="palette-results" role="listbox" aria-label="Pages" className="max-h-80 overflow-y-auto p-2">
           {results.length === 0 && <li className="px-3 py-6 text-center text-sm text-ink-soft">No page matches.</li>}
           {results.map(([href, label], i) => (
-            <li key={href}>
-              <button type="button" onClick={() => go(href)} onMouseEnter={() => setActive(i)}
+            <li key={href} role="option" id={`palette-item-${i}`} aria-selected={i === active}>
+              <button type="button" tabIndex={-1} ref={i === active ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
+                onClick={() => go(href)} onMouseEnter={() => setActive(i)}
                 className={`w-full rounded-full px-4 py-2.5 text-left text-sm font-medium ${i === active ? "bg-accent-soft text-accent-deep" : ""}`}>
                 {label}
               </button>

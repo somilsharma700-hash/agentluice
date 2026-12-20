@@ -10,9 +10,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); }; }, [error]);
   return (
     <div className="relative mx-auto max-w-2xl py-12 text-center sm:py-10">
-      <div className="texture-dots pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(closest-side,black,transparent)]" aria-hidden />
-      <p className="eyebrow rise">AgentLuice</p>
-      <h1 className="display-lg rise rise-1 mt-5">Something went wrong</h1>
+      <h1 className="display-lg rise">Something went wrong</h1>
       <p className="lede rise rise-2 mx-auto mt-4 max-w-md">
         {offline ? "You appear to be offline. Check your connection, then try again — your data is safe." : "This page could not load. Your data is safe — try again, or contact support if it keeps happening."}
       </p>

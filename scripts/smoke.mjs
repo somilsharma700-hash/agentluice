@@ -74,4 +74,8 @@ const securityTxt = await fetch(BASE + "/.well-known/security.txt");
 guard("/.well-known/security.txt served", securityTxt.status === 200 && (await securityTxt.text()).includes("Contact:"));
 const reportsExport = await fetch(BASE + "/dashboard/reports/export?range=weekly", { redirect: "manual" });
 guard("report CSV export requires login", [302, 303, 307, 308].includes(reportsExport.status));
+const nfHtml = await (await fetch(BASE + "/no-such-page-xyz")).text();
+guard("404 has no decorative texture layer", !nfHtml.includes("texture-dots"));
+const plansHtml2 = await (await fetch(BASE + "/plans")).text();
+guard("/plans total bar reserves height", plansHtml2.includes("min-h-24"));
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

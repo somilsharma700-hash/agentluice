@@ -164,6 +164,8 @@ export function DesktopNav() {
 /** Mobile navigation (hamburger). Desktop nav lives in the header. */
 export function MobileNav() {
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const closeAndRefocus = () => { setOpen(false); buttonRef.current?.focus(); };
   const [role, setRole] = useState<string | null>(null);
   const pathname = usePathname();
   useEffect(() => {
@@ -179,12 +181,13 @@ export function MobileNav() {
   return (
     <div className="xl:hidden">
       <button
+        ref={buttonRef}
         type="button"
         aria-expanded={open}
         aria-controls="mobile-nav"
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen(!open)}
-        onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+        onKeyDown={(e) => { if (e.key === "Escape") closeAndRefocus(); }}
         className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-surface text-ink"
       >
         {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
@@ -193,7 +196,7 @@ export function MobileNav() {
         <nav
           id="mobile-nav"
           aria-label="Mobile"
-          onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+          onKeyDown={(e) => { if (e.key === "Escape") closeAndRefocus(); }}
           className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4.5rem)] w-full max-w-[100vw] overflow-y-auto overscroll-contain border-b border-line bg-paper px-4 py-3 shadow-sm"
         >
           <ul className="grid gap-1">

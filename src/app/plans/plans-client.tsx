@@ -167,9 +167,9 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
       </div>
 
       {/* ---------- Counter total (sticky) ---------- */}
-      <div className={`band-ink mt-8 ${picked.length ? "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20" : ""} rounded-2xl px-5 py-4 shadow-[0_20px_44px_-16px_rgba(15,23,42,.45)] sm:px-6`} aria-live="polite">
+      <div className={`band-ink mt-8 ${picked.length ? "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20" : ""} flex min-h-24 items-center rounded-2xl px-5 py-4 shadow-[0_20px_44px_-16px_rgba(15,23,42,.45)] sm:px-6`} aria-live="polite">
         {picked.length ? (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-3">
             <div className="min-w-0">
               <p className="meta-label" style={{ color: "var(--color-brass-soft)" }}>
                 Your selection · {picked.map((p) => p.name).join(" + ")}
