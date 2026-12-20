@@ -151,6 +151,10 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
               <option value="WAITING_APPROVAL">Waiting for approval</option>
             </select>
           </div>
+          <div className="min-w-0 flex-1 basis-56">
+            <MetaLabel as="label" htmlFor="del-preview" className="block text-ink-soft">Preview link (client opens before approving)</MetaLabel>
+            <input id="del-preview" name="previewUrl" type="url" placeholder="https://…" className={`${inputCls} mt-1.5 py-1.5 text-[13px]`} />
+          </div>
           <button className={btnGhost}>Add deliverable</button>
         </form>
       )}
@@ -177,6 +181,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                         Due {fmtDate(d.dueAt)}{overdue(d.dueAt, col === "DELIVERED") ? " · overdue" : ""}</span>}
                     </p>
                     {d.note && <p className="mt-1.5 text-[13px] text-ink-soft">{d.note}</p>}
+                    {d.previewUrl && <p className="mt-1"><a href={d.previewUrl} target="_blank" rel="noreferrer" className="text-[13px] font-semibold text-accent-deep underline underline-offset-2">Preview link</a></p>}
                     {d.clientNote && <p className="mt-1.5 rounded-lg bg-surface-2 px-2.5 py-1.5 text-[13px]">Client: “{d.clientNote}”</p>}
                     {editable && DEL_MOVES[col].length > 0 && (
                       <details className="mt-2 border-t border-line pt-2">
@@ -196,6 +201,8 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                         <input name="title" defaultValue={d.title} className={`${inputCls} py-1.5 text-[13px]`} aria-label="Deliverable title" />
                         <input name="note" defaultValue={d.note} placeholder="Note the client sees"
                           className={`${inputCls} py-1.5 text-[13px]`} aria-label="Note the client sees" />
+                        <input name="previewUrl" type="url" defaultValue={d.previewUrl} placeholder="Preview link https://… (client opens before approving)"
+                          className={`${inputCls} py-1.5 text-[13px]`} aria-label="Preview link the client opens before approving" />
                         <button className={`${btnGhost} whitespace-nowrap`}>Save & move</button>
                       </form>
                       </details>

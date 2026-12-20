@@ -532,6 +532,7 @@ model ServiceDeliverable {
   service String // plan slug
   title String
   note String @default("")
+  previewUrl String @default("") // real preview link client opens before approving; "" = none attached
   status String @default("QUEUED") // QUEUED | IN_PROGRESS | WAITING_APPROVAL | APPROVED | CHANGES_REQUESTED | DELIVERED
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -1219,6 +1219,18 @@ export async function adminDomainAction(fd: FormData) {
   redirect(note("/admin/crm", `${d!.host} is now ${status.replaceAll("_", " ").toLowerCase()}.`));
 }
 
+// Preview link: only a real http(s) URL the client can open. Empty = none.
+// Returns null for an invalid link so the caller can refuse, never store junk.
+function cleanPreviewUrl(raw: string): string | null {
+  const v = raw.trim().slice(0, 500);
+  if (!v) return "";
+  try {
+    const u = new URL(v);
+    if ((u.protocol !== "https:" && u.protocol !== "http:") || u.username || u.password) return null;
+    return u.toString();
+  } catch { return null; }
+}
+
 export async function adminDeliverableAction(fd: FormData) {
   const admin = await requirePermission("delivery:edit");
   const id = str(fd, "id");
@@ -1241,6 +1253,10 @@ export async function adminDeliverableAction(fd: FormData) {
     if (!(TRANSITIONS[d!.status] ?? []).includes(nextStatus))
       redirect(err("/admin/crm", `A deliverable that is ${d!.status.replaceAll("_", " ").toLowerCase()} cannot move to ${nextStatus.replaceAll("_", " ").toLowerCase()}.`));
     const locked = d!.status === "APPROVED" || d!.status === "DELIVERED";
+    // Forms without the field (status-only saves) keep the stored link.
+    const previewUrl = fd.has("previewUrl") ? cleanPreviewUrl(str(fd, "previewUrl")) : d!.previewUrl;
+    if (previewUrl === null)
+      redirect(err("/admin/crm", "Preview link must be a full https:// address. Nothing was changed."));
     const dueRaw = str(fd, "dueAt");
     const updated = await db.serviceDeliverable.updateMany({
       where: { id, status: d!.status },
@@ -1248,6 +1264,7 @@ export async function adminDeliverableAction(fd: FormData) {
         status: nextStatus,
         title: locked ? d!.title : str(fd, "title").slice(0, 160) || d!.title,
         note: locked ? d!.note : str(fd, "note").slice(0, 500),
+        previewUrl: locked ? d!.previewUrl : previewUrl!,
         assignee: str(fd, "assignee").slice(0, 60),
         dueAt: dueRaw && !Number.isNaN(Date.parse(dueRaw)) ? new Date(dueRaw) : d!.dueAt,
       },
@@ -1270,9 +1287,12 @@ export async function adminDeliverableAction(fd: FormData) {
     where: { userId, service, status: { not: "LIVE" } }, orderBy: { createdAt: "desc" }, select: { id: true },
   });
   const dueRaw = str(fd, "dueAt");
+  const previewUrl = cleanPreviewUrl(str(fd, "previewUrl"));
+  if (previewUrl === null)
+    redirect(err("/admin/crm", "Preview link must be a full https:// address. Nothing was added."));
   const d = await db.serviceDeliverable.create({
     data: {
-      userId, service, title, note: str(fd, "note").slice(0, 500),
+      userId, service, title, note: str(fd, "note").slice(0, 500), previewUrl: previewUrl!,
       taskId: openTask?.id ?? null, assignee: str(fd, "assignee").slice(0, 60),
       dueAt: dueRaw && !Number.isNaN(Date.parse(dueRaw)) ? new Date(dueRaw) : null,
       status: allow(str(fd, "status"), ["QUEUED", "IN_PROGRESS", "WAITING_APPROVAL"], "QUEUED"),

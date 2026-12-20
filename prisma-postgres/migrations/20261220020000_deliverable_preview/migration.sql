@@ -1,0 +1,1 @@
+ALTER TABLE "ServiceDeliverable" ADD COLUMN IF NOT EXISTS "previewUrl" TEXT NOT NULL DEFAULT '';

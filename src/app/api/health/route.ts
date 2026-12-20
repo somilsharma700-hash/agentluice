@@ -11,9 +11,14 @@ export async function GET() {
       { status: 503, headers: { "cache-control": "no-store" } });
   try {
     await db.$queryRaw`SELECT 1`;
-    const [queued, dead] = await Promise.all([
+    const [queued, dead, parked, due] = await Promise.all([
       db.job.count({ where: { status: "QUEUED" } }).catch(() => -1),
       db.job.count({ where: { status: "DEAD" } }).catch(() => -1),
+      // Parked = provider (email/AI) not connected yet; the job is kept,
+      // not lost, and sends when the provider connects. Counting parked
+      // inside plain "queued" hid the root cause of a stuck-looking queue.
+      db.job.count({ where: { status: "QUEUED", result: { startsWith: "park:" } } }).catch(() => -1),
+      db.job.count({ where: { status: "QUEUED", runAfter: { lte: new Date() }, NOT: { result: { startsWith: "park:" } } } }).catch(() => -1),
     ]);
     // Ops warnings (names only, never values): a missing env silently
     // disables cron/MFA, test payments left on give free Active, and
@@ -29,8 +34,9 @@ export async function GET() {
       if (process.env.DEMO_DATA_SEED !== "0") warnings.push("Demo seed data present (labelled Demo; launch: DEMO_DATA_SEED=0)");
     }
     if (dead > 0) warnings.push(`${dead} DEAD job(s): failed email/renewal work needs attention`);
+    if (parked > 0) warnings.push(`${parked} job(s) parked: email/AI provider not connected, kept until it connects (stale email expires after 72h)`);
     return NextResponse.json(
-      { ok: true, degraded: warnings.length > 0, warnings, db: isPostgres ? "postgres" : "sqlite-preview", version: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7), latencyMs: Date.now() - started, jobs: { queued, dead } },
+      { ok: true, degraded: warnings.length > 0, warnings, db: isPostgres ? "postgres" : "sqlite-preview", version: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7), latencyMs: Date.now() - started, jobs: { queued, parked, due, dead } },
       { headers: { "cache-control": "no-store" } }
     );
   } catch {

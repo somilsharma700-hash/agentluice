@@ -456,6 +456,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <option value="WAITING_APPROVAL">Waiting for approval</option>
             </select>
           </div>
+          <div className="min-w-0 flex-1 basis-56">
+            <MetaLabel as="label" htmlFor="del-preview" className="block text-ink-soft">Preview link (client opens before approving)</MetaLabel>
+            <input id="del-preview" name="previewUrl" type="url" placeholder="https://…" className={`${inputCls} mt-1.5 py-1.5 text-[13px]`} />
+          </div>
           <button className={btnGhost}>Add deliverable</button>
         </form>
         )}
@@ -466,11 +470,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               {deliverables.map((d) => (
                 <tr key={d.id} className="transition-colors hover:bg-surface-2">
                   <Td><Link href={`/admin/clients/${d.user.id}`} className="font-semibold text-accent-deep hover:underline">{d.user.name}</Link><br /><span className="break-all text-ink-soft">{d.user.email}</span></Td>
-                  <Td className="break-words">{d.title}<br /><span className="text-ink-soft">{d.service} · {fmtDate(d.createdAt)}{d.note ? ` · ${d.note}` : ""}</span></Td>
+                  <Td className="break-words">{d.title}<br /><span className="text-ink-soft">{d.service} · {fmtDate(d.createdAt)}{d.note ? ` · ${d.note}` : ""}</span>{d.previewUrl && <><br /><a href={d.previewUrl} target="_blank" rel="noreferrer" className="font-semibold text-accent-deep underline underline-offset-2">Preview link</a></>}</Td>
                   <Td>
                     <form action={adminDeliverableAction} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={d.id} />
-                      <input type="hidden" name="title" value={d.title} /><input type="hidden" name="note" value={d.note} /><input type="hidden" name="assignee" value={d.assignee} />
+                      <input type="hidden" name="title" value={d.title} /><input type="hidden" name="note" value={d.note} /><input type="hidden" name="assignee" value={d.assignee} /><input type="hidden" name="previewUrl" value={d.previewUrl} />
                       <select name="status" defaultValue={["QUEUED","IN_PROGRESS","WAITING_APPROVAL","DELIVERED"].includes(d.status) ? d.status : "IN_PROGRESS"} className={sel} aria-label="Deliverable status">
                         <option value="QUEUED">In queue</option><option value="IN_PROGRESS">In progress</option>
                         <option value="WAITING_APPROVAL">Send for approval</option>

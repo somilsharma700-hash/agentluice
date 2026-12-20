@@ -29,9 +29,10 @@ export default async function Page({
   const active = isActive(sub);
   const state = subState(sub);
   const waiting = deliverables.filter((d) => d.status === "WAITING_APPROVAL");
-  // Deliverables have no preview/file field; a preview exists only if our
-  // team pasted a link into the note. Never invent one.
-  const previewUrl = (note: string) => note.match(/https?:\/\/[^\s)]+/)?.[0].replace(/[.,;]+$/, "");
+  // Real preview field first; note-pasted link is the legacy fallback.
+  // Never invent a preview that is not attached.
+  const previewUrl = (d: { previewUrl: string; note: string }) =>
+    d.previewUrl || d.note.match(/https?:\/\/[^\s)]+/)?.[0].replace(/[.,;]+$/, "");
   const grace = inGrace(sub);
   const statusBadge = grace ? <Badge tone="pending">Active · renew soon</Badge>
     : active ? <Badge tone="active"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />Active</Badge>
@@ -132,17 +133,17 @@ export default async function Page({
                         <span className="ml-auto text-xs font-normal text-ink-faint tabular-nums">{fmtDate(d.createdAt)}</span>
                       </p>
                       {d.note && <p className="mt-1 text-sm leading-relaxed text-ink-soft">{d.note}</p>}
-                      {d.status !== "WAITING_APPROVAL" && previewUrl(d.note) && (
-                        <a href={previewUrl(d.note)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-deep underline underline-offset-2">
+                      {d.status !== "WAITING_APPROVAL" && previewUrl(d) && (
+                        <a href={previewUrl(d)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-deep underline underline-offset-2">
                           Preview the work <ExternalLink size={13} aria-hidden />
                         </a>
                       )}
                       {d.status === "WAITING_APPROVAL" && (
                         <div className="mt-3 rounded-xl border border-accent/25 bg-accent-soft/50 p-3.5">
                           <p className="text-sm font-semibold">Review before you approve</p>
-                          {previewUrl(d.note) ? (
+                          {previewUrl(d) ? (
                             <>
-                              <a href={previewUrl(d.note)} target="_blank" rel="noreferrer" className={`${buttonVariants({ size: "sm" })} mt-2`}>
+                              <a href={previewUrl(d)} target="_blank" rel="noreferrer" className={`${buttonVariants({ size: "sm" })} mt-2`}>
                                 Preview the work <ExternalLink size={13} aria-hidden />
                               </a>
                               <p className="mt-2 text-sm leading-relaxed text-ink-soft">Open the preview, check it, then approve or request changes below.</p>

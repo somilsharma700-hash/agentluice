@@ -20,6 +20,10 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
     where: { status: "DEAD" }, orderBy: { updatedAt: "desc" }, take: 20,
     select: { id: true, kind: true, attempts: true, lastError: true, updatedAt: true },
   }).catch(() => []);
+  const [parkedJobs, queuedJobs] = await Promise.all([
+    db.job.count({ where: { status: "QUEUED", result: { startsWith: "park:" } } }).catch(() => 0),
+    db.job.count({ where: { status: "QUEUED", NOT: { result: { startsWith: "park:" } } } }).catch(() => 0),
+  ]);
   const [total, logs] = await Promise.all([
     db.auditLog.count({ where }),
     db.auditLog.findMany({
@@ -36,6 +40,15 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
 Newest team actions first.
         </p>
       </div>
+      {(parkedJobs > 0 || queuedJobs > 0) && (
+        <section className="panel mt-5 p-5">
+          <h2 className="text-base font-semibold">Background jobs waiting ({parkedJobs + queuedJobs})</h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+            {parkedJobs > 0 && <>{parkedJobs} parked because the email/AI provider is not connected yet — kept safely, sent when it connects, stale email expires after 72 hours. </>}
+            {queuedJobs > 0 && <>{queuedJobs} queued to run on the next cron or action.</>}
+          </p>
+        </section>
+      )}
       {deadJobs.length > 0 && (
         <section className="panel mt-5 p-5">
           <h2 className="text-base font-semibold">Failed background jobs ({deadJobs.length})</h2>
