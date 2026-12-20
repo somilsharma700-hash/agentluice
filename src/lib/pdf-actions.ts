@@ -659,6 +659,9 @@ export async function createSiteAction(fd: FormData) {
     where: { userId: user.id, createdAt: { gte: new Date(Date.now() - 3600000) } },
   });
   if (recent >= 10) redirect(err("/dashboard/builder", "You have created several websites in the last hour. Please wait a little."));
+  const phoneIn = str(fd, "phone").trim(), whatsappIn = str(fd, "whatsapp").trim();
+  if ((phoneIn && !indianMobile(phoneIn)) || (whatsappIn && !indianMobile(whatsappIn)))
+    redirect(err("/dashboard/builder", "That contact number does not look right. Enter a 10-digit mobile number starting with 6-9 (with or without +91), or leave it blank for now."));
   const basics = {
     name, category: str(fd, "category").slice(0, 60) || t!.category,
     city: str(fd, "city").slice(0, 60), services: str(fd, "services").slice(0, 1200),
@@ -669,7 +672,7 @@ export async function createSiteAction(fd: FormData) {
   const site = await db.site.create({
     data: {
       userId: user.id, templateId: t!.id, name, category: basics.category, city: basics.city,
-      phone: str(fd, "phone").slice(0, 20), whatsapp: str(fd, "whatsapp").slice(0, 20),
+      phone: phoneIn ? indianMobile(phoneIn)! : "", whatsapp: whatsappIn ? indianMobile(whatsappIn)! : "",
       services: basics.services, content: JSON.stringify(content), idemKey: key,
     },
   }).catch(async () => (key ? db.site.findFirst({ where: { idemKey: key, userId: user.id } }) : null));
@@ -693,6 +696,14 @@ export async function applySuggestionsAction(fd: FormData) {
   const known = new Set(all.map((s) => s.id));
   if (picked.some((p) => !known.has(p)))
     redirect(err(`/dashboard/builder/${site!.id}`, "One of those suggestion cards is not part of this template. Please choose from the cards shown."));
+  const previouslyApplied = safeJson<string[]>(site!.appliedSuggestions, []);
+  const sameSelection =
+    picked.length === previouslyApplied.length && picked.every((x) => previouslyApplied.includes(x));
+  if (sameSelection)
+    redirect(err(`/dashboard/builder/${site!.id}`,
+      picked.length
+        ? "No change — those suggestion cards are already applied. Pick a different combination, then apply."
+        : "Pick at least one suggestion card first, then press Apply suggestions."));
   const effects = all.filter((s) => picked.includes(s.id)).map((s) => s.effect);
   const current = safeJson<SiteContent>(site!.content, generateContent(site!, [], []));
   const fresh = generateContent(site!, effects, safeJson<string[]>(site!.template.sections, []));
@@ -801,10 +812,15 @@ export async function saveSiteBasicsAction(fd: FormData) {
     redirect(err(`/dashboard/builder/${site!.id}`, "This draft changed in another tab, so your save was stopped to protect the newer edit. Refresh this page, review the latest details, then save again."));
   const name = str(fd, "name").slice(0, 80);
   if (name.length < 2) redirect(err(`/dashboard/builder/${site!.id}`, "Enter your business name."));
+  const phoneIn = str(fd, "phone").trim(), whatsappIn = str(fd, "whatsapp").trim();
+  if ((phoneIn && !indianMobile(phoneIn)) || (whatsappIn && !indianMobile(whatsappIn)))
+    redirect(err(`/dashboard/builder/${site!.id}`, "That contact number does not look right. Enter a 10-digit mobile number starting with 6-9 (with or without +91). Nothing was saved."));
   const basicsData = {
     name, category: str(fd, "category").slice(0, 60) || site!.category,
-    city: str(fd, "city").slice(0, 60), phone: str(fd, "phone").slice(0, 20),
-    whatsapp: str(fd, "whatsapp").slice(0, 20), services: str(fd, "services").slice(0, 1200),
+    city: str(fd, "city").slice(0, 60),
+    phone: phoneIn ? indianMobile(phoneIn)! : "",
+    whatsapp: whatsappIn ? indianMobile(whatsappIn)! : "",
+    services: str(fd, "services").slice(0, 1200),
   };
   const savedBasics = await db.$transaction(async (tx) => {
     const upd = await tx.site.updateMany({ where: { id: site!.id, updatedAt: site!.updatedAt }, data: basicsData });
@@ -841,6 +857,23 @@ export async function publishSiteAction(fd: FormData) {
   const content = safeJson<SiteContent>(site!.content, generateContent(site!, [], []));
   const problems = validateForPublish(content, site!.services, site!.phone, site!.whatsapp);
   if (problems.length) redirect(err(back, problems[0]));
+  // Republish with zero changes is not a success event — say so.
+  if (site!.status === "PUBLISHED" && site!.subdomain) {
+    const liveBasics = safeJson<{ name?: string; category?: string; city?: string; phone?: string; whatsapp?: string }>(site!.publishedBasics, {});
+    const sameBasics =
+      liveBasics.name === site!.name && liveBasics.category === site!.category &&
+      liveBasics.city === site!.city && liveBasics.phone === site!.phone &&
+      liveBasics.whatsapp === site!.whatsapp;
+    const liveMedia = safeJson<string[]>(site!.publishedMedia, []);
+    const readyMedia = await db.mediaAsset.findMany({
+      where: { siteId: site!.id, userId: user.id, status: "READY" },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], take: 12, select: { id: true },
+    });
+    const sameMedia =
+      readyMedia.length === liveMedia.length && readyMedia.every((m, i) => m.id === liveMedia[i]);
+    if (site!.publishedContent === JSON.stringify(content) && site!.publishedServices === site!.services && sameBasics && sameMedia)
+      redirect(err(back, "Already live — nothing changed since the last publish, so there is nothing to republish. Edit something first."));
+  }
 
   let sub_ = site!.subdomain;
   const nameAvailable = async (candidate: string) => {

@@ -8,7 +8,7 @@ import { DELIVERABLE_LABEL, ORDER_LABEL, TASK_LABEL, label } from "@/lib/status"
 import { Badge, MetaLabel, buttonVariants } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Daily & weekly report — AgentLuice" };
+export const metadata = { title: "Reports — AgentLuice" };
 
 // Client report: leads, orders, payment and work — all four, every
 // time, even when the honest answer for a section is "none yet".
@@ -21,40 +21,41 @@ export default async function ReportsPage({
 }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const range: ReportRange = sp.range === "weekly" ? "weekly" : "daily";
+  const range: ReportRange = sp.range === "weekly" ? "weekly" : sp.range === "monthly" ? "monthly" : "daily";
   const r = await getClientReport(user.id, range);
   const periodLabel =
     range === "daily"
       ? `Today · ${fmtIstDate(r.period.start)}`
-      : `Last 7 days · ${fmtIstDate(r.period.start)} – ${fmtIstDate(new Date(r.period.end.getTime() - 1))}`;
-  const vsLabel = range === "daily" ? "vs yesterday" : "vs previous 7 days";
+      : `Last ${range === "weekly" ? 7 : 30} days · ${fmtIstDate(r.period.start)} – ${fmtIstDate(new Date(r.period.end.getTime() - 1))}`;
+  const vsLabel = range === "daily" ? "vs yesterday" : range === "weekly" ? "vs previous 7 days" : "vs previous 30 days";
   const delta = (now: number, prev: number) =>
     now === prev ? `same ${vsLabel}` : `${now > prev ? "+" : ""}${now - prev} ${vsLabel}`;
 
-  const summary: [string, string, string][] = [
-    ["Leads", String(r.leads.length), delta(r.leads.length, r.leadsPrev)],
-    ["Orders", String(r.orders.length), delta(r.orders.length, r.ordersPrev)],
+  const summary: [string, string, string, string][] = [
+    ["Leads", String(r.leads.length), delta(r.leads.length, r.leadsPrev), "#leads"],
+    ["Orders", String(r.orders.length), delta(r.orders.length, r.ordersPrev), "#orders"],
     [
       "Payment received",
       rupees(r.paidRealPaise),
       r.paidTestCount > 0
         ? `${r.paidTestCount} test payment${r.paidTestCount === 1 ? "" : "s"} excluded`
         : `${r.paidRealCount} paid order${r.paidRealCount === 1 ? "" : "s"}`,
+      "#orders",
     ],
-    ["Work recorded", String(r.deliverables.length), delta(r.deliverables.length, r.deliverablesPrev)],
+    ["Work recorded", String(r.deliverables.length), delta(r.deliverables.length, r.deliverablesPrev), "#work"],
   ];
 
   return (
     <div className="rise">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div>
-          <h1 className="display-md">Daily &amp; weekly report</h1>
+          <h1 className="display-md">Your report</h1>
           <p className="mt-0.5 text-[13px] text-ink-soft">
             Your leads, orders, payment and work — from your own account records.
           </p>
         </div>
         <div className="flex gap-1 rounded-xl border border-line bg-surface p-1" role="group" aria-label="Report period">
-          {(["daily", "weekly"] as const).map((x) => (
+          {(["daily", "weekly", "monthly"] as const).map((x) => (
             <Link
               key={x}
               href={`/dashboard/reports?range=${x}`}
@@ -63,19 +64,26 @@ export default async function ReportsPage({
                 range === x ? "bg-accent-soft text-accent-deep" : "text-ink-soft hover:text-ink"
               }`}
             >
-              {x === "daily" ? "Daily" : "Weekly"}
+              {x === "daily" ? "Daily" : x === "weekly" ? "Weekly" : "Monthly"}
             </Link>
           ))}
         </div>
       </div>
 
-      <p className="mt-3 text-sm font-medium tabular-nums">{periodLabel}</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium tabular-nums">{periodLabel}</p>
+        <a href={`/dashboard/reports/export?range=${range}`} className="inline-flex min-h-11 items-center rounded-lg border border-line-strong px-3 text-sm font-semibold text-accent-deep">
+          Download CSV
+        </a>
+      </div>
 
       <section aria-label="Report summary" className="panel mt-3 overflow-hidden">
         <dl className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
-          {summary.map(([dt, dd, note], i) => (
+          {summary.map(([dt, dd, note, href], i) => (
             <div key={dt} className={`px-4 py-3.5 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
-              <dt className="text-xs font-medium text-ink-soft">{dt}</dt>
+              <dt className="text-xs font-medium text-ink-soft">
+                <a href={href} className="tap-inline underline-offset-2 hover:text-accent-deep hover:underline" aria-label={`${dt}: ${dd}. See the records behind this number`}>{dt}</a>
+              </dt>
               <dd className="mt-1 text-[24px] leading-none font-semibold tracking-tight tabular-nums">{dd}</dd>
               <dd className="mt-1 text-[11px] font-medium text-ink-faint">{note}</dd>
             </div>
@@ -89,6 +97,35 @@ export default async function ReportsPage({
           <span>{r.sitesPublished} website{r.sitesPublished === 1 ? "" : "s"} published</span>
         </div>
       </section>
+
+
+      {range !== "daily" && (
+        <section aria-label="Day by day" className="panel mt-4 p-4">
+          <h2 className="text-[15px] font-semibold tracking-tight">Day by day</h2>
+          <p className="mt-1 text-sm text-ink-soft">Leads, orders and work recorded each day (India time). The totals above are the sum of these days.</p>
+          <div className="mt-3 flex items-end gap-1" role="img" aria-label={r.buckets.map((b) => `${fmtIstDate(b.day)}: ${b.leads} leads, ${b.orders} orders, ${b.work} work`).join("; ")}>
+            {r.buckets.map((b) => {
+              const max = Math.max(1, ...r.buckets.map((x) => x.leads + x.orders + x.work));
+              const h = (n: number) => `${Math.max(n ? 6 : 0, Math.round((n / max) * 72))}px`;
+              return (
+                <div key={b.day.getTime()} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${fmtIstDate(b.day)} · ${b.leads} leads · ${b.orders} orders · ${b.work} work`}>
+                  <div className="flex h-[76px] w-full max-w-8 flex-col-reverse overflow-hidden rounded-t bg-surface-2">
+                    <div className="bg-accent" style={{ height: h(b.leads) }} />
+                    <div className="bg-brass" style={{ height: h(b.orders) }} />
+                    <div className="bg-mint" style={{ height: h(b.work) }} />
+                  </div>
+                  <span className="text-[10px] text-ink-faint tabular-nums">{b.day.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric" })}</span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-2 flex flex-wrap gap-x-4 text-xs text-ink-soft">
+            <span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-accent" />Leads</span>
+            <span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-brass" />Orders</span>
+            <span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-mint" />Work recorded</span>
+          </p>
+        </section>
+      )}
 
       <section id="leads" aria-label="Leads" className="panel mt-4 scroll-mt-24 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -140,7 +177,7 @@ export default async function ReportsPage({
         )}
       </section>
 
-      <section aria-label="Orders and payment" className="panel mt-4 p-4">
+      <section id="orders" aria-label="Orders and payment" className="panel mt-4 scroll-mt-24 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-semibold tracking-tight">Orders &amp; payment</h2>
           <Link href="/dashboard/orders" className="text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
@@ -185,7 +222,7 @@ export default async function ReportsPage({
         )}
       </section>
 
-      <section aria-label="Work done" className="panel mt-4 p-4">
+      <section id="work" aria-label="Work done" className="panel mt-4 scroll-mt-24 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-semibold tracking-tight">Work done for you</h2>
           <MetaLabel as="p" className="text-ink-faint">

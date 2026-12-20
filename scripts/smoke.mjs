@@ -70,4 +70,8 @@ const refundHtml = await (await fetch(BASE + "/refund")).text();
 guard("/refund is its own page, not Terms duplicate", refundHtml.includes("Refunds,") && refundHtml.includes("If we cannot deliver"));
 const health = await (await fetch(BASE + "/api/health")).json().catch(() => ({}));
 guard("/api/health reports version", typeof health.version === "string" && health.version.length >= 3);
+const securityTxt = await fetch(BASE + "/.well-known/security.txt");
+guard("/.well-known/security.txt served", securityTxt.status === 200 && (await securityTxt.text()).includes("Contact:"));
+const reportsExport = await fetch(BASE + "/dashboard/reports/export?range=weekly", { redirect: "manual" });
+guard("report CSV export requires login", [302, 303, 307, 308].includes(reportsExport.status));
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

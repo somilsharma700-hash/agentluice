@@ -77,8 +77,16 @@ export function validateForPublish(
   if (!content.headline?.trim()) errors.push("Add a headline before publishing.");
   if (!content.about?.trim()) errors.push("Add the About text before publishing.");
   if (!services.trim()) errors.push("Add at least one service in Business details before publishing.");
-  if ((phone || whatsapp).replace(/[^0-9]/g, "").length < 10)
-    errors.push("Add a valid phone or WhatsApp number so customers can reach you.");
+  // Indian mobile only: 10 digits starting 6-9, optional +91/91.
+  // "1234567890" or a short number must never publish as a contact.
+  const mobileOk = (raw: string) => {
+    const d = raw.replace(/[\s()-]/g, "").replace(/^\+91/, "").replace(/^91(?=\d{10}$)/, "");
+    return /^[6-9]\d{9}$/.test(d);
+  };
+  if (!mobileOk(phone) && !mobileOk(whatsapp))
+    errors.push("Add a valid 10-digit mobile number (starting with 6-9) in Business details so customers can reach you.");
+  else if ((phone.trim() && !mobileOk(phone)) || (whatsapp.trim() && !mobileOk(whatsapp)))
+    errors.push("One contact number does not look like a valid 10-digit mobile (starting with 6-9). Fix it in Business details, then publish.");
   if (PLACEHOLDER_RE.test(allText) || PLACEHOLDER_RE.test(services))
     errors.push("Some draft text is still placeholder wording. Replace it with your own words, then publish.");
   // Broken/unsafe links: any URL-like token must parse and use a safe scheme.

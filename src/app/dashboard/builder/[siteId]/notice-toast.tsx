@@ -12,8 +12,10 @@ export function NoticeToast({ notice, error }: { notice?: string; error?: string
     const key = notice ? `ok:${notice}` : error ? `err:${error}` : null;
     if (!key || shown.current === key) return;
     shown.current = key;
-    if (notice) toast.success(notice);
-    else if (error) toast.error(error);
+    // Fixed toast id: a remount/refresh of the same redirect message
+    // replaces the toast instead of stacking a duplicate.
+    if (notice) toast.success(notice, { id: key });
+    else if (error) toast.error(error, { id: key });
   }, [notice, error]);
   return null;
 }

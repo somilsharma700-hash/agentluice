@@ -91,7 +91,7 @@ export function TotalCostChecklist({
 export async function SiteFooter() {
   const s = await loadPublicSettings();
   const phone = orNull(s.phone), whatsapp = orNull(s.whatsapp), email = orNull(s.email);
-  const col = "flex flex-col text-sm text-ink-soft [&_a]:inline-flex [&_a]:min-h-9 [&_a]:w-fit [&_a]:items-center [&_a:hover]:text-accent-deep";
+  const col = "flex flex-col text-sm text-ink-soft [&_a]:inline-flex [&_a]:min-h-11 [&_a]:w-fit [&_a]:items-center [&_a:hover]:text-accent-deep";
   const head = "mb-1.5 text-[11px] font-semibold tracking-[0.14em] text-ink-faint uppercase";
   return (
     <footer className="mt-10 border-t border-line bg-surface">
@@ -101,9 +101,9 @@ export async function SiteFooter() {
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">Website, WhatsApp, social media and ads for local businesses, from one dashboard.</p>
           {(phone || whatsapp || email) ? (
             <p className="mt-3 flex flex-wrap gap-x-4 text-sm font-medium">
-              {whatsapp && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp {whatsapp}</a>}
-              {phone && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`tel:${phone.replace(/[\s()-]/g, "")}`}>Call {phone}</a>}
-              {email && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`mailto:${email}`}>{email}</a>}
+              {whatsapp && <a className="inline-flex min-h-11 items-center hover:text-accent-deep" href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp {whatsapp}</a>}
+              {phone && <a className="inline-flex min-h-11 items-center hover:text-accent-deep" href={`tel:${phone.replace(/[\s()-]/g, "")}`}>Call {phone}</a>}
+              {email && <a className="inline-flex min-h-11 items-center hover:text-accent-deep" href={`mailto:${email}`}>{email}</a>}
             </p>
           ) : <p className="mt-3 text-sm text-ink-soft">Questions? <Link href="/contact" className="font-semibold text-accent-deep underline">Send an enquiry</Link> — our team replies.</p>}
         </div>
@@ -118,7 +118,7 @@ export async function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-line">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 px-4 py-1 text-xs text-ink-soft sm:px-6 lg:px-8 [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center [&_a:hover]:text-accent-deep">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 px-4 py-1 text-xs text-ink-soft sm:px-6 lg:px-8 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a:hover]:text-accent-deep">
           <span>© {new Date().getFullYear()} AgentLuice</span>
           <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refund">Refunds</Link>
           <span className="ml-auto hidden sm:inline">Made for local businesses in India</span>

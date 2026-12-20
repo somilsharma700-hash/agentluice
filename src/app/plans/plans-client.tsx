@@ -88,7 +88,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
                 <span className="text-[13px] font-medium text-ink-soft"> /{yearly ? "year" : "month"}</span>
               </span>
               <span className="block text-[13px] text-ink-soft tabular-nums">
-                {yearly ? `${monthlyEquivalent(p.yearlyPaise)} /month billed yearly` : `or ${rupees(p.yearlyPaise)} /year`}
+                {yearly ? `≈ ${monthlyEquivalent(p.yearlyPaise)} /month billed yearly` : `or ${rupees(p.yearlyPaise)} /year`}
               </span>
             </Link>
           </li>
@@ -149,7 +149,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-ink-faint tabular-nums">
                   {yearly
-                    ? `${monthlyEquivalent(p.yearlyPaise)} / month, billed yearly${p.yearlyPaise < p.monthlyPaise * 12 ? ` · you save ${rupees(p.monthlyPaise * 12 - p.yearlyPaise)} a year` : ""}`
+                    ? `≈ ${monthlyEquivalent(p.yearlyPaise)} / month, billed yearly${p.yearlyPaise < p.monthlyPaise * 12 ? ` · you save ${rupees(p.monthlyPaise * 12 - p.yearlyPaise)} a year` : ""}`
                     : `${rupees(p.yearlyPaise)} / year if you switch`}
                 </p>
                 <Link href={planCtaHref(`/checkout?plan=${p.slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}`, signedIn)} className={`${buttonVariants({ size: "md", variant: recommended ? "primary" : "outline" })} mt-5 w-full justify-center`}>
@@ -167,7 +167,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
       </div>
 
       {/* ---------- Counter total (sticky) ---------- */}
-      <div className={`band-ink mt-8 ${picked.length ? "lg:sticky lg:bottom-4 lg:z-20" : ""} rounded-2xl px-5 py-4 shadow-[0_20px_44px_-16px_rgba(15,23,42,.45)] sm:px-6`} aria-live="polite">
+      <div className={`band-ink mt-8 ${picked.length ? "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20" : ""} rounded-2xl px-5 py-4 shadow-[0_20px_44px_-16px_rgba(15,23,42,.45)] sm:px-6`} aria-live="polite">
         {picked.length ? (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="min-w-0">

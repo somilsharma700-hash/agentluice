@@ -1,7 +1,7 @@
 // Daily / weekly report periods for the client dashboard.
 // Periods follow the client's day in India (Asia/Kolkata), not the
 // server's UTC day — a lead at 1am IST belongs to that IST date.
-export type ReportRange = "daily" | "weekly";
+export type ReportRange = "daily" | "weekly" | "monthly";
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -21,10 +21,12 @@ export type ReportPeriod = {
   prevEnd: Date; // exclusive, = start
 };
 
-/** Daily = today (IST). Weekly = today + previous 6 IST days. */
+/** Daily = today (IST). Weekly = today + previous 6 IST days.
+    Monthly = today + previous 29 IST days (rolling 30, so weekly
+    totals are always the sum of their dailies). */
 export function reportPeriod(range: ReportRange, now = new Date()): ReportPeriod {
   const today = istDayStart(now);
-  const days = range === "daily" ? 1 : 7;
+  const days = range === "daily" ? 1 : range === "weekly" ? 7 : 30;
   const start = new Date(today.getTime() - (days - 1) * DAY_MS);
   const end = new Date(today.getTime() + DAY_MS);
   const prevStart = new Date(start.getTime() - days * DAY_MS);

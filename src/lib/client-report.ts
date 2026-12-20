@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { SERVICE_SIDEBAR } from "@/lib/catalog";
 import { isActive, subState } from "@/lib/status";
-import { reportPeriod, type ReportRange } from "@/lib/report-period";
+import { istDayStart, reportPeriod, type ReportRange } from "@/lib/report-period";
 
 // Client daily / weekly report — honest data only.
 // Every number comes from records in this client's own account:
@@ -41,7 +41,7 @@ export async function getClientReport(userId: string, range: ReportRange) {
     db.lead.findMany({
       where: { ...leadWhere, createdAt: inPeriod },
       orderBy: { createdAt: "desc" },
-      take: 50,
+      take: 200,
     }),
     db.lead.count({ where: { ...leadWhere, createdAt: inPrev } }),
     db.supportTicket.findMany({
@@ -105,8 +105,21 @@ export async function getClientReport(userId: string, range: ReportRange) {
     })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 20);
 
+  // Per-IST-day buckets for the chart. Weekly/monthly totals are the
+  // sum of these dailies by construction (same fetched rows).
+  const dayCount = Math.round((period.end.getTime() - period.start.getTime()) / 86400000);
+  const buckets = Array.from({ length: dayCount }, (_, i) => ({
+    day: new Date(period.start.getTime() + i * 86400000),
+    leads: 0, orders: 0, work: 0,
+  }));
+  const bucketOf = (d: Date) => Math.floor((istDayStart(d).getTime() - period.start.getTime()) / 86400000);
+  for (const l of leads) { const i = bucketOf(l.createdAt); if (buckets[i]) buckets[i].leads++; }
+  for (const o of orders) { const i = bucketOf(o.createdAt); if (buckets[i]) buckets[i].orders++; }
+  for (const d of deliverables) { const i = bucketOf(d.createdAt); if (buckets[i]) buckets[i].work++; }
+
   return {
     period,
+    buckets,
     services,
     activeServices: services.filter((s) => s.active).length,
     leads,
