@@ -68,14 +68,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       : Promise.resolve(0),
   ]);
   return (
-    <div className="py-3 sm:py-5 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-5">
+    <div className="admin-shell py-3 lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:items-start lg:gap-4 lg:py-4">
       <AdminNav
         counts={{ newLeads, openTickets, deliveryOpen, pendingOrders, domainsPending, followUpsDue, deadJobs, expiringSoon }}
         allowed={allowed}
         userName={user.name}
         role={role}
       />
-      <div className="min-w-0 pb-28 lg:pb-6">
+      <div className="min-w-0 pb-28 lg:pb-4">
         <CommandPalette items={[
           { href: "/admin", label: "Overview — today's queues" },
           ...(can(role, "analytics:view") ? [{ href: "/admin/analytics", label: "Analytics — revenue, leads, plans" }] : []),

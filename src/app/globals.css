@@ -122,6 +122,19 @@ html { scroll-behavior: smooth; scroll-padding-top: 152px; }
 @media (max-width: 639px) { input, select, textarea { font-size: 16px !important; } }
 .preview-scroll { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 
+/* Admin shell density (user video 2026-12-20: fat sidebar scrollbar,
+   oversized headings, sparse tables). Scoped to .admin-shell so public
+   and client screens keep their own rhythm. */
+.admin-scroll { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+.admin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.admin-scroll::-webkit-scrollbar-track { background: transparent; }
+.admin-scroll::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 999px; }
+.admin-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-paper-muted); }
+.admin-shell .display-md { font-size: clamp(1.15rem, 1.6vw, 1.35rem); line-height: 1.2; }
+.admin-shell .display-lg { font-size: clamp(1.3rem, 2vw, 1.6rem); line-height: 1.15; }
+.admin-shell table th, .admin-shell table td { padding-block: .5rem; }
+.admin-shell .panel { border-radius: 10px; }
+
 /* Tablet range (768-1279px, docs/59: tablet was neglected).
    Grids engage at md in the page files; these rules keep type,
    section rhythm and the template preview proportionate between

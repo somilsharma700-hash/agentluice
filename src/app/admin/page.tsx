@@ -51,7 +51,7 @@ export default async function AdminOverview() {
     db.lead.findMany({ where: { createdAt: { gte: d14 } }, select: { createdAt: true } }),
     db.order.findMany({ where: { status: "PAID", createdAt: { gte: d14 } }, select: { createdAt: true, amountPaise: true, status: true, testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } }),
     db.serviceTask.findMany({ where: { status: { not: "LIVE" } }, orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }], take: 6, include: { user: { select: { id: true, name: true } } } }),
-    db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
+    db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
     // Same delivery-open definition as the nav badge in layout.tsx.
     db.serviceDeliverable.count({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } } }),
   ]);
@@ -69,6 +69,14 @@ export default async function AdminOverview() {
   const canAudit = can(admin.role, "audit:view");
   if (!canLeads) { leads7 = 0; leads30 = 0; newLeads = 0; recentLeads = []; leadsPrev7 = 0; followUpsDue = 0; }
   if (!canAudit) { deadJobs = 0; queuedJobs = 0; recentAudit = []; }
+  // Recent activity = work, not sign-in spam (user video 2026-12-20):
+  // successful logins stay in the full Audit Log screen; here they hid
+  // every real event. Failed sign-ins remain visible. Consecutive
+  // repeats of the same action by the same actor collapse to one row.
+  recentAudit = recentAudit
+    .filter((a) => !/^(login|mfa-login-ok)/.test(a.action))
+    .filter((a, i, rows) => i === 0 || rows[i - 1].action !== a.action || rows[i - 1].actor !== a.actor)
+    .slice(0, 6);
   if (!canLeads) trendLeads = []; if (!canMoney) trendOrders = [];
   if (!canMoney) { paidOrders = []; paidPrev30 = []; }
   if (!canOrders) { orders30 = 0; pendingOrders = 0; ordersPrev30 = 0; recentOrders = []; }
@@ -207,7 +215,7 @@ export default async function AdminOverview() {
         )}
         {canAudit && (
         <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent activity</h2>
-          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><span className="font-medium">{a.action}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
+          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2 text-[13px] break-words"><span className="font-medium capitalize">{a.action.replaceAll("-", " ")}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
         </section>
         )}
       </div>
