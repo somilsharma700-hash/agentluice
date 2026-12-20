@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
+import { useScrollLock } from "@/components/use-scroll-lock";
 
 export type PaletteItem = { href: string; label: string; hint?: string };
 
@@ -28,6 +29,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+  useScrollLock(open);
   useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open ]);

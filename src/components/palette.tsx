@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
+import { useScrollLock } from "@/components/use-scroll-lock";
 
 const NAV: [string, string][] = [
   ["/", "Home"], ["/plans", "Plans"], ["/templates", "Templates"], ["/builder", "Website Builder"],
@@ -45,6 +46,7 @@ export function CommandPalette() {
     window.addEventListener(PALETTE_EVENT, onOpen);
     return () => { document.removeEventListener("keydown", onKey); window.removeEventListener(PALETTE_EVENT, onOpen); };
   }, []);
+  useScrollLock(open);
   useEffect(() => {
     if (!open) return;
     setQuery(""); setActive(0); inputRef.current?.focus();

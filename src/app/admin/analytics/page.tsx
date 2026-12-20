@@ -36,7 +36,7 @@ export default async function Analytics() {
   return (
     <div className="rise">
       <div className="mt-5 border-b border-line pb-4">
-        <Eyebrow>Super Admin · Analytics</Eyebrow>
+        <Eyebrow>Admin · Analytics</Eyebrow>
         <h1 className="display-md mt-2">Business analytics</h1>
         <p className="mt-1.5 text-[15px] text-ink-soft">Visitors, buyers and plan performance — real data only.</p>
       </div>
@@ -69,7 +69,12 @@ export default async function Analytics() {
             </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No buyers yet in the last 30 days.</p>}
         </section>
       </div>
-      {canLeads && canClients && <p className="mt-4 text-sm text-ink-soft">Funnel: {leads} leads → {converted} converted ({conv}%) → {clients} total clients. Manage any client from their profile.</p>}
+      {canLeads && canClients && (
+        <p className="mt-4 flex flex-wrap gap-x-2 text-sm text-ink-soft">
+          <span className="font-semibold text-ink">Funnel</span>
+          <span className="tabular-nums">{leads} leads → {converted} converted ({conv}%) → {clients} clients</span>
+        </p>
+      )}
     </div>
   );
 }

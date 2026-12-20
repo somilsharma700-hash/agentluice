@@ -70,7 +70,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                     <p className="text-sm font-semibold capitalize">{t.service}</p>
                     <p className="mt-0.5 text-[13px] text-ink-soft">
                       <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
-                      {" · "}{t.user.email}
+                      {" · "}<span className="break-all">{t.user.email}</span>
                     </p>
                     <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-ink-soft">
                       <span>{t.assignee ? `Owner: ${t.assignee}` : "Unassigned"}</span>
@@ -79,7 +79,9 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                         Due {fmtDate(t.dueAt)}{overdue(t.dueAt, col === "LIVE") ? " · overdue" : ""}</span>}
                     </p>
                     {editable && (
-                      <form action={adminTaskAction} className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+                      <details className="mt-2 border-t border-line pt-2">
+                        <summary className="cursor-pointer text-[13px] font-medium text-accent-deep">Update task</summary>
+                      <form action={adminTaskAction} className="mt-2.5 space-y-2">
                         <input type="hidden" name="id" value={t.id} />
                         <input type="hidden" name="returnTo" value="/admin/delivery" />
                         <div className="flex flex-wrap gap-1.5">
@@ -97,8 +99,9 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                         </select>
                         <input name="note" defaultValue={t.note} className={`${inputCls} py-1.5 text-[13px]`}
                           aria-label="Note the client sees" />
-                        <button className={btnGhost}>Save & move</button>
+                        <button className={`${btnGhost} whitespace-nowrap`}>Save & move</button>
                       </form>
+                      </details>
                     )}
                   </article>
                 ))}
@@ -176,7 +179,9 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                     {d.note && <p className="mt-1.5 text-[13px] text-ink-soft">{d.note}</p>}
                     {d.clientNote && <p className="mt-1.5 rounded-lg bg-surface-2 px-2.5 py-1.5 text-[13px]">Client: “{d.clientNote}”</p>}
                     {editable && DEL_MOVES[col].length > 0 && (
-                      <form action={adminDeliverableWrapAction} className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+                      <details className="mt-2 border-t border-line pt-2">
+                        <summary className="cursor-pointer text-[13px] font-medium text-accent-deep">Update deliverable</summary>
+                      <form action={adminDeliverableWrapAction} className="mt-2.5 space-y-2">
                         <input type="hidden" name="id" value={d.id} />
                         <input type="hidden" name="returnTo" value="/admin/delivery" />
                         <div className="flex flex-wrap gap-1.5">
@@ -191,8 +196,9 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                         <input name="title" defaultValue={d.title} className={`${inputCls} py-1.5 text-[13px]`} aria-label="Deliverable title" />
                         <input name="note" defaultValue={d.note} placeholder="Note the client sees"
                           className={`${inputCls} py-1.5 text-[13px]`} aria-label="Note the client sees" />
-                        <button className={btnGhost}>Save & move</button>
+                        <button className={`${btnGhost} whitespace-nowrap`}>Save & move</button>
                       </form>
+                      </details>
                     )}
                     {col === "WAITING_APPROVAL" && <p className="mt-2"><Badge tone="pending">Waiting on the client</Badge></p>}
                   </article>

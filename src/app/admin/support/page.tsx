@@ -65,7 +65,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
               <Badge tone={t.status === "RESOLVED" ? "active" : "pending"}>{t.status}</Badge>
               <p className="ml-auto text-xs text-ink-faint tabular-nums">
                 <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
-                {" · "}{t.user.email}{t.workspace ? ` · ${t.workspace.title}` : ""} · {t.createdAt.toLocaleString("en-IN")}
+                {" · "}<span className="break-all">{t.user.email}</span>{t.workspace ? ` · ${t.workspace.title}` : ""} · {t.createdAt.toLocaleString("en-IN")}
               </p>
             </div>
             <div className="px-4 py-3">
@@ -81,10 +81,10 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
             ))}
             {editable && (
               <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
-                <form action={adminSupportReplyAction} className="flex flex-1 items-end gap-2">
+                <form action={adminSupportReplyAction} className="flex min-w-0 flex-1 basis-full items-end gap-2 sm:basis-auto">
                   <input type="hidden" name="id" value={t.id} />
                   <input type="hidden" name="returnTo" value="/admin/support" />
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <label htmlFor={`admin-reply-${t.id}`} className="sr-only">Reply to ticket: {t.subject}</label>
                     <input id={`admin-reply-${t.id}`} name="body" required maxLength={4000} className={inputCls} placeholder="Write a reply…" />
                   </div>

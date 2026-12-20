@@ -50,12 +50,8 @@ export default async function ClientProfile({
       <div className="rise">
         <div className="mt-5 border-b border-line pb-4">
           <Eyebrow><Link href="/admin/clients" className="hover:underline">Admin · Clients</Link> · Profile</Eyebrow>
-          <h1 className="display-md mt-2">Why are you opening this client profile?</h1>
-          <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-            Client profiles hold contact details, orders and support history, so every
-            opening is recorded in the audit log with its purpose. Pick the reason that
-            fits — the profile opens straight after.
-          </p>
+          <h1 className="display-md mt-2">Open client profile</h1>
+          <p className="mt-1.5 text-[15px] text-ink-soft">Pick a reason — opening is recorded in the audit log.</p>
         </div>
         {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
         <ul className="panel mt-4 divide-y divide-line overflow-hidden">
@@ -139,7 +135,7 @@ export default async function ClientProfile({
       ? events.map((e) => ({ at: e.createdAt, text: `${e.type}${e.detail ? ` — ${e.detail}` : ""}` }))
       : []),
     ...(groups.has("orders") && can(role, "orders:view")
-      ? c.orders.map((o) => ({ at: o.createdAt, text: `Order ${o.itemName} · ${rupees(o.amountPaise)} · ${label(ORDER_LABEL, o.status)}${o.testMode ? " · payment not taken" : ""}` }))
+      ? c.orders.map((o) => ({ at: o.createdAt, text: `Order ${o.itemName} · ${rupees(o.amountPaise)} · ${label(ORDER_LABEL, o.status)}${o.testMode ? " · test payment" : ""}` }))
       : []),
     ...(groups.has("notes")
       ? notes.map((n) => ({ at: n.createdAt, text: `Team note by ${n.actor}: ${n.detail.slice(c.id.length + 2)}` }))
@@ -203,7 +199,9 @@ export default async function ClientProfile({
           <h2 className={h2}>Account actions</h2>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             {can(role, "team:edit") && (
-              <form action={adminResetPasswordWrapAction} className="flex items-end gap-1.5">
+              <details>
+                <summary className={`${btnGhost} cursor-pointer list-none whitespace-nowrap`}>Reset password</summary>
+              <form action={adminResetPasswordWrapAction} className="mt-2 flex flex-wrap items-end gap-1.5">
                 <input type="hidden" name="id" value={c.id} /><input type="hidden" name="returnTo" value={back} />
                 <div>
                   <MetaLabel as="label" htmlFor="cp-password" className="block text-ink-soft">New password</MetaLabel>
@@ -211,8 +209,9 @@ export default async function ClientProfile({
                     placeholder="New password" className={`${inputCls} mt-1.5 w-44 py-1.5 text-[13px]`} />
                 </div>
                 <StepUpField id="stepup-reset-password" />
-                <button className={btnGhost}>Reset password</button>
+                <button className={`${btnGhost} whitespace-nowrap`}>Set password</button>
               </form>
+              </details>
             )}
             {can(role, "support:edit") && !can(role, "team:edit") && (
               <form action={adminSendResetLinkWrapAction}>
@@ -227,12 +226,10 @@ export default async function ClientProfile({
                 <ConfirmButton className={btnGhost} message={c.disabled ? "Enable this account? The client will be able to sign in again." : "Disable this account? The client is signed out and cannot sign in until re-enabled."}>{c.disabled ? "Enable account" : "Disable account"}</ConfirmButton>
               </form>
             )}
-            <p className="max-w-md text-xs leading-relaxed text-ink-soft">
-              Only the Owner/Admin can set a password directly. Support and managers email the
-              client a reset link instead, so nobody on the team ever knows a client&apos;s password.
-              Reset ends the client&apos;s sessions. Disabling blocks sign-in immediately.
-              All of it is written to the audit log.
-            </p>
+            <details className="w-full text-xs text-ink-soft">
+              <summary className="cursor-pointer font-medium">How password reset works</summary>
+              <p className="mt-1 max-w-md leading-relaxed">Only the Owner/Admin can set a password directly; others email a reset link. Reset ends sessions, disabling blocks sign-in, and every action is audit-logged.</p>
+            </details>
           </div>
         </section>
       )}
@@ -349,7 +346,7 @@ export default async function ClientProfile({
               <tbody>{c.orders.map((o) => (
                 <tr key={o.id}>
                   <Td>{o.itemName} · {o.billing === "ONE_TIME" ? "One-time" : o.billing.toLowerCase()}
-                    <br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · payment not taken" : ""}{o.paymentRef ? ` · ${o.paymentRef}` : ""}{o.refundedPaise ? ` · refunded ${rupees(o.refundedPaise)}` : ""}</span></Td>
+                    <br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · test payment" : ""}{o.paymentRef ? ` · ${o.paymentRef}` : ""}{o.refundedPaise ? ` · refunded ${rupees(o.refundedPaise)}` : ""}</span></Td>
                   <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
                   <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
                   <Td>

@@ -220,14 +220,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </Td>
                   <Td>
                     {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <span className="font-medium">{l.name}</span>}<br />
-                    <span className="text-ink-soft">{l.business} · <a className="underline" href={`mailto:${l.email}`}>{l.email}</a>
+                    <span className="text-ink-soft">{l.business} · <a className="break-all underline" href={`mailto:${l.email}`}>{l.email}</a>
                       {l.phone && <> · <a className="underline" href={`tel:${l.phone}`}>{l.phone}</a>
                       {" "}<a className="underline" href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`}>WhatsApp</a></>}
                     </span><br />
                     <span className="text-xs text-ink-soft">{fmtDate(l.createdAt)} · Source: {l.source}{l.followUpAt ? ` · Follow up ${fmtDate(l.followUpAt)}${l.followUpAt < new Date() && !["CONVERTED","LOST"].includes(l.status) ? " · OVERDUE" : ""}` : ""}{l.userId ? " · has account — open profile" : ""}</span>
                   </Td>
                   <Td>{l.interest}<br /><Badge tone={l.status === "NEW" ? "pending" : l.status === "CONVERTED" ? "active" : "neutral"}>{l.status.charAt(0) + l.status.slice(1).toLowerCase()}</Badge></Td>
-                  <Td className="max-w-xs">{l.message}</Td>
+                  <Td className="max-w-xs"><span className="line-clamp-2 text-ink-soft">{l.message}</span></Td>
                   <Td>
                     <form action={adminLeadStatusAction} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="id" value={l.id} />
@@ -235,11 +235,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="QUALIFIED">Qualified</option><option value="PROPOSAL">Proposal sent</option>
                         <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
                       </select>
-                      <input name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
-                      <input name="source" defaultValue={l.source} placeholder="Source" aria-label="Lead source" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
-                      <input name="followUpAt" type="date" defaultValue={l.followUpAt ? l.followUpAt.toISOString().slice(0,10) : ""} aria-label="Follow-up date" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
-                      <input name="notes" defaultValue={l.notes} placeholder="Notes" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
-                      <button className={btnGhost}>Save</button>
+                      <button className={`${btnGhost} whitespace-nowrap`}>Save</button>
+                      <details className="w-full">
+                        <summary className="cursor-pointer text-[13px] font-medium text-accent-deep">Assignee, follow-up, notes</summary>
+                        <span className="mt-2 flex flex-wrap gap-2">
+                          <input name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                          <input name="source" defaultValue={l.source} placeholder="Source" aria-label="Lead source" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                          <input name="followUpAt" type="date" defaultValue={l.followUpAt ? l.followUpAt.toISOString().slice(0,10) : ""} aria-label="Follow-up date" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
+                          <input name="notes" defaultValue={l.notes} placeholder="Notes" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
+                        </span>
+                      </details>
                     </form>
                   </Td>
                 </tr>
@@ -265,7 +270,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id} className="transition-colors hover:bg-surface-2">
-                  <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><br /><span className="text-ink-soft">{o.user.email}</span><br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · payment not taken" : ""}</span></Td>
+                  <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><br /><span className="break-all text-ink-soft">{o.user.email}</span><br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · test payment" : ""}</span></Td>
                   <Td>{o.itemName} · {o.billing === "ONE_TIME" ? "One-time" : o.billing.toLowerCase()}</Td>
                   <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
                   <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>

@@ -148,14 +148,6 @@ html { scroll-behavior: smooth; }
   .crm-cards td:first-child { grid-column: 1 / -1; font-size: 15px; }
   .crm-cards td[data-label="Invoice"], .crm-cards td[data-label="Actions"], .crm-cards td[data-label="Status / assign"],
   .crm-cards td[data-label="Lead"], .crm-cards td[data-label="Message"], .crm-cards td[data-label="Client"] { grid-column: 1 / -1; }
-  /* Noisy labels off: the value explains itself (user screenshot). */
-  .crm-cards td[data-label="Select"]::before, .crm-cards td[data-label="Lead"]::before,
-  .crm-cards td[data-label="Interest"]::before, .crm-cards td[data-label="Message"]::before,
-  .crm-cards td[data-label="Client"]::before, .crm-cards td[data-label="Item"]::before,
-  .crm-cards td[data-label="Time"]::before, .crm-cards td[data-label="Actor"]::before,
-  .crm-cards td[data-label="Action"]::before, .crm-cards td[data-label="Detail"]::before,
-  .crm-cards td[data-label="User"]::before, .crm-cards td[data-label="Role"]::before { content: none; }
-  .crm-cards td[data-label="Select"] { grid-column: auto; }
   .crm-cards td:empty { display: none; }
   .crm-cards td button { white-space: nowrap; }
   .crm-cards td { overflow-wrap: break-word; word-break: normal; }
@@ -172,6 +164,14 @@ html { scroll-behavior: smooth; }
     text-transform: uppercase;
     color: var(--color-ink-faint);
   }
+  /* Noisy labels off: the value explains itself (user screenshot). */
+  .crm-cards td[data-label="Select"]::before, .crm-cards td[data-label="Lead"]::before,
+  .crm-cards td[data-label="Interest"]::before, .crm-cards td[data-label="Message"]::before,
+  .crm-cards td[data-label="Client"]::before, .crm-cards td[data-label="Item"]::before,
+  .crm-cards td[data-label="Time"]::before, .crm-cards td[data-label="Actor"]::before,
+  .crm-cards td[data-label="Action"]::before, .crm-cards td[data-label="Detail"]::before,
+  .crm-cards td[data-label="User"]::before, .crm-cards td[data-label="Role"]::before { content: none; }
+  .crm-cards td[data-label="Select"] { grid-column: auto; }
 }
 
 /* Smoothness: one transition timing everywhere (B Minimal SaaS).

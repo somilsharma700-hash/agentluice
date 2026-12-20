@@ -334,7 +334,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           </span>
         </summary>
         <p className="mt-2 text-[13px] text-ink-soft">
-          Modules: {[...new Set(permissionsFor(role).map((x) => x.split(":")[0]))].join(", ") || "none"} · enforced on the server.
+          Modules: {[...new Set(permissionsFor(role).map((x) => x.split(":")[0].replace("aiCost", "AI cost")))].join(", ") || "none"}.
         </p>
         <p className="mt-2 font-mono text-[11px] leading-relaxed break-words text-ink-faint">
           {permissionsFor(role).join(" · ") || "No staff modules for this role."}

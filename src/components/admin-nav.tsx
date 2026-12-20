@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
+import { useScrollLock } from "@/components/use-scroll-lock";
 
 /* Role-aware left sidebar (Shopify/Stripe pattern): the server passes only
    the hrefs this staff role may open (docs/48 matrix). Hiding is
@@ -65,14 +66,13 @@ export function AdminNav({ counts, allowed, userName, role }: {
 
   // Close on navigation; lock scroll + Escape while the drawer is open.
   useEffect(() => { setOpen(false); }, [pathname]);
+  useScrollLock(open);
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
+    return () => { document.removeEventListener("keydown", onKey); };
   }, [open ]);
 
   const isActive = (href: string) => {
@@ -144,7 +144,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="panel sticky top-2 z-40 mb-4 flex items-center gap-2 bg-surface/95 px-3 py-2 backdrop-blur lg:hidden">
+      <div className="panel sticky top-2 z-40 mb-4 flex items-center gap-2 bg-surface px-3 py-2 shadow-md lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-expanded={open}
           aria-label="Open admin menu"
           className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-paper-deep">

@@ -8,18 +8,25 @@ import { inputCls, btnGhost } from "@/components/ui";
  *  disable/role change). Accepts the account password or a 6-digit
  *  authenticator code; a successful check covers STEP_UP_MINUTES. */
 export function StepUpField({ id }: { id: string }) {
+  // Collapsed by default: a confirm-password box on every card is a wall
+  // (docs/92 NEVER #10). Tap "Confirm" to open it when acting.
   return (
-    <span className="inline-flex min-w-44 flex-1 items-center gap-1.5 sm:max-w-56">
-      <label htmlFor={id} className="sr-only">
-        Confirm it is you: password or authenticator code
-      </label>
-      <input
-        id={id} name="stepUp" type="password" autoComplete="current-password"
-        placeholder="Confirm password"
-        title={`Step-up confirmation for this sensitive action. Lasts ${STEP_UP_MINUTES} minutes.`}
-        className={`${inputCls} min-w-0 px-3 py-1.5 text-[13px]`}
-      />
-    </span>
+    <details className="inline-block">
+      <summary className="cursor-pointer list-none text-[13px] font-medium whitespace-nowrap text-accent-deep">
+        Confirm it&apos;s you
+      </summary>
+      <span className="mt-1.5 flex min-w-44 items-center gap-1.5 sm:max-w-56">
+        <label htmlFor={id} className="sr-only">
+          Confirm it is you: password or authenticator code
+        </label>
+        <input
+          id={id} name="stepUp" type="password" autoComplete="current-password"
+          placeholder="Password or 6-digit code"
+          title={`Step-up confirmation for this sensitive action. Lasts ${STEP_UP_MINUTES} minutes.`}
+          className={`${inputCls} min-w-0 px-3 py-1.5 text-[13px]`}
+        />
+      </span>
+    </details>
   );
 }
 

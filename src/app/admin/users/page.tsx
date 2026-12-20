@@ -50,11 +50,11 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Users</Eyebrow>
         <h1 className="display-md mt-2">Users</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Client and team accounts. Roles are managed in Settings.
-          If a client is locked out, email them a reset link — nobody on the team should know a
-          client&apos;s password. Only the Owner/Admin can set a temporary password directly.
-        </p>
+        <p className="mt-1.5 text-[15px] text-ink-soft">Client and team accounts · roles in Settings.</p>
+        <details className="mt-1 text-sm text-ink-soft">
+          <summary className="cursor-pointer font-medium">Locked-out client?</summary>
+          <p className="mt-1 max-w-2xl">Email them a reset link — nobody on the team should know a client&apos;s password. Only the Owner/Admin can set a temporary password directly.</p>
+        </details>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-5">
@@ -101,16 +101,19 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                         <button className={btnGhost}>Email reset link</button>
                       </form>)}
                       {can(admin.role, "team:edit") && (
-                      <form action={adminResetUserPasswordAction} className="flex items-center gap-1.5">
-                        <input type="hidden" name="id" value={u.id} />
-                        <input
-                          name="password" type="password" required minLength={8} autoComplete="new-password"
-                          placeholder="New password" aria-label={`New password for ${u.email}`}
-                          className={`${inputCls} w-36 py-1.5 text-[13px]`}
-                        />
-                        <StepUpField id={`stepup-reset-${u.id}`} />
-                        <button className={btnGhost}>Reset password</button>
-                      </form>)}
+                      <details>
+                        <summary className={`${btnGhost} cursor-pointer list-none whitespace-nowrap`}>Reset password</summary>
+                        <form action={adminResetUserPasswordAction} className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <input type="hidden" name="id" value={u.id} />
+                          <input
+                            name="password" type="password" required minLength={8} autoComplete="new-password"
+                            placeholder="New password" aria-label={`New password for ${u.email}`}
+                            className={`${inputCls} w-36 py-1.5 text-[13px]`}
+                          />
+                          <StepUpField id={`stepup-reset-${u.id}`} />
+                          <button className={`${btnGhost} whitespace-nowrap`}>Set password</button>
+                        </form>
+                      </details>)}
                     </div>
                   )}
                 </Td>

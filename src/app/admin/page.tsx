@@ -87,7 +87,7 @@ export default async function AdminOverview() {
   const revenue30 = paidOrders.reduce((sum, o) => sum + o.amountPaise, 0);
   const temporaryDb = (process.env.DATABASE_URL ?? "").startsWith("file:/tmp/");
   const integrations: [string, boolean, string][] = [
-    ["Payments (Razorpay)", razorpayConfigured(), "Checkout completes as a payment not taken until keys are connected."],
+    ["Payments (Razorpay)", razorpayConfigured(), "Test checkout until payment keys are connected."],
     ["Email (Resend)", emailConfigured(), "Password reset and notifications wait for the email provider."],
     ["AI copy", aiCopyConfigured(), "Builder drafts use template copy until an AI key is connected."],
     ["Domain registrar", registrarConfigured(), "Domain choices are saved; the team registers them in the client's name."],
@@ -118,12 +118,12 @@ export default async function AdminOverview() {
   const connected = integrations.filter(([, on]) => on).length;
   const queues: { label: string; count: number; note: string; href: string; action: string }[] = [
     ...(canLeads ? [{ label: "New leads", count: newLeads, note: "Waiting for first contact", href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
-    ...(canOrders ? [{ label: "Pending payments", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
+    ...(canOrders ? [{ label: "Pending pay", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
     ...(canSupport ? [{ label: "Open tickets", count: openTickets, note: "Support waiting on the team", href: "/admin/support", action: "Support queue" }] : []),
-    ...(canDomains ? [{ label: "Domains pending", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm#domains", action: "View domains" }] : []),
-    ...(canLeads ? [{ label: "Follow-ups due", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm#leads", action: "Work follow-ups" }] : []),
+    ...(canDomains ? [{ label: "Domains", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm#domains", action: "View domains" }] : []),
+    ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm#leads", action: "Work follow-ups" }] : []),
     ...(canAudit ? [{ label: "Failed jobs", count: deadJobs, note: `${queuedJobs} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
-    ...(canClients ? [{ label: "Expiring in 7 days", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=active", action: "View clients" }] : []),
+    ...(canClients ? [{ label: "Expiring soon", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=active", action: "View clients" }] : []),
   ];
   const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now.getTime() - (13 - i) * 86400000); return d.toISOString().slice(0, 10); });
   const leadByDay = days.map((d) => trendLeads.filter((l) => l.createdAt.toISOString().slice(0, 10) === d).length);
@@ -134,10 +134,10 @@ export default async function AdminOverview() {
     <div className="rise">
       <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
         <div>
-          <Eyebrow>Super Admin · Agency OS</Eyebrow>
+          <Eyebrow>Admin · Today</Eyebrow>
           <h1 className="display-md mt-2">Today</h1>
           <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-            {now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })} — leads, revenue, delivery and everything needing attention.
+            {now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })} · work needing attention
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -146,14 +146,13 @@ export default async function AdminOverview() {
         </div>
       </div>
       {temporaryDb && (
-        <p className="mt-4 rounded-xl border border-marigold/40 bg-[#fffbeb] px-4 py-3 text-sm font-medium text-marigold">
-          Warning: this deployment uses a temporary database. Data may be reset.
-          Move to the production database before onboarding customers.
+        <p className="mt-4 rounded-xl border border-marigold/40 bg-marigold/10 px-4 py-2.5 text-sm font-medium text-marigold">
+          Temporary database — data may reset. Move to production before onboarding.
         </p>
       )}
       <section aria-label="Work queues" className="panel mt-4 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2.5">
-          <MetaLabel as="h2" className="text-ink-soft">Aaj ka kaam · Work queues</MetaLabel>
+          <MetaLabel as="h2" className="text-ink-soft">Today's work</MetaLabel>
           <p className="text-xs text-ink-soft tabular-nums">
             {connected} of {integrations.length} connections live
             {newLeads + pendingOrders + openTickets + domainsPending === 0
@@ -164,16 +163,11 @@ export default async function AdminOverview() {
         <ul className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-5 lg:divide-x">
           {queues.map((q, i) => (
             <li key={q.label} className={i >= 2 ? "border-t border-line lg:border-t-0" : ""}>
-              <Link href={q.href} className="group block px-4 py-3.5 transition-colors hover:bg-surface-2">
-                <span className="flex items-baseline gap-2">
-                  <span aria-hidden className={`h-2 w-2 shrink-0 translate-y-[-1px] rounded-full ${q.count > 0 ? "bg-line-strong" : "bg-accent"}`} />
-                  <span className="text-[26px] leading-none font-semibold tracking-tight tabular-nums">{q.count}</span>
-                  <span className="text-[13px] font-semibold">{q.label}</span>
-                </span>
-                <span className="mt-1.5 block text-xs leading-relaxed text-ink-soft">{q.note}</span>
-                <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-accent-deep">
-                  {q.action} <ArrowRight size={13} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
-                </span>
+              <Link href={q.href} aria-label={`${q.label}: ${q.count}. ${q.action}.`} className="group flex items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-surface-2">
+                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${q.count > 0 ? "bg-marigold" : "bg-accent"}`} />
+                <span className="text-xl leading-none font-semibold tracking-tight tabular-nums">{q.count}</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{q.label}</span>
+                <ArrowRight size={14} aria-hidden className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5" />
               </Link>
             </li>
           ))}
@@ -197,10 +191,10 @@ export default async function AdminOverview() {
           .map(({ title, value, sub, href, delta: d }, i) => (
           <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className={`block px-4 py-3 transition-colors hover:bg-surface-2 ${i >= 2 ? "border-t border-line" : ""} ${i >= 3 ? "xl:border-t-0" : ""} ${i === 2 ? "lg:border-t-0 xl:border-t-0" : ""}`}>
             <MetaLabel as="dt" className="text-ink-soft">{title}</MetaLabel>
-            <dd className="mt-1 text-[26px] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
+            <dd className="mt-1 text-[22px] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
             <dd className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed text-ink-soft tabular-nums">
               {d && (
-                <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold ${d.up ? "bg-accent-soft text-accent-deep" : "bg-[#fef2f2] text-brick"}`}>
+                <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold ${d.up ? "bg-accent-soft text-accent-deep" : "bg-brick/10 text-brick"}`}>
                   {d.up ? <ArrowUpRight size={11} aria-hidden /> : <ArrowDownRight size={11} aria-hidden />}{d.text}
                 </span>
               )}
