@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { supportAction, supportReplyAction } from "@/lib/pdf-actions";
-import { fmtDate } from "@/lib/status";
+import { fmtDate, label } from "@/lib/status";
 import { Badge, EmptyState, Notice, inputCls, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 export const dynamic = "force-dynamic";
@@ -15,12 +15,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   });
   return (
     <div className="rise">
-      <div className="border-b border-line pb-5">
+      <div className="border-b border-line pb-3">
         <h1 className="display-md">Support</h1>
-        <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Message our team — replies land here.</p>
+        <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-soft">Message our team — replies land here.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
-      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <section className="panel p-5 lg:sticky lg:top-20">
           <h2 className="text-[15px] font-semibold tracking-tight">New message</h2>
           <form action={supportAction} className="mt-4 space-y-4">
@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3.5">
                 <h3 className="text-sm font-semibold">{t.subject}</h3>
                 <Badge tone={t.status === "RESOLVED" ? "active" : t.status === "REPLIED" ? "pending" : "neutral"}>
-                  {STATUS[t.status] ?? t.status}
+                  {label(STATUS, t.status)}
                 </Badge>
                 <span className="ml-auto text-xs text-ink-faint tabular-nums">{fmtDate(t.createdAt)}</span>
               </div>
@@ -58,11 +58,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 {t.replies.map((r) => (
                   <div key={r.id} className={`rounded-xl border px-4 py-3 ${r.authorRole === "ADMIN" ? "border-accent/25 bg-accent-soft/60" : "border-line bg-surface-2"}`}>
                     <MetaLabel as="p" className={`${r.authorRole === "ADMIN" ? "text-accent-deep" : "text-ink-faint"}`}>
-                      {r.authorRole === "ADMIN" ? "AgentLuice team" : "You"}
+                      {r.authorRole === "ADMIN" ? "AgentLuice team" : "You"} · {fmtDate(r.createdAt)}
                     </MetaLabel>
                     <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{r.body}</p>
                   </div>
                 ))}
+                {t.status === "RESOLVED" ? (
+                  <p className="border-t border-line pt-4 text-sm text-ink-soft">Resolved. Need help again? Use the New message form to contact our team.</p>
+                ) : (
                 <form action={supportReplyAction} className="flex flex-wrap items-end gap-2 border-t border-line pt-4">
                   <input type="hidden" name="id" value={t.id} />
                   <div className="min-w-0 flex-1 basis-56">
@@ -71,6 +74,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </div>
                   <SubmitButton className="rounded-full" pendingLabel="Sending…">Send reply</SubmitButton>
                 </form>
+                )}
               </div>
             </article>
           ))}

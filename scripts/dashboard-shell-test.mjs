@@ -23,9 +23,17 @@ check("mobile header renders before children (not page bottom)",
   layout.indexOf("<DashboardMobileBar") < layout.lastIndexOf("{children}"));
 const adminNav = read("src/components/admin-nav.tsx");
 check("admin mobile bar sticky top", adminNav.includes("sticky top-2"));
-check("overview quick actions", page.includes('aria-label="Quick actions"'));
+check("overview no duplicate quick actions (nav carries doors)", !page.includes('aria-label="Quick actions"'));
 check("overview setup progress bar", page.includes('id="setup"') && page.includes('aria-label="Setup progress"'));
 check("builder SEO score live", tools.includes("export function SeoScore") && tools.includes("Google readiness score"));
+const orders = read("src/app/dashboard/orders/page.tsx");
+const support = read("src/app/dashboard/support/page.tsx");
+const service = read("src/app/dashboard/service/[slug]/page.tsx");
+check("mobile doors: builder/orders/support tabs", ["/dashboard/builder","/dashboard/orders","/dashboard/support"].every((h)=>mobile.includes(h)));
+check("drawer doors: domain/orders/support in sections", ["/dashboard/domain","/dashboard/orders","/dashboard/support"].every((h)=>layout.includes(h)));
+check("money honesty: test payments excluded", page.includes("testPaidThisMonth") && orders.includes("testPaidCount") && orders.includes("test payment — no money taken"));
+check("cancel plan collapsed in plan options", service.includes("Plan options") && service.includes("Cancel plan"));
+check("resolved ticket has no reply form", support.includes('t.status === "RESOLVED"'));
 check("no fake stats wording", !/10,000|trusted by|happy customers/i.test(layout + page));
 console.log(`\n${p} passed, ${f} failed`);
 process.exit(f ? 1 : 0);

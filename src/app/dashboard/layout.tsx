@@ -81,7 +81,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const setupPct = Math.round((setupDone / setupSteps.length) * 100);
   const initials = user.name.split(" ").map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
   return (
-    <div className="grid gap-4 py-3 pb-8 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-6 lg:py-4 lg:pb-8">
+    <div className="grid gap-5 py-4 pb-10 sm:py-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-6 lg:pb-8">
       {/* Mobile: sticky top header + drawer. Must render BEFORE children —
           sticky only sticks once scrolled to, so placing it after the page
           content put the menu bar at the bottom of the page. */}
@@ -97,6 +97,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <span className="block truncate text-xs text-ink-soft">{user.email}</span>
             </span>
           </div>
+          {setupPct < 100 && (
           <div className="border-b border-line px-4 py-3.5">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-xs font-semibold">Setup progress</p>
@@ -107,9 +108,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${setupPct}%` }} />
             </div>
             {setupPct < 100
-              ? <Link href="/dashboard#setup" className="tap-inline inline-block text-xs font-semibold text-accent-deep underline-offset-2 hover:underline">Finish your setup</Link>
+              ? <Link href="/dashboard#setup" className="mt-2 inline-block text-xs font-semibold text-accent-deep underline-offset-2 hover:underline">Finish your setup</Link>
               : <p className="mt-2 text-xs text-ink-soft">Setup complete. Your website is live.</p>}
           </div>
+          )}
           <DashboardSidebarNav sections={sections} />
         </div>
       </aside>

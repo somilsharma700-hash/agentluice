@@ -38,11 +38,12 @@ export default async function Page({
     : active ? <Badge tone="active"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />Active</Badge>
     : state === "expired" ? <Badge tone="expired">Expired</Badge>
     : state === "pending-payment" ? <Badge tone="pending">Pending payment</Badge>
-    : <Badge>Inactive</Badge>;
+    : state === "cancelled" ? <Badge>Cancelled</Badge>
+    : <Badge>Not purchased</Badge>;
   return (
     <div className="rise">
       <Eyebrow><Link href="/dashboard" className="hover:underline">Dashboard</Link> · Service</Eyebrow>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
           <h1 className="display-md">{plan!.name}</h1>
           <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">{plan!.tagline}</p>
@@ -63,11 +64,11 @@ export default async function Page({
 
       {active ? (
         <>
-          <section className="panel mt-6 overflow-hidden">
+          <section className="panel mt-4 overflow-hidden">
             <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">Service status</h2>
             <dl className="grid divide-line sm:grid-cols-3 sm:divide-x">
               <div className="px-5 py-4">
-                <dt className="text-xs font-medium text-ink-soft">Queue status</dt>
+                <dt className="text-xs font-medium text-ink-soft">Team progress</dt>
                 <dd className="mt-1 text-[15px] font-semibold">{label(TASK_LABEL, task?.status || "SETUP")}</dd>
                 {task?.assignee ? <dd className="mt-0.5 text-sm text-ink-soft">with {task.assignee}</dd> : null}
               </div>
@@ -91,13 +92,17 @@ export default async function Page({
                   <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-accent" pendingLabel="Saving…">Keep my plan</SubmitButton>
                 </form>
               ) : (
-                <form action={cancelSubscriptionAction}>
-                  <input type="hidden" name="plan" value={plan!.slug} />
-                  <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-brick hover:text-brick" pendingLabel="Cancelling…">Cancel plan</SubmitButton>
-                </form>
+                <details className="group">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-medium text-ink-soft hover:text-brick [&::-webkit-details-marker]:hidden">Plan options <span aria-hidden className="ml-1 text-ink-faint">▾</span></summary>
+                  <form action={cancelSubscriptionAction} className="mt-2 rounded-xl border border-brick/30 bg-brick-soft/40 p-3">
+                    <input type="hidden" name="plan" value={plan!.slug} />
+                    <p className="mb-2 text-xs leading-relaxed text-ink-soft">Cancelling stops renewal. The service stays active until {fmtDate(sub!.currentPeriodEnd)}.</p>
+                    <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-brick hover:text-brick" pendingLabel="Cancelling…">Cancel plan</SubmitButton>
+                  </form>
+                </details>
               )}
               <Link href="/dashboard/support" className={buttonVariants({ variant: "ghost", size: "sm" })}>Message our team</Link>
-              <p className="w-full text-xs text-ink-soft">Cancelling keeps the service active until {fmtDate(sub!.currentPeriodEnd)}. Nothing is charged automatically.</p>
+              <p className="w-full text-xs text-ink-soft">Nothing is charged automatically.</p>
             </div>
           </section>
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Globe, MessageCircle, Share2, Megaphone, Sparkles, LayoutTemplate, Link2, ReceiptText, LifeBuoy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Globe, MessageCircle, Share2, Megaphone, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SERVICE_SIDEBAR, rupees } from "@/lib/catalog";
@@ -15,7 +15,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const sp = await searchParams;
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
-  const [subs, domains, sites, orders, tasks, plans, deliverables, tickets, paidAgg] = await Promise.all([
+  const [subs, domains, sites, orders, tasks, plans, deliverables, tickets, paidOrders] = await Promise.all([
     db.subscription.findMany({ where: { userId: user.id }, include: { plan: true } }),
     db.domain.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
     db.site.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, include: { template: { select: { name: true } } } }),
@@ -24,12 +24,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.plan.findMany({ where: { active: true }, select: { slug: true, monthlyPaise: true, yearlyPaise: true } }),
     db.serviceDeliverable.findMany({ where: { userId: user.id, createdAt: { gte: monthStart } } }),
     db.supportTicket.count({ where: { userId: user.id, status: { not: "RESOLVED" } } }),
-    db.order.aggregate({ where: { userId: user.id, status: "PAID", createdAt: { gte: monthStart } }, _sum: { amountPaise: true } }),
+    db.order.findMany({ where: { userId: user.id, status: "PAID", createdAt: { gte: monthStart } }, select: { amountPaise: true, testMode: true } }),
   ]);
   const bySlug = new Map(subs.map((s) => [s.plan.slug, s]));
   const price = new Map(plans.map((p) => [p.slug, p]));
   const activeCount = subs.filter((s) => isActive(s)).length;
-  const paidThisMonth = paidAgg._sum.amountPaise ?? 0; // customer-facing total: all paid orders this month
+  // Money honesty (same rule as admin): test payments activate a
+  // service but are not money paid — never count them as paid.
+  const paidThisMonth = paidOrders.filter((o) => !o.testMode).reduce((a, o) => a + o.amountPaise, 0);
+  const testPaidThisMonth = paidOrders.filter((o) => o.testMode).length;
   const waitingApproval = deliverables.filter((d) => d.status === "WAITING_APPROVAL").length;
   const firstWaiting = deliverables.find((d) => d.status === "WAITING_APPROVAL");
   const steps = [
@@ -87,7 +90,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
-      <section aria-label="Your next step" className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-accent-soft/50 px-4 py-4">
+      <section aria-label="Your next step" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-accent-soft/50 px-4 py-4">
         <div className="min-w-0">
           <MetaLabel className="text-brass">Your next step</MetaLabel>
           <p className="mt-1 text-[15px] font-semibold tracking-tight">{nextEntry.text}</p>
@@ -97,24 +100,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Link>
       </section>
 
-      <nav aria-label="Quick actions" className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {[
-          { href: "/dashboard/builder", label: "Website builder", Icon: LayoutTemplate },
-          { href: "/dashboard/domain", label: "Domain setup", Icon: Link2 },
-          { href: "/dashboard/orders", label: "Orders & invoices", Icon: ReceiptText },
-          { href: "/dashboard/support", label: "Support", Icon: LifeBuoy },
-        ].map(({ href, label, Icon }) => (
-          <Link key={href} href={href}
-            className="panel panel-hover flex min-h-14 items-center gap-2.5 px-4 py-3 text-sm font-semibold">
-            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-deep">
-              <Icon size={16} />
-            </span>
-            <span className="min-w-0">{label}</span>
-          </Link>
-        ))}
-      </nav>
+      {/* No quick-actions grid: sidebar + mobile tabs already carry
+          Builder/Domain/Orders/Support — duplicate doors wasted the
+          first screen (video round, same error as admin). */}
 
-      <section aria-label="This month" className="panel mt-6 overflow-hidden">
+      <section aria-label="This month" className="panel mt-4 overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
           <MetaLabel as="h2" className="text-ink-soft">
             This month <span className="ml-2 hidden font-medium tracking-normal whitespace-nowrap text-ink-faint normal-case sm:inline">{today}</span>
@@ -131,19 +121,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <dl className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
           {[
             ["Active services", String(activeCount), "#services"],
-            ["Paid this month", rupees(paidThisMonth), "/dashboard/orders"],
+            ["Paid this month", rupees(paidThisMonth), "/dashboard/orders", testPaidThisMonth > 0 ? `${testPaidThisMonth} test payment${testPaidThisMonth === 1 ? "" : "s"} excluded` : ""],
             ["Deliverables", String(deliverables.length), "#services"],
             ["Waiting for approval", String(waitingApproval), firstWaiting ? `/dashboard/service/${firstWaiting.service}` : "#services"],
-          ].map(([dt, dd, href], i) => (
+          ].map(([dt, dd, href, note], i) => (
             <Link key={dt} href={href} className={`block px-4 py-3.5 transition-colors hover:bg-surface-2 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
               <dt className="text-xs font-medium text-ink-soft">{dt}</dt>
               <dd className="mt-1 text-[26px] leading-none font-semibold tracking-tight tabular-nums">{dd}</dd>
+              {note ? <dd className="mt-1 text-[11px] font-medium text-marigold">{note}</dd> : null}
             </Link>
           ))}
         </dl>
       </section>
 
-      <div id="services" className="mt-8 flex scroll-mt-24 items-baseline justify-between gap-3">
+      <div id="services" className="mt-6 flex scroll-mt-24 items-baseline justify-between gap-3">
         <h2 className="display-md text-[22px]">Your services</h2>
         <MetaLabel as="p" className="hidden text-ink-faint sm:block">
           {activeCount} of {SERVICE_SIDEBAR.length} active
@@ -277,8 +268,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section id="setup" className="panel scroll-mt-24 p-5">
+      <div className={`mt-4 grid gap-4 ${steps.every((x) => x.done) ? "" : "lg:grid-cols-2"}`}>
+        {!steps.every((x) => x.done) && (<section id="setup" className="panel scroll-mt-24 p-5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold tracking-tight">Getting started</h2>
             <p className="text-sm font-semibold text-accent-deep tabular-nums">
@@ -304,7 +295,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </li>
             ))}
           </ol>
-        </section>
+        </section>)}
         <section className="panel p-5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold tracking-tight">Recent orders</h2>
@@ -317,7 +308,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {orders.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm first:pt-2 last:pb-0">
                   <span className="font-medium">{o.itemName}</span>
-                  <Badge tone={o.status === "PAID" ? "active" : "pending"}>{label(ORDER_LABEL, o.status)}</Badge>
+                  <Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge>
+                  {o.testMode && <span className="text-xs font-medium text-marigold">test payment</span>}
+                  <span className="text-xs text-ink-faint tabular-nums">{fmtDate(o.createdAt)}</span>
                   {o.invoice && <span className="font-mono text-xs text-ink-soft">Invoice {o.invoice.number}</span>}
                   <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
                 </li>
