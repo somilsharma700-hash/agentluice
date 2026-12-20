@@ -81,4 +81,20 @@ guard("/plans total bar reserves height", plansHtml2.includes("min-h-24"));
 const demoHtml = await (await fetch(BASE + "/site/demo")).text();
 guard("/site/demo enquiry phone pattern is Indian mobile", demoHtml.includes("[6-9][0-9]{4}"));
 guard("/site/demo no false payment wording", !demoHtml.includes("Payment received"));
+// Contact one-config guard: every public surface must show the SAME
+// phone/email set (footer, contact page, WhatsApp/call chips all read
+// getPublicSettings -> site-config demo set or owner settings, never
+// mixed). A stray hardcoded number/email on any page fails here.
+const contactSets = [];
+for (const path of ["/", "/contact", "/plans", "/templates", "/about"]) {
+  const html = await (await fetch(BASE + path)).text();
+  const phones = [...new Set(html.match(/\+91 \d{5} \d{5}/g) || [])].sort();
+  const emails = [...new Set((html.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [])
+    .filter((e) => e !== "you@example.com"))].sort();
+  contactSets.push(JSON.stringify({ phones, emails }));
+}
+guard("contact phone/email identical on home/contact/plans/templates/about",
+  contactSets.every((s) => s === contactSets[0]) && contactSets[0].includes("+91"));
+guard("/templates category chips wrap on laptop (no clipped chip)",
+  templatesHtml.includes("md:basis-full") && templatesHtml.includes("md:flex-wrap") && templatesHtml.includes("md:overflow-visible"));
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

@@ -82,17 +82,23 @@ export async function getSettings(): Promise<BusinessSettings> {
   return out;
 }
 
-/** Marketing frontend contact: owner-entered Admin -> Settings values
- *  win; until then the central DEMO config (site-config.ts) fills in,
- *  flagged contactIsDemo so surfaces label it demo. Legal/GST values
- *  are NEVER demo-filled. */
+/** Marketing frontend contact: ONE config, never mixed. Until the
+ *  owner enters any real contact value in Admin -> Settings, every
+ *  surface (footer, contact page, WhatsApp/call/email chips) shows
+ *  the same central DEMO set from site-config.ts. The moment any
+ *  real value exists, demo-fill stops entirely — empty fields stay
+ *  empty and hidden instead of showing a demo number/email next to
+ *  a real one. Legal/GST values are NEVER demo-filled. */
 export async function getPublicSettings() {
   const s = await getSettings();
   const demo = SITE_CONFIG.contact;
+  const hasRealContact = Boolean(s["contact.phone"] || s["contact.whatsapp"] || s["contact.email"]);
   return {
-    phone: s["contact.phone"] || demo.phone, whatsapp: s["contact.whatsapp"] || demo.whatsapp,
-    email: s["contact.email"] || demo.email, supportHours: s["contact.supportHours"] || demo.supportHours,
-    contactIsDemo: !(s["contact.phone"] || s["contact.whatsapp"] || s["contact.email"]),
+    phone: hasRealContact ? s["contact.phone"] : demo.phone,
+    whatsapp: hasRealContact ? s["contact.whatsapp"] : demo.whatsapp,
+    email: hasRealContact ? s["contact.email"] : demo.email,
+    supportHours: hasRealContact ? s["contact.supportHours"] : demo.supportHours,
+    contactIsDemo: !hasRealContact,
     legalName: s["legal.name"], legalAddress: s["legal.address"],
     gstin: s["legal.gstin"], grievanceName: s["legal.grievanceName"],
     grievanceEmail: s["legal.grievanceEmail"], grievancePhone: s["legal.grievancePhone"],
