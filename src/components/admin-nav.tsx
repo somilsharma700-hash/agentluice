@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate,
   SquareKanban, ContactRound, Settings, LogOut, Menu, X,
-  ShoppingBag, ReceiptText, ShieldCheck, Globe,
+  ShoppingBag, ShieldCheck, Globe, BarChart3,
 } from "lucide-react";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
@@ -25,12 +25,13 @@ type Item = {
 const SECTIONS: { title: string; items: Item[] }[] = [
   { title: "Main", items: [
     { href: "/admin", label: "Today", icon: LayoutDashboard, keywords: "home metrics revenue queues" },
-    { href: "/admin/analytics", label: "Analytics", icon: ScrollText, keywords: "analytics revenue leads funnel clients plans" },
+    { href: "/admin/analytics", label: "Analytics", icon: BarChart3, keywords: "analytics revenue leads funnel clients plans" },
   ]},
   { title: "Sales", items: [
     { href: "/admin/crm#leads", label: "CRM · Leads", icon: Briefcase, countKey: "newLeads", countLabel: "new leads", keywords: "leads enquiry pipeline follow up" },
-    { href: "/admin/crm#orders", label: "Orders", icon: ShoppingBag, countKey: "pendingOrders", countLabel: "pending payments", keywords: "orders payments pending" },
-    { href: "/admin/crm#orders", label: "Invoices", icon: ReceiptText, keywords: "invoices billing gst pdf" },
+    // One door for orders + invoices (same screen): two identical links
+    // both lighting up read as a duplicate, not as two places.
+    { href: "/admin/crm#orders", label: "Orders & Invoices", icon: ShoppingBag, countKey: "pendingOrders", countLabel: "pending payments", keywords: "orders invoices billing payments pending pdf" },
     { href: "/admin/crm#domains", label: "Domains", icon: Globe, keywords: "domains dns registration" },
   ]},
   { title: "Clients & delivery", items: [
@@ -58,7 +59,20 @@ export function AdminNav({ counts, allowed, userName, role }: {
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [hash, setHash] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
+  const pendingTotal = counts
+    ? counts.newLeads + counts.openTickets + counts.deliveryOpen + counts.pendingOrders
+    : 0;
+
+  // Track the URL hash so CRM section links (Leads / Orders / Domains,
+  // Settings / Team) highlight one at a time instead of all together.
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash);
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [pathname]);
 
   const sections = useMemo(() => SECTIONS
     .map((s) => ({ ...s, items: s.items.filter((i) => !allowed || allowed.includes(i.href)) }))
@@ -76,8 +90,10 @@ export function AdminNav({ counts, allowed, userName, role }: {
   }, [open ]);
 
   const isActive = (href: string) => {
-    const path = href.split("#")[0];
-    return path === "/admin" ? pathname === "/admin" : pathname.startsWith(path);
+    const [path, frag] = href.split("#");
+    if (frag) return pathname === path && hash === `#${frag}`;
+    if (pathname === path) return path !== "/admin/settings" || hash !== "#team";
+    return pathname.startsWith(`${path}/`);
   };
 
   const body = (
@@ -126,14 +142,10 @@ export function AdminNav({ counts, allowed, userName, role }: {
           </div>
         ))}
       </nav>
-      <div className="border-t border-line px-4 py-3">
-        {userName && (
-          <p className="truncate text-sm font-semibold">{userName}
-            {role && <span className="ml-2 rounded-full bg-paper-deep px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-ink-soft uppercase">{role}</span>}
-          </p>
-        )}
-        <form action={logoutAction} className="mt-1">
-          <button className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink">
+      <div className="flex items-center gap-2 border-t border-line px-4 py-2">
+        {userName && <p className="min-w-0 flex-1 truncate text-sm font-semibold">{userName}</p>}
+        <form action={logoutAction}>
+          <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium whitespace-nowrap text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink">
             <LogOut size={15} aria-hidden /> Log out
           </button>
         </form>
@@ -143,14 +155,23 @@ export function AdminNav({ counts, allowed, userName, role }: {
 
   return (
     <>
-      {/* Mobile top bar */}
-      <div className="panel sticky top-2 z-40 mb-4 flex items-center gap-2 bg-surface px-3 py-2 shadow-md lg:hidden">
+      {/* Mobile top bar: brand + pending-work badge at a glance, one tap
+          to the drawer. No long name/role string crowding the bar. */}
+      <div className="panel sticky top-2 z-40 mb-3 flex items-center gap-1 bg-surface px-2 py-1.5 shadow-md lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-expanded={open}
-          aria-label="Open admin menu"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-paper-deep">
-          <Menu size={18} aria-hidden /> Admin menu
+          aria-label={pendingTotal > 0 ? `Open admin menu, ${pendingTotal} items need attention` : "Open admin menu"}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold hover:bg-paper-deep">
+          <Menu size={18} aria-hidden /> Menu
+          {pendingTotal > 0 && (
+            <span aria-hidden className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white tabular-nums">
+              {pendingTotal > 99 ? "99+" : pendingTotal}
+            </span>
+          )}
         </button>
-        <span className="ml-auto truncate text-sm text-ink-soft">{userName}{role ? ` · ${role}` : ""}</span>
+        <span className="ml-auto flex items-baseline gap-2 pr-2">
+          <span className="font-display text-[15px] font-semibold tracking-tight">AgentLuice</span>
+          <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-paper uppercase">{role === "OWNER" || role === "ADMIN" ? "Owner" : role ?? "Admin"}</span>
+        </span>
       </div>
       {/* Mobile drawer */}
       {open && (

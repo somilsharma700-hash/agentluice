@@ -10,8 +10,6 @@ import {
 } from "@/lib/integrations";
 import { Badge, Table, Th, Td, buttonVariants, Eyebrow, MetaLabel } from "@/components/ui";
 import { mrrPaise, isRealPaidSub } from "@/lib/revenue";
-import nextDynamic from "next/dynamic";
-const AdminCharts = nextDynamic(() => import("@/components/admin-bits").then((m) => m.AdminCharts), { loading: () => <div aria-hidden className="skeleton mt-4 h-64 rounded-2xl" /> });
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverview() {
@@ -111,7 +109,8 @@ export default async function AdminOverview() {
         : `${activeSubs.length} active subscriptions`,
       delta: null },
     { title: "Clients", href: "/admin/clients", value: String(clients), sub: `${sitesPublished} published of ${sitesTotal} websites`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
-    { title: "Needs attention", href: "/admin/crm#leads", value: String(newLeads + pendingOrders + openTickets + domainsPending), sub: `${pendingOrders} pending payments · ${openTickets} open tickets · ${domainsPending} domains pending`, delta: null },
+    // No "Needs attention" stat: the Today's work queues above already
+    // show those exact counts with doors — repeating them is duplicate.
   ];
   // Control-room queues: every count is a real queue with a door
   // into the screen where the work is done.
@@ -160,9 +159,9 @@ export default async function AdminOverview() {
               : ` · ${newLeads + pendingOrders + openTickets + domainsPending} items need attention`}
           </p>
         </div>
-        <ul className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-5 lg:divide-x">
+        <ul className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 xl:divide-x">
           {queues.map((q, i) => (
-            <li key={q.label} className={i >= 2 ? "border-t border-line lg:border-t-0" : ""}>
+            <li key={q.label} className={i >= 2 ? "border-t border-line sm:[&:nth-child(-n+3)]:border-t-0 lg:[&:nth-child(-n+4)]:border-t-0 xl:border-t-0" : ""}>
               <Link href={q.href} aria-label={`${q.label}: ${q.count}. ${q.action}.`} className="group flex items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-surface-2">
                 <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${q.count > 0 ? "bg-marigold" : "bg-accent"}`} />
                 <span className="text-xl leading-none font-semibold tracking-tight tabular-nums">{q.count}</span>
@@ -181,13 +180,12 @@ export default async function AdminOverview() {
           {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex flex-wrap gap-x-2 py-2.5 text-sm"><span className="font-medium">{a.action}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
         </section>
       </div>
-      <dl className="panel mt-4 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-3 xl:grid-cols-6 xl:divide-x">
+      <dl className="panel mt-4 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-3 xl:grid-cols-5 xl:divide-x">
         {stats
           .filter((st) => canMoney || !/Revenue|MRR/.test(st.title))
           .filter((st) => canLeads || !st.title.startsWith("Leads"))
           .filter((st) => canOrders || !st.title.startsWith("Orders"))
           .filter((st) => canClients || st.title !== "Clients")
-          .filter((st) => (canLeads || canSupport || canDomains) || st.title !== "Needs attention")
           .map(({ title, value, sub, href, delta: d }, i) => (
           <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className={`block px-4 py-3 transition-colors hover:bg-surface-2 ${i >= 2 ? "border-t border-line" : ""} ${i >= 3 ? "xl:border-t-0" : ""} ${i === 2 ? "lg:border-t-0 xl:border-t-0" : ""}`}>
             <MetaLabel as="dt" className="text-ink-soft">{title}</MetaLabel>
@@ -223,7 +221,7 @@ export default async function AdminOverview() {
                 <tbody>
                   {recentOrders.map((o) => (
                     <tr key={o.id} className="transition-colors hover:bg-surface-2">
-                      <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><br /><span className="text-xs text-ink-soft">{o.user.email}</span></Td>
+                      <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><br /><span className="text-xs break-all text-ink-soft">{o.user.email}</span></Td>
                       <Td>{o.itemName}</Td>
                       <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
                       <Td><Badge tone={o.status === "PAID" ? "active" : "pending"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
@@ -244,7 +242,7 @@ export default async function AdminOverview() {
                 <li key={l.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 py-3 text-sm">
                   {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <Link href="/admin/crm#leads" className="font-medium hover:underline">{l.name}</Link>}
                   <Badge>{l.interest}</Badge>
-                  <span className="text-ink-soft">{l.business} · {l.email}</span>
+                  <span className="min-w-0 break-all text-ink-soft">{l.business} · {l.email}</span>
                   <span className="ml-auto text-xs text-ink-faint tabular-nums">{fmtDate(l.createdAt)}</span>
                 </li>
               ))}
