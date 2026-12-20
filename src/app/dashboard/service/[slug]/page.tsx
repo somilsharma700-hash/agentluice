@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, X } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
@@ -29,6 +29,9 @@ export default async function Page({
   const active = isActive(sub);
   const state = subState(sub);
   const waiting = deliverables.filter((d) => d.status === "WAITING_APPROVAL");
+  // Deliverables have no preview/file field; a preview exists only if our
+  // team pasted a link into the note. Never invent one.
+  const previewUrl = (note: string) => note.match(/https?:\/\/[^\s)]+/)?.[0].replace(/[.,;]+$/, "");
   const grace = inGrace(sub);
   const statusBadge = grace ? <Badge tone="pending">Active · renew soon</Badge>
     : active ? <Badge tone="active"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />Active</Badge>
@@ -129,6 +132,32 @@ export default async function Page({
                         <span className="ml-auto text-xs font-normal text-ink-faint tabular-nums">{fmtDate(d.createdAt)}</span>
                       </p>
                       {d.note && <p className="mt-1 text-sm leading-relaxed text-ink-soft">{d.note}</p>}
+                      {d.status !== "WAITING_APPROVAL" && previewUrl(d.note) && (
+                        <a href={previewUrl(d.note)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-deep underline underline-offset-2">
+                          Preview the work <ExternalLink size={13} aria-hidden />
+                        </a>
+                      )}
+                      {d.status === "WAITING_APPROVAL" && (
+                        <div className="mt-3 rounded-xl border border-accent/25 bg-accent-soft/50 p-3.5">
+                          <p className="text-sm font-semibold">Review before you approve</p>
+                          {previewUrl(d.note) ? (
+                            <>
+                              <a href={previewUrl(d.note)} target="_blank" rel="noreferrer" className={`${buttonVariants({ size: "sm" })} mt-2`}>
+                                Preview the work <ExternalLink size={13} aria-hidden />
+                              </a>
+                              <p className="mt-2 text-sm leading-relaxed text-ink-soft">Open the preview, check it, then approve or request changes below.</p>
+                            </>
+                          ) : (
+                            <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                              {d.note
+                                ? "No preview link is attached to this item — the note above is the full update from our team."
+                                : "Our team has not added a description or preview link yet."}{" "}
+                              <Link href="/dashboard/support" className="font-semibold text-accent-deep underline underline-offset-2">Ask our team for a preview</Link>{" "}
+                              before approving if you need to see the work first.
+                            </p>
+                          )}
+                        </div>
+                      )}
                       {d.status === "WAITING_APPROVAL" && (
                         <form action={approveDeliverableAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface-2/60 p-3">
                           <input type="hidden" name="id" value={d.id} />

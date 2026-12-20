@@ -32,7 +32,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     // One door for orders + invoices (same screen): two identical links
     // both lighting up read as a duplicate, not as two places.
     { href: "/admin/crm#orders", label: "Orders & Invoices", icon: ShoppingBag, countKey: "pendingOrders", countLabel: "pending payments", keywords: "orders invoices billing payments pending pdf" },
-    { href: "/admin/crm#domains", label: "Domains", icon: Globe, keywords: "domains dns registration" },
+    { href: "/admin/crm#domains", label: "Domains", icon: Globe, countKey: "domainsPending", countLabel: "domains pending", keywords: "domains dns registration" },
   ]},
   { title: "Clients & delivery", items: [
     { href: "/admin/clients", label: "Clients", icon: ContactRound, keywords: "clients customers profile websites" },
@@ -50,8 +50,12 @@ const SECTIONS: { title: string; items: Item[] }[] = [
   ]},
 ];
 
+// ONE counting rule (also in admin/layout.tsx + admin/page.tsx): the
+// mobile badge total below = sum of exactly the Today queue counts,
+// each already RBAC-scrubbed to 0 server-side when not permitted.
 export type AdminNavCounts = {
   newLeads: number; openTickets: number; deliveryOpen: number; pendingOrders: number;
+  domainsPending: number; followUpsDue: number; deadJobs: number; expiringSoon: number;
 };
 
 export function AdminNav({ counts, allowed, userName, role }: {
@@ -62,7 +66,8 @@ export function AdminNav({ counts, allowed, userName, role }: {
   const [hash, setHash] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
   const pendingTotal = counts
-    ? counts.newLeads + counts.openTickets + counts.deliveryOpen + counts.pendingOrders
+    ? counts.newLeads + counts.openTickets + counts.deliveryOpen + counts.pendingOrders +
+      counts.domainsPending + counts.followUpsDue + counts.deadJobs + counts.expiringSoon
     : 0;
 
   // Track the URL hash so CRM section links (Leads / Orders / Domains,
@@ -89,9 +94,20 @@ export function AdminNav({ counts, allowed, userName, role }: {
     return () => { document.removeEventListener("keydown", onKey); };
   }, [open ]);
 
+  // Exactly one item highlights: "/admin" (Today) is exact-match only
+  // (prefix matching lit it up on every admin subpage alongside the
+  // real section). Hash sections (CRM leads/orders/domains, Settings
+  // team) highlight by hash; with no/unknown hash the page's default
+  // section (CRM leads) highlights instead of none/all.
   const isActive = (href: string) => {
     const [path, frag] = href.split("#");
-    if (frag) return pathname === path && hash === `#${frag}`;
+    if (frag) {
+      if (pathname !== path) return false;
+      if (hash === `#${frag}`) return true;
+      const known = path === "/admin/crm" ? ["#leads", "#orders", "#domains"] : ["#team"];
+      return !known.includes(hash) && frag === "leads";
+    }
+    if (path === "/admin") return pathname === "/admin";
     if (pathname === path) return path !== "/admin/settings" || hash !== "#team";
     return pathname.startsWith(`${path}/`);
   };
@@ -131,7 +147,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
                       <span className="flex-1">{item.label}</span>
                       {count > 0 && (
                         <span aria-hidden className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white tabular-nums">
-                          {count > 99 ? "99+" : count}
+                          {count}
                         </span>
                       )}
                     </Link>
@@ -164,7 +180,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
           <Menu size={18} aria-hidden /> Menu
           {pendingTotal > 0 && (
             <span aria-hidden className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white tabular-nums">
-              {pendingTotal > 99 ? "99+" : pendingTotal}
+              {pendingTotal}
             </span>
           )}
         </button>

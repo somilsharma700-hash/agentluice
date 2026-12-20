@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { domainAction, checkDomainAction, deleteDomainAction } from "@/lib/pdf-actions";
-import { label, DOMAIN_LABEL, HONEST } from "@/lib/status";
+import { HONEST } from "@/lib/status";
 import { appUrl } from "@/lib/integrations";
 import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, Eyebrow } from "@/components/ui";
 import { CopyButton, IdemField, SubmitButton } from "@/components/client-bits";
@@ -16,20 +16,39 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   ]);
   const ownDomains = domains.filter((d) => d.kind === "OWN");
   const publishedSite = sites.find((s) => s.status === "PUBLISHED" && s.subdomain);
+  // Plain client wording for internal statuses; never show raw check notes
+  // that carry internal/demo wording.
+  const plainStatus = (d: (typeof domains)[number], live: boolean) =>
+    d.kind === "SUBDOMAIN" && !live ? "Saved — publish to go live"
+    : d.status === "ACTIVE" ? (d.kind === "OWN" ? "Connected" : "Live")
+    : d.status === "PENDING_DNS" ? "Waiting for verification"
+    : d.status === "PENDING_REGISTRATION" ? "Registration requested"
+    : d.status === "FAILED" ? "Check did not pass"
+    : d.status === "RELEASED" ? "Removed" : "In progress";
+  const clientNote = (note: string | null) =>
+    note && !/\b(seed|demo-seed)\b/i.test(note) ? note : null;
   return (
     <div className="rise">
       <Eyebrow>Domain</Eyebrow>
       <div className="mt-2 border-b border-line pb-5">
         <h1 className="display-md">Domain setup</h1>
         <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">
-          Your website link works now. Our team helps connect your own domain.
+          {publishedSite ? (
+            <>Your website is live at{" "}
+              <Link href={`/site/${publishedSite.subdomain}`} className="font-mono text-[13px] font-semibold text-accent-deep underline">
+                {appUrl().replace("https://", "")}/site/{publishedSite.subdomain}
+              </Link>
+              {" "}— that is the one address to share. Adding your own domain below is optional.</>
+          ) : (
+            <>Your website link goes live as soon as you publish your website. Adding your own domain is optional — our team helps connect it.</>
+          )}
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
 
       {domains.length > 0 && (
         <section className="panel mt-6 overflow-hidden">
-          <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">Your domains</h2>
+          <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">Your addresses</h2>
           <ul className="divide-y divide-line px-5">
             {domains.map((d) => {
               const sub = d.host.split(".")[0];
@@ -37,9 +56,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               return (
                 <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5 text-sm">
                   {!(d.kind === "SUBDOMAIN" && linkedSite?.status === "PUBLISHED") && <span className="font-mono text-[13px] font-semibold">{d.kind === "SUBDOMAIN" ? `/site/${sub}` : d.host}</span>}
-                  <Badge tone={d.status === "ACTIVE" && !(d.kind === "SUBDOMAIN" && linkedSite?.status !== "PUBLISHED") ? "active" : "pending"}>{d.kind === "SUBDOMAIN" && linkedSite?.status !== "PUBLISHED" ? "Saved — publish to go live" : label(DOMAIN_LABEL, d.status)}</Badge>
+                  <Badge tone={d.status === "ACTIVE" && !(d.kind === "SUBDOMAIN" && linkedSite?.status !== "PUBLISHED") ? "active" : "pending"}>{plainStatus(d, linkedSite?.status === "PUBLISHED")}</Badge>
                   <span className="text-ink-soft">
-                    {d.kind === "SUBDOMAIN" ? "Your website link" : d.kind === "BUY" ? "Registration requested" : `Own domain${d.provider ? ` · ${d.provider}` : ""}`}
+                    {d.kind === "SUBDOMAIN"
+                      ? linkedSite?.status === "PUBLISHED" ? "Your live address — share this link" : "Saved name — publish your website to make this address live"
+                      : d.kind === "BUY" ? "Saved choice — our team will register it in your name and confirm here"
+                      : d.status === "ACTIVE" ? "Your own domain — connected to your website"
+                      : "Your own domain — not connected yet. Next step: add the verification code below, then press Check connection"}
                     {linkedSite ? ` · ${linkedSite.name}` : ""}
                   </span>
                   {d.kind === "SUBDOMAIN" && linkedSite?.status === "PUBLISHED" && (
@@ -47,17 +70,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       {appUrl().replace("https://", "")}/site/{sub}
                     </Link>
                   )}
-                  {d.checkNote && <span className="w-full text-xs text-ink-soft">{d.checkNote}</span>}
+                  {clientNote(d.checkNote) && <span className="w-full text-xs text-ink-soft">{clientNote(d.checkNote)}</span>}
                   {d.kind === "OWN" && d.status !== "ACTIVE" && (
                     <form action={checkDomainAction}>
                       <input type="hidden" name="id" value={d.id} />
-                      <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-accent" pendingLabel="Checking DNS…">
+                      <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-accent" pendingLabel="Checking…">
                         Check connection
                       </SubmitButton>
                     </form>
                   )}
                   {d.kind === "SUBDOMAIN" && linkedSite?.status === "PUBLISHED" ? (
-                    <span className="ml-auto text-xs text-ink-soft">Live address — kept while your website is published</span>
+                    <span className="ml-auto text-xs text-ink-soft">Kept while your website is published</span>
                   ) : (
                     <form action={deleteDomainAction} className="ml-auto">
                       <input type="hidden" name="id" value={d.id} />
@@ -76,9 +99,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <Eyebrow>Option 1</Eyebrow>
           <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Your website link</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Choose the name in your website link. Your published website is live at{" "}
-            <span className="font-mono text-xs">{appUrl().replace("https://", "")}/site/yourbusiness</span> right away.
-            A separate subdomain address is not serving yet, so we do not promise one.
+            Choose the name in your website link, for example{" "}
+            <span className="font-mono text-xs">{appUrl().replace("https://", "")}/site/yourbusiness</span>.
+            It goes live when you publish your website — no extra setup needed.
           </p>
           {publishedSite ? (
             <div className="mt-4 flex flex-1 flex-col gap-3">
@@ -87,7 +110,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <Link href={`/site/${publishedSite.subdomain}`} className="font-mono text-[13px] font-semibold underline">
                   {appUrl().replace("https://", "")}/site/{publishedSite.subdomain}
                 </Link>
-                {" "}— this is its one address. Saving another name would not serve your website, so there is nothing else to set up here.
+                {" "}— this is its one address, the link to share. There is nothing else to set up here unless you want your own domain (options below).
               </p>
             </div>
           ) : (
@@ -130,7 +153,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <Eyebrow>Option 3</Eyebrow>
           <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Own domain</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Add your domain — our team helps finish the connection.
+            Already own a domain? Add it here — our team helps finish connecting it to your website.
           </p>
           <form action={domainAction} className="mt-4 flex flex-1 flex-col gap-3 [&>button]:mt-auto">
             <input type="hidden" name="kind" value="OWN" />
@@ -139,9 +162,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <input id="own" name="domain" required className={`${inputCls} mt-1.5`} placeholder="yourbusiness.com" />
             </div>
             <div>
-              <label className="block text-[13px] font-semibold" htmlFor="provider">Connect using</label>
+              <label className="block text-[13px] font-semibold" htmlFor="provider">Where did you buy it?</label>
               <select id="provider" name="provider" className={`${inputCls} mt-1.5`}>
-                <option>Manual DNS</option><option>Namecheap</option><option>Cloudflare</option>
+                <option value="Manual DNS">Not sure / somewhere else</option><option>Namecheap</option><option>Cloudflare</option>
                 <option>GoDaddy</option><option>Other</option>
               </select>
             </div>
@@ -160,18 +183,22 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </div>
 
       <section className="panel mt-6 p-5 sm:p-6">
-        <Eyebrow>DNS records</Eyebrow>
-        <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Verify your own domain</h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft">{HONEST.dns}</p>
+        <Eyebrow>Verification</Eyebrow>
+        <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Prove your own domain is yours</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+          Every domain has a settings page (called DNS) where you prove ownership. Add the verification code
+          below there — our team then finishes connecting your domain and confirms when it opens your website.
+          Until then, your website link above stays live, so keep sharing that.
+        </p>
         {ownDomains.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-sm text-ink-soft">
-            Add your domain above to get your verification record.
+            Add your domain in Option 3 above to get your verification code.
           </p>
         ) : ownDomains.map((d) => (
           <div key={d.id} className="mt-5 rounded-xl border border-line bg-surface-2/60 p-4">
             <h3 className="font-mono text-sm font-semibold">{d.host}</h3>
             <Table className="mt-2">
-              <thead><tr><Th>Type</Th><Th>Host / Name</Th><Th>Value</Th><Th><span className="sr-only">Copy</span></Th></tr></thead>
+              <thead><tr><Th>Record type</Th><Th>Name</Th><Th>Code to paste</Th><Th><span className="sr-only">Copy</span></Th></tr></thead>
               <tbody>
                 <tr>
                   <Td>TXT</Td><Td className="font-mono text-xs">_agentluice</Td>
@@ -181,14 +208,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </tbody>
             </Table>
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink-soft marker:font-mono marker:text-xs marker:text-accent">
-              <li>Open DNS settings at {d.provider || "your provider"}{d.provider === "Namecheap" ? " (Domain List → Manage → Advanced DNS)" : d.provider === "Cloudflare" ? " (your domain → DNS → Records)" : ""}.</li>
-              <li>Add the TXT record exactly as shown. Do not change CNAME or www yet.</li>
-              <li>Save, wait for DNS to spread (often under an hour, sometimes a few hours), then press Check connection.</li>
+              <li>Open the domain settings (DNS) at {d.provider && d.provider !== "Manual DNS" ? d.provider : "the company where you bought the domain"}{d.provider === "Namecheap" ? " (Domain List → Manage → Advanced DNS)" : d.provider === "Cloudflare" ? " (your domain → DNS → Records)" : ""}.</li>
+              <li>Add a new record exactly as shown above — type TXT, name _agentluice, and paste the code. Do not change any other records yet.</li>
+              <li>Save. It can take up to a few hours to take effect — then press Check connection above.</li>
             </ol>
           </div>
         ))}
         <p className="mt-4 rounded-md border border-marigold/40 bg-[#fffbeb] px-4 py-3 text-sm leading-relaxed text-marigold">
-          <strong>Do not change MX records</strong> — they control your email.
+          <strong>Do not change your email records</strong> (called MX) — they control your email.
         </p>
       </section>
     </div>

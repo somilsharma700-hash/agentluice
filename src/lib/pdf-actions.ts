@@ -1351,7 +1351,9 @@ export async function adminRequeueJobAction(fd: FormData) {
 export async function updateProfileAction(fd: FormData) {
   const user = await requireUser();
   const name = str(fd, "name").slice(0, 80);
-  const phoneRaw = str(fd, "phone").replace(/[\s()-]/g, "");
+  const phoneInput = str(fd, "phone").replace(/[\s()-]/g, "");
+  // Masked placeholder (contains X) is never a real number: keep existing.
+  const phoneRaw = /x/i.test(phoneInput) ? (await db.user.findUnique({ where: { id: user.id }, select: { phone: true } }))?.phone ?? "" : phoneInput;
   if (name.length < 2) redirect(err("/dashboard/security", "Please enter your name (at least 2 characters)."));
   if (phoneRaw && !/^\+?\d{10,15}$/.test(phoneRaw))
     redirect(err("/dashboard/security", "That phone number does not look right. Use 10–15 digits, with country code if outside India."));

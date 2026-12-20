@@ -46,7 +46,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
     },
   }));
   return (
-    <div className="rise">
+    <div className="rise min-w-0 max-w-full">
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Users</Eyebrow>
         <h1 className="display-md mt-2">Users</h1>
@@ -60,12 +60,12 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       <div className="mt-5">
         <AdminSearch action="/admin/users" q={q} placeholder="Name or email…" />
       </div>
-      <section className="panel mt-4 overflow-hidden px-4 py-1.5">
-        <Table className="text-[13px] [&_td]:py-2 [&_th]:py-2">
+      <section className="panel mt-4 min-w-0 overflow-hidden px-4 py-1.5">
+        <Table className="text-[13px] [&_td]:py-2 [&_th]:py-2 lg:table-fixed">
           <thead>
             <tr>
-              <Th>User</Th><Th>Role</Th><Th>Active services</Th><Th>Orders</Th>
-              <Th>Websites</Th><Th>Tickets</Th><Th>Joined</Th><Th>Actions</Th>
+              <Th className="lg:w-[26%]">User</Th><Th className="lg:w-[10%]">Role</Th><Th className="lg:w-[14%]">Active services</Th><Th className="pr-2 lg:w-[7%]">Orders</Th>
+              <Th className="pr-2 lg:w-[8%]">Websites</Th><Th className="pr-2 lg:w-[7%]">Tickets</Th><Th className="lg:w-[10%]">Joined</Th><Th className="pr-0 lg:w-[18%]">Actions</Th>
             </tr>
           </thead>
           <tbody>
@@ -73,7 +73,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
               <tr key={u.id} className="transition-colors hover:bg-surface-2">
                 <Td>
                   {u.role === "CLIENT" ? <Link href={`/admin/clients/${u.id}`} className="font-semibold text-accent-deep hover:underline">{u.name}</Link> : <p className="font-semibold">{u.name}</p>}
-                  <p className="text-xs text-ink-soft">{u.email}{u.phone ? ` · ${u.phone}` : ""}</p>
+                  <p className="text-xs break-all text-ink-soft">{u.email}{u.phone ? <span className="block">{u.phone}</span> : null}</p>
                 </Td>
                 <Td>
                   <span className="flex flex-wrap gap-1.5">
@@ -81,19 +81,19 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                     {u.disabled && <Badge tone="expired">Disabled</Badge>}
                   </span>
                 </Td>
-                <Td>{u.subscriptions.filter((s) => isActive(s)).map((s) => s.plan.name).join(", ") || "—"}</Td>
-                <Td className="font-mono text-xs tabular-nums">{u._count.orders}</Td>
-                <Td className="font-mono text-xs tabular-nums">{u._count.sites}</Td>
-                <Td className="font-mono text-xs tabular-nums">{u._count.tickets}</Td>
-                <Td className="whitespace-nowrap text-ink-soft tabular-nums">{fmtDate(u.createdAt)}</Td>
-                <Td>
+                <Td className="break-words">{u.subscriptions.filter((s) => isActive(s)).map((s) => s.plan.name).join(", ") || "—"}</Td>
+                <Td className="pr-2 font-mono text-xs tabular-nums">{u._count.orders}</Td>
+                <Td className="pr-2 font-mono text-xs tabular-nums">{u._count.sites}</Td>
+                <Td className="pr-2 font-mono text-xs tabular-nums">{u._count.tickets}</Td>
+                <Td className="text-ink-soft tabular-nums">{fmtDate(u.createdAt)}</Td>
+                <Td className="pr-0">
                   {u.role === "CLIENT" && (can(admin.role, "team:edit") || can(admin.role, "support:edit")) && (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex min-w-0 flex-col items-start gap-2">
                       {can(admin.role, "team:edit") && (
-                      <form action={toggleUserDisabledAction} className="flex items-center gap-1.5">
+                      <form action={toggleUserDisabledAction} className="flex max-w-full flex-wrap items-center gap-1.5">
                         <input type="hidden" name="id" value={u.id} />
                         <StepUpField id={`stepup-toggle-${u.id}`} />
-                        <button className={btnGhost}>{u.disabled ? "Enable" : "Disable"}</button>
+                        <button className={`${btnGhost} whitespace-nowrap`}>{u.disabled ? "Enable" : "Disable"}</button>
                       </form>)}
                       {can(admin.role, "support:edit") && !can(admin.role, "team:edit") && (
                       <form action={adminSendPasswordResetLinkAction}>
@@ -101,14 +101,14 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                         <button className={btnGhost}>Email reset link</button>
                       </form>)}
                       {can(admin.role, "team:edit") && (
-                      <details>
-                        <summary className={`${btnGhost} cursor-pointer list-none whitespace-nowrap`}>Reset password</summary>
+                      <details className="max-w-full">
+                        <summary className={`${btnGhost} cursor-pointer list-none`}>Reset password</summary>
                         <form action={adminResetUserPasswordAction} className="mt-2 flex flex-wrap items-center gap-1.5">
                           <input type="hidden" name="id" value={u.id} />
                           <input
                             name="password" type="password" required minLength={8} autoComplete="new-password"
                             placeholder="New password" aria-label={`New password for ${u.email}`}
-                            className={`${inputCls} w-36 py-1.5 text-[13px]`}
+                            className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`}
                           />
                           <StepUpField id={`stepup-reset-${u.id}`} />
                           <button className={`${btnGhost} whitespace-nowrap`}>Set password</button>

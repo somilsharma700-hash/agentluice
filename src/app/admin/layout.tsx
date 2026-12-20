@@ -27,7 +27,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ...(can(role, "team:view") ? ["/admin/settings#team"] : []),
     ...(can(role, "settings:view") || can(role, "team:view") ? ["/admin/settings"] : []),
   ];
-  const [newLeads, openTickets, deliveryOpen, pendingOrders] = await Promise.all([
+  // ONE counting rule (also in admin/page.tsx + admin-nav.tsx): the
+  // mobile nav badge total = sum of exactly the Today queue counts —
+  // new leads, unpaid orders, open tickets, domains pending,
+  // follow-ups due, failed jobs, expiring soon, delivery open — each
+  // 0 when the role lacks that queue's view permission (same RBAC
+  // scrubbing as the Today page). Change both places together.
+  const now = new Date();
+  const in7 = new Date(now.getTime() + 7 * 86400000);
+  const [newLeads, openTickets, deliveryOpen, pendingOrders, domainsPending, followUpsDue, deadJobs, expiringSoon] = await Promise.all([
     can(role, "leads:view") ? db.lead.count({ where: { status: "NEW" } }) : Promise.resolve(0),
     can(role, "support:view") ? db.supportTicket.count({ where: { status: { not: "RESOLVED" } } }) : Promise.resolve(0),
     can(role, "delivery:view")
@@ -36,11 +44,33 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     can(role, "orders:view")
       ? db.order.count({ where: { status: "PENDING_PAYMENT" } })
       : Promise.resolve(0),
+    can(role, "domains:view")
+      ? db.domain.count({ where: { status: { in: ["PENDING_DNS", "PENDING_REGISTRATION"] } } })
+      : Promise.resolve(0),
+    can(role, "leads:view")
+      ? db.lead.count({ where: { followUpAt: { lte: now }, status: { notIn: ["CONVERTED", "LOST"] } } })
+      : Promise.resolve(0),
+    can(role, "audit:view") ? db.job.count({ where: { status: "DEAD" } }) : Promise.resolve(0),
+    // Mirrors Today exactly: isActive(sub, now) (src/lib/status.ts —
+    // ACTIVE and period not ended, or in non-cancelling grace) with
+    // currentPeriodEnd <= in7. No approximation.
+    can(role, "clients:view")
+      ? db.subscription.count({
+          where: {
+            status: "ACTIVE",
+            currentPeriodEnd: { lte: in7 },
+            OR: [
+              { currentPeriodEnd: { gt: now } },
+              { cancelAtPeriodEnd: false, graceUntil: { gt: now } },
+            ],
+          },
+        })
+      : Promise.resolve(0),
   ]);
   return (
     <div className="py-4 sm:py-6 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-5">
       <AdminNav
-        counts={{ newLeads, openTickets, deliveryOpen, pendingOrders }}
+        counts={{ newLeads, openTickets, deliveryOpen, pendingOrders, domainsPending, followUpsDue, deadJobs, expiringSoon }}
         allowed={allowed}
         userName={user.name}
         role={role}

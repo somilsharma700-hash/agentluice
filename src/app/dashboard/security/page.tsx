@@ -23,7 +23,10 @@ export default async function Security({ searchParams }: { searchParams: Promise
             <input name="name" defaultValue={me?.name ?? ""} required maxLength={80} className={inputCls} autoComplete="name" />
           </label>
           <label className="grid gap-1 text-sm font-medium">Phone (for service updates)
-            <input name="phone" defaultValue={me?.phone ?? ""} inputMode="tel" className={inputCls} autoComplete="tel" placeholder="+91 …" />
+            {/* A masked stored value (e.g. demo 98XXXXXX01) is not a real
+                number — never prefill it into an editable field. */}
+            <input name="phone" defaultValue={/x/i.test(me?.phone ?? "") ? "" : me?.phone ?? ""} inputMode="tel" className={inputCls} autoComplete="tel" placeholder="Add your phone number" />
+            {/x/i.test(me?.phone ?? "") && <span className="text-xs font-normal text-ink-soft">No real phone number is saved yet — add yours for service updates.</span>}
           </label>
           <p className="text-sm text-ink-soft">Login email: <span className="font-semibold text-ink">{me?.email}</span> — this stays your login ID.</p>
           <SubmitButton className="w-fit rounded-full px-5 py-2.5" pendingLabel="Saving…">Save profile</SubmitButton>

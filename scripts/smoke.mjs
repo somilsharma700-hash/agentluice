@@ -5,7 +5,7 @@ const pages = [
   ["/", "one dashboard"], ["/plans", "Monthly or yearly"], ["/templates", "Website templates"],
   ["/builder", "Website"], ["/whatsapp", "WhatsApp"], ["/social-media", "Social"],
   ["/ads", "Ads"], ["/geo", "GEO"], ["/how-it-works", "How it works"],
-  ["/faq", "Common questions"], ["/contact", "Send an inquiry"], ["/trust", "Clear rules"],
+  ["/faq", "Common questions"], ["/contact", "Send an enquiry"], ["/trust", "Clear rules"],
   ["/login", "Welcome back"], ["/signup", "Get started"], ["/forgot", "Forgot your password"],
   ["/privacy", "Privacy"], ["/terms", "Terms"],
 ];
@@ -18,7 +18,7 @@ for (const [path, marker] of pages) {
   console.log(`${clean ? "PASS" : "FAIL"} ${path} copy clean`); clean ? p++ : f++;
 }
 const loginHtml = await (await fetch(BASE + "/login")).text();
-const noAdmin = !loginHtml.includes("admin@louisagent.in") && !/Admin@/.test(loginHtml);
+const noAdmin = !loginHtml.includes("admin@agentluice.in") && !/Admin@/.test(loginHtml);
 console.log(`${noAdmin ? "PASS" : "FAIL"} /login has no admin credentials`); noAdmin ? p++ : f++;
 const dash = await fetch(BASE + "/dashboard", { redirect: "manual" });
 const loc = dash.headers.get("location") || "";

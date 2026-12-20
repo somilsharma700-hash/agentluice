@@ -8,7 +8,7 @@ import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/compone
 import { AdminSearch } from "@/components/admin-controls";
 export const dynamic = "force-dynamic";
 
-const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
+const sel = "max-w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
 const TASK_COLS = ["SETUP", "IN_PROGRESS", "WAITING_CLIENT", "LIVE"] as const;
 const DEL_COLS = ["QUEUED", "IN_PROGRESS", "WAITING_APPROVAL", "CHANGES_REQUESTED", "APPROVED", "DELIVERED"] as const;
 // Only transitions the backend state machine accepts (adminDeliverableAction):
@@ -44,7 +44,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
   const shownDeliverables = deliverables.filter((d) => match(`${d.title} ${d.service} ${d.user.name} ${d.user.email}`));
 
   return (
-    <div className="rise">
+    <div className="rise min-w-0 max-w-full">
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Delivery</Eyebrow>
         <h1 className="display-md mt-2">Delivery queue</h1>
@@ -59,14 +59,14 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         {TASK_COLS.map((col) => {
           const colTasks = shownTasks.filter((t) => t.status === col);
           return (
-            <section key={col} aria-label={label(TASK_LABEL, col)} className={`panel overflow-hidden ${colTasks.length === 0 ? "max-md:opacity-70" : ""}`}>
+            <section key={col} aria-label={label(TASK_LABEL, col)} className={`panel min-w-0 overflow-hidden ${colTasks.length === 0 ? "max-md:opacity-70" : ""}`}>
               <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">
                 {label(TASK_LABEL, col)}
                 <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colTasks.length}</span>
               </MetaLabel>
               <div className="space-y-2.5 p-2.5">
                 {colTasks.map((t) => (
-                  <article key={t.id} className="rounded-xl border border-line bg-surface px-3.5 py-3">
+                  <article key={t.id} className="min-w-0 rounded-xl border border-line bg-surface px-3.5 py-3 break-words">
                     <p className="text-sm font-semibold capitalize">{t.service}</p>
                     <p className="mt-0.5 text-[13px] text-ink-soft">
                       <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
@@ -89,9 +89,9 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                             {TASK_COLS.map((s) => <option key={s} value={s}>{label(TASK_LABEL, s)}</option>)}
                           </select>
                           <input name="assignee" defaultValue={t.assignee} placeholder="Assignee"
-                            className={`${inputCls} w-28 py-1.5 text-[13px]`} aria-label="Assignee" />
+                            className={`${inputCls} max-w-full w-28 py-1.5 text-[13px]`} aria-label="Assignee" />
                           <input name="dueAt" type="date" defaultValue={t.dueAt ? t.dueAt.toISOString().slice(0, 10) : ""}
-                            className={`${inputCls} w-36 py-1.5 text-[13px]`} aria-label="Due date" />
+                            className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`} aria-label="Due date" />
                         </div>
                         <select name="deliveryMode" defaultValue={t.deliveryMode} className={sel} aria-label="Who delivers this service">
                           <option value="TEAM">Our team delivers</option><option value="OWNER">Owner delivers</option>
@@ -116,11 +116,11 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         Deliverables for client approval <span className="text-ink-soft tabular-nums">({shownDeliverables.length}{q ? ` of ${deliverables.length}` : ""})</span>
       </h2>
       {editable && (
-        <form action={adminDeliverableWrapAction} className="panel mt-3 flex flex-wrap items-end gap-2 p-4">
+        <form action={adminDeliverableWrapAction} className="panel mt-3 flex min-w-0 flex-wrap items-end gap-2 p-4">
           <input type="hidden" name="returnTo" value="/admin/delivery" />
-          <div>
+          <div className="min-w-0 flex-1 basis-64">
             <MetaLabel as="label" htmlFor="del-client" className="block text-ink-soft">Client</MetaLabel>
-            <select id="del-client" name="userId" className={`${sel} mt-1`} required>
+            <select id="del-client" name="userId" className={`${sel} mt-1 w-full`} required>
               <option value="">Choose client</option>
               {clients.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}
             </select>
@@ -158,14 +158,14 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         {DEL_COLS.map((col) => {
           const colItems = shownDeliverables.filter((d) => d.status === col);
           return (
-            <section key={col} aria-label={label(DELIVERABLE_LABEL, col)} className="panel overflow-hidden">
+            <section key={col} aria-label={label(DELIVERABLE_LABEL, col)} className="panel min-w-0 overflow-hidden">
               <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">
                 {label(DELIVERABLE_LABEL, col)}
                 <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colItems.length}</span>
               </MetaLabel>
               <div className="space-y-2.5 p-2.5">
                 {colItems.map((d) => (
-                  <article key={d.id} className="rounded-xl border border-line bg-surface px-3.5 py-3">
+                  <article key={d.id} className="min-w-0 rounded-xl border border-line bg-surface px-3.5 py-3 break-words">
                     <p className="text-sm font-semibold">{d.title}</p>
                     <p className="mt-0.5 text-[13px] text-ink-soft">
                       <Link href={`/admin/clients/${d.user.id}`} className="font-medium text-accent-deep hover:underline">{d.user.name}</Link>
@@ -189,9 +189,9 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                             {DEL_MOVES[col].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                           </select>
                           <input name="assignee" defaultValue={d.assignee} placeholder="Assignee"
-                            className={`${inputCls} w-28 py-1.5 text-[13px]`} aria-label="Assignee" />
+                            className={`${inputCls} max-w-full w-28 py-1.5 text-[13px]`} aria-label="Assignee" />
                           <input name="dueAt" type="date" defaultValue={d.dueAt ? d.dueAt.toISOString().slice(0, 10) : ""}
-                            className={`${inputCls} w-36 py-1.5 text-[13px]`} aria-label="Due date" />
+                            className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`} aria-label="Due date" />
                         </div>
                         <input name="title" defaultValue={d.title} className={`${inputCls} py-1.5 text-[13px]`} aria-label="Deliverable title" />
                         <input name="note" defaultValue={d.note} placeholder="Note the client sees"

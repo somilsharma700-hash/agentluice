@@ -9,7 +9,7 @@ import {
   razorpayConfigured, emailConfigured, aiCopyConfigured, registrarConfigured, whatsappConfigured,
 } from "@/lib/integrations";
 import { Badge, Table, Th, Td, buttonVariants, Eyebrow, MetaLabel } from "@/components/ui";
-import { mrrPaise, isRealPaidSub } from "@/lib/revenue";
+import { mrrPaise, demoMrrPaise, isRealPaidSub, isDemoPaidSub, isRealPaid, isDemoPaid, realPaidTotal, demoPaidTotal } from "@/lib/revenue";
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverview() {
@@ -24,15 +24,15 @@ export default async function AdminOverview() {
     leads7, leads30, newLeads, orders30, paidOrders, pendingOrders,
     subs, sitesPublished, sitesTotal, clients, openTickets, recentOrders,
     recentLeads, events30, domainsPending,
-    leadsPrev7, ordersPrev30, paidPrev30, clients30, followUpsDue, deadJobs, queuedJobs, trendLeads, trendOrders, todayTasks, recentAudit,
+    leadsPrev7, ordersPrev30, paidPrev30, clients30, followUpsDue, deadJobs, queuedJobs, trendLeads, trendOrders, todayTasks, recentAudit, deliveryOpen,
   ] = await Promise.all([
     db.lead.count({ where: { createdAt: { gte: d7 } } }),
     db.lead.count({ where: { createdAt: { gte: d30 } } }),
     db.lead.count({ where: { status: "NEW" } }),
     db.order.count({ where: { createdAt: { gte: d30 } } }),
-    db.order.findMany({ where: { status: "PAID", testMode: false, createdAt: { gte: d30 } }, select: { amountPaise: true } }),
+    db.order.findMany({ where: { status: "PAID", createdAt: { gte: d30 } }, select: { amountPaise: true, status: true, testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } }),
     db.order.count({ where: { status: "PENDING_PAYMENT" } }),
-    db.subscription.findMany({ include: { plan: { select: { name: true, slug: true, monthlyPaise: true, yearlyPaise: true } }, user: { select: { id: true, name: true, email: true } }, order: { select: { status: true, testMode: true } } } }),
+    db.subscription.findMany({ include: { plan: { select: { name: true, slug: true, monthlyPaise: true, yearlyPaise: true } }, user: { select: { id: true, name: true, email: true } }, order: { select: { status: true, testMode: true, paymentRef: true, idemKey: true } } } }),
     db.site.count({ where: { status: "PUBLISHED" } }),
     db.site.count(),
     db.user.count({ where: { role: "CLIENT" } }),
@@ -43,15 +43,17 @@ export default async function AdminOverview() {
     db.domain.count({ where: { status: { in: ["PENDING_DNS", "PENDING_REGISTRATION"] } } }),
     db.lead.count({ where: { createdAt: { gte: d14, lt: d7 } } }),
     db.order.count({ where: { createdAt: { gte: d60, lt: d30 } } }),
-    db.order.findMany({ where: { status: "PAID", testMode: false, createdAt: { gte: d60, lt: d30 } }, select: { amountPaise: true } }),
+    db.order.findMany({ where: { status: "PAID", createdAt: { gte: d60, lt: d30 } }, select: { amountPaise: true, status: true, testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } }),
     db.user.count({ where: { role: "CLIENT", createdAt: { gte: d30 } } }),
     db.lead.count({ where: { followUpAt: { lte: now }, status: { notIn: ["CONVERTED", "LOST"] } } }),
     db.job.count({ where: { status: "DEAD" } }),
     db.job.count({ where: { status: { in: ["QUEUED", "RUNNING"] } } }),
     db.lead.findMany({ where: { createdAt: { gte: d14 } }, select: { createdAt: true } }),
-    db.order.findMany({ where: { status: "PAID", testMode: false, createdAt: { gte: d14 } }, select: { createdAt: true, amountPaise: true } }),
+    db.order.findMany({ where: { status: "PAID", createdAt: { gte: d14 } }, select: { createdAt: true, amountPaise: true, status: true, testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } }),
     db.serviceTask.findMany({ where: { status: { not: "LIVE" } }, orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }], take: 6, include: { user: { select: { id: true, name: true } } } }),
     db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
+    // Same delivery-open definition as the nav badge in layout.tsx.
+    db.serviceDeliverable.count({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } } }),
   ]);
   // RBAC read gate: every count/list is scrubbed server-side per
   // permission — direct URL never renders data the role cannot view.
@@ -71,18 +73,24 @@ export default async function AdminOverview() {
   if (!canClients) { clients = 0; clients30 = 0; sitesPublished = 0; sitesTotal = 0; subs = []; }
   if (!canSupport) openTickets = 0;
   if (!canDomains) domainsPending = 0;
-  if (!can(admin.role, "delivery:view")) todayTasks = [];
+  const canDelivery = can(admin.role, "delivery:view");
+  if (!canDelivery) { todayTasks = []; deliveryOpen = 0; }
   if (!canAudit) events30 = [];
   const activeSubs = subs.filter((s) => isActive(s, now));
   // MRR counts only subscriptions activated by a real payment — test
   // payments activate the service but are not revenue (docs/49).
   const mrr = mrrPaise(activeSubs);
   const realPaidSubs = activeSubs.filter(isRealPaidSub).length;
-  const testSubs = activeSubs.length - realPaidSubs;
+  const demoSubs = activeSubs.filter(isDemoPaidSub).length;
+  const demoMrr = demoMrrPaise(activeSubs);
+  const testSubs = activeSubs.length - realPaidSubs - demoSubs;
   const byPlan = new Map<string, number>();
   for (const s of activeSubs) byPlan.set(s.plan.name, (byPlan.get(s.plan.name) ?? 0) + 1);
   const expiring = activeSubs.filter((s) => s.currentPeriodEnd <= in7);
-  const revenue30 = paidOrders.reduce((sum, o) => sum + o.amountPaise, 0);
+  const revenue30 = realPaidTotal(paidOrders);
+  const realPaidCount30 = paidOrders.filter(isRealPaid).length;
+  const demoRevenue30 = demoPaidTotal(paidOrders);
+  const demoPaidCount30 = paidOrders.filter(isDemoPaid).length;
   const temporaryDb = (process.env.DATABASE_URL ?? "").startsWith("file:/tmp/");
   const integrations: [string, boolean, string][] = [
     ["Payments (Razorpay)", razorpayConfigured(), "Test checkout until payment keys are connected."],
@@ -91,7 +99,7 @@ export default async function AdminOverview() {
     ["Domain registrar", registrarConfigured(), "Domain choices are saved; the team registers them in the client's name."],
     ["WhatsApp BSP", whatsappConfigured(), "WhatsApp service is delivered by the team until a WABA number is connected."],
   ];
-  const revenuePrev30 = paidPrev30.reduce((sum, o) => sum + o.amountPaise, 0);
+  const revenuePrev30 = realPaidTotal(paidPrev30);
   // Honest period-over-period delta; null when there is no prior-period
   // baseline to compare against (never invent a percentage).
   const delta = (cur: number, prev: number, period: string): { text: string; up: boolean } | null => {
@@ -99,14 +107,17 @@ export default async function AdminOverview() {
     const pct = Math.round(((cur - prev) / prev) * 100);
     return { text: `${pct > 0 ? "+" : ""}${pct}% vs prior ${period}`, up: pct >= 0 };
   };
-  const stats: { title: string; value: string; sub: string; href: string; delta: { text: string; up: boolean } | null }[] = [
+  const stats: { title: string; value: string; sub: string; note?: string; href: string; delta: { text: string; up: boolean } | null }[] = [
     { title: "Leads (7 days)", href: "/admin/crm#leads", value: String(leads7), sub: `${leads30} in 30 days · ${newLeads} new`, delta: delta(leads7, leadsPrev7, "7 days") },
     { title: "Orders (30 days)", href: "/admin/crm#orders", value: String(orders30), sub: `${pendingOrders} pending payment`, delta: delta(orders30, ordersPrev30, "30 days") },
-    { title: "Revenue (30 days)", href: "/admin/analytics", value: rupees(revenue30), sub: `${paidOrders.length} real paid orders · test payments excluded`, delta: delta(revenue30, revenuePrev30, "30 days") },
-    { title: "MRR (real paid plans)", href: "/admin/analytics", value: rupees(mrr),
-      sub: testSubs > 0
-        ? `${realPaidSubs} real paid · ${testSubs} test activation${testSubs === 1 ? "" : "s"} excluded`
+    { title: "Revenue (30 days)", href: "/admin/analytics", value: rupees(revenue30), sub: `${realPaidCount30} real paid orders · test payments excluded`,
+      note: demoPaidCount30 > 0 ? `Demo orders excluded: ${rupees(demoRevenue30)} (${demoPaidCount30})` : undefined,
+      delta: delta(revenue30, revenuePrev30, "30 days") },
+    { title: "MRR (real paid plans)", href: "/admin/analytics", value: rupees(Math.round(mrr / 100) * 100),
+      sub: testSubs > 0 || demoSubs > 0
+        ? `${realPaidSubs} real paid${testSubs > 0 ? ` · ${testSubs} test activation${testSubs === 1 ? "" : "s"} excluded` : ""}`
         : `${activeSubs.length} active subscriptions`,
+      note: demoSubs > 0 ? `Demo plans excluded: ${rupees(Math.round(demoMrr / 100) * 100)}/mo (${demoSubs})` : undefined,
       delta: null },
     { title: "Clients", href: "/admin/clients", value: String(clients), sub: `${sitesPublished} published of ${sitesTotal} websites`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
     // No "Needs attention" stat: the Today's work queues above already
@@ -114,6 +125,11 @@ export default async function AdminOverview() {
   ];
   // Control-room queues: every count is a real queue with a door
   // into the screen where the work is done.
+  // ONE counting rule (also in layout.tsx + admin-nav.tsx): the mobile
+  // nav badge total = sum of exactly these queue counts — new leads,
+  // unpaid orders, open tickets, domains pending, follow-ups due,
+  // failed jobs, expiring soon, delivery open — each 0/hidden when the
+  // role lacks that queue's view permission. Change both together.
   const connected = integrations.filter(([, on]) => on).length;
   const queues: { label: string; count: number; note: string; href: string; action: string }[] = [
     ...(canLeads ? [{ label: "New leads", count: newLeads, note: "Waiting for first contact", href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
@@ -123,10 +139,11 @@ export default async function AdminOverview() {
     ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm#leads", action: "Work follow-ups" }] : []),
     ...(canAudit ? [{ label: "Failed jobs", count: deadJobs, note: `${queuedJobs} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
     ...(canClients ? [{ label: "Expiring soon", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=active", action: "View clients" }] : []),
+    ...(canDelivery ? [{ label: "Delivery open", count: deliveryOpen, note: "Deliverables queued or in progress", href: "/admin/delivery", action: "Delivery board" }] : []),
   ];
   const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now.getTime() - (13 - i) * 86400000); return d.toISOString().slice(0, 10); });
   const leadByDay = days.map((d) => trendLeads.filter((l) => l.createdAt.toISOString().slice(0, 10) === d).length);
-  const revByDay = days.map((d) => trendOrders.filter((o) => o.createdAt.toISOString().slice(0, 10) === d).reduce((a, o) => a + o.amountPaise, 0));
+  const revByDay = days.map((d) => trendOrders.filter((o) => isRealPaid(o) && o.createdAt.toISOString().slice(0, 10) === d).reduce((a, o) => a + o.amountPaise, 0));
   const maxLead = Math.max(1, ...leadByDay), maxRev = Math.max(1, ...revByDay);
   const points = (vals: number[], max: number) => vals.map((v, i) => `${(i / 13) * 560},${86 - (v / max) * 72}`).join(" ");
   return (
@@ -190,9 +207,12 @@ export default async function AdminOverview() {
           .filter((st) => canLeads || !st.title.startsWith("Leads"))
           .filter((st) => canOrders || !st.title.startsWith("Orders"))
           .filter((st) => canClients || st.title !== "Clients")
-          .map(({ title, value, sub, href, delta: d }, i) => (
-          <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className={`block px-4 py-3 transition-colors hover:bg-surface-2 ${i >= 2 ? "border-t border-line" : ""} ${i >= 3 ? "xl:border-t-0" : ""} ${i === 2 ? "lg:border-t-0 xl:border-t-0" : ""}`}>
-            <MetaLabel as="dt" className="text-ink-soft">{title}</MetaLabel>
+          .map(({ title, value, sub, note, href, delta: d }, i) => (
+          <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className={`group block cursor-pointer px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none focus-visible:ring-inset ${i >= 2 ? "border-t border-line" : ""} ${i >= 3 ? "xl:border-t-0" : ""} ${i === 2 ? "lg:border-t-0 xl:border-t-0" : ""}`}>
+            <span className="flex items-start justify-between gap-2">
+              <MetaLabel as="dt" className="text-ink-soft">{title}</MetaLabel>
+              <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />
+            </span>
             <dd className="mt-1 text-[22px] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
             <dd className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed text-ink-soft tabular-nums">
               {d && (
@@ -202,6 +222,7 @@ export default async function AdminOverview() {
               )}
               <span>{sub}</span>
             </dd>
+            {note && <dd className="mt-1 text-[11px] leading-relaxed font-medium text-marigold tabular-nums">{note}</dd>}
           </Link>
         ))}
       </dl>

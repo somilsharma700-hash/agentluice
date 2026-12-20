@@ -4,6 +4,7 @@ import { can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
 import { Eyebrow, MetaLabel } from "@/components/ui";
+import { isRealPaid, isDemoPaid, isDemoOrder, realPaidTotal, demoPaidTotal } from "@/lib/revenue";
 export const dynamic = "force-dynamic";
 export default async function Analytics({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const admin = await requireAdmin();
@@ -11,42 +12,63 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   const days = [7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 30;
   const d30 = new Date(Date.now() - days * 86400000);
   const in30 = new Date(Date.now() + 30 * 86400000);
-  const [leads, converted, clients, clients30, orders, paid, pending, refunded, byItem, buyers, activeSubs, renewing30, expiringNoRenew] = await Promise.all([
+  const [leads, converted, clients, clients30, orders, paidAll, pending, refunded, activeSubRows] = await Promise.all([
     db.lead.count({ where: { createdAt: { gte: d30 } } }),
     db.lead.count({ where: { status: "CONVERTED", createdAt: { gte: d30 } } }),
     db.user.count({ where: { role: "CLIENT" } }),
     db.user.count({ where: { role: "CLIENT", createdAt: { gte: d30 } } }),
     db.order.count({ where: { createdAt: { gte: d30 } } }),
-    db.order.findMany({ where: { status: "PAID", testMode: false, createdAt: { gte: d30 } }, select: { amountPaise: true } }),
+    // All PAID orders in range (incl. test/demo) with demo markers;
+    // partitioned below so demo/test never count as revenue or sales.
+    db.order.findMany({ where: { status: "PAID", createdAt: { gte: d30 } }, orderBy: { createdAt: "desc" }, include: { user: { select: { id: true, name: true, email: true } } } }),
     db.order.count({ where: { status: "PENDING_PAYMENT" } }),
     db.order.count({ where: { status: "REFUNDED", createdAt: { gte: d30 } } }),
-    // Test payments never count as sales — same honesty rule as revenue.
-    db.order.groupBy({ by: ["itemName"], where: { status: "PAID", testMode: false, createdAt: { gte: d30 } }, _count: { itemName: true }, _sum: { amountPaise: true }, orderBy: { _count: { itemName: "desc" } } }),
-    db.order.findMany({ where: { status: "PAID", testMode: false, createdAt: { gte: d30 } }, orderBy: { createdAt: "desc" }, take: 10, include: { user: { select: { id: true, name: true, email: true } } } }),
-    db.subscription.count({ where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date() } } }),
-    db.subscription.count({ where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date(), lte: in30 }, cancelAtPeriodEnd: false } }),
-    db.subscription.count({ where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date(), lte: in30 }, cancelAtPeriodEnd: true } }),
+    // Active subscriptions with demo markers, so demo plans are not
+    // counted as real active/renewing subscriptions below.
+    db.subscription.findMany({
+      where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date() } },
+      select: {
+        currentPeriodEnd: true, cancelAtPeriodEnd: true,
+        user: { select: { email: true } },
+        order: { select: { paymentRef: true, idemKey: true } },
+      },
+    }),
   ]);
   const canMoney = ["OWNER", "ADMIN", "MANAGER", "FINANCE"].includes(admin.role);
-  const revenue = canMoney ? paid.reduce((a, o) => a + o.amountPaise, 0) : 0;
+  const realPaid = paidAll.filter(isRealPaid);
+  const demoPaidCount = paidAll.filter(isDemoPaid).length;
+  const demoRevenue = demoPaidTotal(paidAll);
+  const revenue = canMoney ? realPaidTotal(paidAll) : 0;
+  const buyers = realPaid.slice(0, 10);
+  const byItemMap = new Map<string, { itemName: string; count: number; sum: number }>();
+  for (const o of realPaid) {
+    const row = byItemMap.get(o.itemName) ?? { itemName: o.itemName, count: 0, sum: 0 };
+    row.count += 1; row.sum += o.amountPaise; byItemMap.set(o.itemName, row);
+  }
+  const byItem = [...byItemMap.values()].sort((a, b) => b.count - a.count);
+  const realActiveSubs = activeSubRows.filter(
+    (sub) => !isDemoOrder({ paymentRef: sub.order?.paymentRef, idemKey: sub.order?.idemKey, user: sub.user }));
+  const activeSubs = realActiveSubs.length;
+  const renewing30 = realActiveSubs.filter((sub) => sub.currentPeriodEnd <= in30 && !sub.cancelAtPeriodEnd).length;
+  const expiringNoRenew = realActiveSubs.filter((sub) => sub.currentPeriodEnd <= in30 && sub.cancelAtPeriodEnd).length;
   const conv = leads ? Math.round((converted / leads) * 100) : 0;
   const canLeads = can(admin.role, "leads:view");
   const canClients = can(admin.role, "clients:view");
   const canOrders = can(admin.role, "orders:view");
-  const aov = paid.length ? Math.round(revenue / paid.length) : 0;
-  const refundRate = paid.length + refunded ? Math.round((refunded / (paid.length + refunded)) * 100) : 0;
+  const aov = realPaid.length ? Math.round(revenue / realPaid.length) : 0;
+  const refundRate = realPaid.length + refunded ? Math.round((refunded / (realPaid.length + refunded)) * 100) : 0;
   const cards: [string, string, string][] = [
     [`Leads (${days}d)`, canLeads ? String(leads) : "Hidden", canLeads ? `${converted} converted · ${conv}% conversion` : "Needs leads permission"],
     ["Clients", canClients ? String(clients) : "Hidden", canClients ? `+${clients30} in ${days} days` : "Needs clients permission"],
     [`Orders (${days}d)`, canOrders ? String(orders) : "Hidden", canOrders ? `${pending} pending payment · ${refunded} refunded (${refundRate}%)` : "Needs orders permission"],
-    [`Revenue (${days}d)`, canMoney ? rupees(revenue) : "Hidden", canMoney ? `${paid.length} real paid orders · avg ${rupees(aov)}, test excluded` : "Owner/Manager/Finance only"],
+    [`Revenue (${days}d)`, canMoney ? rupees(revenue) : "Hidden", canMoney ? `${realPaid.length} real paid orders · avg ${rupees(aov)} · test excluded${demoPaidCount > 0 ? ` · Demo orders excluded: ${rupees(demoRevenue)} (${demoPaidCount})` : ""}` : "Owner/Manager/Finance only"],
   ];
   return (
     <div className="rise">
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Analytics</Eyebrow>
         <h1 className="display-md mt-2">Business analytics</h1>
-        <p className="mt-1.5 text-[15px] text-ink-soft">Buyers, revenue and renewals — real data only, test payments excluded.</p>
+        <p className="mt-1.5 text-[15px] text-ink-soft">Buyers, revenue and renewals — revenue counts real payments only; test and demo payments are excluded.</p>
         <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Analytics range">
           {[7, 30, 90].map((d) => (
             <Link key={d} href={`/admin/analytics?days=${d}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
@@ -68,9 +90,9 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
           {byItem.length ? <ul className="divide-y divide-line px-4">{byItem.map((r) => (
             <li key={r.itemName} className="flex items-center gap-3 py-3 text-sm">
               <span className="flex-1 font-medium">{r.itemName}</span>
-              <span className="tabular-nums text-ink-soft">{r._count.itemName} orders</span>
-              {canMoney && <span className="font-semibold tabular-nums">{rupees(r._sum.amountPaise ?? 0)}</span>}
-            </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No paid orders in the last {days} days.</p>}
+              <span className="tabular-nums text-ink-soft">{r.count} orders</span>
+              {canMoney && <span className="font-semibold tabular-nums">{rupees(r.sum)}</span>}
+            </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No real paid orders in the last {days} days.</p>}
         </section>
         <section className="panel overflow-hidden">
           <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent buyers — open full profile</h2>
@@ -79,7 +101,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
               <Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link>
               <span className="text-ink-soft">{o.itemName}</span>
               {canMoney && <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}{o.testMode ? " · test" : ""}</span>}
-            </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No buyers yet in the last {days} days.</p>}
+            </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No real buyers yet in the last {days} days.</p>}
         </section>
       </div>
       <section className="panel mt-4 px-4 py-4" aria-label="Subscriptions and renewals">

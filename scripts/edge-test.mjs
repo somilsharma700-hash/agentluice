@@ -147,7 +147,7 @@ async function main() {
   // Admin routes blocked for clients
   for (const p of ["/admin", "/admin/crm", "/admin/catalog", "/admin/users"]) {
     const rr = await req(A, p);
-    ok(`client blocked from ${p}`, loc(rr).includes("/dashboard"), loc(rr));
+    ok(`client blocked from ${p}`, loc(rr).includes("/login") && decodeURIComponent(loc(rr)).includes("signed in as a client"), loc(rr));
   }
   summary();
 }
