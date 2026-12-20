@@ -69,5 +69,8 @@ check("no dead #team nav entry", !read("src/app/admin/layout.tsx").includes("#te
 check("admin nav four groups + Overview label", ["Workspace","Operations","Business","Management"].every((g) => read("src/components/admin-nav.tsx").includes(`title: "${g}"`)) && read("src/components/admin-nav.tsx").includes('label: "Overview"') && read("src/app/admin/page.tsx").includes(">Overview</h1>"));
 check("reset mail per-email cap", read("src/lib/actions.ts").includes("reset-mail:"));
 check("login password max length", read("src/lib/actions.ts").includes("password.length <= 128"));
+check("health detail requires cron secret", read("src/app/api/health/route.ts").includes("detailAuthorised") && read("src/app/api/health/route.ts").includes("timingSafeEqual"));
+check("funnel body capped before parse", read("src/app/api/funnel/route.ts").includes("total > 1024") && read("src/app/api/funnel/route.ts").includes("body?.page"));
+check("malformed Origin cannot 500 media/notifications", !read("src/app/api/media/route.ts").includes("new URL(origin).host !==") && !read("src/app/api/notifications/read/route.ts").includes("new URL(origin).host !=="));
 console.log(`\nsecurity-regression: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

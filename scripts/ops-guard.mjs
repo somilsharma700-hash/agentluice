@@ -69,7 +69,7 @@ if (expected) {
     const j = await r.json();
     t(`live health ok (${base})`, r.ok && j.ok === true);
     t(`live version ${j.version} == expected ${expected.slice(0, 7)}`, j.version === expected.slice(0, 7));
-    console.log(`live warnings: ${JSON.stringify(j.warnings ?? [])}`);
+    t("public health leaks no warnings/jobs detail", !("warnings" in j) && !("jobs" in j));
   } catch (e) { t(`live health fetch (${e.message})`, false); }
 }
 console.log(`ops-guard: ${pass}/${pass + fail}`);

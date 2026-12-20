@@ -14,7 +14,9 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ ok: false }, { status: 401 });
   if (mustChangePasswordBlocked(user)) return NextResponse.json({ ok: false, error: "Change your temporary password first." }, { status: 403 });
   const origin = req.headers.get("origin");
-  if (origin && new URL(origin).host !== req.headers.get("host"))
+  let originHost = "";
+  try { originHost = origin ? new URL(origin).host : ""; } catch { return NextResponse.json({ ok: false }, { status: 403 }); }
+  if (origin && originHost !== req.headers.get("host"))
     return NextResponse.json({ ok: false }, { status: 403 });
   if (!(await reserveCap(`media:${user.id}`, 30, 3600000, true)))
     return NextResponse.json({ ok: false, error: "Too many uploads this hour." }, { status: 429 });

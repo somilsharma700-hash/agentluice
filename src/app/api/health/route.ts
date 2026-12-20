@@ -1,9 +1,21 @@
 import { NextResponse } from "next/server";
+import { timingSafeEqual } from "crypto";
 import { db, isPostgres } from "@/lib/db";
 export const dynamic = "force-dynamic";
-// Health check for uptime monitors: DB reachable + queue depth. No user
-// data, no secrets. 503 when the database does not answer.
-export async function GET() {
+// Health check for uptime monitors. Public response is minimal (ok +
+// version + latency): config warnings and queue depth are operational
+// detail an unauthenticated caller must not learn, and computing them
+// cost five DB queries per public hit. Detail requires the cron secret
+// as a Bearer token (same credential as /api/jobs/run).
+// 503 when the database does not answer.
+function detailAuthorised(req: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return false;
+  const given = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
+  const a = Buffer.from(given), b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+export async function GET(req: Request) {
   const started = Date.now();
   if (process.env.NODE_ENV === "production" && !isPostgres && process.env.ALLOW_SQLITE_PREVIEW !== "1")
     return NextResponse.json(
@@ -11,6 +23,10 @@ export async function GET() {
       { status: 503, headers: { "cache-control": "no-store" } });
   try {
     await db.$queryRaw`SELECT 1`;
+    if (!detailAuthorised(req))
+      return NextResponse.json(
+        { ok: true, version: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7), latencyMs: Date.now() - started },
+        { headers: { "cache-control": "no-store" } });
     const [queued, dead, parked, due] = await Promise.all([
       db.job.count({ where: { status: "QUEUED" } }).catch(() => -1),
       db.job.count({ where: { status: "DEAD" } }).catch(() => -1),
