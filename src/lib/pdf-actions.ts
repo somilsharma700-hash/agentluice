@@ -87,13 +87,13 @@ async function makeOrder(
   return order;
 }
 
-/* ---------- Inquiry ---------- */
+/* ---------- Enquiry ---------- */
 
 export async function inquiryAction(fd: FormData) {
   if (str(fd, "website")) redirect("/contact?sent=1"); // honeypot: silently drop bots
   const name = str(fd, "name").slice(0, 80), email = str(fd, "email").toLowerCase().slice(0, 160);
   if (fd.get("consent") !== "on")
-    redirect(err("/contact", "Please tick the consent box so we may contact you about this inquiry."));
+    redirect(err("/contact", "Please tick the consent box so we may contact you about this enquiry."));
   if (name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
     redirect(err("/contact", "Please enter your name and a valid email."));
   const key = idem(fd);
@@ -105,7 +105,7 @@ export async function inquiryAction(fd: FormData) {
     db.event.count({ where: { type: "inquiry-ip", detail: ip, createdAt: { gte: since } } }),
   ]);
   if (byEmail >= 5 || (ip && recent >= 20))
-    redirect(err("/contact", "Too many inquiries in the last hour. Please wait a little."));
+    redirect(err("/contact", "Too many enquiries in the last hour. Please wait a little."));
   const interest = ["Website", "WhatsApp", "Social Media", "Ads", "GEO / AI", "General"].includes(str(fd, "interest"))
     ? str(fd, "interest") : "General";
   // Never auto-link by email alone: the sender has not proven they own it.
@@ -117,11 +117,11 @@ export async function inquiryAction(fd: FormData) {
       interest, message: str(fd, "message").slice(0, 1000),
     },
   }).catch(async () => key ? db.lead.findFirst({ where: { idemKey: key, email } }) : null);
-  if (!lead) redirect(err("/contact", "We could not save your inquiry. Please try again."));
-  await audit("inquiry", "lead-create", lead!.id);
-  await emitEvent("inquiry", undefined, interest);
+  if (!lead) redirect(err("/contact", "We could not save your enquiry. Please try again."));
+  await audit("enquiry", "lead-create", lead!.id);
+  await emitEvent("enquiry", undefined, interest);
   if (ip) await emitEvent("inquiry-ip", undefined, ip);
-  await queueTeamEmail(`New inquiry: ${interest}`, `${name} (${email}) — ${str(fd, "business")}\n${str(fd, "message").slice(0, 500)}`);
+  await queueTeamEmail(`New enquiry: ${interest}`, `${name} (${email}) — ${str(fd, "business")}\n${str(fd, "message").slice(0, 500)}`);
   redirect("/contact?sent=1");
 }
 

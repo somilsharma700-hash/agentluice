@@ -72,7 +72,7 @@ export async function signupAction(fd: FormData) {
     redirect(signupErr("We could not create an account with those details. If you already have an account, log in instead."));
   }
   await recordAttempt(email, "SIGNUP", true);
-  // Earlier inquiries are NOT auto-linked: email is unverified at signup,
+  // Earlier enquiries are NOT auto-linked: email is unverified at signup,
   // so linking would let anyone inherit another person's leads.
   await audit(email, "signup", "", user!.id);
   await emitEvent("signup", user!.id);
@@ -115,7 +115,11 @@ export async function loginAction(fd: FormData) {
   });
   // Always run a bcrypt comparison (dummy hash for unknown emails) so the
   // response time does not reveal whether the account exists.
-  const passwordOk = await verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
+  // Passwords are capped at 128 chars when set; anything longer can never
+  // match, so skip bcrypt (CPU DoS guard) but keep the same error/timing shape.
+  const passwordOk = password.length <= 128
+    ? await verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH)
+    : (await verifyPassword(password.slice(0, 128), DUMMY_PASSWORD_HASH), false);
   if (!user || user.disabled || !passwordOk) {
     await recordAttempt(email, "LOGIN", false);
     redirect(err("/login", "Email or password is incorrect.") + (next ? `&next=${encodeURIComponent(next)}` : ""));
@@ -173,6 +177,10 @@ export async function forgotAction(fd: FormData) {
   const email = str(fd, "email").toLowerCase();
   if (await rateLimited(email, "RESET", 5, 60)) redirect("/forgot?sent=1");
   await recordAttempt(email, "RESET", false);
+  // Per-email mail cap regardless of source IP: rotating IPs must not be
+  // able to bomb one inbox with reset mail. Response stays identical.
+  const { reserveCap } = await import("./ratelimit");
+  if (!(await reserveCap(`reset-mail:${email}`, 3, 3600000, true))) redirect("/forgot?sent=1");
   const user = await db.user.findUnique({ where: { email }, select: { id: true, disabled: true } });
   let devLink = "";
   if (user && !user.disabled) {

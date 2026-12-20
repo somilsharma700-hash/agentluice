@@ -13,7 +13,7 @@ export const PROFILE_PURPOSE_LABELS: Record<ProfilePurpose, string> = {
   support: "Support — helping this client with a problem",
   delivery: "Delivery — setting up or delivering their service",
   billing: "Billing — orders, invoices or a payment question",
-  sales: "Sales — following up an inquiry or upgrade",
+  sales: "Sales — following up an enquiry or upgrade",
   "account-review": "Account review — checking the account overall",
 };
 

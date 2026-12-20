@@ -149,7 +149,7 @@ export default async function ClientProfile({
   const allStats: [string, string, string][] = [
     ["Active services", String(activeSubs.length), activeSubs.map((s) => s.plan.name).join(", ") || "No active plan"],
     ["Paid total (real payments)", rupees(paidTotal),
-      testTotal > 0 ? `${rupees(testTotal)} in payment not takens excluded · ${c._count.orders} orders` : `${c._count.orders} orders in total`],
+      testTotal > 0 ? `${rupees(testTotal)} in test payments excluded · ${c._count.orders} orders` : `${c._count.orders} orders in total`],
     ["Websites", String(c.sites.length), `${c.sites.filter((s) => s.status === "PUBLISHED").length} published`],
     ["Open tickets", String(openTickets), `${c._count.tickets} tickets in total`],
   ];
@@ -509,7 +509,7 @@ export default async function ClientProfile({
 
       {can(role, "leads:view") && (purpose === "sales" || purpose === "account-review") && (
         <section className="panel mt-4 p-4">
-          <h2 className={h2}>Leads & inquiries <span className="text-ink-soft tabular-nums">({leads.length})</span></h2>
+          <h2 className={h2}>Leads & enquiries <span className="text-ink-soft tabular-nums">({leads.length})</span></h2>
           {leads.length ? (
             <Table className={dense}>
               <thead><tr><Th>Lead</Th><Th>Message</Th><Th>Status / assign / notes</Th></tr></thead>
@@ -535,7 +535,7 @@ export default async function ClientProfile({
                 </tr>))}
               </tbody>
             </Table>
-          ) : <p className={empty}>No inquiry from this client&apos;s email.</p>}
+          ) : <p className={empty}>No enquiry from this client&apos;s email.</p>}
         </section>
       )}
 

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
  * slug fallback; the product brand is AgentLuice. Set APP_URL when a
  * real AgentLuice domain starts serving. */
 export function siteUrl(): string {
-  return (process.env.APP_URL ?? "https://agentluice.vercel.app").replace(/\/$/, "");
+  return (process.env.APP_URL ?? "https://agentluice-six.vercel.app").replace(/\/$/, "");
 }
 
 const OG_IMAGE = {

@@ -104,7 +104,7 @@ export async function SiteFooter() {
               {phone && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`tel:${phone.replace(/[\s()-]/g, "")}`}>Call {phone}</a>}
               {email && <a className="inline-flex min-h-9 items-center hover:text-accent-deep" href={`mailto:${email}`}>{email}</a>}
             </p>
-          ) : <p className="mt-3 text-sm text-ink-soft">Questions? <Link href="/contact" className="font-semibold text-accent-deep underline">Send an inquiry</Link> — our team replies.</p>}
+          ) : <p className="mt-3 text-sm text-ink-soft">Questions? <Link href="/contact" className="font-semibold text-accent-deep underline">Send an enquiry</Link> — our team replies.</p>}
         </div>
         <nav aria-label="Product" className={col}><p className={head}>Product</p>
           <Link href="/builder">Website Builder</Link><Link href="/templates">Templates</Link><Link href="/plans">Plans</Link><Link href="/site/demo">Demo website</Link>

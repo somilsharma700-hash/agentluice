@@ -53,7 +53,7 @@ export function SupportBand({
           hasDirect
             ? dark ? "text-paper underline underline-offset-4 hover:text-brass-soft" : "text-accent-deep underline underline-offset-4"
             : dark ? "bg-paper text-ink hover:bg-brass-soft" : "bg-accent text-white hover:bg-accent-deep")}>
-        Send an inquiry <ArrowRight size={15} aria-hidden />
+        Send an enquiry <ArrowRight size={15} aria-hidden />
       </Link>
     </div>
   );
@@ -63,7 +63,7 @@ export function SupportBand({
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink-soft">
           <span className="font-semibold text-ink">Questions before you buy? Talk to us first.</span>{" "}
-          <span>Send an inquiry and our team will get back to you.</span>
+          <span>Send an enquiry and our team will get back to you.</span>
           {contact.supportHours && <span> Support hours: {contact.supportHours}.</span>}
         </p>
         {actions}

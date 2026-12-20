@@ -37,7 +37,7 @@ export default function Page() {
             <p className="rise rise-3 mt-8 border-t border-line pt-5 text-sm text-ink-soft">
               Something else on your mind?{" "}
               <Link href="/contact" className="group inline-flex min-h-11 items-center gap-0.5 font-semibold text-accent-deep">
-                Send an inquiry
+                Send an enquiry
                 <ArrowUpRight size={14} aria-hidden className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </p>

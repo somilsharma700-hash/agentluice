@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   },
   experimental: { optimizePackageImports: ["lucide-react"] },
   // Ship seeded template DB with server bundle for preview (/tmp copy).
-  // The repository/Vercel slug remains "agentluice"; product name is Louis Agent.
+  // The repository/Vercel slug remains "agentluice"; product name is AgentLuice.
   outputFileTracingIncludes: { "/**": ["./prisma/preview-seed.db"] },
   async redirects() {
     return [

@@ -29,7 +29,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
       select: {
         id: true, name: true, email: true, phone: true, disabled: true, createdAt: true, emailVerifiedAt: true,
         subscriptions: { select: { status: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
-        orders: { where: { status: "PAID", testMode: false }, select: { amountPaise: true } }, // real payments only; payment not takens are not revenue
+        orders: { where: { status: "PAID", testMode: false }, select: { amountPaise: true } }, // real payments only; test payments are not revenue
         _count: { select: { sites: true, tickets: true, domains: true } },
       },
     }),
@@ -61,7 +61,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
           Open any client for their full profile — services, orders, invoices, websites,
           domains, support, leads and timeline, with actions on every record.
-          Paid totals count real payments only — payment not takens are excluded.
+          Paid totals count real payments only — test payments are excluded.
           {" "}{activeCount} active plan{activeCount === 1 ? "" : "s"} right now.
         </p>
       </div>

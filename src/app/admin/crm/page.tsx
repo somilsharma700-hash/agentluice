@@ -151,7 +151,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Eyebrow>Admin · CRM</Eyebrow>
         <h1 className="display-md mt-2">CRM — leads, orders, delivery</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Every inquiry and order from the website lands here. Confirm payments, deliver services,
+          Every enquiry and order from the website lands here. Confirm payments, deliver services,
           manage domains and send deliverables for client approval from this screen. Open any client name for their full profile, or work the <Link href="/admin/delivery" className="font-semibold text-accent-deep underline">delivery board</Link>.
         </p>
       </div>
@@ -181,7 +181,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </nav>
 
       <section id="leads" className="panel mt-4 scroll-mt-44 sm:scroll-mt-36 p-4">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Leads & inquiries <span className="text-ink-soft tabular-nums">({leadTotal})</span></h2>
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Leads & enquiries <span className="text-ink-soft tabular-nums">({leadTotal})</span></h2>
         <FilterChips param="ls" current={ls} params={params} anchor="leads" options={[
           ["", "All", totalOf(leadByStatus)],
           ["NEW", "New", countOf(leadByStatus, "NEW")],

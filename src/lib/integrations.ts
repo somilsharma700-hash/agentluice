@@ -8,12 +8,12 @@
 //   AI:        AI_API_KEY, AI_PROVIDER_URL, AI_MODEL
 //   Registrar: REGISTRAR_API_KEY, REGISTRAR_PROVIDER (adapter below)
 //   WhatsApp:  WHATSAPP_BSP_TOKEN, WHATSAPP_PHONE_NUMBER_ID (adapter below)
-//   App URL:   APP_URL (public base URL, e.g. https://agentluice.vercel.app)
+//   App URL:   APP_URL (public base URL, e.g. https://agentluice-six.vercel.app)
 import { createHmac, timingSafeEqual } from "crypto";
 import { db } from "./db";
 
 export const appUrl = () =>
-  (process.env.APP_URL ?? "https://agentluice.vercel.app").replace(/\/$/, "");
+  (process.env.APP_URL ?? "https://agentluice-six.vercel.app").replace(/\/$/, "");
 
 /* ---------- Razorpay (payments) ---------- */
 export const razorpayConfigured = () =>

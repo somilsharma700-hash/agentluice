@@ -1,10 +1,10 @@
-# Louis Agent
+# AgentLuice
 
 Websites, WhatsApp, social media, ads and GEO / AI for local businesses —
 monthly or yearly plans, a template-first website builder, domain setup,
 a client dashboard (services marked Active / Upgrade) and an admin CRM.
 
-Live: https://agentluice.vercel.app · Repository slug: `agentluice`
+Live: https://agentluice-six.vercel.app · Repository slug: `agentluice`
 
 ## What works
 
@@ -20,7 +20,7 @@ Live: https://agentluice.vercel.app · Repository slug: `agentluice`
   sections, per-template suggestion cards, manual edits preserved across
   regeneration, draft vs published versions, publish/unpublish, premium
   template purchase gate.
-- **Domain**: reserve a Louis Agent address, save a domain choice for
+- **Domain**: reserve an AgentLuice address, save a domain choice for
   registration in the client's name, or connect an own domain with real DNS
   record values, copy buttons and automatic DNS verification.
 - **Client dashboard**: services Active/Upgrade with prices, domain, builder,
@@ -78,7 +78,7 @@ npm run build
 npm run test:smoke      # public pages
 npm run test:pdf-flow   # full client + admin journey
 npm run test:edge       # edge cases: idempotency, expiry, ownership, copy gates
-BASE_URL=https://agentluice.vercel.app npm run test:smoke
+BASE_URL=https://agentluice-six.vercel.app npm run test:smoke
 ```
 
 ## Docs

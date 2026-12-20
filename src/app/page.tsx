@@ -8,11 +8,11 @@ import { pageMetadata, organizationJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/json-ld";
 export const revalidate = 60;
 export const metadata = pageMetadata({
-  title: "AgentLuice — Website, WhatsApp, social media and ads for local businesses",
+  title: "AgentLuice — Website, WhatsApp, Social Media and Ads for local businesses",
   description: "For salons, restaurants, gyms, clinics and local shops in India. Website from ₹999/month, WhatsApp, social media and ads from one dashboard. Monthly or yearly, cancel anytime.",
   path: "/",
   ogTitle: "AgentLuice — your business online, from ₹999/month",
-  ogDescription: "Website, WhatsApp, social media and ads for Indian local businesses, managed from one dashboard.",
+  ogDescription: "Website, WhatsApp, Social Media and Ads for Indian local businesses, managed from one dashboard.",
 });
 
 /* Home — B Minimal SaaS (white/blue, Inter). Section order follows the

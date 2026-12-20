@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: "Contact — AgentLuice",
-  description: "Send an inquiry about AgentLuice Website, WhatsApp, Social Media, Ads or GEO / AI plans for your local business.",
+  description: "Send an enquiry about AgentLuice Website, WhatsApp, Social Media, Ads or GEO / AI plans for your local business.",
   path: "/contact",
 });
 
@@ -29,13 +29,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <div className="md:col-span-5">
           <div className="md:sticky md:top-28">
             <Eyebrow rule className="rise">Contact</Eyebrow>
-            <h1 className="display-lg rise rise-1 mt-6">Send an inquiry</h1>
+            <h1 className="display-lg rise rise-1 mt-6">Send an enquiry</h1>
             <p className="lede rise rise-2 mt-5 max-w-md">
-              Tell us about your business and the service you are interested in. Your inquiry reaches our team, and we will get back to you.
+              Tell us about your business and the service you are interested in. Your enquiry reaches our team, and we will get back to you.
             </p>
             <ol className="rise rise-3 mt-10 max-w-md">
               {[
-                "Your inquiry reaches our team — no account or payment needed to ask.",
+                "Your enquiry reaches our team — no account or payment needed to ask.",
                 "We reply on the phone or WhatsApp number you share, with the right plan and the full price.",
                 "You approve before anything starts. Nothing is charged without your confirmation.",
               ].map((x, i) => (
@@ -71,7 +71,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <div className="md:col-span-7">
           <div className="space-y-3">
             {sp.error && <Notice tone="err">{sp.error}</Notice>}
-            {sp.sent && <Notice>Thank you — your inquiry has reached our team.</Notice>}
+            {sp.sent && <Notice>Thank you — your enquiry has reached our team.</Notice>}
           </div>
           <div className="panel mt-2 p-6 sm:p-9">
             <ContactForm action={inquiryAction} />

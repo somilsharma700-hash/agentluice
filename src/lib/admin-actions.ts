@@ -118,7 +118,7 @@ export async function adminClientNoteAction(fd: FormData) {
   redirect(`${to}?notice=${encodeURIComponent("Note added to this client's timeline.")}`);
 }
 
-/** Manually add a lead (phone/walk-in inquiry) — leads:create. */
+/** Manually add a lead (phone/walk-in enquiry) — leads:create. */
 export async function adminCreateLeadAction(fd: FormData) {
   const admin = await requirePermission("leads:create");
   const name = str(fd, "name").slice(0, 80);

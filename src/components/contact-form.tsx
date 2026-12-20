@@ -77,11 +77,11 @@ export function ContactForm({ action }: { action: (formData: FormData) => Promis
             aria-invalid={errors.consent ? true : undefined}
             aria-describedby={errors.consent ? "c-consent-error" : undefined}
             className="mt-0.5 h-4 w-4 shrink-0 accent-[#2563eb]" {...register("consent")} />
-          <span>You may contact me about this inquiry by phone, WhatsApp or email.</span>
+          <span>You may contact me about this enquiry by phone, WhatsApp or email.</span>
         </label>
         {errors.consent && <p id="c-consent-error" className={errCls} role="alert">{errors.consent.message}</p>}
       </div>
-      <SubmitButton pendingLabel="Sending…">Send inquiry</SubmitButton>
+      <SubmitButton pendingLabel="Sending…">Send enquiry</SubmitButton>
     </form>
   );
 }

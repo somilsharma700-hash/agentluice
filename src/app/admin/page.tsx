@@ -104,7 +104,7 @@ export default async function AdminOverview() {
   const stats: { title: string; value: string; sub: string; delta: { text: string; up: boolean } | null }[] = [
     { title: "Leads (7 days)", value: String(leads7), sub: `${leads30} in 30 days · ${newLeads} new`, delta: delta(leads7, leadsPrev7, "7 days") },
     { title: "Orders (30 days)", value: String(orders30), sub: `${pendingOrders} pending payment`, delta: delta(orders30, ordersPrev30, "30 days") },
-    { title: "Revenue (30 days)", value: rupees(revenue30), sub: `${paidOrders.length} real paid orders · payment not takens excluded`, delta: delta(revenue30, revenuePrev30, "30 days") },
+    { title: "Revenue (30 days)", value: rupees(revenue30), sub: `${paidOrders.length} real paid orders · test payments excluded`, delta: delta(revenue30, revenuePrev30, "30 days") },
     { title: "MRR (real paid plans)", value: rupees(mrr),
       sub: testSubs > 0
         ? `${realPaidSubs} real paid · ${testSubs} test activation${testSubs === 1 ? "" : "s"} excluded`

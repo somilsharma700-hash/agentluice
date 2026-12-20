@@ -1,6 +1,6 @@
 "use server";
 /* Visitor enquiry from a published customer site -> admin CRM lead,
-   linked to the site owner. Same anti-spam shape as /contact inquiry:
+   linked to the site owner. Same anti-spam shape as /contact enquiry:
    honeypot, consent, idempotency, per-phone + per-IP hourly caps. */
 import { redirect } from "next/navigation";
 import { db, safeJson, audit, emitEvent } from "@/lib/db";
