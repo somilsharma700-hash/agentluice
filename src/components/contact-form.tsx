@@ -10,7 +10,11 @@ const schema = z.object({
   name: z.string().min(2, "Please enter your name."),
   email: z.string().email("Please enter a valid email address."),
   phone: z.string().trim().max(20, "That phone number looks too long.")
-    .refine((v) => !v || /^[+0-9][0-9 ()-]{6,19}$/.test(v), "Please enter a valid phone / WhatsApp number.")
+    .refine((v) => {
+      if (!v) return true;
+      const d = v.replace(/[\s()-]/g, "").replace(/^\+91/, "").replace(/^91(?=\d{10}$)/, "");
+      return /^[6-9]\d{9}$/.test(d);
+    }, "Enter a 10-digit mobile number starting with 6–9 (with or without +91).")
     .optional(),
   business: z.string().optional(),
   interest: z.string().optional(),

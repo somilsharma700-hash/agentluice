@@ -5,6 +5,7 @@ import { rupees } from "@/lib/catalog";
 import { label, ORDER_LABEL, INVOICE_LABEL, fmtDate } from "@/lib/status";
 import { Badge, EmptyState, Notice, Table, Th, Td, buttonVariants } from "@/components/ui";
 import { resumePendingOrderAction, cancelPendingOrderAction } from "@/lib/pdf-actions";
+export const metadata = { title: "Orders & invoices — AgentLuice" };
 export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const user = await requireUser();

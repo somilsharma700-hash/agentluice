@@ -7,6 +7,7 @@ import { adminTaskAction, adminDeliverableWrapAction } from "@/lib/admin-actions
 import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
 import { AdminSearch } from "@/components/admin-controls";
 import { ci } from "@/lib/search";
+export const metadata = { title: "Delivery — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 
 const sel = "max-w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";

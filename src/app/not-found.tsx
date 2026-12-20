@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui";
 
+export const metadata = { title: "Page not found — AgentLuice" };
+
 export default function NotFound() {
   return (
     <div className="relative mx-auto max-w-2xl py-12 text-center sm:py-10">

@@ -10,6 +10,7 @@ import { aiCopyConfigured } from "@/lib/integrations";
 import { Badge, Notice, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { SitePreview, SAMPLE_PHOTO, TEMPLATE_PHOTO, demoContent, sampleServices, sampleBusiness } from "@/components/site-preview";
+export const metadata = { title: "Website builder — AgentLuice" };
 export const dynamic = "force-dynamic";
 
 function StepRail({ current }: { current: number }) {

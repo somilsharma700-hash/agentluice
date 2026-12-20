@@ -10,6 +10,7 @@ import {
 } from "@/lib/integrations";
 import { Badge, buttonVariants, MetaLabel } from "@/components/ui";
 import { mrrPaise, demoMrrPaise, isRealPaidSub, isDemoPaidSub, isRealPaid, isDemoPaid, realPaidTotal, demoPaidTotal } from "@/lib/revenue";
+export const metadata = { title: "Overview — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverview() {

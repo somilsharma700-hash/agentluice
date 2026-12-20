@@ -37,6 +37,9 @@ for (const slug of ["website", "whatsapp", "social", "ads", "geo"])
 guard("/plans numbering 01-05", ["01", "02", "03", "04", "05"].every((n) => plansHtml.includes(`>${n}<`)));
 guard("/plans no invented bundles", !/Growth|Complete/.test(plansHtml.replace(/Complete payment/g, "")));
 const templatesHtml = await (await fetch(BASE + "/templates")).text();
+guard("/templates see-all control prominent", /See all \d+ templates/.test(templatesHtml));
+const geoHtml = await (await fetch(BASE + "/geo")).text();
+guard("/geo H1 plain, not old DB tagline", geoHtml.includes("Be found correctly on Google and in AI answers") && !geoHtml.includes("Help search and AI tools describe your business correctly"));
 guard("/templates premium price on card", /Premium · ₹[\d,]+ one-time/.test(templatesHtml));
 guard("/templates included label on card", templatesHtml.includes("Included with Website plan"));
 const loginGuardHtml = await (await fetch(BASE + "/login")).text();

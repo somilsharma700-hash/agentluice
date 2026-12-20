@@ -147,12 +147,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <div className="border-t border-line pt-3 text-[13px] leading-relaxed">
                   <dt className="font-semibold text-ink">Next in your checkout queue</dt>
                   <dd className="mt-1">{queued.map((q) => `${q.name} · ${rupees(billing === "YEARLY" ? q.yearlyPaise : q.monthlyPaise)}`).join("  →  ")}
-                    <span className="block text-ink-soft">After this payment you go straight to {queued[0].name} checkout. Each service is paid and invoiced separately; you can stop after any step.</span>
+                    <span className="block text-ink-soft">After this step you go straight to {queued[0].name} checkout. Each service is invoiced separately; you can stop after any step, or remove a queued service below.</span>
                     <span className="mt-1.5 block font-semibold text-ink tabular-nums">Total for all {queued.length + 1} steps: {rupees(dueTodayPaise + queuedTotalPaise)}{templateDuePaise > 0 ? `, plus ${rupees(templatePayablePaise)} template at publish` : ""}.</span>
+                    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                      {queued.map((q) => (
+                        <Link key={q.slug} href={`/checkout?plan=${plan!.slug}&billing=${billing}${template ? `&template=${template.slug}` : ""}${queueParam(queue.filter((x) => x !== q.slug))}`}
+                          className="font-semibold text-accent-deep underline underline-offset-2">Remove {q.name}</Link>
+                      ))}
+                    </span>
                   </dd>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3"><dt className="font-semibold text-ink">{payMode === "confirm-only" ? "Order total — nothing charged today" : "Due today — this step"}</dt><dd className="text-2xl leading-none font-semibold tracking-tight text-ink tabular-nums">{rupees(dueTodayPaise)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3"><dt className="font-semibold text-ink">{payMode === "gateway" ? "Due today — this step" : "Order total — no payment taken on this page today"}</dt><dd className="text-2xl leading-none font-semibold tracking-tight text-ink tabular-nums">{rupees(dueTodayPaise)}</dd></div>
             </dl>
             {user ? (
               <form action={checkoutPlanAction} className="mt-5">
@@ -187,7 +193,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 : ""}
                 Cancel any time; your invoice appears in your dashboard.</span>
             </p>
-            <p className="mt-3 text-[13px] font-medium text-ink-soft">{payMode === "gateway" ? "Payment method: UPI, cards and netbanking via Razorpay." : payMode === "instant" ? "Payment method: confirm here and your service starts — no card details are asked on this page." : "Payment method: nothing is charged on this page; our team shares the payment step next."}</p>
+            <p className="mt-3 text-[13px] font-medium text-ink-soft">{payMode === "gateway" ? "Payment method: UPI, cards and netbanking via Razorpay." : payMode === "instant" ? "Payment: no payment is taken on this page today and no card details are asked. Confirm to start; your invoice appears in your dashboard." : "Payment method: nothing is charged on this page; our team shares the payment step next."}</p>
             <PaymentMarks configured={razorpayConfigured()} />
             <p className="mt-3 text-xs leading-relaxed text-ink-soft">
               {payMode === "confirm-only" ? "By confirming you agree to our" : "By paying you agree to our"} <Link href="/terms" className="underline tap-inline underline-offset-2">terms</Link>. Cancel any time from your dashboard; the plan stays active until the end of the paid period. If we cannot deliver a service you paid for, we refund it in full.

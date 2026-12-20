@@ -5,6 +5,7 @@ import { PAGE_SIZE, parsePage } from "@/lib/admin-metrics";
 import { AdminSearch, AdminPagination } from "@/components/admin-controls";
 import { Table, Th, Td, Eyebrow } from "@/components/ui";
 import { adminRequeueJobAction } from "@/lib/pdf-actions";
+export const metadata = { title: "Audit log — AgentLuice Admin" };
 
 export default async function AdminAudit({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const admin = await requirePermission("audit:view");

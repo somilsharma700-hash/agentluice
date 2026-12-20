@@ -6,6 +6,7 @@ import { rupees } from "@/lib/catalog";
 import { Eyebrow, MetaLabel } from "@/components/ui";
 import { ArrowUpRight } from "lucide-react";
 import { isRealPaid, isDemoPaid, isDemoOrder, realPaidTotal, demoPaidTotal } from "@/lib/revenue";
+export const metadata = { title: "Analytics — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 export default async function Analytics({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   // Server-side gate (doc 122): analytics aggregates are Owner/Admin/

@@ -7,6 +7,7 @@ import { adminPlanPriceAction, adminTemplateAction, adminTemplateCreateAction } 
 import { Badge, Notice, inputCls, btnCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
 import { StepUpField } from "@/components/mfa-bits";
 import { AdminSearch } from "@/components/admin-controls";
+export const metadata = { title: "Plans & templates — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const admin = await requirePermission("catalog:view");

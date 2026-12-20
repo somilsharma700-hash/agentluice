@@ -20,6 +20,7 @@ import { StepUpField } from "@/components/mfa-bits";
 import { ConfirmButton } from "@/components/admin-confirm";
 import { adminCreateLeadAction } from "@/lib/admin-actions";
 import { HashScroll } from "@/components/hash-scroll";
+export const metadata = { title: "CRM — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 const sel = "max-w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
 const dense = "crm-cards mt-2 text-[13px] [&_td]:py-1.5 [&_th]:py-1.5";

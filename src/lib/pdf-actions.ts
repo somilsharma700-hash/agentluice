@@ -97,6 +97,13 @@ async function makeOrder(
   return order;
 }
 
+/* Indian mobile: 10 digits starting 6-9, optional +91/91 prefix.
+   Returns normalised +91XXXXXXXXXX or null. */
+export function indianMobile(raw: string): string | null {
+  const d = raw.replace(/[\s()-]/g, "").replace(/^\+91/, "").replace(/^91(?=\d{10}$)/, "");
+  return /^[6-9]\d{9}$/.test(d) ? `+91${d}` : null;
+}
+
 /* ---------- Enquiry ---------- */
 
 export async function inquiryAction(fd: FormData) {
@@ -106,6 +113,10 @@ export async function inquiryAction(fd: FormData) {
     redirect(err("/contact", "Please tick the consent box so we may contact you about this enquiry."));
   if (name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
     redirect(err("/contact", "Please enter your name and a valid email."));
+  const phoneRawIn = str(fd, "phone").trim();
+  const phoneNorm = phoneRawIn ? indianMobile(phoneRawIn) : "";
+  if (phoneRawIn && !phoneNorm)
+    redirect(err("/contact", "Please enter a 10-digit mobile number starting with 6–9 (with or without +91)."));
   const key = idem(fd);
   if (key && (await db.lead.findFirst({ where: { idemKey: key, email } }))) redirect("/contact?sent=1");
   const since = new Date(Date.now() - 3600000);
@@ -123,7 +134,7 @@ export async function inquiryAction(fd: FormData) {
   const lead = await db.lead.create({
     data: {
       name, email, userId: null, idemKey: key,
-      phone: str(fd, "phone").slice(0, 20), business: str(fd, "business").slice(0, 120),
+      phone: phoneNorm ?? "", business: str(fd, "business").slice(0, 120),
       interest, message: str(fd, "message").slice(0, 1000),
     },
   }).catch(async () => key ? db.lead.findFirst({ where: { idemKey: key, email } }) : null);

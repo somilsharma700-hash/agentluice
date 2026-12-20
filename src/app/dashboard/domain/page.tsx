@@ -6,6 +6,7 @@ import { HONEST } from "@/lib/status";
 import { appUrl } from "@/lib/integrations";
 import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, Eyebrow } from "@/components/ui";
 import { CopyButton, IdemField, SubmitButton } from "@/components/client-bits";
+export const metadata = { title: "Domain setup — AgentLuice" };
 export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const user = await requireUser();

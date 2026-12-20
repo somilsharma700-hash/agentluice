@@ -6,11 +6,23 @@ import { SERVICE_SIDEBAR, rupees } from "@/lib/catalog";
 import { isActive, inGrace, subState, label, ORDER_LABEL, DOMAIN_LABEL, TASK_LABEL, fmtDate } from "@/lib/status";
 import { Badge, EmptyState, Notice, buttonVariants, MetaLabel } from "@/components/ui";
 import { reportPeriod } from "@/lib/report-period";
+export const metadata = { title: "Dashboard — AgentLuice" };
 export const dynamic = "force-dynamic";
 // One icon per service; GEO/AI is AI-answer visibility, so Sparkles —
 // not a template/layout glyph.
 const SERVICE_ICON: Record<string, typeof Globe> = {
   website: Globe, whatsapp: MessageCircle, social: Share2, ads: Megaphone, geo: Sparkles,
+};
+
+// Plain explain-before-checkout copy for services not bought yet:
+// what it does, and what happens after buying — stated before the
+// checkout door, no sales language. Timings match catalogue.
+const SERVICE_EXPLAIN: Record<string, { does: string; after: string }> = {
+  website: { does: "Your business website, built from a template with your details, services and photos.", after: "After buying, the builder opens in this dashboard: pick a template, add your details, then publish. Domain setup also stays here." },
+  whatsapp: { does: "Bookings and enquiries on your WhatsApp number, with quick replies set up for you.", after: "After buying, we ask for your number details and set it up within 2 business days. Progress shows on its service page here." },
+  geo: { does: "Your name, address, phone and services kept correct on Google and in AI answers. No ranking result is promised.", after: "After buying, we audit how your business appears and correct it — first audit within 5 business days, status on its service page here." },
+  ads: { does: "A local ad campaign on Meta or Google, set up and watched by our team.", after: "After buying, we agree the audience and budget with you. Ad spend is paid to the platform separately — you set the budget." },
+  social: { does: "12 posts and 4 reels a month for Instagram and Facebook, from photos or clips you share.", after: "After buying, we plan the first posts with you. Nothing is published without your approval." },
 };
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const user = await requireUser();
@@ -197,8 +209,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     ? `Your plan ended on ${fmtDate(sub.currentPeriodEnd)}. Renew to restart the service.`
                     : state === "pending-payment"
                       ? "Your order is awaiting payment."
-                      : "Not purchased yet — upgrade any time."}
+                      : SERVICE_EXPLAIN[s.slug]?.does ?? "Not purchased yet."}
               </p>
+              {!active && !grace && state !== "pending-payment" && price.has(s.slug) && (
+                <details className="mt-3 text-sm">
+                  <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-accent-deep">Price and what happens after buying</summary>
+                  <p className="mt-1 leading-relaxed text-ink-soft">
+                    {rupees(price.get(s.slug)!.monthlyPaise)}/month or {rupees(price.get(s.slug)!.yearlyPaise)}/year. {SERVICE_EXPLAIN[s.slug]?.after} Nothing is charged until you confirm at checkout, and the invoice appears in Orders &amp; invoices.
+                  </p>
+                </details>
+              )}
               <div className="mt-4 border-t border-line pt-4">
                 {grace && sub
                   ? <span className="flex flex-wrap gap-2">

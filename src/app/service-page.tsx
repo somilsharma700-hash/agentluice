@@ -288,7 +288,11 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
     <div className="py-8 sm:py-10">
       <div className="rise max-w-3xl">
         <Eyebrow rule>{plan.name} plan</Eyebrow>
-        <h1 className="display-xl mt-6">{plan.tagline}</h1>
+        {/* Plain H1 in code, not plan.tagline: the live DB tagline is
+            still the older "Help search and AI tools describe your
+            business correctly." (doc 136). Keep this override until
+            the DB tagline is updated in admin/catalog to match. */}
+        <h1 className="display-xl mt-6">Be found correctly on Google and in AI answers</h1>
         <p className="lede mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
         <p className="mt-6 text-lg font-semibold tabular-nums">{rupees(plan.monthlyPaise)}<span className="text-sm font-medium text-ink-soft"> / month · or {rupees(plan.yearlyPaise)} / year</span></p>
         <BillingStrip className="mt-6 border-t border-line pt-5 text-ink-faint" />

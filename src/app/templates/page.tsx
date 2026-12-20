@@ -76,9 +76,16 @@ export default async function Templates({ searchParams }: { searchParams: Promis
           <span className="meta-label mr-1 shrink-0">For</span>
           {cats.map(c=>(<Link key={c} href={filterHref(c, sp.tier)} aria-current={sp.category===c?"page":undefined} className={`${buttonVariants({variant:sp.category===c?"ink":"outline",size:"sm"})} shrink-0 rounded-full px-3.5 py-2 whitespace-nowrap`}>{c} · {all.filter(t=>t.category===c && (!sp.tier || t.tier===sp.tier)).length}</Link>))}
         </div>
-        <p className="ml-auto shrink-0 text-sm whitespace-nowrap text-ink-soft" role="status">
-          Showing {visible.length} of {list.length}{list.length !== all.length ? ` · ${all.length} total` : ""}
-        </p>
+        <span className="ml-auto flex shrink-0 items-center gap-3 max-md:order-2 max-md:ml-0">
+          <p className="text-sm whitespace-nowrap text-ink-soft" role="status">
+            Showing {visible.length} of {list.length}{list.length !== all.length ? ` · ${all.length} total` : ""}
+          </p>
+          {list.length > PAGE_SIZE && !showAll && (
+            <Link href={showHref(true)} scroll={false} className={`${buttonVariants({ size: "sm" })} min-h-11 whitespace-nowrap`}>
+              See all {list.length} templates <ArrowRight size={14} aria-hidden />
+            </Link>
+          )}
+        </span>
       </div>
 
       <div className="mt-8 grid items-start gap-x-6 gap-y-12 md:grid-cols-2 lg:gap-x-8 ">
@@ -129,8 +136,9 @@ export default async function Templates({ searchParams }: { searchParams: Promis
           <p className="text-sm text-ink-soft" role="status">
             {showAll ? `All ${list.length} templates shown.` : `${list.length - visible.length} more templates in this list.`}
           </p>
-          <Link href={showHref(!showAll)} scroll={false} className={`${buttonVariants({variant:"outline",size:"md"})} mt-3 min-h-11`}>
-            {showAll ? "Show fewer templates" : `Show all ${list.length} templates`}
+          <Link href={showHref(!showAll)} scroll={false} className={`${buttonVariants({variant: showAll ? "outline" : "primary", size:"md"})} mt-3 min-h-11`}>
+            {showAll ? "Show fewer templates" : `See all ${list.length} templates`}
+            {!showAll && <ArrowRight size={15} aria-hidden />}
           </Link>
         </div>
       )}

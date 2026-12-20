@@ -10,6 +10,7 @@ import { can } from "@/lib/rbac";
 import { btnGhost, Badge, Table, Th, Td, Notice, inputCls, Eyebrow } from "@/components/ui";
 import { StepUpField } from "@/components/mfa-bits";
 import { ConfirmButton } from "@/components/admin-confirm";
+export const metadata = { title: "Users — AgentLuice Admin" };
 
 export default async function AdminUsers({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const admin = await requireAdmin();

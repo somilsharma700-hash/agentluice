@@ -7,6 +7,7 @@ import { isActive, fmtDate } from "@/lib/status";
 import { AdminSearch, AdminPagination } from "@/components/admin-controls";
 import { Badge, Notice, Table, Th, Td, Eyebrow } from "@/components/ui";
 import { realPaidTotal, demoPaidTotal } from "@/lib/revenue";
+export const metadata = { title: "Clients — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 const PAGE = 20;
 

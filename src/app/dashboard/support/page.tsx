@@ -4,6 +4,7 @@ import { supportAction, supportReplyAction } from "@/lib/pdf-actions";
 import { fmtDate, label } from "@/lib/status";
 import { Badge, EmptyState, Notice, inputCls, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
+export const metadata = { title: "Support — AgentLuice" };
 export const dynamic = "force-dynamic";
 const STATUS: Record<string, string> = { OPEN: "Open", REPLIED: "Team replied", RESOLVED: "Resolved" };
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {

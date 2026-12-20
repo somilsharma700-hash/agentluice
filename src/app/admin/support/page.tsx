@@ -7,6 +7,7 @@ import { can } from "@/lib/rbac";
 import { adminSupportReplyAction, adminResolveTicketWrapAction, adminReopenTicketWrapAction, adminTicketTriageAction } from "@/lib/admin-actions";
 import { AdminSearch } from "@/components/admin-controls";
 import { inputCls, btnGhost, Badge, Notice, Eyebrow, MetaLabel } from "@/components/ui";
+export const metadata = { title: "Support — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminSupport({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
