@@ -20,7 +20,11 @@ const notes: [string, string][] = [
 export default async function Plans({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
   const yearly = sp.billing?.toUpperCase() === "YEARLY";
-  const plans = await db.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
+  // Select only rendered fields — full rows bloat the RSC payload.
+  const plans = await db.plan.findMany({
+    where: { active: true }, orderBy: { sortOrder: "asc" },
+    select: { id: true, slug: true, name: true, tagline: true, description: true, monthlyPaise: true, yearlyPaise: true, deliverables: true },
+  });
   const allNotes: [string, string][] = [
     ["Separate charges", "Ad spend and WhatsApp message charges, where they apply, are paid separately and shown before you confirm. They are not part of the plan price."],
     ...notes,

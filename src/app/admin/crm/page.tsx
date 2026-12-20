@@ -107,6 +107,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const ls = pick(sp.ls, ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "CONVERTED", "LOST"]);
   const os = pick(sp.os, ["PENDING_PAYMENT", "PAID", "CANCELLED", "REFUNDED"]);
   const ts = pick(sp.ts, ["SETUP", "IN_PROGRESS", "WAITING_CLIENT", "LIVE"]);
+  // Section split (doc 115 CRM ~587KB): only the active tab queries rows
+  // and renders; nav cards carry counts for the rest. Hash links from
+  // analytics/nav (#orders etc.) are mapped to ?tab= by HashScroll.
+  const tab = pick(sp.tab, ["leads", "orders", "delivery", "deliverables", "domains", "clients"])
+    || (os ? "orders" : ts ? "delivery" : "leads");
   const leadSearch = q ? { OR: [{ name: ci(q) }, { email: ci(q) }, { business: ci(q) }, { phone: ci(q) }] } : {};
   const leadWhere = { ...leadSearch, ...(ls ? { status: ls } : {}) };
   const orderSearch = q ? { OR: [{ itemName: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {};
@@ -119,29 +124,29 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     tasks, taskTotal, domains, domainTotal, deliverables, deliverableTotal, allClients,
     leadByStatus, orderByStatus, taskByStatus,
   ] = await Promise.all([
-    db.lead.findMany({ where: leadWhere, orderBy: { createdAt: "desc" }, skip: (lp - 1) * PAGE, take: PAGE }),
+    tab === "leads" ? db.lead.findMany({ where: leadWhere, orderBy: { createdAt: "desc" }, skip: (lp - 1) * PAGE, take: PAGE }) : Promise.resolve([]),
     db.lead.count({ where: leadWhere }),
-    db.order.findMany({ where: orderWhere, orderBy: { createdAt: "desc" }, skip: (op - 1) * PAGE, take: PAGE, include: { invoice: true, user: { select: { id: true, name: true, email: true, phone: true } } } }),
+    tab === "orders" ? db.order.findMany({ where: orderWhere, orderBy: { createdAt: "desc" }, skip: (op - 1) * PAGE, take: PAGE, include: { invoice: true, user: { select: { id: true, name: true, email: true, phone: true } } } }) : Promise.resolve([]),
     db.order.count({ where: orderWhere }),
-    db.user.findMany({
+    tab === "clients" ? db.user.findMany({
       where: clientWhere, orderBy: { createdAt: "desc" }, skip: (cp - 1) * PAGE, take: PAGE,
       select: {
         id: true, name: true, email: true, phone: true, createdAt: true, disabled: true,
         subscriptions: { select: { status: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
         _count: { select: { orders: true, sites: true } },
       },
-    }),
+    }) : Promise.resolve([]),
     db.user.count({ where: clientWhere }),
-    db.serviceTask.findMany({ where: taskWhere, orderBy: { updatedAt: "desc" }, skip: (tp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }),
+    tab === "delivery" ? db.serviceTask.findMany({ where: taskWhere, orderBy: { updatedAt: "desc" }, skip: (tp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }) : Promise.resolve([]),
     db.serviceTask.count({ where: taskWhere }),
-    db.domain.findMany({ where: domainWhere, orderBy: { createdAt: "desc" }, skip: (dp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }),
+    tab === "domains" ? db.domain.findMany({ where: domainWhere, orderBy: { createdAt: "desc" }, skip: (dp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }) : Promise.resolve([]),
     db.domain.count({ where: domainWhere }),
-    db.serviceDeliverable.findMany({ orderBy: { createdAt: "desc" }, skip: (delp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }),
+    tab === "deliverables" ? db.serviceDeliverable.findMany({ orderBy: { createdAt: "desc" }, skip: (delp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }) : Promise.resolve([]),
     db.serviceDeliverable.count(),
-    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, name: true, email: true } }),
-    db.lead.groupBy({ by: ["status"], where: leadSearch, _count: { status: true } }),
-    db.order.groupBy({ by: ["status"], where: orderSearch, _count: { status: true } }),
-    db.serviceTask.groupBy({ by: ["status"], _count: { status: true } }),
+    tab === "deliverables" ? db.user.findMany({ where: { role: "CLIENT" }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, name: true, email: true } }) : Promise.resolve([]),
+    tab === "leads" ? db.lead.groupBy({ by: ["status"], where: leadSearch, _count: { status: true } }) : Promise.resolve([]),
+    tab === "orders" ? db.order.groupBy({ by: ["status"], where: orderSearch, _count: { status: true } }) : Promise.resolve([]),
+    tab === "delivery" ? db.serviceTask.groupBy({ by: ["status"], _count: { status: true } }) : Promise.resolve([]),
   ]);
   // RBAC read gate (docs/48): sections a role cannot view are scrubbed
   // server-side — no PII, counts or rows reach the HTML (direct URL safe).
@@ -177,6 +182,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   // Params preserved across chips and pagers (filters + every list's page,
   // so paging one list never resets another). Search resets pages on purpose.
   const params: Record<string, string> = {
+    tab,
     ...(q ? { q } : {}), ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}),
     ...(lp > 1 ? { lp: String(lp) } : {}), ...(op > 1 ? { op: String(op) } : {}),
     ...(tp > 1 ? { tp: String(tp) } : {}), ...(cp > 1 ? { cp: String(cp) } : {}),
@@ -188,7 +194,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     rows.reduce((sum, r) => sum + r._count.status, 0);
   return (
     <div className="rise min-w-0 max-w-full">
-      <HashScroll />
+      <HashScroll tabs={["leads", "orders", "delivery", "deliverables", "domains", "clients"]} />
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · CRM</Eyebrow>
         <h1 className="display-md mt-2">CRM</h1>
@@ -197,7 +203,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <AdminSearch action="/admin/crm" q={q} placeholder="Search name, email, domain"
-          hidden={{ ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}) }} />
+          hidden={{ tab, ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}) }} />
         <span className="flex flex-wrap gap-2">
           <a href="/admin/export?type=leads" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export leads CSV</a>
           <a href="/admin/export?type=orders" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export orders CSV</a>
@@ -211,15 +217,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           ["delivery", "Delivery", taskTotal], ["deliverables", "Deliverables", deliverableTotal],
           ["domains", "Domains", domainTotal], ["clients", "Clients", clientTotal],
         ].map(([id, labelText, count]) => (
-          <a key={id} href={`#${id}`}
-            className="panel block px-3 py-2.5 transition-colors hover:border-accent">
+          <a key={id} href={`/admin/crm?${new URLSearchParams({ tab: String(id), ...(q ? { q } : {}) })}`}
+            aria-current={tab === id ? "page" : undefined}
+            className={`panel block px-3 py-2.5 transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
             <span className="block text-xl leading-none font-semibold tabular-nums">{count}</span>
             <span className="mt-1 block text-xs font-medium text-ink-soft">{labelText}</span>
           </a>
         ))}
       </nav>
 
-      <section id="leads" className="panel mt-4 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "leads" && (<section id="leads" className="panel mt-4 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Leads & enquiries <span className="text-ink-soft tabular-nums">({leadTotal})</span></h2>
         <FilterChips param="ls" current={ls} params={params} anchor="leads" options={[
           ["", "All", totalOf(leadByStatus)],
@@ -314,9 +321,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </Table>
         </>) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No leads{q || ls ? " match this filter" : " yet"}.</p>}
         <Pager param="lp" page={lp} total={leadTotal} params={params} anchor="leads" />
-      </section>
+      </section>)}
 
-      <section id="orders" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "orders" && (<section id="orders" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({orderTotal})</span></h2>
         <FilterChips param="os" current={os} params={params} anchor="orders" options={[
           ["", "All", totalOf(orderByStatus)],
@@ -385,9 +392,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </Table>
         ) : <p className="mt-3 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No orders{q || os ? " match this filter" : " yet"}.</p>}
         <Pager param="op" page={op} total={orderTotal} params={params} anchor="orders" />
-      </section>
+      </section>)}
 
-      <section id="delivery" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "delivery" && (<section id="delivery" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Service delivery queue <span className="text-ink-soft tabular-nums">({taskTotal})</span></h2>
         <FilterChips param="ts" current={ts} params={params} anchor="delivery" options={[
           ["", "All", totalOf(taskByStatus)],
@@ -426,9 +433,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </Table>
         ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No service tasks{ts ? " match this filter" : " yet"}.</p>}
         <Pager param="tp" page={tp} total={taskTotal} params={params} anchor="delivery" />
-      </section>
+      </section>)}
 
-      <section id="deliverables" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "deliverables" && (<section id="deliverables" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Deliverables for client approval <span className="text-ink-soft tabular-nums">({deliverableTotal})</span></h2>
         {can(admin.role, "delivery:edit") && (
         <form action={adminDeliverableAction} className="mt-3 flex min-w-0 flex-wrap items-end gap-2">
@@ -490,9 +497,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </Table>
         ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No deliverables yet.</p>}
         <Pager param="delp" page={delp} total={deliverableTotal} params={params} anchor="deliverables" />
-      </section>
+      </section>)}
 
-      <section id="domains" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "domains" && (<section id="domains" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Domains ({domainTotal})</h2>
         {domains.length ? (
           <Table className={dense}>
@@ -529,9 +536,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </Table>
         ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No domains{q ? " match that search" : " yet"}.</p>}
         <Pager param="dp" page={dp} total={domainTotal} params={params} anchor="domains" />
-      </section>
+      </section>)}
 
-      <section id="clients" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
+      {tab === "clients" && (<section id="clients" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Clients <span className="text-ink-soft tabular-nums">({clientTotal})</span></h2>
         {clients.length ? (
           <div className="mt-2 min-w-0 max-w-full text-[13px] [&_td]:py-2 [&_th]:py-2">
@@ -539,7 +546,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </div>
         ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No clients{q ? " match that search" : " yet"}.</p>}
         <Pager param="cp" page={cp} total={clientTotal} params={params} anchor="clients" />
-      </section>
+      </section>)}
     </div>
   );
 }
