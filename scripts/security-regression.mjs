@@ -39,6 +39,7 @@ check("no lead auto-link by email", read("src/lib/pdf-actions.ts").includes("Nev
 check("seed refuses silent admin promotion", read("prisma/seed.ts").includes("ALLOW_ADMIN_PROMOTION"));
 check("backup excludes sessions, 0600", !read("scripts/db-backup.ts").includes('"session",') && read("scripts/db-backup.ts").includes("0o600"));
 check("backups gitignored", read(".gitignore").includes("backups/"));
+check("backup record cron-secret gated", read("src/app/api/ops/backup-record/route.ts").includes("timingSafeEqual") && read("src/app/api/health/route.ts").includes("backup_last_verified_at"));
 check("no burned creds in docs", !/(Admin|Demo)@[A-Za-z0-9]/.test(read("docs/19-security-checker-report.md") + read("docs/21-guardian-verdict.md") + read("docs/10-qa-checklist.md")));
 // ai.ts implementation is retired; a stub file must stay because the push
 // tool cannot delete remote files (a missing local file left the old remote

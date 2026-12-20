@@ -3,8 +3,10 @@
 // Run this from a real scheduler (host cron / CI schedule / Neon-adjacent
 // job) with DATABASE_URL set; it exits non-zero on any failure so the
 // scheduler can alert instead of silently keeping a broken copy.
-// After a successful run, set BACKUP_LAST_VERIFIED_AT=<printed ISO time>
-// in the app environment so /api/health stops warning about stale backup.
+// After a successful run it POSTs BACKUP_RECORD_URL (the app's
+// /api/ops/backup-record) with CRON_SECRET so /api/health freshness is
+// recorded automatically; BACKUP_UPLOAD_URL (presigned PUT) receives a
+// tar.gz offsite copy. Either failing exits non-zero.
 // Provider PITR (Neon console) is separate and still recommended.
 import { execFileSync } from "node:child_process";
 import { readdirSync, rmSync, statSync, writeFileSync, mkdirSync } from "node:fs";
@@ -28,4 +30,19 @@ for (const name of readdirSync("backups")) {
 mkdirSync("backups", { recursive: true });
 const verifiedAt = new Date().toISOString();
 writeFileSync(join("backups", "last-verified.json"), JSON.stringify({ verifiedAt, dir: outDir, pruned }, null, 1), { mode: 0o600 });
-console.log(`Scheduled backup PASS: ${outDir} verified at ${verifiedAt}, pruned ${pruned} old backup(s). Set BACKUP_LAST_VERIFIED_AT=${verifiedAt} in the app env.`);
+let uploaded = false, recorded = false;
+if (process.env.BACKUP_UPLOAD_URL) {
+  const archive = join("backups", `${stamp}.tar.gz`);
+  execFileSync("tar", ["-czf", archive, "-C", "backups", stamp], { stdio: "inherit" });
+  const { readFileSync } = await import("node:fs");
+  const res = await fetch(process.env.BACKUP_UPLOAD_URL, { method: "PUT", body: readFileSync(archive), headers: { "content-type": "application/gzip" } });
+  if (!res.ok) { console.error(`Offsite upload failed: HTTP ${res.status}`); process.exit(1); }
+  rmSync(archive); uploaded = true;
+}
+if (process.env.BACKUP_RECORD_URL) {
+  if (!process.env.CRON_SECRET) { console.error("BACKUP_RECORD_URL set but CRON_SECRET missing"); process.exit(1); }
+  const res = await fetch(process.env.BACKUP_RECORD_URL, { method: "POST", headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
+  if (!res.ok) { console.error(`Backup record failed: HTTP ${res.status}`); process.exit(1); }
+  recorded = true;
+}
+console.log(`Scheduled backup PASS: ${outDir} verified at ${verifiedAt}, pruned ${pruned}, offsite=${uploaded}, recorded=${recorded}.`);

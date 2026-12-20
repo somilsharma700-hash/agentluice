@@ -50,8 +50,9 @@ export async function GET(req: Request) {
       if (process.env.DEMO_DATA_SEED !== "0") warnings.push("Demo seed data present (labelled Demo; launch: DEMO_DATA_SEED=0)");
       // Backup freshness must be visible, not assumed: the scheduled
       // backup script prints BACKUP_LAST_VERIFIED_AT to record here.
-      const backupAt = Date.parse(process.env.BACKUP_LAST_VERIFIED_AT ?? "");
-      if (!backupAt) warnings.push("Backup freshness unknown: no verified scheduled backup recorded (run scripts/backup-scheduled.mjs, set BACKUP_LAST_VERIFIED_AT)");
+      const recorded = await db.appSetting.findUnique({ where: { key: "backup_last_verified_at" } }).catch(() => null);
+      const backupAt = Date.parse(recorded?.value ?? process.env.BACKUP_LAST_VERIFIED_AT ?? "");
+      if (!backupAt) warnings.push("Backup freshness unknown: no verified scheduled backup recorded (scheduler must POST /api/ops/backup-record)");
       else if (Date.now() - backupAt > 48 * 3600000) warnings.push("Backup stale: last verified scheduled backup is over 48h old");
     }
     if (dead > 0) warnings.push(`${dead} DEAD job(s): failed email/renewal work needs attention`);
