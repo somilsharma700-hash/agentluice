@@ -6,6 +6,7 @@ import { randomBytes } from "crypto";
 import { mkdirSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { PLAN_SEED, TEMPLATE_SEED } from "../src/lib/catalog";
+import { seedDemoData } from "./demo-seed";
 
 // AgentLuice seed. Security rules:
 // - Catalogue only. No demo account, no sample client data, no hardcoded
@@ -230,6 +231,9 @@ async function main() {
       console.log("Demo site skipped: demo user/template/plan missing.");
     }
   }
+
+  // Owner-ordered demo data (labelled Demo, find-or-create only).
+  await seedDemoData(db);
 
   console.log("Seeded catalogue:", PLAN_SEED.length, "plans,", TEMPLATE_SEED.length, "templates. Admin:", admin?.email);
 }
