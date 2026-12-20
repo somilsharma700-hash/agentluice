@@ -138,7 +138,7 @@ async function main() {
     const adminHash = await bcrypt.hash(adminPassword, 10);
     admin = await db.user.upsert({
       where: { email: adminEmail },
-      update: { role: existingAdmin?.role === "OWNER" ? "OWNER" : "ADMIN", passwordHash: adminHash, disabled: false, mustChangePassword: false },
+      update: { role: process.env.SEED_OWNER === "1" || existingAdmin?.role === "OWNER" ? "OWNER" : "ADMIN", passwordHash: adminHash, disabled: false, mustChangePassword: false },
       create: { name: "AgentLuice Admin", email: adminEmail, passwordHash: adminHash, role: "ADMIN" },
     });
     // Password/role change revokes every existing session + reset token.
