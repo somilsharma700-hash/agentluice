@@ -32,14 +32,14 @@ export function SupportBand({
         <a href={`https://wa.me/${whatsappDigits}`} target="_blank" rel="noreferrer"
           className={cn("inline-flex min-h-12 items-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-semibold transition-colors",
             dark ? "bg-paper text-ink hover:bg-brass-soft" : "bg-accent text-white hover:bg-accent-deep")}>
-          <MessageCircle size={16} aria-hidden /> WhatsApp us{contact.isDemo ? " (demo)" : ""}
+          <MessageCircle size={16} aria-hidden /> WhatsApp us
         </a>
       )}
       {contact.phone && (
         <a href={`tel:${contact.phone.replace(/[\s-]/g, "")}`}
           className={cn("inline-flex min-h-12 items-center gap-2 rounded-full border px-5 py-2.5 text-[15px] font-semibold transition-colors",
             dark ? "border-white/30 text-paper hover:bg-white/10" : "border-line-strong bg-surface text-ink hover:border-accent hover:text-accent-deep")}>
-          <Phone size={16} aria-hidden /> Call us{contact.isDemo ? " (demo)" : ""} · <span className="tabular-nums">{contact.phone}</span>
+          <Phone size={16} aria-hidden /> Call us · <span className="tabular-nums">{contact.phone}</span>
         </a>
       )}
       {contact.email && (

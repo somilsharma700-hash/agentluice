@@ -59,7 +59,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     </li>
                   ))}
                 </ul>
-                {settings.contactIsDemo && <p className="mt-2 text-sm text-ink-soft">Demo contact details for now — real number will replace these.</p>}
                 {settings.supportHours && (
                   <p className="mt-2 text-sm text-ink-soft">Support hours: {settings.supportHours}</p>
                 )}
