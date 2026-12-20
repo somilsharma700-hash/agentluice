@@ -229,3 +229,17 @@ img { transition: opacity .25s ease; }
 [data-theme="dark"] .border-\[\#eef2f7\] { border-color: var(--color-line); }
 [data-theme="dark"] .browser-frame, [data-theme="dark"] .browser-url { background: var(--color-surface); }
 @media print { [data-theme="dark"] body { background: #fff; color: #000; } }
+/* Template/customer-site previews keep their own light design in dark mode. */
+[data-theme="dark"] .preview-light {
+  --color-paper: #f8fafc; --color-paper-deep: #eef2f7; --color-surface: #ffffff;
+  --color-surface-2: #f8fafc; --color-ink: #0b1220; --color-ink-soft: #475569;
+  --color-ink-faint: #52657d; --color-line: #e2e8f0; --color-line-strong: #cbd5e1;
+  --color-accent: #2563eb; --color-accent-deep: #1d4ed8; --color-accent-soft: #eff6ff;
+  color: #0b1220; color-scheme: light;
+}
+[data-theme="dark"] .preview-light .bg-white { background-color: #ffffff; }
+[data-theme="dark"] .recharts-text { fill: var(--color-ink-soft); }
+[data-theme="dark"] .recharts-cartesian-grid line { stroke: var(--color-line); }
+[data-theme="dark"] .recharts-default-tooltip { background: var(--color-surface) !important; border-color: var(--color-line) !important; color: var(--color-ink); }
+[data-theme="dark"] img { filter: brightness(.94); }
+[data-theme="dark"] .preview-light img { filter: none; }
