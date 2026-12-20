@@ -201,6 +201,41 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         })}
       </div>
 
+      {activeCount > 0 && (
+        <section aria-label="Renewal value" className="panel mt-4 p-5">
+          <h2 className="text-[15px] font-semibold tracking-tight">What your renewal keeps running</h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-soft">Real records from your account — what is included, what was delivered this month, and when each plan renews.</p>
+          <div className="mt-3 divide-y divide-line">
+            {subs.filter((sub) => isActive(sub)).map((sub) => {
+              const days = Math.max(0, Math.ceil((sub.currentPeriodEnd.getTime() - Date.now()) / 86400000));
+              const mine = deliverables.filter((d) => d.service === sub.plan.slug);
+              const approved = mine.filter((d) => d.status === "APPROVED" || d.status === "DELIVERED").length;
+              const included = sub.plan.deliverables.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 4);
+              return (
+                <div key={sub.id} className="py-3 first:pt-1 last:pb-0">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h3 className="text-sm font-semibold">{sub.plan.name}</h3>
+                    <span className="text-sm font-semibold tabular-nums">{rupees(sub.billing === "YEARLY" ? sub.plan.yearlyPaise : sub.plan.monthlyPaise)}/{sub.billing === "YEARLY" ? "year" : "month"}</span>
+                    <span className="text-xs text-ink-soft tabular-nums">{sub.cancelAtPeriodEnd ? `Ends ${fmtDate(sub.currentPeriodEnd)} · will not renew` : `Renews ${fmtDate(sub.currentPeriodEnd)} · ${days} day${days === 1 ? "" : "s"} left`}</span>
+                    <Link href={`/checkout?plan=${sub.plan.slug}&billing=${sub.billing}`} className="ml-auto text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Renew early</Link>
+                  </div>
+                  {included.length > 0 && (
+                    <ul className="mt-2 grid gap-1 text-sm text-ink-soft sm:grid-cols-2">
+                      {included.map((line) => <li key={line} className="flex gap-1.5"><Check size={14} aria-hidden className="mt-0.5 shrink-0 text-accent-deep" />{line}</li>)}
+                    </ul>
+                  )}
+                  <p className="mt-2 text-xs text-ink-faint tabular-nums">
+                    This month: {mine.length} deliverable{mine.length === 1 ? "" : "s"} recorded · {approved} approved
+                    {sub.plan.slug === "website" ? ` · ${sites.filter((x) => x.status === "PUBLISHED").length} website${sites.filter((x) => x.status === "PUBLISHED").length === 1 ? "" : "s"} published` : ""}
+                    {mine.length === 0 ? " · nothing recorded yet this month" : ""}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="panel flex flex-col p-5">
           <div className="flex items-baseline justify-between gap-2">

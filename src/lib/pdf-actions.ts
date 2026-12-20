@@ -1219,14 +1219,14 @@ export async function adminDomainAction(fd: FormData) {
   redirect(note("/admin/crm", `${d!.host} is now ${status.replaceAll("_", " ").toLowerCase()}.`));
 }
 
-// Preview link: only a real http(s) URL the client can open. Empty = none.
+// Preview link: only a real https URL the client can open. Empty = none.
 // Returns null for an invalid link so the caller can refuse, never store junk.
 function cleanPreviewUrl(raw: string): string | null {
   const v = raw.trim().slice(0, 500);
   if (!v) return "";
   try {
     const u = new URL(v);
-    if ((u.protocol !== "https:" && u.protocol !== "http:") || u.username || u.password) return null;
+    if (u.protocol !== "https:" || u.username || u.password) return null;
     return u.toString();
   } catch { return null; }
 }

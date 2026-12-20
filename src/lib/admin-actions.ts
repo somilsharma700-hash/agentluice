@@ -99,6 +99,27 @@ export async function adminSupportReplyAction(fd: FormData) {
   redirect(`${to}?notice=${encodeURIComponent("Reply sent. The client sees it in their dashboard.")}`);
 }
 
+/** Support triage: set ticket priority + assignee (staff email or ""). */
+export async function adminTicketTriageAction(fd: FormData) {
+  const admin = await requirePermission("support:edit");
+  const to = returnTo(fd, "/admin/support");
+  const priority = ["HIGH", "MEDIUM", "LOW"].includes(str(fd, "priority")) ? str(fd, "priority") : "MEDIUM";
+  const assignee = str(fd, "assignee").slice(0, 120);
+  if (assignee) {
+    const staff = await db.user.findUnique({ where: { email: assignee }, select: { role: true, disabled: true } });
+    if (!staff || staff.disabled || !(STAFF_ROLES as readonly string[]).includes(staff.role))
+      redirect(`${to}?error=${encodeURIComponent("Assignee must be an active staff member.")}`);
+  }
+  const t = await db.supportTicket.updateMany({
+    where: { id: str(fd, "id") },
+    data: { priority, assignee },
+  });
+  if (!t.count) redirect(`${to}?error=${encodeURIComponent("Ticket not found.")}`);
+  await audit(admin.email, "support-triage", `${str(fd, "id")} ${priority} ${assignee || "unassigned"}`, admin.id);
+  revalidatePath(to);
+  redirect(`${to}?notice=${encodeURIComponent("Ticket updated.")}`);
+}
+
 /** Internal client note. No notes table exists and schema is owned by the
     production team, so notes are stored as audited client-note rows
     (detail = "<clientId>: <text>") and read back on the profile timeline.

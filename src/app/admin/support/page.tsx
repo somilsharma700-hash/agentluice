@@ -4,7 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { can } from "@/lib/rbac";
-import { adminSupportReplyAction, adminResolveTicketWrapAction } from "@/lib/admin-actions";
+import { adminSupportReplyAction, adminResolveTicketWrapAction, adminTicketTriageAction } from "@/lib/admin-actions";
 import { AdminSearch } from "@/components/admin-controls";
 import { inputCls, btnGhost, Badge, Notice, Eyebrow, MetaLabel } from "@/components/ui";
 export const dynamic = "force-dynamic";
@@ -14,11 +14,13 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 120);
   const status = ["OPEN", "REPLIED", "RESOLVED"].includes(sp.s) ? sp.s : "";
+  const prio = ["HIGH", "MEDIUM", "LOW"].includes(sp.p) ? sp.p : "";
   const where = {
     ...(status ? { status } : {}),
+    ...(prio ? { priority: prio } : {}),
     ...(q ? { OR: [{ subject: ci(q) }, { body: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {}),
   };
-  const [tickets, byStatus] = await Promise.all([
+  const [tickets, byStatus, staff] = await Promise.all([
     db.supportTicket.findMany({
       where,
       orderBy: { createdAt: "asc" }, // oldest first: the queue is worked in waiting order
@@ -26,6 +28,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
       include: { user: { select: { id: true, name: true, email: true } }, workspace: { select: { title: true } }, replies: { orderBy: { createdAt: "asc" } } },
     }),
     db.supportTicket.groupBy({ by: ["status"], _count: { status: true } }),
+    db.user.findMany({ where: { role: { in: ["OWNER", "ADMIN", "MANAGER", "DELIVERY", "SUPPORT", "SALES", "FINANCE"] }, disabled: false }, select: { name: true, email: true, role: true }, orderBy: { name: "asc" } }),
   ]);
   const countOf = (s: string) => byStatus.find((r) => r.status === s)?._count.status ?? 0;
   const editable = can(admin.role, "support:edit");
@@ -43,7 +46,8 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   const overdue = tickets.filter((t) => t.status !== "RESOLVED" && ageH(t.createdAt) > (t.replies.some((r) => r.authorRole === "ADMIN") ? 72 : 24)).length;
   const sorted = [...tickets].sort((a, b) => {
     const rank = (t: (typeof tickets)[number]) => t.status === "RESOLVED" ? 2 : t.replies.some((r) => r.authorRole === "ADMIN") ? 1 : 0;
-    return rank(a) - rank(b) || a.createdAt.getTime() - b.createdAt.getTime();
+    const pw = (t: (typeof tickets)[number]) => t.priority === "HIGH" ? 0 : t.priority === "LOW" ? 2 : 1;
+    return rank(a) - rank(b) || pw(a) - pw(b) || a.createdAt.getTime() - b.createdAt.getTime();
   });
   const chips: [string, string, number][] = [
     ["", "All", byStatus.reduce((a, r) => a + r._count.status, 0)],
@@ -56,9 +60,10 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Support</Eyebrow>
         <h1 className="display-md mt-2">Support queue</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Oldest unanswered first. Internal target: first reply in 24h, resolved in 72h.{overdue ? ` ${overdue} past target.` : ""}</p>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">High priority first, then oldest unanswered. Internal target: first reply in 24h, resolved in 72h.{overdue ? ` ${overdue} past target.` : ""}</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <AdminSearch action="/admin/support" q={q} placeholder="Subject, message, client…"
           hidden={status ? { s: status } : undefined} />
@@ -79,6 +84,8 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
               <h2 className="text-sm font-semibold">{t.subject}</h2>
               <Badge tone={t.status === "RESOLVED" ? "active" : "pending"}>{t.status}</Badge>
+              <Badge tone={t.priority === "HIGH" ? "expired" : t.priority === "LOW" ? "neutral" : "pending"}>{t.priority}</Badge>
+              <span className="text-xs text-ink-faint">{t.assignee ? `Assigned: ${t.assignee}` : "Unassigned"}</span>
               <span className={`text-xs font-medium tabular-nums ${waitLabel(t).includes("past") ? "text-brick" : "text-ink-faint"}`}>{waitLabel(t)}</span>
               <p className="ml-auto text-xs text-ink-faint tabular-nums">
                 <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
@@ -96,6 +103,26 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
                 <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{r.body}</p>
               </div>
             ))}
+            {editable && (
+              <form action={adminTicketTriageAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
+                <input type="hidden" name="id" value={t.id} />
+                <input type="hidden" name="returnTo" value="/admin/support" />
+                <div>
+                  <label htmlFor={`prio-${t.id}`} className="text-xs font-medium text-ink-soft">Priority</label>
+                  <select id={`prio-${t.id}`} name="priority" defaultValue={t.priority} className={`${inputCls} mt-1 py-2`}>
+                    <option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor={`asg-${t.id}`} className="text-xs font-medium text-ink-soft">Assignee</label>
+                  <select id={`asg-${t.id}`} name="assignee" defaultValue={t.assignee} className={`${inputCls} mt-1 py-2`}>
+                    <option value="">Unassigned</option>
+                    {staff.map((u) => <option key={u.email} value={u.email}>{u.name} ({u.role})</option>)}
+                  </select>
+                </div>
+                <button className={`${btnGhost} py-2.5`}>Save triage</button>
+              </form>
+            )}
             {editable && (
               <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
                 <form action={adminSupportReplyAction} className="flex min-w-0 flex-1 basis-full items-end gap-2 sm:basis-auto">

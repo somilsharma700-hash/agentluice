@@ -137,7 +137,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     db.domain.count({ where: domainWhere }),
     db.serviceDeliverable.findMany({ orderBy: { createdAt: "desc" }, skip: (delp - 1) * PAGE, take: PAGE, include: { user: { select: { id: true, name: true, email: true } } } }),
     db.serviceDeliverable.count(),
-    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { name: "asc" }, take: 200, select: { id: true, name: true, email: true } }),
+    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { createdAt: "desc" }, take: 200, select: { id: true, name: true, email: true } }),
     db.lead.groupBy({ by: ["status"], where: leadSearch, _count: { status: true } }),
     db.order.groupBy({ by: ["status"], where: orderSearch, _count: { status: true } }),
     db.serviceTask.groupBy({ by: ["status"], _count: { status: true } }),

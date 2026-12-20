@@ -36,7 +36,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       orderBy: { updatedAt: "desc" }, take: 200,
       include: { user: { select: { id: true, name: true, email: true } } },
     }),
-    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { name: "asc" }, take: 200, select: { id: true, name: true, email: true } }),
+    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { createdAt: "desc" }, take: 200, select: { id: true, name: true, email: true } }),
   ]);
   const overdue = (d: Date | null, done: boolean) => !!d && !done && d < new Date();
   const match = (text: string) => !q || text.toLowerCase().includes(q);
