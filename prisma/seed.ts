@@ -208,42 +208,37 @@ async function main() {
     });
   }
 
-  // Approved catalogue is the source of truth until the owner records a
-  // pricing decision in docs/mistakes-log.md / catalog. A bundle must never
-  // leave unauthorized DB prices/names live, so seed restores approved
-  // plan identity + prices (yearly = 10x) on every deploy.
+  // Admin catalogue edits are preserved across deploys (docs/99 sync fix):
+  // seed only creates missing rows and refreshes fields the admin cannot
+  // edit (sort order, template sections/suggestions/design). Full restore
+  // of approved prices/copy only when SEED_RESTORE_CATALOG=1 is set.
+  const restoreCatalog = process.env.SEED_RESTORE_CATALOG === "1";
   for (const plan of PLAN_SEED) {
     const { monthlyPaise, ...rest } = plan;
     await db.plan.upsert({
       where: { slug: plan.slug },
-      update: { ...rest, monthlyPaise, yearlyPaise: monthlyPaise * 10 },
+      update: restoreCatalog
+        ? { ...rest, monthlyPaise, yearlyPaise: monthlyPaise * 10 }
+        : { sortOrder: plan.sortOrder },
       create: { ...rest, monthlyPaise, yearlyPaise: monthlyPaise * 10 },
     });
-    // Brand rename root fix: existing rows seeded as "AgentLuice" are
-    // corrected in the DB itself (exact old-brand phrase only — admin
-    // prices/deliverables/copy edits are otherwise untouched), so no
-    // render-time rename hack is load-bearing.
-    const row = await db.plan.findUnique({ where: { slug: plan.slug } });
-    if (row && [row.name, row.tagline, row.description, row.deliverables, row.priceNote].some((v) => v.includes("AgentLuice"))) {
-      const fix = (v: string) => v.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice");
-      await db.plan.update({
-        where: { slug: plan.slug },
-        data: { name: fix(row.name), tagline: fix(row.tagline), description: fix(row.description), deliverables: fix(row.deliverables), priceNote: fix(row.priceNote) },
-      });
-    }
   }
   for (const [i, t] of TEMPLATE_SEED.entries()) {
     const { sections, suggestions, ...rest } = t;
     await db.template.upsert({
       where: { slug: t.slug },
-      // Approved template identity/prices also restore on seed; only
-      // active remains admin-owned.
-      update: {
-        name: t.name, category: t.category, tier: t.tier, pricePaise: t.pricePaise,
-        description: t.description, palette: t.palette, surface: t.surface,
-        styleName: t.styleName, layout: t.layout, sortOrder: i + 1,
-        sections: JSON.stringify(sections), suggestions: JSON.stringify(suggestions),
-      },
+      update: restoreCatalog
+        ? {
+            name: t.name, category: t.category, tier: t.tier, pricePaise: t.pricePaise,
+            description: t.description, palette: t.palette, surface: t.surface,
+            styleName: t.styleName, layout: t.layout, sortOrder: i + 1,
+            sections: JSON.stringify(sections), suggestions: JSON.stringify(suggestions),
+          }
+        : {
+            name: t.name, category: t.category, palette: t.palette, surface: t.surface,
+            styleName: t.styleName, layout: t.layout, sortOrder: i + 1,
+            sections: JSON.stringify(sections), suggestions: JSON.stringify(suggestions),
+          },
       create: { ...rest, sortOrder: i + 1, sections: JSON.stringify(sections), suggestions: JSON.stringify(suggestions) },
     });
   }

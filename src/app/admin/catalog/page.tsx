@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Eyebrow>Admin · Catalog</Eyebrow>
         <h1 className="display-md mt-2">Plans &amp; templates</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Changes go live on the website immediately.{editable ? "" : " View only for your role."}
+          Changes go live on the website immediately and are preserved across deploys.{editable ? "" : " View only for your role."}
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}

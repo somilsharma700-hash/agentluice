@@ -38,3 +38,8 @@ ke liye ye sync tod hai. Docs/91 me warning hai, admin UI me nahi.
 ## NOT TESTED
 Live admin login se price badal kar public page timing measure nahi kiya;
 upar ka sab code-read saboot hai.
+
+## Fix applied (2026-12-20)
+1. Plan/template actions: `revalidatePath("/", "layout")` + `/admin/catalog` — "immediately" claim ab sach.
+2. Business settings: `/` layout + `/contact` + `/admin/settings` revalidate.
+3. Seed: admin price/tier/copy edits preserve across deploys; full catalogue restore sirf `SEED_RESTORE_CATALOG=1` par. Catalog screen par line: changes live immediately + preserved across deploys.

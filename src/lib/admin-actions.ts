@@ -246,7 +246,7 @@ export async function adminSaveBusinessSettingsAction(fd: FormData) {
   await audit(admin.email, "business-settings-save",
     `tax=${checked.values["tax.enabled"]} gstin=${checked.values["legal.gstin"] ? "set" : "unset"} contact=${checked.values["contact.phone"] ? "set" : "unset"}`,
     admin.id);
-  revalidatePath("/admin/settings");
+  revalidatePath("/", "layout"); revalidatePath("/contact"); revalidatePath("/admin/settings");
   redirect(`/admin/settings?notice=${encodeURIComponent("Business, tax and contact settings saved. New invoices and the public contact details use these values; already-issued invoices keep their original snapshot.")}#business`);
 }
 

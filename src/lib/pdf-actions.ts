@@ -52,7 +52,7 @@ async function nextInvoiceNumber(tx: Tx) {
     where: { id: "invoice" }, update: { value: { increment: 1 } },
     create: { id: "invoice", value: 1 },
   });
-  return `LA-${new Date().getFullYear()}-${String(c.value).padStart(4, "0")}`;
+  return `AL-${new Date().getFullYear()}-${String(c.value).padStart(4, "0")}`;
 }
 
 async function makeOrder(
@@ -1309,6 +1309,7 @@ export async function adminPlanPriceAction(fd: FormData) {
     },
   });
   await audit(admin.email, "plan-edit", plan!.slug, admin.id);
+  revalidatePath("/", "layout"); revalidatePath("/admin/catalog");
   redirect(note("/admin/catalog", "Plan updated. The website shows the new price and deliverables immediately."));
 }
 
@@ -1330,7 +1331,8 @@ export async function adminTemplateAction(fd: FormData) {
     },
   });
   await audit(admin.email, "template-edit", t!.slug, admin.id);
-  redirect(note("/admin/catalog", "Template updated."));
+  revalidatePath("/", "layout"); revalidatePath("/admin/catalog");
+  redirect(note("/admin/catalog", "Template updated. The website shows the change immediately."));
 }
 
 /** Requeue a dead-letter job after fixing the cause. audit:approve =
