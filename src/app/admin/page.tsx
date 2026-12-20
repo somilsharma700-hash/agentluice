@@ -51,7 +51,7 @@ export default async function AdminOverview() {
     db.lead.findMany({ where: { createdAt: { gte: d14 } }, select: { createdAt: true } }),
     db.order.findMany({ where: { status: "PAID", createdAt: { gte: d14 } }, select: { createdAt: true, amountPaise: true, status: true, testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } }),
     db.serviceTask.findMany({ where: { status: { not: "LIVE" } }, orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }], take: 6, include: { user: { select: { id: true, name: true } } } }),
-    db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
+    db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
     // Same delivery-open definition as the nav badge in layout.tsx.
     db.serviceDeliverable.count({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } } }),
   ]);
@@ -69,14 +69,6 @@ export default async function AdminOverview() {
   const canAudit = can(admin.role, "audit:view");
   if (!canLeads) { leads7 = 0; leads30 = 0; newLeads = 0; recentLeads = []; leadsPrev7 = 0; followUpsDue = 0; }
   if (!canAudit) { deadJobs = 0; queuedJobs = 0; recentAudit = []; }
-  // Recent activity = work, not sign-in spam (user video 2026-12-20):
-  // successful logins stay in the full Audit Log screen; here they hid
-  // every real event. Failed sign-ins remain visible. Consecutive
-  // repeats of the same action by the same actor collapse to one row.
-  recentAudit = recentAudit
-    .filter((a) => !/^(login|mfa-login-ok)/.test(a.action))
-    .filter((a, i, rows) => i === 0 || rows[i - 1].action !== a.action || rows[i - 1].actor !== a.actor)
-    .slice(0, 6);
   if (!canLeads) trendLeads = []; if (!canMoney) trendOrders = [];
   if (!canMoney) { paidOrders = []; paidPrev30 = []; }
   if (!canOrders) { orders30 = 0; pendingOrders = 0; ordersPrev30 = 0; recentOrders = []; }
@@ -155,7 +147,6 @@ export default async function AdminOverview() {
   const leadByDay = days.map((d) => trendLeads.filter((l) => l.createdAt.toISOString().slice(0, 10) === d).length);
   const revByDay = days.map((d) => trendOrders.filter((o) => isRealPaid(o) && o.createdAt.toISOString().slice(0, 10) === d).reduce((a, o) => a + o.amountPaise, 0));
   const maxLead = Math.max(1, ...leadByDay), maxRev = Math.max(1, ...revByDay);
-  const points = (vals: number[], max: number) => vals.map((v, i) => `${(i / 13) * 560},${86 - (v / max) * 72}`).join(" ");
   return (
     <div className="rise">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line pb-3">
@@ -215,7 +206,7 @@ export default async function AdminOverview() {
         )}
         {canAudit && (
         <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent activity</h2>
-          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2 text-[13px] break-words"><span className="font-medium capitalize">{a.action.replaceAll("-", " ")}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
+          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><span className="font-medium">{a.action}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
         </section>
         )}
       </div>
@@ -260,15 +251,25 @@ export default async function AdminOverview() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-semibold">{canLeads && canMoney ? "Leads & revenue" : canLeads ? "Leads" : "Revenue"} — last 14 days</h2>
           <p className="text-xs text-ink-soft">
-            {canLeads && <span className="font-semibold text-accent-deep">— Leads</span>}
+            {canLeads && <span className="inline-flex items-center gap-1.5 font-semibold text-accent-deep"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-accent" />Leads</span>}
             {canLeads && canMoney && " · "}
-            {canMoney && <span className="font-semibold text-emerald-700">— Revenue (real paid)</span>}
+            {canMoney && <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-emerald-600" />Revenue (real paid)</span>}
           </p>
         </div>
-        <svg viewBox="0 0 560 96" className="mt-3 h-28 w-full" role="img" aria-label={[canLeads ? `Leads per day: ${leadByDay.join(", ")}` : "", canMoney ? `Revenue paise per day: ${revByDay.join(", ")}` : ""].filter(Boolean).join(". ")}>
-          {canLeads && <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={points(leadByDay, maxLead)} />}
-          {canMoney && <polyline fill="none" stroke="#047857" strokeWidth="2.5" points={points(revByDay, maxRev)} />}
-        </svg>
+        {/* Bars, not a zigzag line: sparse daily counts read honestly
+            as columns with a baseline, gridlines and date labels
+            (Shopify/Linear analytics pattern). Zero days stay zero. */}
+        <div className="mt-4 flex h-32 items-end gap-1.5 sm:gap-2" role="img" aria-label={[canLeads ? `Leads per day: ${leadByDay.join(", ")}` : "", canMoney ? `Revenue paise per day: ${revByDay.join(", ")}` : ""].filter(Boolean).join(". ")}>
+          {days.map((d, i) => (
+            <div key={d} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${d}${canLeads ? ` · ${leadByDay[i]} leads` : ""}${canMoney ? ` · ${rupees(revByDay[i])} real revenue` : ""}`}>
+              <div className="flex w-full flex-1 items-end justify-center gap-0.5 border-b border-line-strong">
+                {canLeads && <div className="w-full max-w-4 rounded-t bg-accent" style={{ height: `${Math.max(leadByDay[i] ? 8 : 2, (leadByDay[i] / maxLead) * 100)}%`, opacity: leadByDay[i] ? 1 : 0.18 }} />}
+                {canMoney && <div className="w-full max-w-4 rounded-t bg-emerald-600" style={{ height: `${Math.max(revByDay[i] ? 8 : 2, (revByDay[i] / maxRev) * 100)}%`, opacity: revByDay[i] ? 1 : 0.18 }} />}
+              </div>
+              <span className="text-[10px] leading-none text-ink-faint tabular-nums">{i % 2 === 0 ? d.slice(8) : ""}</span>
+            </div>
+          ))}
+        </div>
         <p className="text-xs text-ink-soft tabular-nums">
           {days[0]} → {days[13]}
           {canLeads && ` · ${leadByDay.reduce((a,b)=>a+b,0)} leads`}
@@ -280,7 +281,7 @@ export default async function AdminOverview() {
       <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
         {canOrders && (
         <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold tracking-tight">Recent orders</h2>
+          <div className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-[15px] font-semibold tracking-tight">Recent orders</h2><Link href="/admin/crm#orders" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
           {recentOrders.length ? (
             <div className="px-4 py-1.5 [&_td]:py-2 [&_th]:py-2">
               <Table>
@@ -302,7 +303,7 @@ export default async function AdminOverview() {
         )}
         {canLeads && (
         <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold tracking-tight">Recent leads</h2>
+          <div className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-[15px] font-semibold tracking-tight">Recent leads</h2><Link href="/admin/crm#leads" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
           {recentLeads.length ? (
             <ul className="divide-y divide-line px-4">
               {recentLeads.map((l) => (

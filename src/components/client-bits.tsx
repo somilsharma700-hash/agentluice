@@ -91,7 +91,7 @@ export function Shell({ children, footer }: { children: React.ReactNode; footer?
   return (
     <>
       {kind === "app" ? (under(pathname ?? "", ["/admin", "/dashboard"]) ? null : <AppTopbar pathname={pathname ?? ""} />) : <Header />}
-      <main id="main" tabIndex={-1} className={pathname === "/" ? "w-full flex-1 bg-white" : "mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8"}>{children}</main>
+      <main id="main" tabIndex={-1} className={pathname === "/" ? "w-full flex-1 bg-white" : under(pathname ?? "", ["/admin", "/dashboard"]) ? "mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-6 lg:px-6" : "mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8"}>{children}</main>
       {kind === "marketing" && footer}
       <CommandPalette />
       <FunnelBeacon />
