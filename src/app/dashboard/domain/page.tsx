@@ -183,16 +183,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </div>
 
       <section className="panel mt-6 p-5 sm:p-6">
-        <Eyebrow>Verification</Eyebrow>
-        <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Prove your own domain is yours</h2>
+        <Eyebrow>One small check</Eyebrow>
+        <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Show that this domain is yours</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          Every domain has a settings page (called DNS) where you prove ownership. Add the verification code
+          Every domain has a settings page (called DNS) where you show it belongs to you. Add the code
           below there — our team then finishes connecting your domain and confirms when it opens your website.
           Until then, your website link above stays live, so keep sharing that.
         </p>
         {ownDomains.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-sm text-ink-soft">
-            Add your domain in Option 3 above to get your verification code.
+            Add your domain in Option 3 above to get your code.
           </p>
         ) : ownDomains.map((d) => (
           <div key={d.id} className="mt-5 rounded-xl border border-line bg-surface-2/60 p-4">

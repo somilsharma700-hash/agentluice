@@ -113,7 +113,7 @@ export async function SiteFooter() {
           <Link href="/whatsapp">WhatsApp</Link><Link href="/social-media">Social Media</Link><Link href="/ads">Ads</Link><Link href="/geo">GEO / AI</Link>
         </nav>
         <nav aria-label="Company" className={col}><p className={head}>Company</p>
-          <Link href="/how-it-works">How it works</Link><Link href="/faq">FAQ</Link><Link href="/contact">Contact</Link><Link href="/trust">Trust &amp; support</Link>
+          <Link href="/about">About</Link><Link href="/how-it-works">How it works</Link><Link href="/faq">FAQ</Link><Link href="/contact">Contact</Link><Link href="/trust">Trust &amp; support</Link>
         </nav>
       </div>
       <div className="border-t border-line">

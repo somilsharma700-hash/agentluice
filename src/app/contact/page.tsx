@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <ol className="rise rise-3 mt-10 max-w-md">
               {[
                 "Your enquiry reaches our team — no account or payment needed to ask.",
-                "We reply on the phone or WhatsApp number you share, with the right plan and the full price.",
+                "We usually reply within one business day, on the phone or WhatsApp number you share, with the right plan and the full price.",
                 "You approve before anything starts. Nothing is charged without your confirmation.",
               ].map((x, i) => (
                 <li key={x} className="flex items-baseline gap-4 border-t border-line py-4 text-[15px] text-ink-soft">

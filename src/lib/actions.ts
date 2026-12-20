@@ -244,6 +244,13 @@ export async function resolveTicketAction(fd: FormData) {
   redirect("/admin/support");
 }
 
+export async function reopenTicketAction(fd: FormData) {
+  const admin = await requirePermission("support:edit");
+  await db.supportTicket.updateMany({ where: { id: str(fd, "id"), status: "RESOLVED" }, data: { status: "OPEN" } });
+  await audit(admin.email, "support-reopen", str(fd, "id"), admin.id);
+  redirect("/admin/support");
+}
+
 // ---------- Admin ----------
 export async function savePromptConfigAction(fd: FormData) {
   const admin = await requirePermission("settings:edit");

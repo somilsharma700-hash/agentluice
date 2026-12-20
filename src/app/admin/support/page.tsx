@@ -4,7 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { can } from "@/lib/rbac";
-import { adminSupportReplyAction, adminResolveTicketWrapAction, adminTicketTriageAction } from "@/lib/admin-actions";
+import { adminSupportReplyAction, adminResolveTicketWrapAction, adminReopenTicketWrapAction, adminTicketTriageAction } from "@/lib/admin-actions";
 import { AdminSearch } from "@/components/admin-controls";
 import { inputCls, btnGhost, Badge, Notice, Eyebrow, MetaLabel } from "@/components/ui";
 export const dynamic = "force-dynamic";
@@ -137,15 +137,21 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
                   <input type="hidden" name="returnTo" value="/admin/support" />
                   <div className="min-w-0 flex-1">
                     <label htmlFor={`admin-reply-${t.id}`} className="sr-only">Reply to ticket: {t.subject}</label>
-                    <input id={`admin-reply-${t.id}`} name="body" required maxLength={4000} className={inputCls} placeholder="Write a reply…" />
+                    <input id={`admin-reply-${t.id}`} name="body" required maxLength={4000} className={inputCls} placeholder={t.status === "RESOLVED" ? "Replying reopens the conversation for the customer…" : "Write a reply…"} />
                   </div>
                   <button className={`${btnGhost} shrink-0 py-2.5`}>Send reply</button>
                 </form>
-                {t.status !== "RESOLVED" && (
+                {t.status !== "RESOLVED" ? (
                   <form action={adminResolveTicketWrapAction}>
                     <input type="hidden" name="id" value={t.id} />
                     <input type="hidden" name="returnTo" value="/admin/support" />
-                    <button className={`${btnGhost} py-2.5`}><CheckCircle2 size={14} aria-hidden /> Resolve</button>
+                    <button className={`${btnGhost} py-2.5`}><CheckCircle2 size={14} aria-hidden /> Resolve ticket</button>
+                  </form>
+                ) : (
+                  <form action={adminReopenTicketWrapAction}>
+                    <input type="hidden" name="id" value={t.id} />
+                    <input type="hidden" name="returnTo" value="/admin/support" />
+                    <button className={`${btnGhost} py-2.5`}>Reopen ticket</button>
                   </form>
                 )}
               </div>

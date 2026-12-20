@@ -13,7 +13,7 @@ export function StepUpField({ id }: { id: string }) {
   return (
     <details className="inline-block">
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[13px] font-medium whitespace-nowrap text-accent-deep" title="Confirm it is you: password or authenticator code">
-        Confirm
+        Confirm it's you
       </summary>
       <span className="mt-1.5 flex min-w-44 items-center gap-1.5 sm:max-w-56">
         <label htmlFor={id} className="sr-only">

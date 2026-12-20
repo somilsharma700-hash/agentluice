@@ -30,7 +30,7 @@ export default async function Page() {
       <div className="panel mt-8 divide-y divide-line">
         {items.length === 0 && (
           <p className="p-6 text-sm text-ink-soft">
-            Nothing yet. When an order, service or approval update happens, it will appear here.
+            All quiet — nothing needs your attention. When an order, service or approval update happens, it will appear here.
           </p>
         )}
         {items.map((n) => (

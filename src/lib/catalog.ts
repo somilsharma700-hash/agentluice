@@ -67,8 +67,8 @@ export const PLAN_SEED = [
   },
   {
     slug: "geo", name: "GEO / AI",
-    tagline: "Help search and AI tools describe your business correctly.",
-    description: "We set up clear, accurate business information so search and AI tools can find and describe your business. No ranking result is promised.",
+    tagline: "Be found correctly on Google and in AI answers (GEO / AI).",
+    description: "When customers search on Google or ask an AI tool, your name, address, phone and services should be correct everywhere. We set that up and keep it accurate. No ranking result is promised.",
     monthlyPaise: 149900, sortOrder: 5,
     deliverables: [
       "Business profile audit: name, address, phone, hours, services",

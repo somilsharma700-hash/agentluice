@@ -19,7 +19,7 @@ import {
 } from "./pdf-actions";
 import {
   toggleUserDisabledAction, adminResetUserPasswordAction, adminSendPasswordResetLinkAction,
-  resolveTicketAction, savePromptConfigAction, rollbackPromptConfigAction,
+  resolveTicketAction, reopenTicketAction, savePromptConfigAction, rollbackPromptConfigAction,
 } from "./actions";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -61,6 +61,7 @@ export async function adminToggleUserAction(fd: FormData) { return retarget(fd, 
 export async function adminResetPasswordWrapAction(fd: FormData) { return retarget(fd, "/admin/users", adminResetUserPasswordAction); }
 export async function adminSendResetLinkWrapAction(fd: FormData) { return retarget(fd, "/admin/users", adminSendPasswordResetLinkAction); }
 export async function adminResolveTicketWrapAction(fd: FormData) { return retarget(fd, "/admin/support", resolveTicketAction); }
+export async function adminReopenTicketWrapAction(fd: FormData) { return retarget(fd, "/admin/support", reopenTicketAction); }
 export async function adminSavePromptAction(fd: FormData) {
   // Existing action redirects to the retired /admin/config; land on Settings.
   const to = "/admin/settings";

@@ -111,7 +111,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
                   <Td className="tabular-nums">{c._count.domains}</Td>
                   <Td className="tabular-nums">{c._count.tickets}</Td>
                   <Td className="whitespace-nowrap text-ink-soft tabular-nums">{fmtDate(c.createdAt)}</Td>
-                  <Td><Link href={`/admin/clients/${c.id}`} className="font-semibold text-accent-deep hover:underline">Open profile</Link></Td>
+                  <Td><Link href={`/admin/clients/${c.id}`} className="font-semibold whitespace-nowrap text-accent-deep hover:underline">Open profile →</Link></Td>
                 </tr>
               );
             })}

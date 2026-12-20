@@ -5,7 +5,7 @@ const pages = [
   ["/", "one dashboard"], ["/plans", "Monthly or yearly"], ["/templates", "Website templates"],
   ["/builder", "Website"], ["/whatsapp", "WhatsApp"], ["/social-media", "Social"],
   ["/ads", "Ads"], ["/geo", "GEO"], ["/how-it-works", "How it works"],
-  ["/faq", "Common questions"], ["/contact", "Send an enquiry"], ["/trust", "Clear rules"],
+  ["/faq", "Common questions"], ["/about", "growth team for local businesses"], ["/contact", "Send an enquiry"], ["/trust", "Clear rules"],
   ["/login", "Welcome back"], ["/signup", "Get started"], ["/forgot", "Forgot your password"],
   ["/privacy", "Privacy"], ["/terms", "Terms"],
 ];
