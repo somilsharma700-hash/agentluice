@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
@@ -8,7 +8,10 @@ import { ArrowUpRight } from "lucide-react";
 import { isRealPaid, isDemoPaid, isDemoOrder, realPaidTotal, demoPaidTotal } from "@/lib/revenue";
 export const dynamic = "force-dynamic";
 export default async function Analytics({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  const admin = await requireAdmin();
+  // Server-side gate (doc 122): analytics aggregates are Owner/Admin/
+  // Manager/Finance only. Direct URL for other staff redirects to
+  // Overview — nav hiding alone is never the control.
+  const admin = await requirePermission("analytics:view");
   const sp = await searchParams;
   const days = [7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 30;
   const d30 = new Date(Date.now() - days * 86400000);
@@ -38,7 +41,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
       },
     }),
   ]);
-  const canMoney = ["OWNER", "ADMIN", "MANAGER", "FINANCE"].includes(admin.role);
+  const canMoney = can(admin.role, "analytics:view"); // guaranteed by the gate above; kept explicit for KPI rendering
   const realPaid = paidAll.filter(isRealPaid);
   const demoPaidCount = paidAll.filter(isDemoPaid).length;
   const demoRevenue = demoPaidTotal(paidAll);
@@ -61,11 +64,14 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   const canOrders = can(admin.role, "orders:view");
   const aov = realPaid.length ? Math.round(revenue / realPaid.length) : 0;
   const refundRate = realPaid.length + refunded ? Math.round((refunded / (realPaid.length + refunded)) * 100) : 0;
+  // KPI visibility follows the role's own permissions: a card the role
+  // cannot view is not rendered at all (no "Hidden" placeholder, no
+  // count in the HTML).
   const cards: [string, string, string, string | null][] = [
-    [`Leads (${days}d)`, canLeads ? String(leads) : "Hidden", canLeads ? `${converted} converted · ${conv}% conversion${demoLeads > 0 ? ` · includes ${demoLeads} demo` : ""}` : "Needs leads permission", canLeads ? "/admin/crm#leads" : null],
-    ["Clients", canClients ? String(clients) : "Hidden", canClients ? `+${clients30} in ${days} days${demoClients > 0 ? ` · includes ${demoClients} demo` : ""}` : "Needs clients permission", canClients ? "/admin/clients" : null],
-    [`Orders (${days}d)`, canOrders ? String(orders) : "Hidden", canOrders ? `${pending} pending payment · ${refunded} refunded (${refundRate}%)${demoOrders > 0 ? ` · includes ${demoOrders} demo` : ""}` : "Needs orders permission", canOrders ? "/admin/crm#orders" : null],
-    [`Revenue (${days}d)`, canMoney ? rupees(revenue) : "Hidden", canMoney ? `${realPaid.length} real paid orders · avg ${rupees(aov)} · test excluded${demoPaidCount > 0 ? ` · Demo orders excluded: ${rupees(demoRevenue)} (${demoPaidCount})` : ""}` : "Owner/Manager/Finance only", canMoney ? "/admin/crm#orders" : null],
+    ...(canLeads ? [[`Leads (${days}d)`, String(leads), `${converted} converted · ${conv}% conversion${demoLeads > 0 ? ` · includes ${demoLeads} demo` : ""}`, "/admin/crm#leads"]] as [string, string, string, string | null][] : []),
+    ...(canClients ? [["Clients", String(clients), `+${clients30} in ${days} days${demoClients > 0 ? ` · includes ${demoClients} demo` : ""}`, "/admin/clients"]] as [string, string, string, string | null][] : []),
+    ...(canOrders ? [[`Orders (${days}d)`, String(orders), `${pending} pending payment · ${refunded} refunded (${refundRate}%)${demoOrders > 0 ? ` · includes ${demoOrders} demo` : ""}`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
+    ...(canMoney ? [[`Revenue (${days}d)`, rupees(revenue), `${realPaid.length} real paid orders · avg ${rupees(aov)} · test excluded${demoPaidCount > 0 ? ` · Demo orders excluded: ${rupees(demoRevenue)} (${demoPaidCount})` : ""}`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
   ];
   return (
     <div className="rise">
@@ -79,7 +85,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
           ))}
         </div>
       </div>
-      <dl className="panel mt-4 grid grid-cols-2 overflow-hidden lg:grid-cols-4">
+      <dl className={`panel mt-4 grid grid-cols-2 overflow-hidden ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
         {cards.map(([t, v, s, href]) => {
           const inner = (<>
             <MetaLabel as="dt" className="flex items-center justify-between gap-2 text-ink-soft">{t}{href && <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />}</MetaLabel>

@@ -57,7 +57,9 @@ export default async function AdminOverview() {
   ]);
   // RBAC read gate: every count/list is scrubbed server-side per
   // permission — direct URL never renders data the role cannot view.
-  const canMoney = can(admin.role, "invoices:view");
+  // Revenue/MRR aggregates follow analytics:view (Owner/Admin/Manager/
+  // Finance) — SUPPORT sees invoices in CRM, not company revenue.
+  const canMoney = can(admin.role, "analytics:view");
   const canLeads = can(admin.role, "leads:view");
   const canOrders = can(admin.role, "orders:view");
   const canClients = can(admin.role, "clients:view");
@@ -150,14 +152,18 @@ export default async function AdminOverview() {
     <div className="rise">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line pb-3">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <h1 className="display-md">Today</h1>
+          <h1 className="display-md">Overview</h1>
           <p className="text-[13px] text-ink-soft tabular-nums">
             {now.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0)} need attention
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/crm#leads" className={buttonVariants({ size: "sm" })}>+ New lead</Link>
-          <Link href="/admin/crm" className={buttonVariants({ variant: "outline", size: "sm" })}>Open CRM</Link>
+          {can(admin.role, "leads:create") && (
+            <Link href="/admin/crm#leads" className={buttonVariants({ size: "sm" })}>+ New lead</Link>
+          )}
+          {(canLeads || canOrders || canDomains) && (
+            <Link href="/admin/crm" className={buttonVariants({ variant: "outline", size: "sm" })}>Open CRM</Link>
+          )}
         </div>
       </div>
       {temporaryDb && (
@@ -192,21 +198,35 @@ export default async function AdminOverview() {
           ))}
         </ul>
       </section>
-      <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
-        <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Today queue</h2>
+      {(canDelivery || canAudit) && (
+      <div className={`mt-3 grid items-start gap-4 ${canDelivery && canAudit ? "lg:grid-cols-2" : ""}`}>
+        {canDelivery && (
+        <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Delivery queue</h2>
           {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{t.service} · {t.status.replaceAll("_"," ")}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtDate(t.dueAt)}` : "No due date"}{t.assignee ? ` · ${t.assignee}` : ""}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open delivery tasks. Queue is clear.</p>}
         </section>
+        )}
+        {canAudit && (
         <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent activity</h2>
           {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><span className="font-medium">{a.action}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
         </section>
+        )}
       </div>
-      <dl className="panel mt-3 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-3 xl:grid-cols-5 xl:divide-x">
-        {stats
+      )}
+      {(() => {
+        // KPI cards the role may see; grid columns follow the visible
+        // count so a scoped role never gets a half-empty panel.
+        const visibleStats = stats
           .filter((st) => canMoney || !/Revenue|MRR/.test(st.title))
           .filter((st) => canLeads || !st.title.startsWith("Leads"))
           .filter((st) => canOrders || !st.title.startsWith("Orders"))
-          .filter((st) => canClients || st.title !== "Clients")
-          .map(({ title, value, sub, note, href, delta: d }, i) => (
+          .filter((st) => canClients || st.title !== "Clients");
+        if (!visibleStats.length) return null;
+        const cols = visibleStats.length >= 5 ? "lg:grid-cols-3 xl:grid-cols-5"
+          : visibleStats.length === 4 ? "lg:grid-cols-4"
+          : visibleStats.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
+        return (
+      <dl className={`panel mt-3 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r xl:divide-x ${cols}`}>
+        {visibleStats.map(({ title, value, sub, note, href, delta: d }, i) => (
           <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className={`group block cursor-pointer px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none focus-visible:ring-inset ${i >= 2 ? "border-t border-line" : ""} ${i >= 3 ? "xl:border-t-0" : ""} ${i === 2 ? "lg:border-t-0 xl:border-t-0" : ""}`}>
             <span className="flex items-start justify-between gap-2">
               <MetaLabel as="dt" className="text-ink-soft">{title}</MetaLabel>
@@ -225,14 +245,29 @@ export default async function AdminOverview() {
           </Link>
         ))}
       </dl>
+        );
+      })()}
+      {(canLeads || canMoney) && (
       <section aria-label="14 day trend" className="panel mt-3 p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold">Leads & revenue — last 14 days</h2><p className="text-xs text-ink-soft"><span className="font-semibold text-accent-deep">— Leads</span> · <span className="font-semibold text-emerald-700">— Revenue (real paid)</span></p></div>
-        <svg viewBox="0 0 560 96" className="mt-3 h-28 w-full" role="img" aria-label={`Leads per day: ${leadByDay.join(", ")}. Revenue paise per day: ${revByDay.join(", ")}`}>
-          <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={points(leadByDay, maxLead)} />
-          <polyline fill="none" stroke="#047857" strokeWidth="2.5" points={points(revByDay, maxRev)} />
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[15px] font-semibold">{canLeads && canMoney ? "Leads & revenue" : canLeads ? "Leads" : "Revenue"} — last 14 days</h2>
+          <p className="text-xs text-ink-soft">
+            {canLeads && <span className="font-semibold text-accent-deep">— Leads</span>}
+            {canLeads && canMoney && " · "}
+            {canMoney && <span className="font-semibold text-emerald-700">— Revenue (real paid)</span>}
+          </p>
+        </div>
+        <svg viewBox="0 0 560 96" className="mt-3 h-28 w-full" role="img" aria-label={[canLeads ? `Leads per day: ${leadByDay.join(", ")}` : "", canMoney ? `Revenue paise per day: ${revByDay.join(", ")}` : ""].filter(Boolean).join(". ")}>
+          {canLeads && <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={points(leadByDay, maxLead)} />}
+          {canMoney && <polyline fill="none" stroke="#047857" strokeWidth="2.5" points={points(revByDay, maxRev)} />}
         </svg>
-        <p className="text-xs text-ink-soft tabular-nums">{days[0]} → {days[13]} · {leadByDay.reduce((a,b)=>a+b,0)} leads · {rupees(revByDay.reduce((a,b)=>a+b,0))} real revenue</p>
+        <p className="text-xs text-ink-soft tabular-nums">
+          {days[0]} → {days[13]}
+          {canLeads && ` · ${leadByDay.reduce((a,b)=>a+b,0)} leads`}
+          {canMoney && ` · ${rupees(revByDay.reduce((a,b)=>a+b,0))} real revenue`}
+        </p>
       </section>
+      )}
 
       <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
         {canOrders && (

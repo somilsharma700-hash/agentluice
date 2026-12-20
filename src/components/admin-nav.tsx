@@ -22,27 +22,28 @@ type Item = {
   href: string; label: string; icon: typeof LayoutDashboard;
   countKey?: keyof AdminNavCounts; countLabel?: string; keywords: string;
 };
+// Four groups only (doc 122): Workspace / Operations / Business /
+// Management. Every item still appears only when the server passes its
+// href in `allowed` for this role.
 const SECTIONS: { title: string; items: Item[] }[] = [
-  { title: "Main", items: [
-    { href: "/admin", label: "Today", icon: LayoutDashboard, keywords: "home metrics revenue queues" },
+  { title: "Workspace", items: [
+    { href: "/admin", label: "Overview", icon: LayoutDashboard, keywords: "overview today home metrics revenue queues" },
     { href: "/admin/analytics", label: "Analytics", icon: BarChart3, keywords: "analytics revenue leads funnel clients plans" },
   ]},
-  { title: "Sales", items: [
+  { title: "Operations", items: [
     { href: "/admin/crm#leads", label: "CRM · Leads", icon: Briefcase, countKey: "newLeads", countLabel: "new leads", keywords: "leads enquiry pipeline follow up" },
     // One door for orders + invoices (same screen): two identical links
     // both lighting up read as a duplicate, not as two places.
     { href: "/admin/crm#orders", label: "Orders & Invoices", icon: ShoppingBag, countKey: "pendingOrders", countLabel: "pending payments", keywords: "orders invoices billing payments pending pdf" },
     { href: "/admin/crm#domains", label: "Domains", icon: Globe, countKey: "domainsPending", countLabel: "domains pending", keywords: "domains dns registration" },
-  ]},
-  { title: "Clients & delivery", items: [
-    { href: "/admin/clients", label: "Clients", icon: ContactRound, keywords: "clients customers profile websites" },
     { href: "/admin/delivery", label: "Delivery", icon: SquareKanban, countKey: "deliveryOpen", countLabel: "open delivery items", keywords: "delivery tasks queue board" },
     { href: "/admin/support", label: "Support", icon: LifeBuoy, countKey: "openTickets", countLabel: "open tickets", keywords: "support tickets help" },
   ]},
-  { title: "Catalog", items: [
+  { title: "Business", items: [
+    { href: "/admin/clients", label: "Clients", icon: ContactRound, keywords: "clients customers profile websites" },
     { href: "/admin/catalog", label: "Plans & Templates", icon: LayoutTemplate, keywords: "plans pricing templates catalog" },
   ]},
-  { title: "System", items: [
+  { title: "Management", items: [
     { href: "/admin/users", label: "Users", icon: Users, keywords: "users accounts disable" },
     { href: "/admin/audit", label: "Audit Log", icon: ScrollText, keywords: "audit log activity history" },
     { href: "/admin/settings", label: "Settings", icon: Settings, keywords: "settings business connections security mfa" },
@@ -69,8 +70,8 @@ export function AdminNav({ counts, allowed, userName, role }: {
       counts.domainsPending + counts.followUpsDue + counts.deadJobs + counts.expiringSoon
     : 0;
 
-  // Track the URL hash so CRM section links (Leads / Orders / Domains,
-  // Settings / Team) highlight one at a time instead of all together.
+  // Track the URL hash so CRM section links (Leads / Orders / Domains)
+  // highlight one at a time instead of all together.
   useEffect(() => {
     const sync = () => setHash(window.location.hash);
     sync();
@@ -93,21 +94,20 @@ export function AdminNav({ counts, allowed, userName, role }: {
     return () => { document.removeEventListener("keydown", onKey); };
   }, [open ]);
 
-  // Exactly one item highlights: "/admin" (Today) is exact-match only
+  // Exactly one item highlights: "/admin" (Overview) is exact-match only
   // (prefix matching lit it up on every admin subpage alongside the
-  // real section). Hash sections (CRM leads/orders/domains, Settings
-  // team) highlight by hash; with no/unknown hash the page's default
-  // section (CRM leads) highlights instead of none/all.
+  // real section). CRM hash sections (leads/orders/domains) highlight
+  // by hash; with no/unknown hash the default section (leads)
+  // highlights instead of none/all.
   const isActive = (href: string) => {
     const [path, frag] = href.split("#");
     if (frag) {
       if (pathname !== path) return false;
       if (hash === `#${frag}`) return true;
-      const known = path === "/admin/crm" ? ["#leads", "#orders", "#domains"] : ["#team"];
-      return !known.includes(hash) && frag === "leads";
+      return !["#leads", "#orders", "#domains"].includes(hash) && frag === "leads";
     }
     if (path === "/admin") return pathname === "/admin";
-    if (pathname === path) return path !== "/admin/settings" || hash !== "#team";
+    if (pathname === path) return true;
     return pathname.startsWith(`${path}/`);
   };
 

@@ -63,7 +63,10 @@ check("migrations sqlite+postgres present", existsSync("prisma/migrations/202612
 check("break-glass doc exists, no key value in it", read("docs/52-mfa-break-glass-and-key.md").includes("break-glass") && !/[0-9a-f]{64}/.test(read("docs/52-mfa-break-glass-and-key.md")));
 check("mustChangePassword API guard", read("src/lib/auth.ts").includes("mustChangePasswordBlocked") && read("src/app/api/builder/autosave/route.ts").includes("mustChangePasswordBlocked") && read("src/app/api/admin/clients/[id]/route.ts").includes("mustChangePasswordBlocked"));
 check("csv export dedicated permission", read("src/app/admin/export/route.ts").includes('requirePermission("export:view")') && (read("src/lib/rbac.ts").match(/export: \["view"\]/g) ?? []).length === 2);
-check("analytics money owner/manager/finance", read("src/app/admin/analytics/page.tsx").includes('"OWNER", "ADMIN", "MANAGER", "FINANCE"'));
+check("analytics server-gated by analytics:view", read("src/app/admin/analytics/page.tsx").includes('requirePermission("analytics:view")') && read("src/lib/rbac.ts").includes('analytics: ["view"]'));
+check("analytics nav permission-gated", read("src/app/admin/layout.tsx").includes('can(role, "analytics:view") ? ["/admin/analytics"]'));
+check("no dead #team nav entry", !read("src/app/admin/layout.tsx").includes("#team") && !read("src/components/admin-nav.tsx").includes("#team"));
+check("admin nav four groups + Overview label", ["Workspace","Operations","Business","Management"].every((g) => read("src/components/admin-nav.tsx").includes(`title: "${g}"`)) && read("src/components/admin-nav.tsx").includes('label: "Overview"') && read("src/app/admin/page.tsx").includes(">Overview</h1>"));
 check("reset mail per-email cap", read("src/lib/actions.ts").includes("reset-mail:"));
 check("login password max length", read("src/lib/actions.ts").includes("password.length <= 128"));
 console.log(`\nsecurity-regression: ${pass} pass, ${fail} fail`);

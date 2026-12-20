@@ -30,6 +30,11 @@ t("SALES leads yes, invoices no", can("SALES", "leads:edit") && !can("SALES", "i
 t("CSV export Owner/Manager/Finance only", ["OWNER","ADMIN","MANAGER","FINANCE"].every(r => can(r, "export:view")) && ["DELIVERY","SUPPORT","SALES","CLIENT"].every(r => !can(r, "export:view")));
 t("FINANCE invoices+aiCost, no delivery edit", can("FINANCE", "invoices:edit") && can("FINANCE", "aiCost:view") && !can("FINANCE", "delivery:edit"));
 t("legacy ADMIN keeps full access", can("ADMIN", "refunds:approve") && can("ADMIN", "team:edit") && can("ADMIN", "catalog:edit"));
+// Analytics aggregates: Owner/Admin/Manager/Finance only (doc 122)
+t("analytics:view Owner/Admin/Manager/Finance only",
+  ["OWNER","ADMIN","MANAGER","FINANCE"].every(r => can(r, "analytics:view")) &&
+  ["DELIVERY","SUPPORT","SALES","CLIENT"].every(r => !can(r, "analytics:view")));
+t("SUPPORT invoices yes, analytics/revenue no", can("SUPPORT", "invoices:view") && !can("SUPPORT", "analytics:view"));
 
 // Profile field filtering
 t("DELIVERY profile: no orders/aiUsage/actions", !PROFILE_GROUPS.DELIVERY.includes("orders") && !PROFILE_GROUPS.DELIVERY.includes("aiUsage"));
