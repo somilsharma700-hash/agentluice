@@ -29,7 +29,8 @@ function emailGate(user: { emailVerifiedAt: Date | null }, back: string) {
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const err = (p: string, m: string) => `${p}?error=${encodeURIComponent(m)}`;
 const note = (p: string, m: string) => `${p}${p.includes("?") ? "&" : "?"}notice=${encodeURIComponent(m)}`;
-const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+const DEVA: Record<string, string> = { "अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ए":"e","ऐ":"ai","ओ":"o","औ":"au","क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ng","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"ny","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h","ा":"a","ि":"i","ी":"ee","ु":"u","ू":"oo","े":"e","ै":"ai","ो":"o","ौ":"au","ं":"n","ँ":"n","ः":"h","्":"","०":"0","१":"1","२":"2","३":"3","४":"4","५":"5","६":"6","७":"7","८":"8","९":"9" };
+const slugify = (s: string) => [...s].map((c) => DEVA[c] ?? c).join("").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 const RESERVED = new Set(["admin", "www", "api", "app", "support", "louis", "agentluice", "mail", "login", "signup", "dashboard", "plans", "templates", "checkout", "site", "geo", "builder", "contact", "faq", "terms", "privacy", "trust", "ads", "whatsapp", "social-media", "how-it-works",
   "billing", "pay", "payment", "secure", "account", "auth", "help", "status", "official", "agentluice", "agentluice", "verify", "reset", "register", "invoice", "internal", "staging", "demo", "team", "staff", "owner", "system", "root", "webmail", "ftp", "cdn", "assets", "static", "blog", "news", "careers", "legal", "security", "abuse", "postmaster", "noreply", "no-reply"]);
 const isReservedSub = (sub: string) =>
@@ -62,6 +63,11 @@ async function makeOrder(
   // Zero-amount "orders" are how fake domain invoices happened (doc59).
   // A domain request is a request, not an order — it never reaches here.
   if (pricePaise <= 0) throw new Error("zero-amount order refused");
+  // Parallel double-submit guard: reuse an existing pending order for the
+  // same item instead of creating a second one (unique idemKey only
+  // catches the same form; two tabs have different keys).
+  const dup = await tx.order.findFirst({ where: { userId, kind, itemSlug, billing, status: "PENDING_PAYMENT" }, orderBy: { createdAt: "asc" } });
+  if (dup) return dup;
   const tax = computeTax(pricePaise, settings);
   const buyer = await tx.user.findUnique({
     where: { id: userId }, select: { name: true, email: true },

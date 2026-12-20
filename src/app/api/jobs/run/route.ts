@@ -3,7 +3,8 @@ import { timingSafeEqual } from "crypto";
 import { processJobs } from "@/lib/jobs";
 import { runRenewalSweep } from "@/lib/renewals";
 export const dynamic = "force-dynamic";
-// Cron entry point for the job queue (Vercel Cron / external pinger).
+// Cron entry point. Schedule is DAILY 03:00 UTC (08:30 IST) per vercel.json
+// (Hobby-plan limit) — renewals/jobs are not hourly; do not promise faster.
 // Requires CRON_SECRET; without it configured the endpoint is disabled.
 async function run(req: Request) {
   const secret = process.env.CRON_SECRET;

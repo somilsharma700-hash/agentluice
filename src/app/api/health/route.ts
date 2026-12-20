@@ -23,7 +23,10 @@ export async function GET() {
     if (process.env.NODE_ENV === "production") {
       if (!process.env.CRON_SECRET) warnings.push("CRON_SECRET missing: renewal/expiry cron disabled");
       if (!process.env.MFA_ENCRYPTION_KEY) warnings.push("MFA_ENCRYPTION_KEY missing: 2FA setup unavailable");
-      if (process.env.ALLOW_TEST_PAYMENTS === "1") warnings.push("ALLOW_TEST_PAYMENTS=1: checkout activates without real payment");
+      if (process.env.ALLOW_TEST_PAYMENTS === "1") warnings.push("ALLOW_TEST_PAYMENTS=1: checkout activates without real payment (launch: turn OFF)");
+      if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) warnings.push("Email not connected: password reset goes to support ticket, not inbox");
+      if (!process.env.RAZORPAY_WEBHOOK_SECRET) warnings.push("RAZORPAY_WEBHOOK_SECRET missing: payment webhooks rejected");
+      if (process.env.DEMO_DATA_SEED !== "0") warnings.push("Demo seed data present (labelled Demo; launch: DEMO_DATA_SEED=0)");
     }
     if (dead > 0) warnings.push(`${dead} DEAD job(s): failed email/renewal work needs attention`);
     return NextResponse.json(

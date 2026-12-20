@@ -199,6 +199,10 @@ export async function forgotAction(fd: FormData) {
     } else {
       // No email provider yet: alert the team so support can reset manually.
       await notifyTeam("Password reset requested", `${email} requested a password reset. Email delivery is not connected; reset it from Admin → Users.`).catch(() => false);
+      // notifyTeam is a no-op without email, so leave an admin-visible
+      // support ticket too — a reset request must never dead-end silently.
+      const open = await db.supportTicket.findFirst({ where: { userId: user.id, subject: "Password reset help", status: "OPEN" } }).catch(() => null);
+      if (!open) await db.supportTicket.create({ data: { userId: user.id, subject: "Password reset help", body: "Client requested a password reset but email delivery is not connected. Set a temporary password from Admin → Users and share it safely." } }).catch(() => {});
       if (devResetLinkAllowed()) {
       // Local development only; never on a deployed site.
         devLink = `/reset/${token}`;
