@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     ...(settings.email ? [["Email", settings.email, `mailto:${settings.email}`] as [string, string, string]] : []),
   ];
   return (
-    <div className="py-8 sm:py-10">
+    <div className="py-10 sm:py-14">
       <div className="grid gap-8 md:grid-cols-12 md:gap-8 lg:gap-8">
         {/* Editorial header */}
         <div className="md:col-span-5">
@@ -73,7 +73,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             {sp.error && <Notice tone="err">{sp.error}</Notice>}
             {sp.sent && <Notice>Thank you — your enquiry has reached our team.</Notice>}
           </div>
-          <div className="panel mt-2 p-6 sm:p-9">
+          <div className="pub-card mt-2 p-6 sm:p-9">
             <ContactForm action={inquiryAction} />
           </div>
         </div>

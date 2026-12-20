@@ -10,6 +10,7 @@ import { changePasswordAction } from "@/lib/actions";
 import { deleteMyAccountAction } from "@/lib/account-actions";
 import { updateClientProfileAction } from "@/lib/client-dashboard-actions";
 import { Badge, EmptyState, Notice, buttonVariants, inputCls, Eyebrow } from "@/components/ui";
+import { fmtIstDateTime } from "@/lib/report-period";
 import { SubmitButton } from "@/components/client-bits";
 import { PasswordField } from "@/app/login/password-field";
 
@@ -181,12 +182,22 @@ export default async function Settings({
                         : `active until ${fmtDate(s.currentPeriodEnd)}`}
                       {s.cancelAtPeriodEnd ? " · will not renew" : ""}
                     </span>
-                    <Link
-                      href={s.plan.slug === "website" ? "/dashboard/builder" : `/dashboard/service/${s.plan.slug}`}
-                      className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-accent-deep underline-offset-2 hover:underline"
-                    >
-                      Manage <ArrowRight size={13} aria-hidden />
-                    </Link>
+                    {/* Manage = plan management (renew/cancel/status) for
+                        every plan incl. Website — never the builder.
+                        The builder keeps its own separate door. */}
+                    <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {s.plan.slug === "website" && (
+                        <Link href="/dashboard/builder" className="inline-flex items-center gap-1 text-sm font-medium text-ink-soft underline-offset-2 hover:underline">
+                          Open builder
+                        </Link>
+                      )}
+                      <Link
+                        href={`/dashboard/service/${s.plan.slug}`}
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep underline-offset-2 hover:underline"
+                      >
+                        Manage plan <ArrowRight size={13} aria-hidden />
+                      </Link>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -270,7 +281,7 @@ export default async function Settings({
                   <li key={k.id} className="flex flex-wrap justify-between gap-2 border-t border-line pt-2">
                     <span>{k.label}</span>
                     <span>
-                      {k.lastUsedAt ? `Last used ${k.lastUsedAt.toISOString().slice(0, 10)}` : "Not used yet"}{" "}
+                      {k.lastUsedAt ? `Last used ${fmtIstDateTime(k.lastUsedAt)} IST` : "Not used yet"}{" "}
                       <RevokePasskey id={k.id} />
                     </span>
                   </li>

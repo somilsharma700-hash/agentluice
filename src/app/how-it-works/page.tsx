@@ -19,8 +19,8 @@ const steps: [string, string][] = [
 
 export default function Page() {
   return (
-    <div className="py-8 sm:py-10">
-      <div className="grid gap-8 md:grid-cols-12">
+    <div className="py-14 sm:py-20">
+      <div className="grid gap-12 md:grid-cols-12">
         {/* Sticky editorial header */}
         <div className="md:col-span-4">
           <div className="lg:sticky lg:top-28">
@@ -38,10 +38,10 @@ export default function Page() {
         </div>
 
         {/* Numbered process */}
-        <ol className="md:col-span-8">
+        <ol className="grid gap-4 md:col-span-8">
           {steps.map(([t, b], i) => (
-            <li key={t} className="grid gap-3 border-t border-line py-8 first:border-line-strong sm:grid-cols-12 sm:gap-6">
-              <span className="font-display text-3xl leading-none font-bold text-accent-deep sm:col-span-2">
+            <li key={t} className="pub-card pub-card-hover grid gap-3 p-6 sm:grid-cols-12 sm:gap-6 sm:p-7">
+              <span className="pub-step-num sm:col-span-2">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div className="sm:col-span-10">

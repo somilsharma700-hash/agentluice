@@ -33,7 +33,7 @@ export default async function Page() {
   const demos = [...new Map(templates.map((t) => [t.category, t])).values()].slice(0, 3);
   if (!plan || !plan.active) notFound();
   return (
-    <div className="py-8 sm:py-10">
+    <div className="py-10 sm:py-14">
       <div className="grid items-start gap-10 md:grid-cols-2">
       <div className="rise max-w-3xl">
         <p className="eyebrow">{plan!.name} plan</p>
@@ -57,7 +57,7 @@ export default async function Page() {
       </div>
 
       {/* how the builder runs, step by step */}
-      <ol className="rise rise-1 mt-14 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 md:grid-cols-4">
+      <ol className="pub-card rise rise-1 mt-14 grid gap-px overflow-hidden bg-line sm:grid-cols-2 md:grid-cols-4">
         {POINTS.map((point, i) => (
           <li key={point} className="bg-surface p-6">
             <p className="eyebrow">
@@ -89,7 +89,7 @@ export default async function Page() {
         {demos.map((t) => (
           <div key={t.id} className="group">
             <Link href={`/templates/${t.slug}`} className="block">
-            <div aria-hidden="true" className="browser-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_-20px_rgba(15,23,42,.35)]">
+            <div aria-hidden="true" className="browser-frame pub-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_-20px_rgba(15,23,42,.35)]">
               <div className="browser-bar">
                 <span className="browser-dot" aria-hidden />
                 <span className="browser-dot" aria-hidden />
@@ -116,7 +116,7 @@ export default async function Page() {
 
       <div className="mt-10 grid items-start gap-6 md:grid-cols-[2fr_1fr]">
         <div className="space-y-6">
-          <section className="panel p-6 sm:p-8">
+          <section className="pub-card p-6 sm:p-8">
             <h2 className="display-md">What is included</h2>
             <ul className="mt-5 grid gap-x-8 gap-y-3 text-sm leading-relaxed text-ink-soft sm:grid-cols-2">
               {plan!.deliverables.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice").split("\n").filter(Boolean).map((x) => (
@@ -135,7 +135,7 @@ export default async function Page() {
               ))}
             </ul>
           </section>
-          <section className="panel p-6 sm:p-8">
+          <section className="pub-card p-6 sm:p-8">
             <h2 className="display-md">Before you publish</h2>
             <ul className="mt-5 space-y-4">
               {[

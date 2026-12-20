@@ -51,7 +51,8 @@ const servicePlain: Record<string, string> = {
 
 const steps: [string, string][] = [
   ["Pick one service to start", "Most businesses start with the Website plan. Monthly or yearly — add WhatsApp, posts or ads later, only if you want them."],
-  ["Add your details, approve everything", "Choose a template and add your services, prices and photos. For posts and ads, our team prepares the work and nothing goes live without your approval."],
+  ["Add your details", "Choose a template and add your services, prices and photos."],
+  ["Approve everything", "For posts and ads, our team prepares the work and nothing goes live without your approval."],
   ["Share your link, manage in one dashboard", "Your website link goes on your Google profile, Instagram and shop board. Services you have bought show Active; the rest show Upgrade."],
 ];
 
@@ -102,9 +103,10 @@ export default async function Home() {
       <JsonLd data={organizationJsonLd()} />
 
       {/* ---------- 1. Hero: what, for whom, price, next step ---------- */}
-      <section className="px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-6xl items-center gap-6 pt-6 pb-8 sm:pt-12 lg:grid-cols-2 lg:gap-8 lg:pb-14">
+      <section className="pub-hero px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 pt-8 pb-12 sm:pt-14 lg:grid-cols-2 lg:gap-14 lg:pb-20">
           <div>
+            <p className="pub-chip mb-5">For local businesses in India</p>
             <h1 className="text-[34px] leading-[1.12] font-bold tracking-[-1.2px] sm:text-[54px] sm:leading-[1.06]">
               Your business online — website, WhatsApp, posts and ads.
             </h1>
@@ -133,7 +135,7 @@ export default async function Home() {
           <div>
             {heroTemplate && (
               <Link href={`/templates/${heroTemplate.slug}`} className="group block">
-                <div className="overflow-hidden rounded-[18px] border border-[#e2e8f0] bg-[#f8fafc] p-2.5 shadow-[0_20px_40px_rgba(15,23,42,0.08)] transition group-hover:shadow-[0_24px_48px_rgba(15,23,42,0.12)]">
+                <div className="pub-card pub-card-hover overflow-hidden p-2.5">
                   <SitePreviewThumb priority template={heroTemplate} name={sampleBusiness(heroTemplate.category, heroTemplate.slug).name} services={sampleServices(heroTemplate.category, heroTemplate.slug)} content={demoContent(heroTemplate)} />
                 </div>
                 <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[13px] text-[#64748b]">
@@ -144,7 +146,7 @@ export default async function Home() {
                 </p>
               </Link>
             )}
-            <p className="mt-4 rounded-2xl border border-[#e2e8f0] bg-white px-4 py-3 text-sm leading-relaxed text-[#475569]">
+            <p className="pub-card mt-4 px-4 py-3.5 text-sm leading-relaxed text-[#475569]">
               After you buy, your dashboard is simple:{" "}
               <strong className="font-semibold text-[#2563eb]">Website — Active</strong>,{" "}
               <strong className="font-semibold text-[#2563eb]">WhatsApp — Upgrade</strong>.
@@ -156,22 +158,22 @@ export default async function Home() {
 
       {/* ---------- 2. What you can buy, with every price ---------- */}
       <section className="border-y border-[#eef2f7] bg-[#f8fafc] px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-10">
+        <div className="mx-auto max-w-6xl py-12 lg:py-16">
           <SectionHead
             title="What you can buy"
             sub="Five services, each priced separately. Start with one — you never have to buy all five."
             href="/plans"
             linkLabel="Full plans and inclusions"
           />
-          <ul className="mt-6 divide-y divide-[#eef2f7] rounded-2xl border border-[#e2e8f0] bg-white">
+          <ul className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {plans.map((p) => {
               const Icon = serviceIcon[p.slug] ?? Globe;
               const included = p.deliverables.split("\n").map((x) => x.trim()).filter((x) => x && !/^not included/i.test(x)).slice(0, 1);
               return (
                 <li key={p.id}>
-                  <Link href={serviceHref[p.slug] ?? "/plans"} aria-label={`${p.name} — see what is included`} className="flex min-h-11 items-center gap-3 px-4 py-4 transition hover:bg-[#eff6ff]/60 sm:gap-4 sm:px-6">
-                    <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#eff6ff] text-[#2563eb] sm:flex">
-                      <Icon size={18} aria-hidden />
+                  <Link href={serviceHref[p.slug] ?? "/plans"} aria-label={`${p.name} — see what is included`} className="pub-card pub-card-hover flex h-full min-h-11 flex-col gap-3 px-5 py-5">
+                    <span className="pub-icon">
+                      <Icon size={19} aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
@@ -186,11 +188,10 @@ export default async function Home() {
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block font-bold whitespace-nowrap tabular-nums">{rupees(p.monthlyPaise)}<span className="text-sm font-medium text-[#64748b]">/month</span></span>
-                      <span className="block text-xs whitespace-nowrap text-[#64748b]">or {rupees(p.yearlyPaise)}/year</span>
+                    <span className="mt-auto border-t border-[#eef2f7] pt-3">
+                      <span className="block text-lg font-bold whitespace-nowrap tabular-nums">{rupees(p.monthlyPaise)}<span className="text-sm font-medium text-[#64748b]">/month</span></span>
+                      <span className="flex items-center justify-between gap-2 text-xs whitespace-nowrap text-[#64748b]">or {rupees(p.yearlyPaise)}/year <ArrowRight size={15} aria-hidden className="shrink-0 text-[#2563eb]" /></span>
                     </span>
-                    <ArrowRight size={16} aria-hidden className="shrink-0 text-[#94a3b8]" />
                   </Link>
                 </li>
               );
@@ -207,9 +208,26 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* ---------- Builder band (solutions split) ---------- */}
+      <section className="px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl py-12 lg:py-16">
+          <div className="pub-band grid items-center gap-6 px-6 py-8 sm:px-10 lg:grid-cols-[1.3fr_1fr] lg:py-11">
+            <div>
+              <p className="pub-chip mb-4">Website builder</p>
+              <h2 className="text-[26px] leading-tight font-bold tracking-tight sm:text-3xl">Pick a template, add your details, publish.</h2>
+              <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[#475569]">Start from a designed template for your trade, add your services, prices and photos, then review the draft before it goes live. Included templates come with the Website plan; premium templates are one-time, paid only when you publish.</p>
+            </div>
+            <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col lg:items-stretch">
+              <Link href="/builder" className={btnPrimary}>Try the website builder <ArrowRight size={17} aria-hidden /></Link>
+              <Link href="/templates" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-white px-6 text-[15px] font-semibold text-[#2563eb] transition hover:bg-[#dbeafe] sm:w-auto lg:w-full">See website templates</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ---------- 3. Templates: what your website will look like ---------- */}
       <section className="px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-10">
+        <div className="mx-auto max-w-6xl py-12 lg:py-16">
           <SectionHead
             title="See the website you will get"
             sub="Pick a template for your trade, add your own services and prices, and publish. Included templates come with the Website plan; premium templates are one-time, paid only when you publish."
@@ -221,7 +239,7 @@ export default async function Home() {
             {strip.map((t) => (
               <article key={t.id} className="w-[82%] shrink-0 snap-start sm:w-[46%] md:w-auto">
                 <Link href={`/templates/${t.slug}`} className="group block">
-                  <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5 transition group-hover:shadow-[0_16px_32px_rgba(15,23,42,0.08)]">
+                  <div className="pub-card pub-card-hover overflow-hidden p-2.5">
                     <SitePreviewThumb template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -240,17 +258,17 @@ export default async function Home() {
 
       {/* ---------- 4. How it works: what the owner has to do ---------- */}
       <section className="border-y border-[#eef2f7] bg-[#f8fafc] px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-10">
+        <div className="mx-auto max-w-6xl py-12 lg:py-16">
           <SectionHead
             title="How it works"
             sub="You approve everything before it goes live — your website, your posts, your ads."
             href="/how-it-works"
             linkLabel="Full walkthrough"
           />
-          <ol className="mt-6 grid gap-4 md:grid-cols-3">
+          <ol className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map(([t, b], i) => (
-              <li key={t} className="rounded-2xl border border-[#e2e8f0] bg-white p-5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#eff6ff] text-sm font-bold text-[#2563eb]">{i + 1}</span>
+              <li key={t} className="pub-card pub-card-hover p-5">
+                <span className="pub-step-num">{i + 1}</span>
                 <h3 className="mt-4 font-bold">{t}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">{b}</p>
               </li>
@@ -261,19 +279,19 @@ export default async function Home() {
 
       {/* ---------- 5. Trust: honest commitments, real contact ---------- */}
       <section className="px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-10">
+        <div className="mx-auto max-w-6xl py-12 lg:py-16">
           <SectionHead
             title="Clear rules, before you pay"
             sub="We are a new company, so we will not show you invented reviews or customer numbers. Judge us by the templates above, the prices on this page, and these rules."
           />
-          <ul className="mt-6 grid gap-4 text-[15px] sm:grid-cols-2">
+          <ul className="mt-7 grid gap-4 text-[15px] sm:grid-cols-2">
             {[
               ["Your domain stays yours", "Registered in your name. You can take it with you if you leave."],
               ["Prices before payment", "Plan price, yearly price and every extra cost are shown before you confirm an order."],
               ["You approve before anything goes live", "Website content, social posts and ads wait for your approval."],
               ["No automatic charges", "Nothing is charged on its own. Renewal happens only when you choose it in your dashboard."],
             ].map(([t, b]) => (
-              <li key={t} className="flex gap-3 rounded-2xl border border-[#e2e8f0] bg-white p-4">
+              <li key={t} className="pub-card pub-card-hover flex gap-3 p-5">
                 <Check size={18} aria-hidden className="mt-0.5 shrink-0 text-[#2563eb]" />
                 <span>
                   <strong className="block font-bold">{t}</strong>
@@ -288,16 +306,16 @@ export default async function Home() {
 
       {/* ---------- FAQ ---------- */}
       <section className="border-y border-[#eef2f7] bg-[#f8fafc] px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-10">
+        <div className="mx-auto max-w-6xl py-12 lg:py-16">
           <SectionHead
             title="Common questions"
             sub="The questions business owners ask us first, answered plainly."
             href="/faq"
             linkLabel="All questions"
           />
-          <div className="mt-4 grid gap-x-12 md:grid-cols-2">
+          <div className="mt-6 grid items-start gap-3 md:grid-cols-2">
             {homeFaqs.map(([q, a]) => (
-              <details key={q} className="group border-b border-[#eef2f7]">
+              <details key={q} className="pub-faq group">
                 <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-3.5 font-semibold">
                   {q}
                   <Plus size={17} aria-hidden className="shrink-0 text-[#2563eb] transition-transform group-open:rotate-45" />
@@ -311,8 +329,8 @@ export default async function Home() {
 
       {/* ---------- Final CTA ---------- */}
       <section className="px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl pb-12">
-          <div className="rounded-3xl bg-[#eff6ff] px-6 py-9 text-center sm:px-10">
+        <div className="mx-auto max-w-6xl pt-2 pb-14 lg:pb-20">
+          <div className="pub-band px-6 py-11 text-center sm:px-10 lg:py-14">
             <h2 className="mx-auto max-w-2xl text-[26px] leading-tight font-bold tracking-tight sm:text-3xl">
               Start with your website. Add WhatsApp, posts and ads when you are ready.
             </h2>

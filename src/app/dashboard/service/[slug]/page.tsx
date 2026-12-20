@@ -15,6 +15,7 @@ import { IdemField, SubmitButton } from "@/components/client-bits";
 import { SERVICE_INPUT, serviceInputSubject } from "@/lib/service-input-config";
 import { submitServiceDetailsAction } from "@/lib/client-dashboard-actions";
 import { IntegrationStatus } from "@/components/integration-status";
+import { assigneeLabel } from "@/lib/revenue";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params, searchParams,
@@ -125,7 +126,7 @@ export default async function Page({
               <div className="px-5 py-4">
                 <dt className="text-xs font-medium text-ink-soft">Team progress</dt>
                 <dd className="mt-1 text-[15px] font-semibold">{label(TASK_LABEL, task?.status || "SETUP")}</dd>
-                {task?.assignee ? <dd className="mt-0.5 text-sm text-ink-soft">with {task.assignee}</dd> : null}
+                {task?.assignee ? <dd className="mt-0.5 text-sm text-ink-soft">with {assigneeLabel(task.assignee)}</dd> : null}
               </div>
               <div className="border-t border-line px-5 py-4 sm:border-t-0">
                 <dt className="text-xs font-medium text-ink-soft">Plan</dt>
@@ -147,12 +148,21 @@ export default async function Page({
                   <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-accent" pendingLabel="Saving…">Keep my plan</SubmitButton>
                 </form>
               ) : (
+                // Two-step cancel (same pattern as Orders): opening
+                // "Cancel plan" never cancels — the confirm step names
+                // the plan and the consequence first.
                 <details className="group">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-medium text-ink-soft hover:text-brick [&::-webkit-details-marker]:hidden">Plan options <span aria-hidden className="ml-1 text-ink-faint">▾</span></summary>
-                  <form action={cancelSubscriptionAction} className="mt-2 rounded-xl border border-brick/30 bg-brick-soft/40 p-3">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-medium text-ink-soft hover:text-brick [&::-webkit-details-marker]:hidden">Cancel plan <span aria-hidden className="ml-1 text-ink-faint">▾</span></summary>
+                  <form action={cancelSubscriptionAction} className="mt-2 max-w-sm rounded-xl border border-brick/30 bg-brick-soft/40 p-3">
                     <input type="hidden" name="plan" value={plan!.slug} />
-                    <p className="mb-2 text-xs leading-relaxed text-ink-soft"><strong className="font-semibold text-ink">Cancel {plan!.name}?</strong> Cancelling stops renewal. The service stays active until {fmtDate(sub!.currentPeriodEnd)}.</p>
+                    <p className="mb-2 text-xs leading-relaxed text-ink-soft">
+                      <strong className="font-semibold text-ink">Cancel {plan!.name}?</strong>{" "}
+                      {grace && sub!.graceUntil
+                        ? `Cancelling stops renewal and ends the grace period — ${plan!.name} stops now instead of staying on until ${fmtDate(sub!.graceUntil)}. Refunds follow the refund policy.`
+                        : `Cancelling stops renewal; ${plan!.name} stays active until ${fmtDate(sub!.currentPeriodEnd)}, then stops. Nothing is charged automatically. Refunds follow the refund policy.`}
+                    </p>
                     <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-brick hover:text-brick" pendingLabel="Cancelling…">Confirm cancellation</SubmitButton>
+                    <span className="ml-2 text-xs text-ink-soft">Changed your mind? Close this panel — nothing changes until you confirm. You can also resume later from Orders &amp; invoices.</span>
                   </form>
                 </details>
               )}

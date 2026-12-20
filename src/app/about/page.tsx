@@ -33,9 +33,9 @@ export default function Page() {
         </p>
       </div>
 
-      <div className="mt-14">
+      <div className="mt-12 grid gap-4">
         {rows.map(([t, b], i) => (
-          <section key={t} className="grid gap-3 border-t border-line py-8 first:border-line-strong sm:grid-cols-12 sm:gap-6">
+          <section key={t} className="pub-card pub-card-hover grid gap-3 p-6 sm:grid-cols-12 sm:gap-6 sm:p-7">
             <span className="font-mono text-xs font-semibold tracking-[0.2em] text-brass sm:col-span-1 sm:pt-1.5">
               {String(i + 1).padStart(2, "0")}
             </span>

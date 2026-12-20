@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Globe, MessageCircle, Share2, Megaphone, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Globe, MessageCircle, Share2, Megaphone, Sparkles, LayoutTemplate, Link2, ReceiptText, LifeBuoy, LayoutGrid, Wallet, PackageCheck, ClipboardCheck, CalendarDays } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SERVICE_SIDEBAR, rupees } from "@/lib/catalog";
 import { isActive, inGrace, subState, label, ORDER_LABEL, DOMAIN_LABEL, TASK_LABEL, fmtDate } from "@/lib/status";
 import { Badge, EmptyState, Notice, buttonVariants, MetaLabel } from "@/components/ui";
-import { reportPeriod } from "@/lib/report-period";
+import { reportPeriod, istDayStart, fmtIstDate } from "@/lib/report-period";
 export const metadata = { title: "Dashboard — AgentLuice" };
 export const dynamic = "force-dynamic";
 // One icon per service; GEO/AI is AI-answer visibility, so Sparkles —
@@ -27,7 +27,11 @@ const SERVICE_EXPLAIN: Record<string, { does: string; after: string }> = {
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  // Calendar month in IST (not server UTC): 1st of the IST month, 00:00 IST.
+  const istParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit" }).formatToParts(new Date());
+  const istYear = Number(istParts.find((x) => x.type === "year")?.value);
+  const istMonth = Number(istParts.find((x) => x.type === "month")?.value);
+  const monthStart = new Date(Date.UTC(istYear, istMonth - 1, 1) - 5.5 * 60 * 60 * 1000);
   const dayP = reportPeriod("daily");
   const weekP = reportPeriod("weekly");
   const leadWhere = { userId: user.id, source: "Published website" };
@@ -66,7 +70,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   ];
   // The register's next entry: the one real thing waiting on the
   // owner, in priority order. Every row links to where it is done.
-  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
   const pendingPayment = SERVICE_SIDEBAR.find((s) => subState(bySlug.get(s.slug)) === "pending-payment");
   const graceService = SERVICE_SIDEBAR.find((s) => inGrace(bySlug.get(s.slug)));
   const graceSub = graceService ? bySlug.get(graceService.slug) : undefined;
@@ -97,9 +101,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   : { text: "Everything is in order. Services below show what is Active.", href: "#services", action: "Your services" };
   return (
     <div className="rise">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+      <div className="dash-welcome flex flex-wrap items-center justify-between gap-3 px-5 py-5">
         <div>
-          <h1 className="display-md">{user.name.split(" ")[0]}, your dashboard</h1>
+          <span className="dash-chip"><CalendarDays size={13} aria-hidden />{today}</span>
+          <h1 className="display-md mt-2.5">Welcome, {user.name.split(" ")[0]}</h1>
           <p className="mt-0.5 text-[13px] text-ink-soft">Your services, website and domain — all here.</p>
         </div>
         {/* No duplicate CTA: when the next step itself is "See plans",
@@ -113,7 +118,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
-      <section aria-label="Your next step" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-accent-soft/50 px-4 py-4">
+      <section aria-label="Your next step" className="dash-next mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
         <div className="min-w-0">
           <MetaLabel className="text-brass">Your next step</MetaLabel>
           <p className="mt-1 text-[15px] font-semibold tracking-tight">{nextEntry.text}</p>
@@ -123,12 +128,27 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Link>
       </section>
 
-      {/* No quick-actions grid: sidebar + mobile tabs already carry
-          Builder/Domain/Orders/Support — duplicate doors wasted the
-          first screen (video round, same error as admin). */}
+      {/* Quick Actions (reference placement, user 2026-12-21): one
+          compact row of real doors, no invented actions. */}
+      <section aria-label="Quick actions" className="mt-4">
+        <h2 className="text-[15px] font-semibold tracking-tight">Quick actions</h2>
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {[
+            { href: "/dashboard/builder", label: "Website builder", Icon: LayoutTemplate },
+            { href: "/dashboard/domain", label: "Domain setup", Icon: Link2 },
+            { href: "/dashboard/orders", label: "Orders & invoices", Icon: ReceiptText },
+            { href: "/dashboard/support", label: "Support", Icon: LifeBuoy },
+          ].map(({ href, label: qaLabel, Icon }) => (
+            <Link key={href} href={href} className="dash-quick flex min-h-11 items-center gap-2.5 px-3.5 py-3 text-sm font-semibold">
+              <span aria-hidden className="dash-icon" style={{ width: 34, height: 34, borderRadius: 10 }}><Icon size={16} /></span>
+              {qaLabel}
+            </Link>
+          ))}
+        </div>
+      </section>
 
-      <section aria-label="This month" className="panel mt-4 overflow-hidden">
-        <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+      <section aria-label="This month" className="mt-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
           <MetaLabel as="h2" className="text-ink-soft">
             This month <span className="ml-2 hidden font-medium tracking-normal whitespace-nowrap text-ink-faint normal-case sm:inline">{today}</span>
           </MetaLabel>
@@ -141,23 +161,24 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <p className="text-xs text-ink-soft">No open support tickets.</p>
           )}
         </div>
-        <dl className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {[
-            ["Active services", String(activeCount), "#services"],
-            ["Paid this month", rupees(paidThisMonth), "/dashboard/orders", testPaidThisMonth > 0 ? `${testPaidThisMonth} test payment${testPaidThisMonth === 1 ? "" : "s"} excluded` : ""],
-            ["Deliverables", String(deliverables.length), "#services"],
-            ["Waiting for approval", String(waitingApproval), firstWaiting ? `/dashboard/service/${firstWaiting.service}` : "#services"],
-          ].map(([dt, dd, href, note], i) => (
-            <Link key={dt} href={href} className={`block px-4 py-3.5 transition-colors hover:bg-surface-2 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
-              <dt className="text-xs font-medium text-ink-soft">{dt}</dt>
-              <dd className="mt-1 text-[26px] leading-none font-semibold tracking-tight tabular-nums">{dd}</dd>
-              {note ? <dd className="mt-1 text-[11px] font-medium text-marigold">{note}</dd> : null}
+            { dt: "Active services", dd: String(activeCount), href: "#services", note: "", Icon: LayoutGrid },
+            { dt: "Paid this month", dd: rupees(paidThisMonth), href: "/dashboard/orders", note: testPaidThisMonth > 0 ? `${testPaidThisMonth} test payment${testPaidThisMonth === 1 ? "" : "s"} excluded` : "", Icon: Wallet },
+            { dt: "Deliverables", dd: String(deliverables.length), href: "#services", note: "", Icon: PackageCheck },
+            { dt: "Waiting for approval", dd: String(waitingApproval), href: firstWaiting ? `/dashboard/service/${firstWaiting.service}` : "#services", note: "", Icon: ClipboardCheck },
+          ].map(({ dt, dd, href, note, Icon }) => (
+            <Link key={dt} href={href} className="dash-kpi block px-4 py-4">
+              <span aria-hidden className="dash-icon"><Icon size={18} /></span>
+              <span className="mt-2.5 block text-xs font-medium text-ink-soft">{dt}</span>
+              <span className="mt-1 block text-[26px] leading-none font-semibold tracking-tight tabular-nums">{dd}</span>
+              {note ? <span className="mt-1 block text-[11px] font-medium text-marigold">{note}</span> : null}
             </Link>
           ))}
-        </dl>
+        </div>
       </section>
 
-      <section aria-label="Daily and weekly report" className="panel mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+      <section aria-label="Daily and weekly report" className="dash-card mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
         <div className="min-w-0">
           <MetaLabel as="h2" className="text-ink-soft">Daily &amp; weekly report</MetaLabel>
           <p className="mt-1 text-sm tabular-nums">
@@ -176,7 +197,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {activeCount} of {SERVICE_SIDEBAR.length} active
         </MetaLabel>
       </div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
         {SERVICE_SIDEBAR.map((s) => {
           const sub = bySlug.get(s.slug);
           const state = subState(sub);
@@ -185,11 +206,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           const grace = inGrace(sub);
           const ServiceIcon = SERVICE_ICON[s.slug] ?? Globe;
           return (
-            <section key={s.slug} className={`panel panel-hover flex flex-col p-4 ${active ? "" : "bg-surface-2/60"}`}>
+            <section key={s.slug} className={`dash-card dash-card-hover flex flex-col p-5 ${active ? "" : "bg-surface-2/60"}`}>
               <div className="flex items-start justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
-                  <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? "bg-accent-soft text-accent-deep" : "bg-paper-deep text-ink-soft"}`}>
-                    <ServiceIcon size={16} />
+                  <span aria-hidden className={`dash-icon ${active ? "" : "dash-icon-muted"}`}>
+                    <ServiceIcon size={19} />
                   </span>
                   {s.label}
                 </h3>
@@ -237,12 +258,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
 
       {activeCount > 0 && (
-        <section aria-label="Renewal value" className="panel mt-4 p-5">
+        <section aria-label="Renewal value" className="dash-card mt-4 p-5">
           <h2 className="text-[15px] font-semibold tracking-tight">What your renewal keeps running</h2>
           <p className="mt-1 text-sm leading-relaxed text-ink-soft">Real records from your account — what is included, what was delivered this month, and when each plan renews.</p>
           <div className="mt-3 divide-y divide-line">
             {subs.filter((sub) => isActive(sub)).map((sub) => {
-              const days = Math.max(0, Math.ceil((sub.currentPeriodEnd.getTime() - Date.now()) / 86400000));
+              // IST calendar days between today (IST) and the renewal
+              // date as displayed (fmtDate/fmtIstDate, IST) — one helper
+              // pair, so date and days-left can never disagree by one
+              // (the old ceil-of-hours gave 31 for a date 30 IST days away).
+              const days = Math.max(0, Math.round((istDayStart(sub.currentPeriodEnd).getTime() - istDayStart().getTime()) / 86400000));
               const mine = deliverables.filter((d) => d.service === sub.plan.slug);
               const approved = mine.filter((d) => d.status === "APPROVED" || d.status === "DELIVERED").length;
               const included = sub.plan.deliverables.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 4);
@@ -251,7 +276,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <h3 className="text-sm font-semibold">{sub.plan.name}</h3>
                     <span className="text-sm font-semibold tabular-nums">{rupees(sub.billing === "YEARLY" ? sub.plan.yearlyPaise : sub.plan.monthlyPaise)}/{sub.billing === "YEARLY" ? "year" : "month"}</span>
-                    <span className="text-xs text-ink-soft tabular-nums">{sub.cancelAtPeriodEnd ? `Ends ${fmtDate(sub.currentPeriodEnd)} · will not renew` : `Renews ${fmtDate(sub.currentPeriodEnd)} · ${days} day${days === 1 ? "" : "s"} left`}</span>
+                    <span className="text-xs text-ink-soft tabular-nums">{sub.cancelAtPeriodEnd ? `Ends ${fmtIstDate(sub.currentPeriodEnd)} (IST) · will not renew` : `Renews ${fmtIstDate(sub.currentPeriodEnd)} (IST) · ${days} day${days === 1 ? "" : "s"} left`}</span>
                     <Link href={`/checkout?plan=${sub.plan.slug}&billing=${sub.billing}`} className="ml-auto text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Renew early</Link>
                   </div>
                   {included.length > 0 && (
@@ -271,8 +296,43 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
       )}
 
+      {/* Your Website preview (reference placement): real site name,
+          template, status and address only — no fake screenshot. */}
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="panel flex flex-col p-5">
+        <section aria-label="Your website" className="dash-card flex flex-col p-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-[15px] font-semibold tracking-tight">Your website</h2>
+            <Link href="/dashboard/builder" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
+              Open website builder <ArrowUpRight size={14} aria-hidden />
+            </Link>
+          </div>
+          {sites.length ? (
+            <>
+              <div className="dash-preview mt-3">
+                <div className="browser-bar" aria-hidden>
+                  <span className="browser-dot" /><span className="browser-dot" /><span className="browser-dot" />
+                  <span className="browser-url">{sites[0].status === "PUBLISHED" && sites[0].subdomain ? `/site/${sites[0].subdomain}` : sites[0].name}</span>
+                </div>
+                <div className="dash-preview-body px-5 py-6">
+                  <p className="text-lg font-semibold tracking-tight">{sites[0].name}</p>
+                  <p className="mt-1 text-sm text-ink-soft">{sites[0].template.name} template</p>
+                  <p className="mt-3"><Badge tone={sites[0].status === "PUBLISHED" ? "active" : "neutral"}>{sites[0].status === "PUBLISHED" ? "Published" : "Draft"}</Badge></p>
+                </div>
+              </div>
+              <ul className="mt-3 divide-y divide-line">
+                {sites.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
+                    <Link href={`/dashboard/builder/${s.id}`} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">{s.name}</Link>
+                    <Badge tone={s.status === "PUBLISHED" ? "active" : "neutral"}>{s.status === "PUBLISHED" ? "Published" : "Draft"}</Badge>
+                    <span className="text-ink-soft">{s.template.name}</span>
+                    {s.status === "PUBLISHED" && s.subdomain && <Link href={`/site/${s.subdomain}`} className="ml-auto inline-flex items-center gap-1 font-medium text-accent-deep tap-inline underline-offset-2 hover:underline">View live <ArrowUpRight size={13} aria-hidden /></Link>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : <p className="mt-2 text-sm leading-relaxed text-ink-soft">No website yet. Choose a template and build your first draft.</p>}
+        </section>
+        <section aria-label="Your domain" className="dash-card flex flex-col p-5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold tracking-tight">Your domain</h2>
             <Link href="/dashboard/domain" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
@@ -290,32 +350,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </ul>
           ) : <p className="mt-2 text-sm leading-relaxed text-ink-soft">No domain yet — set one up in a minute.</p>}
         </section>
-        <section className="panel flex flex-col p-5">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-[15px] font-semibold tracking-tight">Your websites</h2>
-            <Link href="/dashboard/builder" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
-              Open website builder <ArrowUpRight size={14} aria-hidden />
-            </Link>
-          </div>
-          {sites.length ? (
-            <ul className="mt-3 divide-y divide-line">
-              {sites.map((s) => (
-                <li key={s.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
-                  <Link href={`/dashboard/builder/${s.id}`} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">{s.name}</Link>
-                  <Badge tone={s.status === "PUBLISHED" ? "active" : "neutral"}>{s.status === "PUBLISHED" ? "Published" : "Draft"}</Badge>
-                  <span className="text-ink-soft">{s.template.name}</span>
-                  {s.status === "PUBLISHED" && s.subdomain && <Link href={`/site/${s.subdomain}`} className="ml-auto inline-flex items-center gap-1 font-medium text-accent-deep tap-inline underline-offset-2 hover:underline">View live <ArrowUpRight size={13} aria-hidden /></Link>}
-                </li>
-              ))}
-            </ul>
-          ) : <p className="mt-2 text-sm leading-relaxed text-ink-soft">No website yet. Choose a template and build your first draft.</p>}
-        </section>
       </div>
 
-      <div className={`mt-4 grid gap-4 ${steps.every((x) => x.done) ? "" : "lg:grid-cols-2"}`}>
-        {!steps.every((x) => x.done) && (<section id="setup" className="panel scroll-mt-24 p-5">
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section id="setup" aria-label="Service delivery progress" className="dash-card scroll-mt-24 p-5">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-[15px] font-semibold tracking-tight">Getting started</h2>
+            <h2 className="text-[15px] font-semibold tracking-tight">Service delivery progress</h2>
             <p className="text-sm font-semibold text-accent-deep tabular-nums">
               {Math.round((steps.filter((x) => x.done).length / steps.length) * 100)}% · {steps.filter((x) => x.done).length}/{steps.length}
             </p>
@@ -339,10 +379,29 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </li>
             ))}
           </ol>
-        </section>)}
-        <section className="panel p-5">
+          {tasks.length > 0 && (
+            <ul className="mt-2 divide-y divide-line border-t border-line">
+              {tasks.map((t) => {
+                const stage = ["SETUP", "IN_PROGRESS", "WAITING_CLIENT", "LIVE"].indexOf(t.status);
+                const svc = SERVICE_SIDEBAR.find((x) => x.slug === t.service);
+                return (
+                  <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 text-sm last:pb-0">
+                    <span className="font-medium">{svc?.label ?? t.service}</span>
+                    <span aria-hidden className="flex gap-1">
+                      {[0, 1, 2, 3].map((i) => (
+                        <span key={i} className={`h-1.5 w-6 rounded-full ${i <= stage ? "bg-accent" : "bg-paper-deep"}`} />
+                      ))}
+                    </span>
+                    <span className="text-xs font-semibold text-accent-deep">{label(TASK_LABEL, t.status)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+        <section aria-label="Recent activity" className="dash-card p-5">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-[15px] font-semibold tracking-tight">Recent orders</h2>
+            <h2 className="text-[15px] font-semibold tracking-tight">Recent activity</h2>
             <Link href="/dashboard/orders" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
               All orders &amp; invoices <ArrowUpRight size={14} aria-hidden />
             </Link>

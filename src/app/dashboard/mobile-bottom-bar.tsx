@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Bell, X, LogOut } from "lucide-react";
+import { Menu, Bell, X, LogOut, LayoutDashboard, ChartColumn, LayoutGrid, LifeBuoy } from "lucide-react";
 import { DashboardDrawerNav, type DashNavSection } from "./dashboard-nav";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
@@ -85,8 +85,8 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
 
   const tabCls = (active: boolean) =>
     cn(
-      "relative inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium",
-      active ? "border-accent font-semibold text-accent-deep" : "border-transparent text-ink-soft"
+      "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-medium",
+      active ? "bg-accent-soft font-semibold text-accent-deep" : "text-ink-soft"
     );
 
   return (
@@ -149,29 +149,31 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
             <Bell size={18} aria-hidden />{unread > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{unread}</span>}
           </Link>
         </div>
-        <nav aria-label="Dashboard" className="-mb-px flex gap-1 overflow-x-auto">
+
+      </div>
+        <nav aria-label="Dashboard" className="dash-bottomnav fixed inset-x-0 bottom-0 z-40 flex gap-1 px-2 pt-1.5 lg:hidden">
           <Link href="/dashboard" aria-current={overviewActive ? "page" : undefined}
-            className={tabCls(overviewActive)}>Overview</Link>
+            className={tabCls(overviewActive)}><LayoutDashboard size={19} aria-hidden />Overview</Link>
           <Link href="/dashboard/reports" aria-current={reportsActive ? "page" : undefined}
-            className={tabCls(reportsActive)}>Reports</Link>
+            className={tabCls(reportsActive)}><ChartColumn size={19} aria-hidden />Reports</Link>
           <button type="button" onClick={(e) => openSheet("services", e.currentTarget)}
             aria-haspopup="dialog" aria-expanded={sheet === "services"}
             aria-label={`Services${unread ? `, ${unread} unread notifications` : ""}`}
             className={tabCls(servicesActive)}>
+            <LayoutGrid size={19} aria-hidden />
             Services
             {unread > 0 && (
-              <span aria-hidden className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">
+              <span aria-hidden className="absolute top-1 right-[calc(50%-22px)] rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">
                 {unread}
               </span>
             )}
           </button>
           <Link href="/dashboard/support" aria-current={supportActive ? "page" : undefined}
-            className={tabCls(supportActive)}>Support</Link>
+            className={tabCls(supportActive)}><LifeBuoy size={19} aria-hidden />Support</Link>
           <button type="button" onClick={(e) => openSheet("more", e.currentTarget)}
             aria-haspopup="dialog" aria-expanded={sheet === "more"}
-            className={tabCls(moreActive)}>More</button>
+            className={tabCls(moreActive)}><Menu size={19} aria-hidden />More</button>
         </nav>
-      </div>
     </>
   );
 }

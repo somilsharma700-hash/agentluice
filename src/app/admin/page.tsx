@@ -4,12 +4,17 @@ import { requireAdmin } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
-import { isActive, label, ORDER_LABEL, fmtDate } from "@/lib/status";
+import { isActive, label, ORDER_LABEL, TASK_LABEL } from "@/lib/status";
 import {
   razorpayConfigured, emailConfigured, aiCopyConfigured, registrarConfigured, whatsappConfigured, testPaymentsAllowed,
 } from "@/lib/integrations";
 import { Badge, buttonVariants, MetaLabel } from "@/components/ui";
-import { mrrPaise, demoMrrPaise, isRealPaidSub, isDemoPaidSub, isRealPaid, isDemoPaid, realPaidTotal, demoPaidTotal } from "@/lib/revenue";
+import {
+  mrrPaise, demoMrrPaise, isRealPaidSub, isDemoPaidSub, isRealPaid, isDemoPaid,
+  realPaidTotal, demoPaidTotal, classifyEmail, classifyLead, classifyOrder,
+  partitionByClass, serviceLabel, interestLabel, assigneeLabel, eventLabel,
+} from "@/lib/revenue";
+import { fmtIstDate, fmtIstDateTime, istDayStart } from "@/lib/report-period";
 export const metadata = { title: "Overview — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 
@@ -21,42 +26,100 @@ export default async function AdminOverview() {
   const d14 = new Date(now.getTime() - 14 * 86400000);
   const d60 = new Date(now.getTime() - 60 * 86400000);
   const in7 = new Date(now.getTime() + 7 * 86400000);
-  let [
-    leads7, leads30, newLeads, orders30, paidOrders, pendingOrders,
-    subs, sitesPublished, sitesTotal, clients, openTickets, recentOrders,
-    recentLeads, events30, domainsPending,
-    leadsPrev7, ordersPrev30, paidPrev30, clients30, followUpsDue, deadJobs, queuedJobs, trendLeads, trendOrders, todayTasks, recentAudit, deliveryOpen, leadStages,
+  // ONE classification (doc 149, lib/revenue.ts): operational counts
+  // on this page are REAL records only. Demo (seeded demo.*@example.com
+  // / demo-seed-*) and test/QA (reserved-domain accounts, test-mode
+  // payments, TEST leads) are excluded from every attention/queue/KPI
+  // count and labelled as excluded where they exist. Rows are fetched
+  // with minimal fields and partitioned in JS so real+demo+test always
+  // equals the total; Prisma `NOT: { OR: … }` over nullable markers
+  // silently dropped NULL rows and made counts disagree.
+  // NOTE: the nav badge in admin/layout.tsx still uses the old
+  // all-records definition — it must adopt the same partition (see
+  // docs/149) or its total will differ from the attention total here.
+  const [
+    leadRows, orderRows, subs, siteRows, clientRows, ticketRows, recentOrdersRaw,
+    domainRows, followUpRows, deadJobs, queuedJobs, taskRows, recentAuditRaw, deliverableRows,
   ] = await Promise.all([
-    db.lead.count({ where: { createdAt: { gte: d7 } } }),
-    db.lead.count({ where: { createdAt: { gte: d30 } } }),
-    db.lead.count({ where: { status: "NEW" } }),
-    db.order.count({ where: { createdAt: { gte: d30 } } }),
-    db.order.findMany({ where: { status: "PAID", createdAt: { gte: d30 } }, select: { amountPaise: true, status: true, testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } }),
-    db.order.count({ where: { status: "PENDING_PAYMENT" } }),
+    db.lead.findMany({ orderBy: { createdAt: "desc" }, select: { id: true, userId: true, name: true, email: true, business: true, interest: true, status: true, idemKey: true, followUpAt: true, createdAt: true } }),
+    db.order.findMany({ where: { OR: [{ createdAt: { gte: d60 } }, { status: "PENDING_PAYMENT" }] }, select: { status: true, testMode: true, amountPaise: true, createdAt: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } }),
     db.subscription.findMany({ include: { plan: { select: { name: true, slug: true, monthlyPaise: true, yearlyPaise: true } }, user: { select: { id: true, name: true, email: true } }, order: { select: { status: true, testMode: true, paymentRef: true, idemKey: true } } } }),
-    db.site.count({ where: { status: "PUBLISHED" } }),
-    db.site.count(),
-    db.user.count({ where: { role: "CLIENT" } }),
-    db.supportTicket.count({ where: { status: { not: "RESOLVED" } } }),
+    db.site.findMany({ select: { status: true, user: { select: { email: true } } } }),
+    db.user.findMany({ where: { role: "CLIENT" }, select: { email: true, createdAt: true } }),
+    db.supportTicket.findMany({ where: { status: { not: "RESOLVED" } }, select: { status: true, idemKey: true, subject: true, user: { select: { email: true } } } }),
     db.order.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { user: { select: { id: true, name: true, email: true } } } }),
-    db.lead.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
-    db.event.groupBy({ by: ["type"], where: { createdAt: { gte: d30 } }, _count: { type: true } }),
-    db.domain.count({ where: { status: { in: ["PENDING_DNS", "PENDING_REGISTRATION"] } } }),
-    db.lead.count({ where: { createdAt: { gte: d14, lt: d7 } } }),
-    db.order.count({ where: { createdAt: { gte: d60, lt: d30 } } }),
-    db.order.findMany({ where: { status: "PAID", createdAt: { gte: d60, lt: d30 } }, select: { amountPaise: true, status: true, testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } }),
-    db.user.count({ where: { role: "CLIENT", createdAt: { gte: d30 } } }),
-    db.lead.count({ where: { followUpAt: { lte: now }, status: { notIn: ["CONVERTED", "LOST"] } } }),
+    db.domain.findMany({ where: { status: { in: ["PENDING_DNS", "PENDING_REGISTRATION"] } }, select: { host: true, user: { select: { email: true } } } }),
+    db.lead.findMany({ where: { followUpAt: { lte: now }, status: { notIn: ["CONVERTED", "LOST"] } }, select: { email: true, idemKey: true, name: true, business: true } }),
     db.job.count({ where: { status: "DEAD" } }),
     db.job.count({ where: { status: { in: ["QUEUED", "RUNNING"] } } }),
-    db.lead.findMany({ where: { createdAt: { gte: d14 } }, select: { createdAt: true } }),
-    db.order.findMany({ where: { status: "PAID", createdAt: { gte: d14 } }, select: { createdAt: true, amountPaise: true, status: true, testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } }),
-    db.serviceTask.findMany({ where: { status: { not: "LIVE" } }, orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }], take: 6, include: { user: { select: { id: true, name: true } } } }),
+    db.serviceTask.findMany({ where: { status: { not: "LIVE" } }, orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }], include: { user: { select: { id: true, name: true, email: true } } } }),
     db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
-    // Same delivery-open definition as the nav badge in layout.tsx.
-    db.serviceDeliverable.count({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } } }),
-    db.lead.groupBy({ by: ["status"], _count: { status: true } }),
+    db.serviceDeliverable.findMany({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } }, select: { status: true, title: true, user: { select: { email: true } } } }),
   ]);
+  const leadParts = partitionByClass(leadRows, classifyLead);
+  const realLeads = leadParts.real;
+  const inWin = <T extends { createdAt: Date }>(rows: T[], from: Date, to?: Date) =>
+    rows.filter((r) => r.createdAt >= from && (!to || r.createdAt < to));
+  let leads7 = inWin(realLeads, d7).length;
+  let leads30 = inWin(realLeads, d30).length;
+  let leadsPrev7 = inWin(realLeads, d14, d7).length;
+  let newLeads = realLeads.filter((l) => l.status === "NEW").length;
+  const newLeadExcl = [...leadParts.demo, ...leadParts.test].filter((l) => l.status === "NEW").length;
+  const testNewLeads = leadParts.test.filter((l) => l.status === "NEW").length;
+  // Duplicate real NEW leads (same email) — warn, never silently merge.
+  const newRealEmails = realLeads.filter((l) => l.status === "NEW").map((l) => l.email.trim().toLowerCase());
+  const duplicateNewLeads = newRealEmails.length - new Set(newRealEmails).size;
+  let recentLeads = leadRows.slice(0, 8);
+  const followParts = partitionByClass(followUpRows, classifyLead);
+  let followUpsDue = followParts.real.length;
+  const followExcl = followParts.demo.length + followParts.test.length;
+  let leadStages = ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "CONVERTED", "LOST"].map((status) => ({
+    status, _count: { status: realLeads.filter((l) => l.status === status).length },
+  }));
+  const orderParts = partitionByClass(orderRows, classifyOrder);
+  const realOrders = orderParts.real;
+  let orders30 = inWin(realOrders, d30).length;
+  let ordersPrev30 = inWin(realOrders, d60, d30).length;
+  let pendingOrders = realOrders.filter((o) => o.status === "PENDING_PAYMENT").length;
+  const pendingExcl = [...orderParts.demo, ...orderParts.test].filter((o) => o.status === "PENDING_PAYMENT").length;
+  let paidOrders = orderRows.filter((o) => o.status === "PAID" && o.createdAt >= d30);
+  let paidPrev30 = orderRows.filter((o) => o.status === "PAID" && o.createdAt >= d60 && o.createdAt < d30);
+  let trendOrders = orderRows.filter((o) => o.status === "PAID" && o.createdAt >= d14);
+  let trendLeads = inWin(realLeads, d14);
+  const clientParts = partitionByClass(clientRows, (c) => classifyEmail(c.email));
+  let clients = clientParts.real.length;
+  let clients30 = inWin(clientParts.real, d30).length;
+  const clientExcl = clientParts.demo.length + clientParts.test.length;
+  const siteParts = partitionByClass(siteRows, (x) => classifyEmail(x.user.email));
+  let sitesPublished = siteParts.real.filter((x) => x.status === "PUBLISHED").length;
+  let sitesTotal = siteParts.real.length;
+  const ticketParts = partitionByClass(ticketRows, (t) =>
+    (t.idemKey ?? "").startsWith("demo-seed-") || classifyEmail(t.user.email) === "demo" ? "demo"
+    : classifyEmail(t.user.email) === "test" ? "test" : "real");
+  let openTickets = ticketParts.real.length;
+  const ticketExcl = ticketParts.demo.length + ticketParts.test.length;
+  const domainParts = partitionByClass(domainRows, (d) =>
+    d.host.startsWith("demo-") || classifyEmail(d.user.email) === "demo" ? "demo"
+    : classifyEmail(d.user.email) === "test" ? "test" : "real");
+  let domainsPending = domainParts.real.length;
+  const domainExcl = domainParts.demo.length + domainParts.test.length;
+  // Delivery has TWO different entities — never mix their counts:
+  // open deliverables (work items: QUEUED/IN_PROGRESS/CHANGES_REQUESTED,
+  // the Action Centre number) vs open service tasks (per-service setup
+  // rows not yet LIVE, the queue list + delivery board task columns).
+  const deliverableParts = partitionByClass(deliverableRows, (d) =>
+    classifyEmail(d.user.email) === "demo" || /demo/i.test(d.title) ? "demo"
+    : classifyEmail(d.user.email) === "test" ? "test" : "real");
+  let deliveryOpen = deliverableParts.real.length;
+  const deliveryExcl = deliverableParts.demo.length + deliverableParts.test.length;
+  const taskParts = partitionByClass(taskRows, (t) => classifyEmail(t.user.email));
+  let todayTasks = taskParts.real.slice(0, 6);
+  const openTasksReal = taskParts.real.length;
+  const taskExcl = taskParts.demo.length + taskParts.test.length;
+  let recentAudit = recentAuditRaw;
+  let recentOrders = recentOrdersRaw;
+  let deadJobsCount = deadJobs;
+  let queuedJobsCount = queuedJobs;
   // RBAC read gate: every count/list is scrubbed server-side per
   // permission — direct URL never renders data the role cannot view.
   // Revenue/MRR aggregates follow analytics:view (Owner/Admin/Manager/
@@ -70,7 +133,7 @@ export default async function AdminOverview() {
   const canSettings = can(admin.role, "settings:view");
   const canAudit = can(admin.role, "audit:view");
   if (!canLeads) { leads7 = 0; leads30 = 0; newLeads = 0; recentLeads = []; leadsPrev7 = 0; followUpsDue = 0; }
-  if (!canAudit) { deadJobs = 0; queuedJobs = 0; recentAudit = []; }
+  if (!canAudit) { deadJobsCount = 0; queuedJobsCount = 0; recentAudit = []; }
   // Recent activity = work, not sign-in spam (user video 2026-12-20):
   // successful logins stay in the full Audit Log screen; here they hid
   // every real event. Failed sign-ins remain visible. Consecutive
@@ -82,13 +145,12 @@ export default async function AdminOverview() {
   if (!canLeads) { trendLeads = []; leadStages = []; } if (!canMoney) trendOrders = [];
   if (!canMoney) { paidOrders = []; paidPrev30 = []; }
   if (!canOrders) { orders30 = 0; pendingOrders = 0; ordersPrev30 = 0; recentOrders = []; }
-  if (!canClients) { clients = 0; clients30 = 0; sitesPublished = 0; sitesTotal = 0; subs = []; }
+  if (!canClients) { clients = 0; clients30 = 0; sitesPublished = 0; sitesTotal = 0; }
   if (!canSupport) openTickets = 0;
   if (!canDomains) domainsPending = 0;
   const canDelivery = can(admin.role, "delivery:view");
   if (!canDelivery) { todayTasks = []; deliveryOpen = 0; }
-  if (!canAudit) events30 = [];
-  const activeSubs = subs.filter((s) => isActive(s, now));
+  const activeSubs = canClients ? subs.filter((s) => isActive(s, now)) : [];
   // MRR counts only subscriptions activated by a real payment — test
   // payments activate the service but are not revenue (docs/49).
   const mrr = mrrPaise(activeSubs);
@@ -96,9 +158,7 @@ export default async function AdminOverview() {
   const demoSubs = activeSubs.filter(isDemoPaidSub).length;
   const demoMrr = demoMrrPaise(activeSubs);
   const testSubs = activeSubs.length - realPaidSubs - demoSubs;
-  const byPlan = new Map<string, number>();
-  for (const s of activeSubs) byPlan.set(s.plan.name, (byPlan.get(s.plan.name) ?? 0) + 1);
-  const expiring = [...new Set(subs.filter((s) => s.status === "ACTIVE" && s.currentPeriodEnd > now && s.currentPeriodEnd <= in7).map((s) => s.userId))];
+  const expiring = [...new Set((canClients ? subs : []).filter((s) => s.status === "ACTIVE" && s.currentPeriodEnd > now && s.currentPeriodEnd <= in7 && classifyEmail(s.user.email) === "real").map((s) => s.userId))];
   const revenue30 = realPaidTotal(paidOrders);
   const realPaidCount30 = paidOrders.filter(isRealPaid).length;
   const demoRevenue30 = demoPaidTotal(paidOrders);
@@ -121,8 +181,8 @@ export default async function AdminOverview() {
     return { text: `${pct > 0 ? "+" : ""}${pct}% vs prior ${period}`, up: pct >= 0 };
   };
   const stats: { title: string; value: string; sub: string; note?: string; href: string; delta: { text: string; up: boolean } | null }[] = [
-    { title: "Leads (7 days)", href: "/admin/crm#leads", value: String(leads7), sub: `${leads30} in 30 days · ${newLeads} new`, delta: delta(leads7, leadsPrev7, "7 days") },
-    { title: "Orders (30 days)", href: "/admin/crm#orders", value: String(orders30), sub: `${pendingOrders} pending payment`, delta: delta(orders30, ordersPrev30, "30 days") },
+    { title: "Leads (7 days)", href: "/admin/crm#leads", value: String(leads7), sub: `${leads30} real in 30 days · ${newLeads} new`, delta: delta(leads7, leadsPrev7, "7 days") },
+    { title: "Orders (30 days)", href: "/admin/crm#orders", value: String(orders30), sub: `${pendingOrders} pending payment (real only)`, delta: delta(orders30, ordersPrev30, "30 days") },
     { title: "Revenue (30 days)", href: "/admin/analytics", value: rupees(revenue30), sub: `${realPaidCount30} real paid orders · test payments excluded`,
       note: demoPaidCount30 > 0 ? `Demo orders excluded: ${rupees(demoRevenue30)} (${demoPaidCount30})` : undefined,
       delta: delta(revenue30, revenuePrev30, "30 days") },
@@ -132,30 +192,31 @@ export default async function AdminOverview() {
         : `${activeSubs.length} active subscriptions`,
       note: demoSubs > 0 ? `Demo plans excluded: ${rupees(Math.round(demoMrr / 100) * 100)}/mo (${demoSubs})` : undefined,
       delta: null },
-    { title: "Clients", href: "/admin/clients", value: String(clients), sub: `${sitesPublished} published of ${sitesTotal} websites`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
+    { title: "Clients (real)", href: "/admin/clients", value: String(clients), sub: `${sitesPublished} published of ${sitesTotal} real websites${clientExcl > 0 ? ` · ${clientExcl} demo/test excluded` : ""}`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
     // No "Needs attention" stat: the Today's work queues above already
     // show those exact counts with doors — repeating them is duplicate.
   ];
   // Control-room queues: every count is a real queue with a door
   // into the screen where the work is done.
-  // ONE counting rule (also in layout.tsx + admin-nav.tsx): the mobile
-  // nav badge total = sum of exactly these queue counts — new leads,
-  // unpaid orders, open tickets, domains pending, follow-ups due,
-  // failed jobs, expiring soon, delivery open — each 0/hidden when the
-  // role lacks that queue's view permission. Change both together.
+  // Attention total = sum of exactly these REAL-only queue counts.
+  // The nav badge (admin/layout.tsx, other lane) must adopt the same
+  // partition or it will show a higher all-records total (doc 149).
   const connected = integrations.filter(([, on]) => on).length;
   const queues: { label: string; count: number; note: string; href: string; action: string }[] = [
-    ...(canLeads ? [{ label: "New leads", count: newLeads, note: "Waiting for first contact", href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
-    ...(canOrders ? [{ label: "Unpaid orders", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
-    ...(canSupport ? [{ label: "Tickets to answer", count: openTickets, note: "Open + replied, not resolved", href: "/admin/support", action: "Support queue" }] : []),
-    ...(canDomains ? [{ label: "Domains", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm?tab=domains&ds=pending#domains", action: "View domains" }] : []),
-    ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm?view=overdue#leads", action: "Work follow-ups" }] : []),
-    ...(canAudit ? [{ label: "Failed jobs", count: deadJobs, note: `${queuedJobs} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
-    ...(canClients ? [{ label: "Expiring soon", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=expiring", action: "View clients" }] : []),
-    ...(canDelivery ? [{ label: "Deliverables open", count: deliveryOpen, note: "Deliverables queued or in progress", href: "/admin/delivery", action: "Delivery board" }] : []),
+    ...(canLeads ? [{ label: "New leads", count: newLeads, note: `Waiting for first contact (real only)${newLeadExcl > 0 ? ` · ${newLeadExcl} demo/test excluded` : ""}${duplicateNewLeads > 0 ? ` · ${duplicateNewLeads} duplicate email${duplicateNewLeads === 1 ? "" : "s"} — check before contacting twice` : ""}`, href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
+    ...(canOrders ? [{ label: "Unpaid orders", count: pendingOrders, note: `Orders awaiting payment (real only)${pendingExcl > 0 ? ` · ${pendingExcl} demo/test excluded` : ""}`, href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
+    ...(canSupport ? [{ label: "Tickets to answer", count: openTickets, note: `Open + replied, not resolved (real only)${ticketExcl > 0 ? ` · ${ticketExcl} demo/test excluded` : ""}`, href: "/admin/support", action: "Support queue" }] : []),
+    ...(canDomains ? [{ label: "Domains", count: domainsPending, note: `DNS or registration in progress (real only)${domainExcl > 0 ? ` · ${domainExcl} demo/test excluded` : ""}`, href: "/admin/crm?tab=domains&ds=pending#domains", action: "View domains" }] : []),
+    ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: `Lead follow-ups due or overdue (real only)${followExcl > 0 ? ` · ${followExcl} demo/test excluded` : ""}`, href: "/admin/crm?view=overdue#leads", action: "Work follow-ups" }] : []),
+    ...(canAudit ? [{ label: "Failed jobs", count: deadJobsCount, note: `${queuedJobsCount} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
+    ...(canClients ? [{ label: "Expiring soon", count: expiring.length, note: "Real plans ending this week", href: "/admin/clients?f=expiring", action: "View clients" }] : []),
+    ...(canDelivery ? [{ label: "Deliverables open", count: deliveryOpen, note: `Work items queued/in progress/changes requested (real only)${deliveryExcl > 0 ? ` · ${deliveryExcl} demo/test excluded` : ""}`, href: "/admin/delivery", action: "Delivery board" }] : []),
   ];
   const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const days = Array.from({ length: 14 }, (_, i) => istDay(new Date(now.getTime() - (13 - i) * 86400000)));
+  // Last 14 IST calendar days INCLUDING today (IST), oldest first.
+  const todayIstStart = istDayStart(now);
+  const dayDates = Array.from({ length: 14 }, (_, i) => new Date(todayIstStart.getTime() - (13 - i) * 86400000));
+  const days = dayDates.map((d) => istDay(d));
   const leadByDay = days.map((d) => trendLeads.filter((l) => istDay(l.createdAt) === d).length);
   const revByDay = days.map((d) => trendOrders.filter((o) => isRealPaid(o) && istDay(o.createdAt) === d).reduce((a, o) => a + o.amountPaise, 0));
   const maxLead = Math.max(1, ...leadByDay), maxRev = Math.max(1, ...revByDay);
@@ -165,7 +226,7 @@ export default async function AdminOverview() {
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-amber-300/60 bg-warn-soft px-4 py-3 text-sm text-ink" role="status">
           <ShieldAlert size={18} aria-hidden className="shrink-0 text-marigold" />
           <span className="min-w-0 flex-1"><strong className="font-semibold">Two-factor authentication required</strong>
-          <span className="block text-[13px] text-ink-soft">Add an extra layer of security to your account by {admin.mfaGraceUntil.toISOString().slice(0, 10)}.</span></span>
+          <span className="block text-[13px] text-ink-soft">Add an extra layer of security to your account by {fmtIstDate(admin.mfaGraceUntil)} (IST).</span></span>
           <Link href="/admin/settings#security" className={buttonVariants({ size: "sm" })}>Set up <ArrowRight size={14} aria-hidden /></Link>
         </div>
       )}
@@ -176,7 +237,7 @@ export default async function AdminOverview() {
             Welcome back{admin.name ? `, ${admin.name.split(" ")[0]}` : ""}! Here&apos;s what&apos;s happening with AgentLuice today.
           </p>
           <p className="mt-1 inline-flex rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-soft tabular-nums">
-            {now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0) === 0 ? "all queues clear" : `${queues.reduce((a, q) => a + q.count, 0)} need attention`}
+            {now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0) === 0 ? "all real queues clear" : `${queues.reduce((a, q) => a + q.count, 0)} need attention (real records only)`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -195,7 +256,7 @@ export default async function AdminOverview() {
       )}
       <section aria-label="Work queues" className="panel mt-3 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2.5">
-          <span><h2 className="text-[15px] font-semibold tracking-tight">Action Centre</h2><span className="text-xs text-ink-soft">Key items that need your attention today.</span></span>
+          <span><h2 className="text-[15px] font-semibold tracking-tight">Action Centre</h2><span className="text-xs text-ink-soft">Real records only — demo and test/QA items are excluded from these counts and labelled on each queue.</span></span>
           <p className="text-xs text-ink-soft tabular-nums">
             {connected} of {integrations.length} connections on
           </p>
@@ -220,13 +281,22 @@ export default async function AdminOverview() {
       {(canDelivery || canAudit) && (
       <div className={`mt-3 grid items-start gap-4 ${canDelivery && canAudit ? "lg:grid-cols-2" : ""}`}>
         {canDelivery && (
-        <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Delivery queue</h2>
-          {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{t.service} · {t.status.replaceAll("_"," ")}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtDate(t.dueAt)}` : "No due date"}{t.assignee ? ` · ${t.assignee}` : ""}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open delivery tasks. Queue is clear.</p>}
+        <section className="panel overflow-hidden">
+          <div className="border-b border-line px-4 py-3">
+            <h2 className="text-[15px] font-semibold">Delivery queue — service tasks</h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink-soft tabular-nums">
+              Showing {todayTasks.length} of {openTasksReal} open real service tasks (not yet live).
+              Separate count: {deliveryOpen} open real deliverables (work items) — that is the Action Centre number.
+              Tasks and deliverables are different records, so the two numbers need not match.
+              {taskExcl + deliveryExcl > 0 ? ` ${taskExcl} demo/test tasks + ${deliveryExcl} demo/test deliverables excluded.` : ""}
+            </p>
+          </div>
+          {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{serviceLabel(t.service)} · {label(TASK_LABEL, t.status)}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtIstDate(t.dueAt)} IST` : "No due date"}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : " · Unassigned"}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open real delivery tasks. Queue is clear.</p>}
         </section>
         )}
         {canAudit && (
         <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent activity</h2>
-          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><span className="font-medium capitalize">{a.action.replaceAll("-", " ")}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
+          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><span className="font-medium">{eventLabel(a.action)}</span><span className="text-ink-soft" title={a.actor}>{assigneeLabel(a.actor)}</span><span className="ml-auto text-xs text-ink-soft tabular-nums">{fmtIstDateTime(a.createdAt)} IST</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
         </section>
         )}
       </div>
@@ -238,12 +308,12 @@ export default async function AdminOverview() {
           .filter((st) => canMoney || !/Revenue|MRR/.test(st.title))
           .filter((st) => canLeads || !st.title.startsWith("Leads"))
           .filter((st) => canOrders || !st.title.startsWith("Orders"))
-          .filter((st) => canClients || st.title !== "Clients");
+          .filter((st) => canClients || !st.title.startsWith("Clients"));
         if (!visibleStats.length) return null;
         const cols = visibleStats.length >= 5 ? "lg:grid-cols-3 xl:grid-cols-5"
           : visibleStats.length === 4 ? "lg:grid-cols-4"
           : visibleStats.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
-        const kpiIcon = (t: string) => t.startsWith("Leads") ? Users : t.startsWith("Orders") ? ShoppingBag : t === "Clients" ? ContactRound : Wallet;
+        const kpiIcon = (t: string) => t.startsWith("Leads") ? Users : t.startsWith("Orders") ? ShoppingBag : t.startsWith("Clients") ? ContactRound : Wallet;
         return (
       <dl className={`mt-4 grid grid-cols-2 gap-3 ${cols}`}>
         {visibleStats.map(({ title, value, sub, note, href, delta: d }, i) => (
@@ -272,9 +342,9 @@ export default async function AdminOverview() {
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
       <section aria-label="14 day trend" className="panel p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[15px] font-semibold">{canLeads && canMoney ? "Leads & revenue" : canLeads ? "Leads" : "Revenue"} — last 14 days</h2>
+          <h2 className="text-[15px] font-semibold">{canLeads && canMoney ? "Leads & revenue" : canLeads ? "Leads" : "Revenue"} — last 14 days incl. today (IST)</h2>
           <p className="text-xs text-ink-soft">
-            {canLeads && <span className="inline-flex items-center gap-1.5 font-semibold text-accent-deep"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-accent" />Leads</span>}
+            {canLeads && <span className="inline-flex items-center gap-1.5 font-semibold text-accent-deep"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-accent" />Real leads</span>}
             {canLeads && canMoney && " · "}
             {canMoney && <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-blue-600" />Revenue (real paid)</span>}
           </p>
@@ -284,18 +354,18 @@ export default async function AdminOverview() {
             (Shopify/Linear analytics pattern). Zero days stay zero. */}
         <div className="mt-4 flex h-32 items-end gap-1.5 sm:gap-2" role="img" aria-label={[canLeads ? `Leads per day: ${leadByDay.join(", ")}` : "", canMoney ? `Revenue paise per day: ${revByDay.join(", ")}` : ""].filter(Boolean).join(". ")}>
           {days.map((d, i) => (
-            <div key={d} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${d}${canLeads ? ` · ${leadByDay[i]} leads` : ""}${canMoney ? ` · ${rupees(revByDay[i])} real revenue` : ""}`}>
+            <div key={d} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${fmtIstDate(dayDates[i])} IST${i === 13 ? " (today)" : ""}${canLeads ? ` · ${leadByDay[i]} real leads` : ""}${canMoney ? ` · ${rupees(revByDay[i])} real revenue` : ""}`}>
               <div className="flex w-full flex-1 items-end justify-center gap-0.5 border-b border-line-strong">
                 {canLeads && <div className="w-full max-w-4 rounded-t bg-accent" style={{ height: `${Math.max(leadByDay[i] ? 8 : 2, (leadByDay[i] / maxLead) * 100)}%`, opacity: leadByDay[i] ? 1 : 0.18 }} />}
                 {canMoney && <div className="w-full max-w-4 rounded-t bg-blue-600" style={{ height: `${Math.max(revByDay[i] ? 8 : 2, (revByDay[i] / maxRev) * 100)}%`, opacity: revByDay[i] ? 1 : 0.18 }} />}
               </div>
-              <span className="text-[10px] leading-none text-ink-faint tabular-nums">{i % 2 === 0 ? d.slice(8) : ""}</span>
+              <span className="text-[10px] leading-none text-ink-faint tabular-nums">{i === 13 ? "today" : i % 2 === 0 ? d.slice(8) : ""}</span>
             </div>
           ))}
         </div>
         <p className="text-xs text-ink-soft tabular-nums">
-          {days[0]} → {days[13]}
-          {canLeads && ` · ${leadByDay.reduce((a,b)=>a+b,0)} leads`}
+          {fmtIstDate(dayDates[0])} → {fmtIstDate(dayDates[13])} (today, IST)
+          {canLeads && ` · ${leadByDay.reduce((a,b)=>a+b,0)} real leads`}
           {canMoney && ` · ${rupees(revByDay.reduce((a,b)=>a+b,0))} real revenue`}
         </p>
       </section>
@@ -305,7 +375,7 @@ export default async function AdminOverview() {
         const total = rows.reduce((a, [, n]) => a + n, 0);
         return (
           <section aria-label="Lead conversion funnel" className="panel p-4">
-            <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold tracking-tight">Lead Conversion Funnel</h2><Link href="/admin/crm#leads" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
+            <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold tracking-tight">Lead Conversion Funnel <span className="text-xs font-medium text-ink-soft">(real leads, all time; demo/test excluded)</span></h2><Link href="/admin/crm#leads" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
             {total ? <ul className="mt-4 space-y-3">{rows.map(([label2, n], i) => (
               <li key={label2} className="grid grid-cols-[86px_1fr_34px] items-center gap-2.5 text-[13px]">
                 <span className="font-medium">{label2}</span>
@@ -313,7 +383,7 @@ export default async function AdminOverview() {
                 <span aria-hidden className="h-2.5 flex-1 overflow-hidden rounded-full bg-paper-deep"><span className="block h-full rounded-full" style={{ width: `${Math.round((n / Math.max(1, total)) * 100)}%`, background: `color-mix(in srgb, var(--color-accent) ${100 - i * 16}%, white)` }} /></span></span>
                 <span className="text-right text-ink-soft tabular-nums">{Math.round((n / total) * 100)}%</span>
               </li>))}</ul>
-            : <p className="py-6 text-sm text-ink-soft">No leads yet — the funnel fills as enquiries arrive.</p>}
+            : <p className="py-6 text-sm text-ink-soft">No real leads yet — the funnel fills as enquiries arrive.</p>}
           </section>
         );
       })()}
@@ -333,6 +403,9 @@ export default async function AdminOverview() {
                     <span className="block truncate text-xs text-ink-soft" title={o.user.email}>{o.user.email}</span>
                   </span>
                   <span className="min-w-0 text-ink-soft">{o.itemName}</span>
+                  {classifyOrder(o) === "demo" && <Badge tone="pending">Demo</Badge>}
+                  {classifyOrder(o) === "test" && !o.testMode && <Badge tone="pending">Test/QA</Badge>}
+                  <span className="text-xs text-ink-faint tabular-nums">{fmtIstDateTime(o.createdAt)} IST</span>
                   <span className="ml-auto flex items-center gap-2">
                     <span className="font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
                     {o.testMode && <Badge tone="pending">Test — no payment taken</Badge>}<Badge tone={o.status === "PAID" && !o.testMode ? "active" : "pending"}>{o.testMode && o.status === "PAID" ? "Test order" : label(ORDER_LABEL, o.status)}</Badge>
@@ -351,13 +424,21 @@ export default async function AdminOverview() {
               {recentLeads.map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 py-3 text-sm">
                   {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <Link href="/admin/crm#leads" className="font-medium hover:underline">{l.name}</Link>}
-                  <Badge>{l.interest}</Badge>
+                  <Badge>{interestLabel(l.interest)}</Badge>
+                  {classifyLead(l) === "demo" && <Badge tone="pending">Demo</Badge>}
+                  {classifyLead(l) === "test" && <Badge tone="pending">Test/QA</Badge>}
                   <span className="min-w-0 truncate text-ink-soft" title={`${l.business} · ${l.email}`}>{l.business} · {l.email}</span>
-                  <span className="ml-auto text-xs text-ink-faint tabular-nums">{fmtDate(l.createdAt)}</span>
+                  <span className="ml-auto text-xs text-ink-faint tabular-nums">{fmtIstDateTime(l.createdAt)} IST</span>
                 </li>
               ))}
             </ul>
           ) : <p className="px-4 py-5 text-sm text-ink-soft">No leads yet.</p>}
+          {(duplicateNewLeads > 0 || testNewLeads > 0) && (
+            <p className="border-t border-line px-4 py-2.5 text-xs leading-relaxed text-marigold">
+              {duplicateNewLeads > 0 ? `${duplicateNewLeads} duplicate real new lead${duplicateNewLeads === 1 ? "" : "s"} (same email) — check in CRM before contacting twice. ` : ""}
+              {testNewLeads > 0 ? `${testNewLeads} test/QA new lead${testNewLeads === 1 ? "" : "s"} excluded from attention counts.` : ""}
+            </p>
+          )}
         </section>
         )}
       </div>

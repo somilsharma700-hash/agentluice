@@ -44,7 +44,7 @@ function BillingStrip({ className = "" }: { className?: string }) {
 
 function PricePanel({ plan, sticky = false }: { plan: Plan; sticky?: boolean }) {
   return (
-    <div className={`panel panel-hover card-pad ${sticky ? "lg:sticky lg:top-28" : ""}`}>
+    <div className={`pub-card pub-card-hover card-pad ${sticky ? "lg:sticky lg:top-28" : ""}`}>
       <MetaLabel>Monthly price</MetaLabel>
       <p className="mt-3">
         <span className="text-5xl font-bold tracking-tight tabular-nums">{rupees(plan.monthlyPaise)}</span>{" "}
@@ -123,7 +123,7 @@ function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
 
       <section className="mt-10">
         <SectionHeading index="02" title="What is included" />
-        <div className="panel card-pad mt-8">
+        <div className="pub-card card-pad mt-8">
           <ul className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
             {included.map((x) => (
               <li key={x} className="flex gap-2.5 leading-relaxed text-ink-soft">
@@ -320,7 +320,7 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
           Search and AI tools quote what they can find. The work is making every source say the
           same true thing about your business — register below, using your details.
         </p>
-        <div className="panel mt-6 overflow-x-auto" tabIndex={0} role="region" aria-label="Comparison table, scroll sideways">
+        <div className="pub-card mt-6 overflow-x-auto" tabIndex={0} role="region" aria-label="Comparison table, scroll sideways">
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead>
               <tr className="border-b border-line-strong bg-surface-2">
@@ -395,7 +395,7 @@ export async function ServicePage({ slug, points }: { slug: string; points: stri
 
 function ProofShell({ title, caption, children }: { title: string; caption: string; children: React.ReactNode }) {
   return (
-    <figure className="panel overflow-hidden">
+    <figure className="pub-card overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-5 py-3">
         <p className="text-sm font-semibold">{title}</p>
       </div>

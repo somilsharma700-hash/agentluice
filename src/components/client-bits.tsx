@@ -331,7 +331,7 @@ export function PreviewToggle({ children, initialMobile = false, onModeChange }:
 export function Header() {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-40 border-b border-[#eef2f7] bg-white">
+    <header className="pub-header sticky top-0 z-40">
       <a href="#main" className="skip-link">Skip to content</a>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-1.5 px-2 py-2 min-[400px]:px-3 sm:gap-3 sm:px-6 sm:py-2.5 lg:px-8">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5">

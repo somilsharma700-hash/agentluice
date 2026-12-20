@@ -69,7 +69,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
   };
   return (
     <>
-      <div className="mt-6 flex justify-start lg:justify-end"><div className="inline-flex rounded-full border border-line-strong bg-surface p-1" role="group" aria-label="Billing period">
+      <div className="mt-6 flex justify-start lg:justify-end"><div className="pub-toggle inline-flex rounded-full border border-line-strong bg-surface p-1" role="group" aria-label="Billing period">
         <button type="button" aria-pressed={!yearly} onClick={() => choose(false)}
           className={`min-h-11 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${!yearly ? "bg-accent text-white" : "text-ink-soft hover:text-ink"}`}>Monthly</button>
         <button type="button" aria-pressed={yearly} onClick={() => choose(true)}
@@ -81,7 +81,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
       <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="All services and monthly prices">
         {plans.map((p) => (
           <li key={p.id}>
-            <Link href={`#plan-${p.slug}`} className="block min-h-11 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-accent">
+            <Link href={`#plan-${p.slug}`} className="pub-card pub-card-hover block h-full min-h-11 px-4 py-4">
               <span className="block text-sm font-semibold">{p.name}</span>
               <span className="mt-0.5 block text-lg leading-tight font-bold tracking-tight text-accent-deep tabular-nums">
                 {rupees(yearly ? p.yearlyPaise : p.monthlyPaise)}
@@ -100,7 +100,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
         <h2 className="display-md">Choose your services</h2>
         <p className="text-sm text-ink-soft">Add the services you want — the total updates as you go, and checkout takes you through them one by one.</p>
       </div>
-      <div className="mt-5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <div className="pub-card mt-5 p-4 sm:p-5">
         <p className="text-sm font-semibold">Start from your goal</p>
         <p className="mt-1 text-[13px] text-ink-soft">Pick one — we select the matching services below. You can add or remove any of them.</p>
         <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Choose your goal">
@@ -113,13 +113,13 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
           ))}
         </div>
       </div>
-      <div className="mt-6 border-t border-line-strong">
+      <div className="mt-6">
         {plans.map((p, i) => {
           const recommended = p.slug === "website";
           return (
             <article key={p.id} id={`plan-${p.slug}`} className={`scroll-mt-24 ${recommended
-              ? "relative my-4 grid gap-6 rounded-3xl border border-accent/50 bg-accent-soft/40 px-5 py-9 shadow-[0_18px_40px_-24px_rgba(37,99,235,.45)] sm:px-7 md:grid-cols-12 md:gap-6 lg:gap-8"
-              : "grid gap-6 border-b border-line px-5 py-9 transition-colors hover:bg-surface-2 sm:px-7 md:grid-cols-12 md:gap-6 lg:gap-8"}`}>
+              ? "pub-band relative my-4 grid gap-6 px-5 py-9 sm:px-7 md:grid-cols-12 md:gap-6 lg:gap-8"
+              : "pub-card pub-card-hover my-4 grid gap-6 px-5 py-9 sm:px-7 md:grid-cols-12 md:gap-6 lg:gap-8"}`}>
               <div className="md:col-span-4">
                 <p className="flex flex-wrap items-center gap-3">
                   <span className="numeral text-5xl text-brass">{String(i + 1).padStart(2, "0")}</span>
@@ -207,7 +207,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
           <h2 className="display-md">Compare at a glance</h2>
         </div>
         <p className="mt-3 text-sm text-ink-soft sm:hidden">Swipe sideways to compare all five plans.</p>
-        <div className="mt-3 max-w-full overflow-x-auto rounded-2xl border border-line bg-surface sm:mt-6" tabIndex={0} role="region" aria-label="Compare plans table, scroll sideways to see all plans">
+        <div className="mt-3 max-w-full pub-card overflow-x-auto sm:mt-6" tabIndex={0} role="region" aria-label="Compare plans table, scroll sideways to see all plans">
           <table className="w-full min-w-[680px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line">

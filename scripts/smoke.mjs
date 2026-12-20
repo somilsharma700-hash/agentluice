@@ -97,4 +97,35 @@ guard("contact phone/email identical on home/contact/plans/templates/about",
   contactSets.every((s) => s === contactSets[0]) && contactSets[0].includes("+91"));
 guard("/templates category chips wrap on laptop (no clipped chip)",
   templatesHtml.includes("md:basis-full") && templatesHtml.includes("md:flex-wrap") && templatesHtml.includes("md:overflow-visible"));
+// Counts-truth source guards (doc 149): admin/dashboard screens need
+// auth, so these pin the counting/labelling mechanisms in source —
+// a return to NOT-over-nullable counts or raw labels fails here.
+{
+  const { readFileSync, existsSync } = await import("node:fs");
+  const src = (f) => existsSync(f) ? readFileSync(f, "utf8") : "";
+  const revenue = src("src/lib/revenue.ts");
+  const analytics = src("src/app/admin/analytics/page.tsx");
+  const overview = src("src/app/admin/page.tsx");
+  const settings = src("src/app/dashboard/settings/page.tsx");
+  const service = src("src/app/dashboard/service/[slug]/page.tsx");
+  const dashboard = src("src/app/dashboard/page.tsx");
+  guard("counts: one real/demo/test classifier in revenue.ts",
+    revenue.includes("classifyLead") && revenue.includes("classifyOrder") && revenue.includes("partitionByClass"));
+  guard("counts: analytics partitions, no NOT-demo query",
+    analytics.includes("partitionByClass") && !/NOT:\s*demo/.test(analytics));
+  guard("counts: analytics what-sold/buyers follow demo toggle with badge",
+    analytics.includes("demo included") && analytics.includes("Demo ×"));
+  guard("counts: overview attention is real-only, delivery entities separated",
+    overview.includes("need attention (real records only)") && overview.includes("Separate count:"));
+  guard("counts: overview human labels + IST timestamps",
+    overview.includes("interestLabel") && overview.includes("assigneeLabel") && overview.includes("eventLabel") && overview.includes("fmtIstDateTime"));
+  guard("counts: trend includes today IST, labelled",
+    overview.includes("incl. today (IST)") && overview.includes("istDayStart"));
+  guard("billing: Manage plan routes to service page, not builder",
+    settings.includes("Manage plan") && !settings.includes('slug === "website" ? "/dashboard/builder"'));
+  guard("cancel: service page two-step confirm with consequence",
+    service.includes("Cancel plan") && service.includes("Confirm cancellation") && service.includes("Cancelling stops renewal"));
+  guard("renewal: days-left from IST calendar helper",
+    dashboard.includes("istDayStart(sub.currentPeriodEnd)"));
+}
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

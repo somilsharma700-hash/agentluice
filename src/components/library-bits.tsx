@@ -39,21 +39,20 @@ export function FaqAccordion({ faqs }: { faqs: [string, string][] }) {
   return (
     <Accordion.Root defaultValue={["item-0"]}>
       {faqs.map(([q, a], i) => (
-        <Accordion.Item key={q} value={`item-${i}`} className="group border-t border-line first:border-line-strong">
+        <Accordion.Item key={q} value={`item-${i}`} className="pub-faq group mb-3">
           {/* h2: questions sit directly under the page h1 (axe heading-order). */}
           <Accordion.Header render={<h2 />}>
-            <Accordion.Trigger className="flex w-full items-baseline gap-5 py-6 text-left">
+            <Accordion.Trigger className="flex min-h-11 w-full items-baseline gap-4 py-5 text-left">
               <span className="font-mono text-xs font-semibold tracking-[0.2em] text-brass">{String(i + 1).padStart(2, "0")}</span>
               <span className="flex-1 font-display text-xl font-semibold tracking-tight sm:text-2xl">{q}</span>
               <Plus size={19} aria-hidden className="shrink-0 translate-y-0.5 text-accent transition-transform duration-300 group-data-[panel-open]:rotate-45" />
             </Accordion.Trigger>
           </Accordion.Header>
           <Accordion.Panel className="overflow-hidden">
-            <p className="max-w-2xl pb-7 pl-11 leading-relaxed text-ink-soft">{a}</p>
+            <p className="max-w-2xl pb-6 pl-10 leading-relaxed text-ink-soft">{a}</p>
           </Accordion.Panel>
         </Accordion.Item>
       ))}
-      <div className="border-t border-line" aria-hidden />
     </Accordion.Root>
   );
 }

@@ -30,7 +30,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
     ...notes,
   ];
   return (
-    <div className="py-8 sm:py-12">
+    <div className="py-10 sm:py-14">
       {/* ---------- Header: services + prices in the first screen ---------- */}
       <h1 className="rise font-display text-[32px] leading-tight font-bold tracking-tight sm:text-[40px]">
         Services and prices
@@ -90,7 +90,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
       {/* ---------- Fine print ---------- */}
       <div className="mt-14 grid gap-8 md:grid-cols-3">
         {allNotes.map(([t, b]) => (
-          <div key={t} className="border-t border-line-strong pt-4">
+          <div key={t} className="pub-card pub-card-hover p-5">
             <h2 className="meta-label text-ink">{t}</h2>
             <p className="mt-2.5 text-sm leading-relaxed text-ink-soft">{b}</p>
           </div>
