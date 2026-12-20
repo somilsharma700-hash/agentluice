@@ -290,7 +290,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     {l.status === "NEW" ? (
                       <input type="checkbox" data-bulk-lead value={l.id}
                         aria-label={`Select lead ${l.name}`}
-                        className="mt-0.5 h-4 w-4 accent-[#0b6b43]" />
+                        className="mt-0.5 h-4 w-4 accent-[#2563eb]" />
                     ) : <span aria-hidden className="text-ink-faint">—</span>}
                   </Td>
                   <Td>

@@ -276,7 +276,7 @@ export default async function AdminOverview() {
           <p className="text-xs text-ink-soft">
             {canLeads && <span className="inline-flex items-center gap-1.5 font-semibold text-accent-deep"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-accent" />Leads</span>}
             {canLeads && canMoney && " · "}
-            {canMoney && <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-emerald-600" />Revenue (real paid)</span>}
+            {canMoney && <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-blue-600" />Revenue (real paid)</span>}
           </p>
         </div>
         {/* Bars, not a zigzag line: sparse daily counts read honestly
@@ -287,7 +287,7 @@ export default async function AdminOverview() {
             <div key={d} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${d}${canLeads ? ` · ${leadByDay[i]} leads` : ""}${canMoney ? ` · ${rupees(revByDay[i])} real revenue` : ""}`}>
               <div className="flex w-full flex-1 items-end justify-center gap-0.5 border-b border-line-strong">
                 {canLeads && <div className="w-full max-w-4 rounded-t bg-accent" style={{ height: `${Math.max(leadByDay[i] ? 8 : 2, (leadByDay[i] / maxLead) * 100)}%`, opacity: leadByDay[i] ? 1 : 0.18 }} />}
-                {canMoney && <div className="w-full max-w-4 rounded-t bg-emerald-600" style={{ height: `${Math.max(revByDay[i] ? 8 : 2, (revByDay[i] / maxRev) * 100)}%`, opacity: revByDay[i] ? 1 : 0.18 }} />}
+                {canMoney && <div className="w-full max-w-4 rounded-t bg-blue-600" style={{ height: `${Math.max(revByDay[i] ? 8 : 2, (revByDay[i] / maxRev) * 100)}%`, opacity: revByDay[i] ? 1 : 0.18 }} />}
               </div>
               <span className="text-[10px] leading-none text-ink-faint tabular-nums">{i % 2 === 0 ? d.slice(8) : ""}</span>
             </div>

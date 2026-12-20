@@ -77,7 +77,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     defaultValue={Math.round(p.yearlyPaise / 100)} className={`${inputCls} mt-1.5 w-32 py-1.5 tabular-nums`} />
                 </div>
                 <label className="flex min-h-11 items-center gap-1.5 text-sm font-medium">
-                  <input type="checkbox" name="active" defaultChecked={p.active} className="h-4 w-4 accent-[#0b6b43]" /> Selling
+                  <input type="checkbox" name="active" defaultChecked={p.active} className="h-4 w-4 accent-[#2563eb]" /> Selling
                 </label>
                 {editable && <StepUpField id={`stepup-plan-${p.slug}`} />}
                 <button className={btnGhost} disabled={!editable}>Save plan</button>
@@ -155,7 +155,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   className={`${inputCls} mt-1.5 w-32 py-1.5 tabular-nums`} />
               </div>
               <label className="flex min-h-11 items-center gap-1.5 text-sm font-medium">
-                <input type="checkbox" name="active" defaultChecked className="h-4 w-4 accent-[#0b6b43]" /> Selling
+                <input type="checkbox" name="active" defaultChecked className="h-4 w-4 accent-[#2563eb]" /> Selling
               </label>
             </div>
             <div>
@@ -226,7 +226,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     defaultValue={Math.round(t.pricePaise / 100)} className={`${inputCls} mt-1.5 w-32 py-1.5 tabular-nums`} />
                 </div>
                 <label className="flex min-h-11 items-center gap-1.5 text-sm font-medium">
-                  <input type="checkbox" name="active" defaultChecked={t.active} className="h-4 w-4 accent-[#0b6b43]" /> Selling
+                  <input type="checkbox" name="active" defaultChecked={t.active} className="h-4 w-4 accent-[#2563eb]" /> Selling
                 </label>
                 {editable && <StepUpField id={`stepup-template-${t.slug}`} />}
                 <button className={btnGhost} disabled={!editable}>Save template</button>

@@ -1,6 +1,7 @@
 # 148 — Owner Admin redesign (reference image, 2026-12-21)
 
-Reference: deep-green sidebar, warm cream canvas, soft rounded cards,
+Reference placement/UI-UX only; colours/design stay AgentLuice own
+white/blue (user correction 2026-12-21). Soft rounded cards,
 icon KPI cards, Action Centre, trend + funnel, delivery queue,
 recent lists, mobile bottom nav. Light + dark both designed.
 
@@ -19,12 +20,12 @@ recent lists, mobile bottom nav. Light + dark both designed.
   CRM Orders. Not resurrected in nav.
 
 ## Design system (globals.css, scoped .admin-shell)
-- Tokens: cream paper #f6f4ec, surface #fffdf7, ink #14261d,
-  accent deep green #0b6b43/#084f31, sidebar gradient #0a4a2b→#06351f.
-- Dark: [data-admin-theme="dark"] green-charcoal tokens; toggle in
+- Tokens: own B Minimal SaaS white/blue (paper #f8fafc, surface
+  #ffffff, ink #0b1220, accent #2563eb/#1d4ed8), white sidebar.
+- Dark: [data-admin-theme="dark"] navy/blue tokens; toggle in
   sidebar + mobile top bar, persisted in localStorage.
 - .panel radius 16, .admin-kpi hover lift, .admin-icon-chip,
-  .admin-action queue cards, green chart series, focus rings,
+  .admin-action queue cards, blue chart series, focus rings,
   44px targets, phone tables stack to labelled cards (existing).
 - Sidebar groups: Owner Workspace / Operations / Product & Team /
   System; counts badges; user + role footer; grow card.

@@ -216,27 +216,23 @@ img { transition: opacity .25s ease; }
 @media (min-width: 1024px) { html { font-size: 15px; } }
 
 /* ===== Owner Admin redesign (reference 2026-12-21) =====
-   Deep-green sidebar, warm cream canvas, soft rounded cards.
-   Scoped to .admin-shell; public/client keep B Minimal SaaS.
+   Placement/UI-UX from reference; colours/design stay AgentLuice's own
+   B Minimal SaaS white/blue (user correction 2026-12-21).
    Dark theme via [data-admin-theme="dark"] on the shell. */
 .admin-shell{
-  --color-paper:#f6f4ec; --color-paper-deep:#efece0; --color-surface:#fffdf7; --color-surface-2:#faf7ee;
-  --color-ink:#14261d; --color-ink-soft:#4c5d53; --color-ink-faint:#5d6f63;
-  --color-line:#e6e1d0; --color-line-strong:#d4cdb4;
-  --color-accent:#0b6b43; --color-accent-deep:#084f31; --color-accent-soft:#e2f0e4;
-  --color-brass:#0b6b43; --color-brass-soft:#e2f0e4;
-  --admin-side:#06351f; --admin-side-2:#0a4a2b; --admin-side-ink:#eaf4ec; --admin-side-soft:#a9c8b2;
-  --shadow-card:0 1px 2px rgba(20,50,35,.05),0 10px 28px -14px rgba(20,50,35,.18);
-  --shadow-lift:0 2px 6px rgba(20,50,35,.07),0 22px 44px -18px rgba(20,50,35,.28);
+  --admin-side:#ffffff; --admin-side-2:#f8fafc; --admin-side-ink:#0b1220; --admin-side-soft:#52657d;
+  --shadow-card:0 1px 2px rgba(11,18,32,.05),0 10px 28px -14px rgba(11,18,32,.14);
+  --shadow-lift:0 2px 6px rgba(11,18,32,.07),0 22px 44px -18px rgba(11,18,32,.22);
   background:var(--color-paper); color:var(--color-ink);
   border-radius:20px; padding-inline:14px;
 }
 .admin-shell[data-admin-theme="dark"]{
-  --color-paper:#0d1712; --color-paper-deep:#16241b; --color-surface:#14211a; --color-surface-2:#182820;
-  --color-ink:#e9f2ea; --color-ink-soft:#b3c4b6; --color-ink-faint:#93a897;
-  --color-line:#24382c; --color-line-strong:#33503e;
-  --color-accent:#3fae74; --color-accent-deep:#7fd3a4; --color-accent-soft:#173325;
-  --color-brass:#3fae74; --color-brass-soft:#173325;
+  --color-paper:#0b1220; --color-paper-deep:#111a2e; --color-surface:#131e33; --color-surface-2:#182642;
+  --color-ink:#eef2f7; --color-ink-soft:#b6c2d4; --color-ink-faint:#93a5bd;
+  --color-line:#24334d; --color-line-strong:#334763;
+  --color-accent:#60a5fa; --color-accent-deep:#93c5fd; --color-accent-soft:#172a4a;
+  --color-brass:#60a5fa; --color-brass-soft:#172a4a;
+  --admin-side:#0f1930; --admin-side-2:#131e33; --admin-side-ink:#eef2f7; --admin-side-soft:#93a5bd;
   --color-warn-soft:#2c2410; --color-brick-soft:#2e1616;
   --shadow-card:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.55);
   color-scheme:dark;
@@ -251,13 +247,13 @@ img { transition: opacity .25s ease; }
 .admin-shell details{border-radius:14px}
 .admin-shell .skeleton{background:var(--color-paper-deep)}
 /* Sidebar */
-.admin-side{background:linear-gradient(180deg,var(--admin-side-2),var(--admin-side) 55%);color:var(--admin-side-ink);border:1px solid rgba(255,255,255,.08);border-radius:18px}
+.admin-side{background:linear-gradient(180deg,var(--admin-side-2),var(--admin-side) 55%);color:var(--admin-side-ink);border:1px solid var(--color-line);border-radius:18px}
 .admin-side .side-label{color:var(--admin-side-soft)}
-.admin-side a.side-link{color:#d7e9db}
-.admin-side a.side-link:hover{background:rgba(255,255,255,.08);color:#fff}
-.admin-side a.side-link[data-active="true"]{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
-.admin-side .side-badge{background:#e9f5ec;color:#084f31}
-.admin-side .side-foot{border-top:1px solid rgba(255,255,255,.12)}
+.admin-side a.side-link{color:var(--color-ink-soft)}
+.admin-side a.side-link:hover{background:var(--color-accent-soft);color:var(--color-ink)}
+.admin-side a.side-link[data-active="true"]{background:var(--color-accent-soft);color:var(--color-accent-deep);box-shadow:inset 0 0 0 1px var(--color-line)}
+.admin-side .side-badge{background:var(--color-accent-soft);color:var(--color-accent-deep)}
+.admin-side .side-foot{border-top:1px solid var(--color-line)}
 /* KPI + action cards */
 .admin-kpi{background:var(--color-surface);border:1px solid var(--color-line);border-radius:16px;box-shadow:var(--shadow-card);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
 .admin-kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-lift);border-color:var(--color-line-strong)}

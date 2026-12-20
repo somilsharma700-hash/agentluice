@@ -62,7 +62,7 @@ export function AdminCharts({ plans, events }: { plans: { name: string; value: n
           <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#5d6f63" }} axisLine={false} tickLine={false} />
           <Tooltip cursor={{ fill: "rgba(11,107,67,.07)" }} contentStyle={{ borderRadius: 10, border: "1px solid #e6e1d0", fontSize: 13 }} />
           <Bar dataKey="value" name="Count" radius={[6, 6, 0, 0]} maxBarSize={44}>
-            {data.map((d, i) => <Cell key={i} fill={i === maxIdx ? "#084f31" : "#2e8b5b"} />)}
+            {data.map((d, i) => <Cell key={i} fill={i === maxIdx ? "#1d4ed8" : "#60a5fa"} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>
