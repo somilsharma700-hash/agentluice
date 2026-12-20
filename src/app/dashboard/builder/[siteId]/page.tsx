@@ -7,7 +7,7 @@ import { rupees, type Suggestion } from "@/lib/catalog";
 import {
   applySuggestionsAction, saveSiteTextAction, saveSiteBasicsAction,
   publishSiteAction, unpublishSiteAction, buyTemplateAction,
-  restoreSiteVersionAction, undoSiteAction, rollbackPublishAction, reorderSectionAction,
+  restoreSiteVersionAction, undoSiteAction, redoSiteAction, rollbackPublishAction, reorderSectionAction,
 } from "@/lib/pdf-actions";
 import { isActive, HONEST } from "@/lib/status";
 import { appUrl, aiCopyConfigured } from "@/lib/integrations";
@@ -15,7 +15,7 @@ import { Badge, Notice, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { type SiteContent } from "@/components/site-preview";
 import { NoticeToast } from "./notice-toast";
-import { AutosaveWatcher, MediaUpload, BuilderPreview, MediaDelete, MediaMakeMain, ClickToEdit, LiveSitePreview, SeoScore } from "./builder-tools";
+import { AutosaveWatcher, MediaUpload, BuilderPreview, MediaDelete, MediaMakeMain, MediaMove, MediaRename, ClickToEdit, LiveSitePreview, SeoScore } from "./builder-tools";
 import { fmtDate } from "@/lib/status";
 export const dynamic = "force-dynamic";
 
@@ -74,6 +74,9 @@ export default async function Page({
     db.mediaAsset.findMany({ where: { siteId: site!.id, userId: user.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], take: 20, select: { id: true, filename: true, size: true, createdAt: true } }),
   ]);
   const published = site!.status === "PUBLISHED";
+  const draftVersions = versions.filter((v) => v.kind === "DRAFT");
+  const canUndo = draftVersions.length >= 2;
+  const canRedo = /^Undo to version \d+$/.test(draftVersions[0]?.note ?? "");
   // Field-level attribution for the two key-form server errors.
   const nameFieldError = sp.error && /business name/i.test(sp.error) ? sp.error : undefined;
   const textFieldError = sp.error && /headline and about/i.test(sp.error) ? sp.error : undefined;
@@ -371,7 +374,7 @@ Ready-made prompts for this template. Your own edits stay safe.
         <Eyebrow>Photos</Eyebrow>
         <h2 className="display-md mt-2.5">Your photos</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-JPG, PNG or WebP, up to 512 KB. First photo is your main photo.
+JPG, PNG or WebP — up to 10 at a time, large phone photos are shrunk automatically. First photo is your main photo; use Move up/down to arrange the gallery.
         </p>
         <div className="mt-4"><MediaUpload siteId={site!.id} /></div>
         {media.length > 0 && (
@@ -383,7 +386,11 @@ JPG, PNG or WebP, up to 512 KB. First photo is your main photo.
                 </span>
                 <span className="text-ink-soft">{Math.max(1, Math.round(m.size / 1024))} KB · {fmtDate(m.createdAt)}</span>
                 <a href={`/api/media/${m.id}`} className="font-semibold text-accent-deep underline tap-inline underline-offset-4">View</a>
-                <MediaMakeMain id={m.id} /> <MediaDelete id={m.id} />
+                {i > 0 && <MediaMakeMain id={m.id} />}
+                <MediaMove id={m.id} direction="up" disabled={i === 0} />
+                <MediaMove id={m.id} direction="down" disabled={i === media.length - 1} />
+                <MediaRename id={m.id} filename={m.filename} />
+                <MediaDelete id={m.id} />
               </li>
             ))}
           </ul>
@@ -396,11 +403,18 @@ JPG, PNG or WebP, up to 512 KB. First photo is your main photo.
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
 Restore a version to your draft, or roll back your live website.
         </p>
-        <div className="mt-4 flex flex-wrap gap-3">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <form action={undoSiteAction}>
             <input type="hidden" name="siteId" value={site!.id} />
-            <SubmitButton pendingLabel="Undoing…">Undo last draft change</SubmitButton>
+            <SubmitButton pendingLabel="Undoing…" disabled={!canUndo}>Undo last draft change</SubmitButton>
           </form>
+          <form action={redoSiteAction}>
+            <input type="hidden" name="siteId" value={site!.id} />
+            <SubmitButton pendingLabel="Redoing…" disabled={!canRedo}>Redo</SubmitButton>
+          </form>
+          <p className="text-sm text-ink-soft">
+            {canRedo ? "Redo brings back the change you just undid." : "Redo becomes available right after an undo."}
+          </p>
         </div>
         <ul className="mt-6 divide-y divide-line border-y border-line text-sm">
           {versions.length === 0 && <li className="py-4 text-ink-soft">No versions yet. Save an edit and it will appear here.</li>}
@@ -408,6 +422,8 @@ Restore a version to your draft, or roll back your live website.
             <li key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5">
               <span className="font-mono text-xs font-semibold">v{v.version}</span>
               <Badge tone={v.kind === "PUBLISHED" ? "active" : "neutral"}>{v.kind === "PUBLISHED" ? "Published" : "Draft"}</Badge>
+              {v.version === site!.draftVersion && <Badge tone="active">Current draft</Badge>}
+              {published && v.version === site!.publishedVersion && <Badge tone="active">Live now</Badge>}
               <span className="min-w-0 flex-1">
                 {v.note || "Saved"} <span className="text-ink-soft">· {fmtDate(v.createdAt)}</span>
               </span>

@@ -925,10 +925,20 @@ export async function undoSiteAction(fd: FormData) {
   if (!site) redirect(err("/dashboard/builder", "Website not found."));
   const back = `/dashboard/builder/${site!.id}`;
   const drafts = await db.siteVersion.findMany({
-    where: { siteId: site!.id, kind: "DRAFT" }, orderBy: { version: "desc" }, take: 2,
+    where: { siteId: site!.id, kind: "DRAFT" }, orderBy: { version: "desc" }, take: 50,
   });
   if (drafts.length < 2) redirect(err(back, "Nothing to undo yet."));
-  const target = drafts[1];
+  // Undo must walk backwards, not toggle: after "Undo to version T" the
+  // next undo goes before T; after a redo it returns to the undo target.
+  const latest = drafts[0];
+  const undoMatch = latest.note.match(/^Undo to version (\d+)$/);
+  const redoMatch = latest.note.match(/^Redo to version (\d+)$/);
+  const target = undoMatch
+    ? drafts.find((v) => v.version < Number(undoMatch[1]) && !/^(Before |Undo to |Redo to )/.test(v.note))
+    : redoMatch
+      ? drafts.find((v) => /^Undo to version \d+$/.test(v.note))
+      : drafts[1];
+  if (!target) redirect(err(back, "Nothing more to undo."));
   const basics = basicsOf(target.basics);
   await db.$transaction(async (tx) => {
     await snapshotSite(tx, site!, "DRAFT", "Before undo", user.email);
@@ -947,6 +957,41 @@ export async function undoSiteAction(fd: FormData) {
   });
   await audit(user.email, "site-undo", `${site!.id}:v${target.version}`, user.id);
   redirect(note(back, "Undone. Your draft is back to the previous version."));
+}
+
+/** Redo: only straight after an undo. Restores the "Before undo"
+ *  snapshot that undo saved, so redo never guesses. */
+export async function redoSiteAction(fd: FormData) {
+  const user = await requireUser();
+  const site = await db.site.findFirst({ where: { id: str(fd, "siteId"), userId: user.id } });
+  if (!site) redirect(err("/dashboard/builder", "Website not found."));
+  const back = `/dashboard/builder/${site!.id}`;
+  const drafts = await db.siteVersion.findMany({
+    where: { siteId: site!.id, kind: "DRAFT" }, orderBy: { version: "desc" }, take: 5,
+  });
+  const latest = drafts[0];
+  if (!latest || !/^Undo to version \d+$/.test(latest.note))
+    redirect(err(back, "Nothing to redo. Redo works right after an undo."));
+  const target = drafts.find((v) => v.version === latest.version - 1 && v.note === "Before undo") ?? drafts[1];
+  if (!target) redirect(err(back, "Nothing to redo."));
+  const basics = basicsOf(target!.basics);
+  await db.$transaction(async (tx) => {
+    await snapshotSite(tx, site!, "DRAFT", "Before redo", user.email);
+    await tx.site.update({
+      where: { id: site!.id },
+      data: {
+        content: target!.content, services: target!.services,
+        appliedSuggestions: target!.appliedSuggestions,
+        name: basics.name || site!.name, category: basics.category || site!.category,
+        city: basics.city ?? site!.city, phone: basics.phone ?? site!.phone,
+        whatsapp: basics.whatsapp ?? site!.whatsapp,
+      },
+    });
+    const restored = await tx.site.findUnique({ where: { id: site!.id } });
+    await snapshotSite(tx, restored!, "DRAFT", `Redo to version ${target!.version}`, user.email);
+  });
+  await audit(user.email, "site-redo", `${site!.id}:v${target!.version}`, user.id);
+  redirect(note(back, "Redone. Your draft is back to the version before the undo."));
 }
 
 /** Publish rollback: make an earlier PUBLISHED snapshot live again.

@@ -46,6 +46,7 @@ export function LiveSitePreview(initial: PreviewProps) {
 // Manual Save still works; autosave only protects against losing edits.
 export function AutosaveWatcher({ siteId, initialUpdatedAt }: { siteId: string; initialUpdatedAt?: string }) {
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error" | "conflict" | "blank" | "basics">("idle");
+  const [savedInfo, setSavedInfo] = useState("");
   const baseRef = useRef<string | undefined>(initialUpdatedAt);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -96,6 +97,10 @@ export function AutosaveWatcher({ siteId, initialUpdatedAt }: { siteId: string; 
             // autosave would make the next manual Save look stale.
             document.querySelectorAll<HTMLInputElement>('input[name="baseUpdatedAt"]')
               .forEach((el) => { el.value = d.updatedAt; });
+          }
+          if (d?.savedAt) {
+            const time = new Date(d.savedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+            setSavedInfo(d?.version ? ` at ${time} (draft v${d.version})` : ` at ${time}`);
           }
           if (!queued && !dirty) setState("saved");
           return true;
@@ -170,6 +175,8 @@ export function AutosaveWatcher({ siteId, initialUpdatedAt }: { siteId: string; 
       });
     };
     const onHide = () => { if (document.visibilityState === "hidden") saveKeepalive(); };
+    const onRetry = () => { dirty = true; void save(); };
+    window.addEventListener("builder-autosave-retry", onRetry);
     [...fields, ...blocks].forEach((f) => f.addEventListener("input", onInput));
     const onBasicsInput = () => { if (basicsDirty()) setState("basics"); };
     basicsFields.forEach((f) => f.addEventListener("input", onBasicsInput));
@@ -180,6 +187,7 @@ export function AutosaveWatcher({ siteId, initialUpdatedAt }: { siteId: string; 
       if (timer.current) clearTimeout(timer.current);
       saveKeepalive();
       document.removeEventListener("submit", onSubmit, true);
+      window.removeEventListener("builder-autosave-retry", onRetry);
       window.removeEventListener("pagehide", saveKeepalive);
       document.removeEventListener("visibilitychange", onHide);
       [...fields, ...blocks].forEach((f) => f.removeEventListener("input", onInput));
@@ -189,8 +197,11 @@ export function AutosaveWatcher({ siteId, initialUpdatedAt }: { siteId: string; 
   return (
     <p className="text-sm text-ink-soft" role="status" aria-live="polite">
       {state === "saving" && "Autosaving draft…"}
-      {state === "saved" && "Draft autosaved. Version history keeps earlier drafts."}
-      {state === "error" && "Autosave could not save. Use Save edits below."}
+      {state === "saved" && `Draft autosaved${savedInfo}. Version history keeps earlier drafts.`}
+      {state === "error" && <>Autosave could not save.{" "}
+        <button type="button" className="font-semibold text-accent-deep underline underline-offset-4"
+          onClick={() => window.dispatchEvent(new Event("builder-autosave-retry"))}>Retry autosave</button>
+        {" "}or use Save edits below.</>}
       {state === "conflict" && "This draft changed in another tab, so autosave stopped to protect the newer edit. Refresh this page to continue."}
       {state === "blank" && "Headline and About cannot be empty. Add text again — until then, your last saved words stay on the draft and publishing is paused."}
       {state === "basics" && "Business details changed. Press \u201cSave business details\u201d below before publishing, so the live website matches this preview."}
@@ -207,37 +218,55 @@ export function MediaUpload({ siteId }: { siteId: string }) {
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        const fd = new FormData(e.currentTarget);
-        fd.set("siteId", siteId);
-        // Phone photos are 3-5MB; shrink in the browser before upload so
-        // owners never hit the 512KB server cap on a normal photo.
-        const file = fd.get("file");
-        if (file instanceof File && file.size > 480 * 1024) {
-          try {
-            const bmp = await createImageBitmap(file);
-            const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.round(bmp.width * scale);
-            canvas.height = Math.round(bmp.height * scale);
-            canvas.getContext("2d")?.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-            const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.8));
-            if (blob && blob.size < file.size) fd.set("file", new File([blob], "photo.jpg", { type: "image/jpeg" }));
-          } catch { /* server cap message will guide the owner */ }
-        }
+        const input = e.currentTarget.querySelector<HTMLInputElement>('input[name="file"]');
+        const files = [...(input?.files ?? [])].slice(0, 10);
+        if (!files.length) return;
         setBusy(true); setMsg("");
-        const res = await fetch("/api/media", { method: "POST", body: fd }).catch(() => null);
-        const data = res ? await res.json().catch(() => ({})) : {};
+        let uploaded = 0;
+        let firstError = "";
+        // One request per photo: a single bad file never loses the rest,
+        // and the server quota/validation stays per-photo.
+        for (const original of files) {
+          let file: File = original;
+          // Phone photos are 3-5MB; shrink in the browser before upload so
+          // owners never hit the 512KB server cap on a normal photo.
+          if (file.size > 480 * 1024) {
+            try {
+              const bmp = await createImageBitmap(file);
+              const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.round(bmp.width * scale);
+              canvas.height = Math.round(bmp.height * scale);
+              canvas.getContext("2d")?.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+              const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.8));
+              if (blob && blob.size < file.size)
+                file = new File([blob], original.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+            } catch { /* server cap message will guide the owner */ }
+          }
+          const fd = new FormData();
+          fd.set("siteId", siteId);
+          fd.set("file", file);
+          const res = await fetch("/api/media", { method: "POST", body: fd }).catch(() => null);
+          if (res?.ok) uploaded++;
+          else if (!firstError) {
+            const data = res ? await res.json().catch(() => ({})) : {};
+            firstError = data.error || "Upload failed. Please try again.";
+          }
+          setMsg(`Uploading… ${uploaded} of ${files.length} done.`);
+        }
         setBusy(false);
-        if (res?.ok) { setMsg("Photo uploaded — it now shows on your website. Publish to put it live."); router.refresh(); }
-        else setMsg(data.error || "Upload failed. Please try again.");
+        if (uploaded) router.refresh();
+        setMsg(uploaded === files.length
+          ? `${uploaded} photo${uploaded === 1 ? "" : "s"} uploaded — now showing in your draft. Publish to put them live.`
+          : `${uploaded} of ${files.length} uploaded. ${firstError}`);
       }}
       className="flex flex-wrap items-center gap-3"
     >
-      <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required
-        aria-label="Upload an image (JPG, PNG or WebP; large phone photos are shrunk automatically)" className="text-sm" />
+      <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required multiple
+        aria-label="Upload images (JPG, PNG or WebP, up to 10 at a time; large phone photos are shrunk automatically)" className="text-sm" />
       <button type="submit" disabled={busy}
         className="min-h-11 rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold disabled:opacity-60">
-        {busy ? "Uploading…" : "Upload image"}
+        {busy ? "Uploading…" : "Upload photos"}
       </button>
       {msg && <p className="w-full text-sm text-ink-soft" role="status">{msg}</p>}
     </form>
@@ -261,8 +290,9 @@ export function BuilderPreview({ siteId, initialMobile, children }: {
   );
 }
 
-function MediaAction({ id, method, label, busyLabel, doneLabel }: {
+function MediaAction({ id, method, label, busyLabel, doneLabel, body, disabled }: {
   id: string; method: "DELETE" | "PATCH"; label: string; busyLabel: string; doneLabel: string;
+  body?: Record<string, string>; disabled?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -270,11 +300,14 @@ function MediaAction({ id, method, label, busyLabel, doneLabel }: {
   const [failed, setFailed] = useState(false);
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <button type="button" disabled={busy}
-        className="min-h-11 font-semibold text-accent-deep underline underline-offset-4 disabled:opacity-60"
+      <button type="button" disabled={busy || disabled}
+        className="min-h-11 font-semibold text-accent-deep underline underline-offset-4 disabled:opacity-40 disabled:no-underline"
         onClick={async () => {
           setBusy(true); setMsg(""); setFailed(false);
-          const res = await fetch(`/api/media/${id}`, { method }).catch(() => null);
+          const res = await fetch(`/api/media/${id}`, {
+            method,
+            ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
+          }).catch(() => null);
           setBusy(false);
           if (res?.ok) { setMsg(doneLabel); router.refresh(); }
           else { setFailed(true); setMsg("That did not work. Tap to try again."); }
@@ -292,6 +325,52 @@ export function MediaDelete({ id }: { id: string }) {
 
 export function MediaMakeMain({ id }: { id: string }) {
   return <MediaAction id={id} method="PATCH" label="Make main photo" busyLabel="Setting…" doneLabel="Main photo set." />;
+}
+
+export function MediaMove({ id, direction, disabled }: { id: string; direction: "up" | "down"; disabled?: boolean }) {
+  return <MediaAction id={id} method="PATCH" disabled={disabled}
+    label={direction === "up" ? "Move up" : "Move down"}
+    busyLabel="Moving…" doneLabel="Order saved. Publish to put it live."
+    body={{ action: "move", direction }} />;
+}
+
+export function MediaRename({ id, filename }: { id: string; filename: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(filename.replace(/\.[^.]+$/, ""));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  if (!open) return (
+    <button type="button" onClick={() => setOpen(true)}
+      className="min-h-11 font-semibold text-accent-deep underline underline-offset-4">Rename</button>
+  );
+  return (
+    <form className="inline-flex flex-wrap items-center gap-2" onSubmit={async (e) => {
+      e.preventDefault();
+      setBusy(true); setMsg("");
+      const res = await fetch(`/api/media/${id}`, {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "rename", filename: name }),
+      }).catch(() => null);
+      setBusy(false);
+      if (res?.ok) { setOpen(false); router.refresh(); }
+      else {
+        const data = res ? await res.json().catch(() => ({})) : {};
+        setMsg(data.error || "Rename failed. Try again.");
+      }
+    }}>
+      <label className="sr-only" htmlFor={`rename-${id}`}>Photo name</label>
+      <input id={`rename-${id}`} value={name} onChange={(e) => setName(e.target.value)}
+        maxLength={80} required className="min-h-11 rounded-lg border border-line-strong px-3 text-sm" />
+      <button type="submit" disabled={busy}
+        className="min-h-11 font-semibold text-accent-deep underline underline-offset-4 disabled:opacity-60">
+        {busy ? "Saving…" : "Save name"}
+      </button>
+      <button type="button" onClick={() => setOpen(false)}
+        className="min-h-11 font-semibold text-ink-soft underline underline-offset-4">Cancel</button>
+      {msg && <span role="status" className="text-[13px] text-brick">{msg}</span>}
+    </form>
+  );
 }
 
 // Click-to-edit: clicking a section in the draft preview jumps to its

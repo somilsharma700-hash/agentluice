@@ -28,6 +28,7 @@
     "test:live-preview": "node scripts/live-preview-test.mjs",
     "test:table-labels": "node scripts/table-labels-test.mjs",
     "test:builder-timing": "node scripts/builder-timing-test.mjs",
+    "test:builder-history": "node scripts/builder-history-media-test.mjs",
     "test:logic": "tsx scripts/logic-test.ts",
     "test:security-scan": "node scripts/security-scan.mjs"
   },

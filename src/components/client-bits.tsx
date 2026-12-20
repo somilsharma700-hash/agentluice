@@ -229,13 +229,14 @@ export function MobileNav() {
 
 /** Submit button with pending state — double-click safe in the UI as well. */
 export function SubmitButton({
-  children, className, pendingLabel = "Working…", name, value,
+  children, className, pendingLabel = "Working…", name, value, disabled,
 }: {
   children: React.ReactNode;
   className?: string;
   pendingLabel?: string;
   name?: string;
   value?: string;
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   const toastId = useId();
@@ -249,8 +250,8 @@ export function SubmitButton({
       type="submit"
       name={name}
       value={value}
-      disabled={pending}
-      aria-disabled={pending}
+      disabled={pending || disabled}
+      aria-disabled={pending || disabled}
       aria-busy={pending}
       className={cn(
         "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 whitespace-nowrap py-2.5 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,.55)] transition-all duration-200 hover:-translate-y-px hover:bg-accent-deep active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
