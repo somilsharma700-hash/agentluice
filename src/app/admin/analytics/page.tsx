@@ -38,7 +38,7 @@ export default async function Analytics() {
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Super Admin · Analytics</Eyebrow>
         <h1 className="display-md mt-2">Business analytics</h1>
-        <p className="mt-1.5 text-[15px] text-ink-soft">Kitne aa rahe hain, kisne kya kharida, kaun se plans chal rahe hain — real data only.</p>
+        <p className="mt-1.5 text-[15px] text-ink-soft">Visitors, buyers and plan performance — real data only.</p>
       </div>
       <dl className="panel mt-4 grid grid-cols-2 overflow-hidden lg:grid-cols-4">
         {cards.map(([t, v, s]) => (

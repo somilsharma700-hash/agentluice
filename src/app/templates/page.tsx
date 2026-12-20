@@ -39,7 +39,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
     <div className="py-8 sm:py-12">
       <div className="rise max-w-3xl">
         <h1 className="font-display text-[32px] leading-tight font-bold tracking-tight sm:text-[40px]">Website templates</h1>
-        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Pick the template for your trade and see exactly what your website will look like. Included templates come with the Website plan; premium templates are one-time, paid only when you publish.</p>
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Pick the template for your trade and see exactly what your website will look like — full preview is free, no account needed. Included templates come with the Website plan; premium templates are one-time, paid only when you publish.</p>
       </div>
 
 
@@ -74,7 +74,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
               </div>
               <div className="bg-paper-deep/50 p-3 sm:p-4">
                 <ExpandablePreview template={{ palette: t.palette, surface: t.surface, name: t.name, category: t.category, layout: t.layout, sections: t.sections, slug: t.slug }}>
-                  <SitePreviewThumb priority={i < 4} template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
+                  <SitePreviewThumb priority={i < 2} template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
                 </ExpandablePreview>
               </div>
             </div>
@@ -87,10 +87,10 @@ export default async function Templates({ searchParams }: { searchParams: Promis
                 </div>
               </div>
               <span className="flex w-full flex-wrap gap-2 sm:w-auto sm:shrink-0">
-                <Link href={`/templates/${t.slug}`} aria-label={`View ${t.name} template details`} className={`${buttonVariants({variant:"outline",size:"md"})} max-sm:flex-1`}>
+                <Link href={`/templates/${t.slug}`} aria-label={`View details — ${t.name} template`} className={`${buttonVariants({variant:"outline",size:"md"})} max-sm:flex-1`}>
                   View details
                 </Link>
-                <Link href={user ? `/dashboard/builder?template=${t.slug}` : `/signup?next=${encodeURIComponent(`/dashboard/builder?template=${t.slug}`)}`} aria-label={`Use the ${t.name} template`} className={`${buttonVariants({size:"md"})} max-sm:flex-1`}>
+                <Link href={user ? `/dashboard/builder?template=${t.slug}` : `/signup?next=${encodeURIComponent(`/dashboard/builder?template=${t.slug}`)}`} aria-label={`Use this template — ${t.name}`} className={`${buttonVariants({size:"md"})} max-sm:flex-1`}>
                   Use this template <ArrowRight size={15} aria-hidden />
                 </Link>
               </span>

@@ -9,10 +9,16 @@ import { siteEnquiryAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 async function loadSite(subdomain: string) {
-  return db.site.findFirst({
-    where: { subdomain, status: "PUBLISHED" },
-    include: { template: true, user: { select: { id: true, disabled: true } } },
-  });
+  const include = { template: true, user: { select: { id: true, disabled: true } } } as const;
+  // Custom-domain hosts arrive as host:<domain> from middleware; only an
+  // ACTIVE Domain row may serve, so an unverified domain never goes live.
+  if (subdomain.startsWith("host:")) {
+    const host = subdomain.slice(5).toLowerCase();
+    const domain = await db.domain.findFirst({ where: { host, status: "ACTIVE" } });
+    if (!domain?.siteId) return null;
+    return db.site.findFirst({ where: { id: domain.siteId, status: "PUBLISHED" }, include });
+  }
+  return db.site.findFirst({ where: { subdomain, status: "PUBLISHED" }, include });
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ subdomain: string }> }): Promise<Metadata> {
@@ -95,7 +101,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         phone={basics.phone ?? ""} whatsapp={basics.whatsapp ?? ""}
         services={site!.publishedServices} content={content}
         photos={media.map((m) => `/api/site-media/${m.id}`)} semanticHeadings
-        subdomain={subdomain} enquiryAction={siteEnquiryAction}
+        subdomain={site!.subdomain ?? ""} enquiryAction={siteEnquiryAction}
         enquiryState={{ sent: sp.enquiry === "sent", error: sp.enquiry === "error" ? (sp.msg ?? "Please check the form and try again.") : undefined }}
       />
     </div>
