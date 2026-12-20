@@ -4,5 +4,5 @@ import { redirect } from "next/navigation";
 // 404; send it to the real screen instead of a dead end. The CRM page
 // itself enforces permission, so no data leaks through this redirect.
 export default function Page() {
-  redirect("/admin/crm#orders");
+  redirect("/admin/crm?tab=orders#orders");
 }

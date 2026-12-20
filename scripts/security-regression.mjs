@@ -72,5 +72,7 @@ check("login password max length", read("src/lib/actions.ts").includes("password
 check("health detail requires cron secret", read("src/app/api/health/route.ts").includes("detailAuthorised") && read("src/app/api/health/route.ts").includes("timingSafeEqual"));
 check("funnel body capped before parse", read("src/app/api/funnel/route.ts").includes("total > 1024") && read("src/app/api/funnel/route.ts").includes("body?.page"));
 check("malformed Origin cannot 500 media/notifications", !read("src/app/api/media/route.ts").includes("new URL(origin).host !==") && !read("src/app/api/notifications/read/route.ts").includes("new URL(origin).host !=="));
+check("CSP nonce-based, no script unsafe-inline", read("src/middleware.ts").includes("'nonce-${nonce}'") && !(read("src/middleware.ts").split("\n").find((l) => l.includes("script-src")) ?? "").includes("unsafe-inline") && !read("next.config.ts").includes("Content-Security-Policy"));
+check("JSON-LD carries CSP nonce", read("src/components/json-ld.tsx").includes('get("x-nonce")'));
 console.log(`\nsecurity-regression: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

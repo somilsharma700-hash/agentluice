@@ -78,6 +78,13 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
           ))}
         </div>
       </div>
+      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter by priority">
+        {[["", "All priorities"], ["HIGH", "High"], ["MEDIUM", "Medium"], ["LOW", "Low"]].map(([v, l]) => (
+          <Link key={v || "all"} href={`/admin/support?${new URLSearchParams({ ...(status ? { s: status } : {}), ...(q ? { q } : {}), ...(v ? { p: v } : {}) })}`}
+            aria-current={prio === v ? "true" : undefined}
+            className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1 text-[13px] font-medium ${prio === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>{l}</Link>
+        ))}
+      </div>
       <div className="mt-5 space-y-3">
         {sorted.map((t) => (
           <article key={t.id} className="panel overflow-hidden">

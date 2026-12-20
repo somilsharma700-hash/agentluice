@@ -51,6 +51,12 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Assign owners and due dates; send deliverables for approval.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft tabular-nums" aria-label="Delivery summary">
+        <span><strong className="font-semibold text-ink">{tasks.filter((t) => t.status !== "LIVE").length}</strong> open tasks</span>
+        <span><strong className="font-semibold text-brick">{tasks.filter((t) => overdue(t.dueAt, t.status === "LIVE")).length}</strong> overdue</span>
+        <span><strong className="font-semibold text-ink">{tasks.filter((t) => !t.assignee && t.status !== "LIVE").length}</strong> unassigned</span>
+        <span><strong className="font-semibold text-ink">{deliverables.length}</strong> deliverables</span>
+      </p>
 
       <h2 className="mt-6 text-[15px] font-semibold tracking-tight">
         Service tasks <span className="text-ink-soft tabular-nums">({shownTasks.length}{q ? ` of ${tasks.length}` : ""})</span>

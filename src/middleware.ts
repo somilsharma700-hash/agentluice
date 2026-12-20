@@ -12,7 +12,35 @@ import { NextResponse, type NextRequest } from "next/server";
 const ROOT_DOMAIN = (process.env.ROOT_DOMAIN || "agentluice.site").toLowerCase();
 const RESERVED = new Set(["www", "app", "admin", "api", "mail"]);
 
+function csp(nonce: string) {
+  return [
+    "default-src 'self'",
+    // Nonce-based: inline scripts run only with this per-request nonce;
+    // no 'unsafe-inline' for scripts any more. 'self' stays because
+    // statically prerendered pages (privacy/terms/…) ship framework
+    // scripts without a nonce — 'strict-dynamic' would block them
+    // (verified locally). Razorpay host kept for checkout loader.
+    `script-src 'self' 'nonce-${nonce}' https://checkout.razorpay.com`,
+    // Styles still need unsafe-inline (Tailwind + inline style attrs).
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com",
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.google.com",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join("; ");
+}
+
 export function middleware(req: NextRequest) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const policy = csp(nonce);
+  const withCsp = (res: NextResponse) => {
+    res.headers.set("Content-Security-Policy", policy);
+    return res;
+  };
   const host = (req.headers.get("host") || "").toLowerCase().split(":")[0];
   const path = req.nextUrl.pathname;
   const isAsset = path.startsWith("/_next") || path.startsWith("/api") || /\.[a-z0-9]+$/i.test(path);
@@ -26,11 +54,11 @@ export function middleware(req: NextRequest) {
       const sub = host.slice(0, -(ROOT_DOMAIN.length + 1));
       if (sub && !sub.includes(".") && !RESERVED.has(sub)) {
         url.pathname = `/site/${sub}`;
-        return NextResponse.rewrite(url);
+        return withCsp(NextResponse.rewrite(url));
       }
     } else {
       url.pathname = `/site/host:${host}`;
-      return NextResponse.rewrite(url);
+      return withCsp(NextResponse.rewrite(url));
     }
   }
 
@@ -40,10 +68,14 @@ export function middleware(req: NextRequest) {
     url.pathname = "/login";
     url.search = "";
     url.searchParams.set("next", next);
-    return NextResponse.redirect(url);
+    return withCsp(NextResponse.redirect(url));
   }
   const headers = new Headers(req.headers);
   headers.set("x-pathname", path + req.nextUrl.search);
-  return NextResponse.next({ request: { headers } });
+  headers.set("x-nonce", nonce);
+  // Next reads the nonce from the CSP request header and stamps its own
+  // framework scripts with it.
+  headers.set("Content-Security-Policy", policy);
+  return withCsp(NextResponse.next({ request: { headers } }));
 }
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };

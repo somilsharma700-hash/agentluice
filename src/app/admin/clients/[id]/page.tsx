@@ -184,6 +184,11 @@ export default async function ClientProfile({
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
 
+      <nav aria-label="Client profile sections" className="mt-4 flex flex-wrap gap-1.5">
+        {[["Services","#services"],["Orders & invoices","#orders"],["Websites","#websites"],["Support","#support"],["Leads","#leads"],["Notes","#notes"],["Timeline","#timeline"]].map(([label,href]) => (
+          <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink-soft hover:border-accent hover:text-accent-deep">{label}</a>
+        ))}
+      </nav>
       <dl className="panel mt-4 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
         {stats.map(([t, v, sub], i) => (
           <div key={t} className={`px-4 py-3 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
@@ -195,7 +200,7 @@ export default async function ClientProfile({
       </dl>
 
       {groups.has("actions") && (
-        <section className="panel mt-4 p-4" aria-label="Account actions">
+        <section id="actions" className="panel mt-4 scroll-mt-44 p-4 sm:scroll-mt-36" aria-label="Account actions">
           <h2 className={h2}>Account actions</h2>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             {can(role, "team:edit") && (
@@ -236,7 +241,7 @@ export default async function ClientProfile({
 
       {groups.has("services") && (
         <section className="panel mt-4 p-4">
-          <h2 className={h2}>Services & delivery</h2>
+          <h2 id="services" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Services & delivery</h2>
           {c.subscriptions.length ? (
             <Table className={dense}>
               <thead><tr><Th>Plan</Th><Th>Billing</Th><Th>Status</Th><Th>Period ends</Th><Th>Operate</Th></tr></thead>
@@ -339,7 +344,7 @@ export default async function ClientProfile({
 
       {groups.has("orders") && can(role, "orders:view") && (
         <section className="panel mt-4 p-4">
-          <h2 className={h2}>Orders & invoices <span className="text-ink-soft tabular-nums">({c.orders.length})</span></h2>
+          <h2 id="orders" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Orders & invoices <span className="text-ink-soft tabular-nums">({c.orders.length})</span></h2>
           {c.orders.length ? (
             <Table className={dense}>
               <thead><tr><Th>Item</Th><Th className="text-right">Amount</Th><Th>Status</Th><Th>Invoice</Th><Th>Actions</Th></tr></thead>
@@ -412,7 +417,7 @@ export default async function ClientProfile({
 
       {groups.has("website") && (
         <section className="panel mt-4 p-4">
-          <h2 className={h2}>Websites & domains</h2>
+          <h2 id="websites" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Websites & domains</h2>
           {c.sites.length ? (
             <Table className={dense}>
               <thead><tr><Th>Website</Th><Th>Template</Th><Th>Status</Th><Th>Updated</Th></tr></thead>
@@ -469,7 +474,7 @@ export default async function ClientProfile({
 
       {groups.has("support") && can(role, "support:view") && (
         <section className="panel mt-4 p-4">
-          <h2 className={h2}>Support <span className="text-ink-soft tabular-nums">({c.tickets.length})</span></h2>
+          <h2 id="support" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Support <span className="text-ink-soft tabular-nums">({c.tickets.length})</span></h2>
           {c.tickets.length ? c.tickets.map((t) => (
             <article key={t.id} className="mt-3 rounded-xl border border-line px-4 py-3">
               <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{t.subject}
@@ -506,7 +511,7 @@ export default async function ClientProfile({
 
       {can(role, "leads:view") && (purpose === "sales" || purpose === "account-review") && (
         <section className="panel mt-4 p-4">
-          <h2 className={h2}>Leads & enquiries <span className="text-ink-soft tabular-nums">({leads.length})</span></h2>
+          <h2 id="leads" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Leads & enquiries <span className="text-ink-soft tabular-nums">({leads.length})</span></h2>
           {leads.length ? (
             <Table className={dense}>
               <thead><tr><Th>Lead</Th><Th>Message</Th><Th>Status / assign / notes</Th></tr></thead>
@@ -539,7 +544,7 @@ export default async function ClientProfile({
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         {groups.has("notes") && (
           <section className="panel p-4">
-            <h2 className={h2}>Team notes</h2>
+            <h2 id="notes" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Team notes</h2>
             {can(role, "clients:edit") && (
               <form action={adminClientNoteAction} className="mt-3 flex items-end gap-2">
                 <input type="hidden" name="clientId" value={c.id} /><input type="hidden" name="returnTo" value={back} />
@@ -564,7 +569,7 @@ export default async function ClientProfile({
           </section>
         )}
         <section className="panel p-4">
-          <h2 className={h2}>Timeline</h2>
+          <h2 id="timeline" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Timeline</h2>
           {aiAgg && (
             <p className="mt-3 font-mono text-xs text-ink-soft tabular-nums">
               AI usage: {aiAgg._count} calls · {(aiAgg._sum.tokensIn ?? 0) + (aiAgg._sum.tokensOut ?? 0)} tokens ·
