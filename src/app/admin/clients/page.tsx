@@ -15,11 +15,16 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 120);
   const page = Math.max(1, Math.min(500, Number(sp.page) || 1));
-  const filter = ["active", "disabled", "no-plan"].includes(sp.f) ? sp.f : "";
+  const filter = ["active", "disabled", "no-plan", "expiring"].includes(sp.f) ? sp.f : "";
   const sort = ["name", "oldest"].includes(sp.sort) ? sp.sort : "newest";
+  const now = new Date();
+  const activeSub = { status: "ACTIVE", OR: [{ currentPeriodEnd: { gt: now } }, { graceUntil: { gt: now }, cancelAtPeriodEnd: false }] };
   const where = {
     role: "CLIENT",
     ...(filter === "disabled" ? { disabled: true } : {}),
+    ...(filter === "active" ? { subscriptions: { some: activeSub } } : {}),
+    ...(filter === "no-plan" ? { subscriptions: { none: activeSub } } : {}),
+    ...(filter === "expiring" ? { subscriptions: { some: { status: "ACTIVE", currentPeriodEnd: { gt: now, lte: new Date(now.getTime() + 7 * 86400000) } } } } : {}),
     ...(q ? { OR: [{ name: ci(q) }, { email: ci(q) }, { phone: ci(q) }] } : {}),
   };
   const [total, clients, activeCount, disabledCount] = await Promise.all([
@@ -29,7 +34,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
       select: {
         id: true, name: true, email: true, phone: true, disabled: true, createdAt: true, emailVerifiedAt: true,
         subscriptions: { select: { status: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
-        orders: { where: { status: "PAID", testMode: false }, select: { amountPaise: true } }, // real payments only; test payments are not revenue
+        orders: { where: { status: "PAID", testMode: false }, select: { amountPaise: true, paymentRef: true, idemKey: true } }, // demo partitioned below; test payments excluded
         _count: { select: { sites: true, tickets: true, domains: true } },
       },
     }),
@@ -48,11 +53,8 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
       domains: can(admin.role, "domains:view") ? c._count.domains : 0,
     },
   }));
-  const rows = scrubbed.filter((c) =>
-    filter === "active" ? c.subscriptions.some((s) => isActive(s))
-    : filter === "no-plan" ? !c.subscriptions.some((s) => isActive(s))
-    : true);
-  const chips: [string, string][] = [["", "All clients"], ["active", "Active plan"], ["no-plan", "No active plan"], ["disabled", `Disabled (${disabledCount})`]];
+  const rows = scrubbed; // active/no-plan filter is in the DB query, so pagination totals are honest
+  const chips: [string, string][] = [["", "All clients"], ["active", "Active plan"], ["no-plan", "No active plan"], ["disabled", `Disabled (${disabledCount})`], ["expiring", "Expiring in 7 days"]];
   return (
     <div className="rise">
       <div className="mt-2 border-b border-line pb-3">
@@ -62,7 +64,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <a href="/admin/export?type=clients" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export clients CSV</a>
+        {can(admin.role, "export:view") && (<a href="/admin/export?type=clients" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export clients CSV</a>)}
         <AdminSearch action="/admin/clients" q={q} placeholder="Name, email or phone…"
           hidden={{ ...(filter ? { f: filter } : {}), ...(sort !== "newest" ? { sort } : {}) }} />
         <form method="get" action="/admin/clients" className="flex items-end gap-2">
@@ -96,7 +98,9 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
           </tr></thead>
           <tbody>
             {rows.map((c) => {
-              const paid = c.orders.reduce((s, o) => s + o.amountPaise, 0);
+              const isDemo = (o: { paymentRef: string | null; idemKey: string | null }) => (o.paymentRef ?? "").startsWith("demo-seed-") || (o.idemKey ?? "").startsWith("demo-seed-") || c.email.startsWith("demo.");
+              const paid = c.orders.filter((o) => !isDemo(o)).reduce((s, o) => s + o.amountPaise, 0);
+              const demoPaid = c.orders.filter(isDemo).reduce((s, o) => s + o.amountPaise, 0);
               const active = c.subscriptions.filter((s) => isActive(s));
               return (
                 <tr key={c.id} className="transition-colors hover:bg-surface-2">
@@ -106,7 +110,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
                     <br /><span className="text-xs text-ink-soft">{c.email}{c.phone ? ` · ${c.phone}` : ""}{c.emailVerifiedAt ? " · email verified" : " · email not verified"}</span>
                   </Td>
                   <Td>{active.length ? active.map((s) => s.currentPeriodEnd <= new Date() && s.graceUntil ? `${s.plan.name} (grace until ${fmtDate(s.graceUntil)}, renew soon)` : `${s.plan.name} (until ${fmtDate(s.currentPeriodEnd)}${s.cancelAtPeriodEnd ? ", cancelling" : ""})`).join(", ") : "—"}</Td>
-                  <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}</Td>
+                  <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}{demoPaid ? <><br /><span className="text-xs font-normal text-ink-soft">demo {rupees(demoPaid)}</span></> : null}</Td>
                   <Td className="tabular-nums">{c._count.sites}</Td>
                   <Td className="tabular-nums">{c._count.domains}</Td>
                   <Td className="tabular-nums">{c._count.tickets}</Td>

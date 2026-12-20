@@ -323,8 +323,11 @@ export default async function ClientProfile({
                           <input type="hidden" name="title" value={d.title} />
                           <input type="hidden" name="note" value={d.note} />
                           <input type="hidden" name="assignee" value={d.assignee} />
-                          <select name="status" defaultValue={["QUEUED", "IN_PROGRESS", "WAITING_APPROVAL", "DELIVERED"].includes(d.status) ? d.status : "IN_PROGRESS"}
+                          <select name="status" defaultValue={d.status}
                             className={sel} aria-label="Deliverable status">
+                        {d.status === "APPROVED" && <option value="APPROVED">Approved (current)</option>}
+                        {d.status === "CHANGES_REQUESTED" && <option value="CHANGES_REQUESTED">Changes requested (current)</option>}
+                        {d.status === "DELIVERED" && <option value="DELIVERED">Delivered (current)</option>}
                             <option value="QUEUED">In queue</option><option value="IN_PROGRESS">In progress</option>
                             <option value="WAITING_APPROVAL">Send for approval</option>
                             {d.status === "APPROVED" && <option value="DELIVERED">Mark delivered</option>}
@@ -391,14 +394,14 @@ export default async function ClientProfile({
                       {o.status === "PENDING_PAYMENT" && can(role, "orders:edit") && (
                         <form action={adminOrderWrapAction}>
                           <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
-                          <button name="action" value="CANCEL" className={btnGhost}>Cancel</button>
+                          <ConfirmButton name="action" value="CANCEL" className={btnGhost} message={`Cancel this pending order for ${c.name}?`}>Cancel order</ConfirmButton>
                         </form>
                       )}
                       {o.status === "PAID" && can(role, "refunds:approve") && (
                         <form action={adminOrderWrapAction} className="flex flex-wrap items-center gap-1.5">
                           <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
                           <StepUpField id={`stepup-refund-${o.id}`} />
-                          <button name="action" value="REFUND" className={btnGhost}>Refund & revoke</button>
+                          <ConfirmButton name="action" value="REFUND" className={btnGhost} message={`Refund this order for ${c.name} and revoke access? The invoice is voided.`}>Refund & revoke</ConfirmButton>
                         </form>
                       )}
                     </div>
@@ -459,7 +462,7 @@ export default async function ClientProfile({
                         {can(role, "domains:delete") && (
                           <form action={adminDomainWrapAction}>
                             <input type="hidden" name="id" value={d.id} /><input type="hidden" name="returnTo" value={back} />
-                            <button name="action" value="DELETE" className={btnGhost}>Release</button>
+                            <ConfirmButton name="action" value="DELETE" className={btnGhost} message={`Release this domain for ${c.name}? The site stops answering on it.`}>Release domain</ConfirmButton>
                           </form>
                         )}
                       </div>

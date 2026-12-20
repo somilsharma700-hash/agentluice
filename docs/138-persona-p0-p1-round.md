@@ -1,0 +1,5 @@
+# Persona P0/P1 round (scope error list)
+Base live b2bc082. Sequential, overlap-checked (CRM/Client360/Delivery/Clients/Users/Settings/Overview/next.config — one owner).
+Fixed: deliverable status select shows current APPROVED/CHANGES_REQUESTED/DELIVERED (no silent regress on Save); delivery board default Keep current; destructive Cancel/Refund/Release/Disable/Reset-2FA confirm with entity name + consequence; Clients active/no-plan/expiring filter in DB query (pagination honest), demo paid partitioned from real, Export CSV hidden without export:view; CRM domain/deliverable actions hidden without permission; Overview queue doors exact (follow-ups overdue view, domains tab, expiring filter); /website /social /services /samples redirects; MFA "coming soon" copy removed.
+Not done (honest): P0 forgot-password dead end (email provider + contact number owner-deferred, no fake number); local-live sync full reconcile; remaining P1 (support controls, delivery search/picker, Client360 friction, client settings/tabs/service inputs, builder tabs, public length) next slices.
+Tests: tsc clean, next build PASS.

@@ -20,6 +20,7 @@ import {
 } from "@/lib/mfa-actions";
 import { MfaEnrollPanel, StepUpField } from "@/components/mfa-bits";
 import { HashScroll } from "@/components/hash-scroll";
+import { ConfirmButton } from "@/components/admin-confirm";
 export const dynamic = "force-dynamic";
 
 const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
@@ -182,13 +183,13 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                       <form action={adminToggleStaffAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                         <input type="hidden" name="id" value={u.id} />
                         <StepUpField id={`stepup-toggle-${u.id}`} />
-                        <button className={`${btnGhost} shrink-0 whitespace-nowrap`}>{u.disabled ? "Enable" : "Disable"}</button>
+                        <ConfirmButton className={`${btnGhost} shrink-0 whitespace-nowrap`} message={u.disabled ? `Enable staff ${u.name} (${u.email})?` : `Disable staff ${u.name} (${u.email})? They lose admin access at once.`}>{u.disabled ? "Enable" : "Disable"}</ConfirmButton>
                       </form>
                       {u.mfaEnabledAt && (
                         <form action={adminResetMfaAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                           <input type="hidden" name="id" value={u.id} />
                           <StepUpField id={`stepup-mfa-${u.id}`} />
-                          <button className={`${btnGhost} shrink-0 whitespace-nowrap`}>Reset 2FA</button>
+                          <ConfirmButton className={`${btnGhost} shrink-0 whitespace-nowrap`} message={`Reset two-factor for ${u.name} (${u.email})? Their authenticator stops working until they set it up again.`}>Reset 2FA</ConfirmButton>
                         </form>
                       )}
                     </div>

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { can } from "@/lib/rbac";
 import { btnGhost, Badge, Table, Th, Td, Notice, inputCls, Eyebrow } from "@/components/ui";
 import { StepUpField } from "@/components/mfa-bits";
+import { ConfirmButton } from "@/components/admin-confirm";
 
 export default async function AdminUsers({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const admin = await requireAdmin();
@@ -93,7 +94,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                       <form action={toggleUserDisabledAction} className="flex max-w-full flex-wrap items-center gap-1.5">
                         <input type="hidden" name="id" value={u.id} />
                         <StepUpField id={`stepup-toggle-${u.id}`} />
-                        <button className={`${btnGhost} whitespace-nowrap`}>{u.disabled ? "Enable" : "Disable"}</button>
+                        <ConfirmButton className={`${btnGhost} whitespace-nowrap`} message={u.disabled ? `Enable ${u.name} (${u.email})? They can sign in again.` : `Disable ${u.name} (${u.email})? They are signed out and cannot sign in.`}>{u.disabled ? "Enable" : "Disable"}</ConfirmButton>
                       </form>)}
                       {can(admin.role, "support:edit") && !can(admin.role, "team:edit") && (
                       <form action={adminSendPasswordResetLinkAction}>

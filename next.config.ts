@@ -19,6 +19,10 @@ const nextConfig: NextConfig = {
       // 307 (not cached forever) in case the path is ever reused.
       { source: "/dashboard/w/:path*", destination: "/dashboard", permanent: false },
       { source: "/dashboard/w", destination: "/dashboard", permanent: false },
+      { source: "/website", destination: "/plans", permanent: false },
+      { source: "/social", destination: "/social-media", permanent: false },
+      { source: "/services", destination: "/plans", permanent: false },
+      { source: "/samples", destination: "/templates", permanent: false },
     ];
   },
   async headers() {

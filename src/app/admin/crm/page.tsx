@@ -19,6 +19,7 @@ import { can } from "@/lib/rbac";
 import { StepUpField } from "@/components/mfa-bits";
 import { adminCreateLeadAction } from "@/lib/admin-actions";
 import { HashScroll } from "@/components/hash-scroll";
+import { ConfirmButton } from "@/components/admin-confirm";
 export const dynamic = "force-dynamic";
 const sel = "max-w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
 const dense = "crm-cards mt-2 text-[13px] [&_td]:py-1.5 [&_th]:py-1.5";
@@ -404,13 +405,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         <form action={adminOrderAction} className="flex flex-wrap items-center gap-1.5">
                           <input type="hidden" name="orderId" value={o.id} />
                           <StepUpField id={`stepup-refund-${o.id}`} />
-                          <button name="action" value="REFUND" className={btnGhost}>Refund & revoke</button>
+                          <ConfirmButton name="action" value="REFUND" className={btnGhost} message={`Refund ${rupees(o.amountPaise)} for ${o.itemName} (${o.user.name}) and revoke access? The invoice is voided.`}>Refund & revoke</ConfirmButton>
                         </form>
                       )}
                       {o.status === "PENDING_PAYMENT" && can(admin.role, "orders:edit") && (
                         <form action={adminOrderAction}>
                           <input type="hidden" name="orderId" value={o.id} />
-                          <button name="action" value="CANCEL" className={btnGhost}>Cancel</button>
+                          <ConfirmButton name="action" value="CANCEL" className={btnGhost} message={`Cancel pending order ${o.itemName} for ${o.user.name}?`}>Cancel order</ConfirmButton>
                         </form>
                       )}
                     </div>
@@ -509,16 +510,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td><Link href={`/admin/clients/${d.user.id}`} className="font-semibold text-accent-deep hover:underline">{d.user.name}</Link><br /><span className="break-all text-ink-soft">{d.user.email}</span></Td>
                   <Td className="break-words">{d.title}<br /><span className="text-ink-soft">{d.service} · {fmtDate(d.createdAt)}{d.note ? ` · ${d.note}` : ""}</span>{d.previewUrl && <><br /><a href={d.previewUrl} target="_blank" rel="noreferrer" className="font-semibold text-accent-deep underline underline-offset-2">Preview link</a></>}</Td>
                   <Td>
-                    <form action={adminDeliverableAction} className="flex items-center gap-2">
+                    {can(admin.role, "delivery:edit") ? (<form action={adminDeliverableAction} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="title" value={d.title} /><input type="hidden" name="note" value={d.note} /><input type="hidden" name="assignee" value={d.assignee} /><input type="hidden" name="previewUrl" value={d.previewUrl} />
-                      <select name="status" defaultValue={["QUEUED","IN_PROGRESS","WAITING_APPROVAL","DELIVERED"].includes(d.status) ? d.status : "IN_PROGRESS"} className={sel} aria-label="Deliverable status">
+                      <select name="status" defaultValue={d.status} className={sel} aria-label="Deliverable status">
+                        {d.status === "APPROVED" && <option value="APPROVED">Approved (current)</option>}
+                        {d.status === "CHANGES_REQUESTED" && <option value="CHANGES_REQUESTED">Changes requested (current)</option>}
+                        {d.status === "DELIVERED" && <option value="DELIVERED">Delivered (current)</option>}
                         <option value="QUEUED">In queue</option><option value="IN_PROGRESS">In progress</option>
                         <option value="WAITING_APPROVAL">Send for approval</option>
                         {d.status === "APPROVED" && <option value="DELIVERED">Mark delivered</option>}
                       </select>
                       <button className={btnGhost}>Save</button>
-                    </form>
+                    </form>) : <Badge tone={d.status === "APPROVED" || d.status === "DELIVERED" ? "active" : "pending"}>{label(DELIVERABLE_LABEL, d.status)}</Badge>}
                   </Td>
                 </tr>
               ))}
@@ -541,22 +545,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td><Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge></Td>
                   <Td>
                     <div className="flex flex-wrap gap-1.5">
-                      {d.status !== "ACTIVE" && (
+                      {d.status !== "ACTIVE" && can(admin.role, "domains:edit") && (
                         <form action={adminDomainAction}>
                           <input type="hidden" name="id" value={d.id} />
                           <button name="action" value="ACTIVE" className={btnGhost}>Activate</button>
                         </form>
                       )}
-                      {d.status === "ACTIVE" && d.kind !== "SUBDOMAIN" && (
+                      {d.status === "ACTIVE" && d.kind !== "SUBDOMAIN" && can(admin.role, "domains:edit") && (
                         <form action={adminDomainAction}>
                           <input type="hidden" name="id" value={d.id} />
                           <button name="action" value="PENDING_DNS" className={btnGhost}>Deactivate</button>
                         </form>
                       )}
+                      {can(admin.role, "domains:edit") && (
                       <form action={adminDomainAction}>
                         <input type="hidden" name="id" value={d.id} />
-                        <button name="action" value="DELETE" className={btnGhost}>Release</button>
-                      </form>
+                        <ConfirmButton name="action" value="DELETE" className={btnGhost} message={`Release domain ${d.host} (${d.user.name})? The site stops answering on this domain.`}>Release domain</ConfirmButton>
+                      </form>)}
                     </div>
                   </Td>
                 </tr>

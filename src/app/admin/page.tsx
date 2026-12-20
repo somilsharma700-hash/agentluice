@@ -146,10 +146,10 @@ export default async function AdminOverview() {
     ...(canLeads ? [{ label: "New leads", count: newLeads, note: "Waiting for first contact", href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
     ...(canOrders ? [{ label: "Unpaid orders", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
     ...(canSupport ? [{ label: "Tickets to answer", count: openTickets, note: "Open + replied, not resolved", href: "/admin/support", action: "Support queue" }] : []),
-    ...(canDomains ? [{ label: "Domains", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm#domains", action: "View domains" }] : []),
-    ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm#leads", action: "Work follow-ups" }] : []),
+    ...(canDomains ? [{ label: "Domains", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm?tab=domains#domains", action: "View domains" }] : []),
+    ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm?view=overdue#leads", action: "Work follow-ups" }] : []),
     ...(canAudit ? [{ label: "Failed jobs", count: deadJobs, note: `${queuedJobs} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
-    ...(canClients ? [{ label: "Expiring soon", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=active", action: "View clients" }] : []),
+    ...(canClients ? [{ label: "Expiring soon", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=expiring", action: "View clients" }] : []),
     ...(canDelivery ? [{ label: "Delivery open", count: deliveryOpen, note: "Deliverables queued or in progress", href: "/admin/delivery", action: "Delivery board" }] : []),
   ];
   const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now.getTime() - (13 - i) * 86400000); return d.toISOString().slice(0, 10); });
@@ -158,12 +158,6 @@ export default async function AdminOverview() {
   const maxLead = Math.max(1, ...leadByDay), maxRev = Math.max(1, ...revByDay);
   return (
     <div className="rise">
-      {!admin.mfaEnabledAt && admin.mfaGraceUntil && (
-        <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-accent-soft/60 px-3.5 py-2.5 text-sm text-ink" role="status">
-          Two-factor authentication is required for your role — set it up by {admin.mfaGraceUntil.toISOString().slice(0, 10)}.
-          <Link href="/admin/settings#security" className="font-semibold text-accent-deep underline-offset-2 hover:underline">Set up now</Link>
-        </p>
-      )}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line pb-3">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           <h1 className="display-md">Overview</h1>

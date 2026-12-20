@@ -47,7 +47,7 @@ export function MfaEnrollPanel({
   if (!configured) {
     return (
       <p className="mt-1.5 text-xs text-ink-soft">
-        Setup coming soon — password sign-in for now.
+        Two-factor is not switched on for this workspace yet — password sign-in for now.
       </p>
     );
   }

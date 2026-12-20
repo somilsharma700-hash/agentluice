@@ -197,7 +197,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                         <input type="hidden" name="id" value={d.id} />
                         <input type="hidden" name="returnTo" value="/admin/delivery" />
                         <div className="flex flex-wrap gap-1.5">
-                          <select name="status" defaultValue={DEL_MOVES[col][0][0]} className={sel} aria-label="Move deliverable to">
+                          <select name="status" defaultValue={col} className={sel} aria-label="Move deliverable to"><option value={col}>Keep: {label(DELIVERABLE_LABEL, col)}</option>
                             {DEL_MOVES[col].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                           </select>
                           <input name="assignee" defaultValue={d.assignee} placeholder="Assignee"
