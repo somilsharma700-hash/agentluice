@@ -21,17 +21,11 @@ export const metadata = pageMetadata({
    2 What can I buy and what does each cost? (services + prices)
    3 What will my website look like? (real templates)
    4 What do I have to do? (how it works)
-   5 What exactly is included? (plans with deliverables)
-   6 Can I trust this / what if I stop? (commitments + FAQ)
+   5 Can I trust this / what if I stop? (commitments + FAQ)
+   Compact: services+prices+inclusions are ONE list (no duplicate
+   plans grid); templates swipe sideways on phones.
    No fake proof: no invented reviews, customers or results anywhere. */
 
-const serviceHref: Record<string, string> = {
-  website: "/templates",
-  whatsapp: "/whatsapp",
-  social: "/social-media",
-  ads: "/ads",
-  geo: "/geo",
-};
 const serviceIcon: Record<string, typeof Globe> = {
   website: Globe,
   whatsapp: MessageCircle,
@@ -71,7 +65,7 @@ function SectionHead({ title, sub, href, linkLabel }: { title: string; sub: stri
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="max-w-2xl">
-        <h2 className="text-[28px] leading-tight font-bold tracking-tight sm:text-3xl">{title}</h2>
+        <h2 className="text-[26px] leading-tight font-bold tracking-tight sm:text-3xl">{title}</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-[#475569]">{sub}</p>
       </div>
       {href && linkLabel && (
@@ -89,8 +83,10 @@ export default async function Home() {
   const preferred = ["salon-classic", "restaurant-table", "gym-strength"]
     .map((slug) => templates.find((t) => t.slug === slug))
     .filter((t): t is (typeof templates)[number] => Boolean(t));
-  const strip = preferred.length === 3 ? preferred : [...new Map(templates.map((t) => [t.category, t])).values()].slice(0, 3);
-  const heroTemplate = strip[0] ?? templates[0] ?? null;
+  const heroTemplate = preferred[0] ?? templates[0] ?? null;
+  const strip = [...preferred.slice(1), ...templates.filter((t) => t.id !== heroTemplate?.id && !preferred.some((x) => x.id === t.id))]
+    .filter((t, i, a) => a.findIndex((x) => x.category === t.category) === i)
+    .slice(0, 3);
   const websitePlan = plans.find((p) => p.slug === "website") ?? plans[0] ?? null;
   const startPrice = websitePlan ? rupees(websitePlan.monthlyPaise) : "₹999";
 
@@ -100,7 +96,7 @@ export default async function Home() {
 
       {/* ---------- 1. Hero: what, for whom, price, next step ---------- */}
       <section className="px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 pt-8 pb-12 sm:pt-16 lg:grid-cols-2 lg:gap-14 lg:pb-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-6 pt-6 pb-8 sm:pt-12 lg:grid-cols-2 lg:gap-12 lg:pb-14">
           <div>
             <h1 className="text-[34px] leading-[1.12] font-bold tracking-[-1.2px] sm:text-[54px] sm:leading-[1.06]">
               Your business online — website, WhatsApp, posts and ads.
@@ -141,7 +137,7 @@ export default async function Home() {
                 </p>
               </Link>
             )}
-            <p className="mt-5 rounded-2xl border border-[#e2e8f0] bg-white px-5 py-4 text-sm leading-relaxed text-[#475569]">
+            <p className="mt-4 rounded-2xl border border-[#e2e8f0] bg-white px-4 py-3 text-sm leading-relaxed text-[#475569]">
               After you buy, your dashboard is simple:{" "}
               <strong className="font-semibold text-[#2563eb]">Website — Active</strong>,{" "}
               <strong className="font-semibold text-[#2563eb]">WhatsApp — Upgrade</strong>.
@@ -153,31 +149,41 @@ export default async function Home() {
 
       {/* ---------- 2. What you can buy, with every price ---------- */}
       <section className="border-y border-[#eef2f7] bg-[#f8fafc] px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-14">
+        <div className="mx-auto max-w-6xl py-10">
           <SectionHead
             title="What you can buy"
             sub="Five services, each priced separately. Start with one — you never have to buy all five."
             href="/plans"
-            linkLabel="Monthly and yearly pricing"
+            linkLabel="Full plans and inclusions"
           />
-          <ul className="mt-8 divide-y divide-[#eef2f7] rounded-2xl border border-[#e2e8f0] bg-white">
+          <ul className="mt-6 divide-y divide-[#eef2f7] rounded-2xl border border-[#e2e8f0] bg-white">
             {plans.map((p) => {
               const Icon = serviceIcon[p.slug] ?? Globe;
+              const included = p.deliverables.split("\n").map((x) => x.trim()).filter((x) => x && !/^not included/i.test(x)).slice(0, 1);
               return (
                 <li key={p.id}>
-                  <Link href={serviceHref[p.slug] ?? "/plans"} className="flex min-h-11 items-center gap-4 px-5 py-4 transition hover:bg-[#eff6ff]/60 sm:px-6">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#eff6ff] text-[#2563eb]">
+                  <Link href="/plans" className="flex min-h-11 items-center gap-3 px-4 py-4 transition hover:bg-[#eff6ff]/60 sm:gap-4 sm:px-6">
+                    <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#eff6ff] text-[#2563eb] sm:flex">
                       <Icon size={18} aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-bold">{p.name}</span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold">{p.name}</span>
+                        {p.slug === "website" && <span className="rounded-full bg-[#2563eb] px-2 py-0.5 text-[11px] font-semibold text-white">Start here</span>}
+                      </span>
                       <span className="block text-sm leading-relaxed text-[#475569]">{servicePlain[p.slug] ?? p.tagline}</span>
+                      {included.length > 0 && (
+                        <span className="mt-1 flex items-start gap-1.5 text-[13px] leading-relaxed text-[#64748b]">
+                          <Check size={13} aria-hidden className="mt-1 shrink-0 text-[#2563eb]" />
+                          <span>{included[0]}</span>
+                        </span>
+                      )}
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block font-bold whitespace-nowrap tabular-nums">{rupees(p.monthlyPaise)}<span className="text-sm font-medium text-[#64748b]">/month</span></span>
                       <span className="block text-xs whitespace-nowrap text-[#64748b]">or {rupees(p.yearlyPaise)}/year</span>
                     </span>
-                    <ArrowRight size={16} aria-hidden className="hidden shrink-0 text-[#94a3b8] sm:block" />
+                    <ArrowRight size={16} aria-hidden className="shrink-0 text-[#94a3b8]" />
                   </Link>
                 </li>
               );
@@ -187,28 +193,33 @@ export default async function Home() {
             Extra costs, only where they apply and always shown before payment: domain registration,
             ad spend paid to Meta or Google, and WhatsApp message charges.
           </p>
+          <p className="mt-3 text-sm text-[#475569]">
+            Not sure where to start?{" "}
+            <Link href="/contact" className="inline-flex min-h-11 items-center font-semibold text-[#2563eb] hover:underline">Talk to us first — no obligation to buy →</Link>
+          </p>
         </div>
       </section>
 
       {/* ---------- 3. Templates: what your website will look like ---------- */}
       <section className="px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-14">
+        <div className="mx-auto max-w-6xl py-10">
           <SectionHead
             title="See the website you will get"
             sub="Pick a template for your trade, add your own services and prices, and publish. Included templates come with the Website plan; premium templates are one-time, paid only when you publish."
             href="/templates"
             linkLabel="All templates"
           />
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
+          <p className="mt-4 text-[13px] font-medium text-[#64748b] md:hidden">Swipe to see more templates →</p>
+          <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mt-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0">
             {strip.map((t) => (
-              <article key={t.id}>
+              <article key={t.id} className="w-[82%] shrink-0 snap-start sm:w-[46%] md:w-auto">
                 <Link href={`/templates/${t.slug}`} className="group block">
                   <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5 transition group-hover:shadow-[0_16px_32px_rgba(15,23,42,0.08)]">
                     <SitePreviewThumb template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     <span className="font-bold">{t.name}</span>
-                    <span className={t.tier === "PAID" ? "rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-xs font-semibold text-[#2563eb]" : "rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-xs font-semibold text-[#2563eb]"}>
+                    <span className={t.tier === "PAID" ? "rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-xs font-semibold text-[#92400e]" : "rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-xs font-semibold text-[#2563eb]"}>
                       {t.tier === "PAID" ? `Premium · ${rupees(t.pricePaise)} one-time` : "Included with Website plan"}
                     </span>
                     <span className="text-[#64748b]">{t.category}</span>
@@ -222,16 +233,16 @@ export default async function Home() {
 
       {/* ---------- 4. How it works: what the owner has to do ---------- */}
       <section className="border-y border-[#eef2f7] bg-[#f8fafc] px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-14">
+        <div className="mx-auto max-w-6xl py-10">
           <SectionHead
             title="How it works"
             sub="Three steps. You approve everything before it goes live — your website, your posts, your ads."
             href="/how-it-works"
             linkLabel="Full walkthrough"
           />
-          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+          <ol className="mt-6 grid gap-4 md:grid-cols-3">
             {steps.map(([t, b], i) => (
-              <li key={t} className="rounded-2xl border border-[#e2e8f0] bg-white p-6">
+              <li key={t} className="rounded-2xl border border-[#e2e8f0] bg-white p-5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#eff6ff] text-sm font-bold text-[#2563eb]">{i + 1}</span>
                 <h3 className="mt-4 font-bold">{t}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">{b}</p>
@@ -241,78 +252,21 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ---------- 5. Plans with what is actually included ---------- */}
+      {/* ---------- 5. Trust: honest commitments, real contact ---------- */}
       <section className="px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-14">
-          <SectionHead
-            title="Plans, with what is included"
-            sub="No hidden bundle. Each plan lists its main deliverables here; the full list, limits and exclusions are on the plans page before you pay."
-            href="/plans"
-            linkLabel="Compare all plans"
-          />
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {plans.map((p) => {
-              const included = p.deliverables.split("\n").map((x) => x.trim()).filter((x) => x && !/^not included/i.test(x)).slice(0, 3).map((x) => x.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice"));
-              return (
-                <article key={p.id} className={`flex flex-col rounded-2xl border p-6 transition hover:shadow-[0_16px_32px_rgba(15,23,42,0.07)] ${p.slug === "website" ? "border-[#2563eb] ring-1 ring-[#2563eb]" : "border-[#e2e8f0] hover:border-[#bfdbfe]"}`}>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold">{p.name}</h3>
-                    {p.slug === "website" && (
-                      <span className="rounded-full bg-[#2563eb] px-2.5 py-0.5 text-xs font-semibold text-white">Start here</span>
-                    )}
-                  </div>
-                  <p className="mt-1 text-sm leading-relaxed text-[#475569]">{servicePlain[p.slug] ?? p.tagline.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
-                  <p className="mt-5">
-                    <span className="text-3xl font-bold tracking-tight tabular-nums">{rupees(p.monthlyPaise)}</span>{" "}
-                    <span className="text-sm text-[#64748b]">/ month · or {rupees(p.yearlyPaise)}/year</span>
-                  </p>
-                  {included.length > 0 && (
-                    <ul className="mt-5 space-y-2.5 text-sm leading-relaxed text-[#334155]">
-                      {included.map((x) => (
-                        <li key={x} className="flex gap-2">
-                          <Check size={15} aria-hidden className="mt-0.5 shrink-0 text-[#2563eb]" />{x}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="mt-auto pt-6">
-                    <Link href="/plans" className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#eff6ff] px-4 text-sm font-semibold text-[#2563eb] transition hover:bg-[#2563eb] hover:text-white">
-                      See full {p.name} plan <ArrowRight size={14} aria-hidden />
-                    </Link>
-                  </p>
-                </article>
-              );
-            })}
-            <article className="flex flex-col justify-center rounded-2xl bg-[#eff6ff] p-6">
-              <h3 className="font-bold">Not sure where to start?</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
-                Tell us about your business and we will suggest one service to start with — no obligation to buy.
-              </p>
-              <p className="mt-5">
-                <Link href="/contact" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-5 text-sm font-semibold text-[#2563eb] transition hover:bg-[#dbeafe]">
-                  Talk to us first <ArrowRight size={14} aria-hidden />
-                </Link>
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- 6. Trust: honest commitments, real contact ---------- */}
-      <section className="border-y border-[#eef2f7] bg-[#f8fafc] px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-14">
+        <div className="mx-auto max-w-6xl py-10">
           <SectionHead
             title="Clear rules, before you pay"
             sub="We are a new company, so we will not show you invented reviews or customer numbers. Judge us by the templates above, the prices on this page, and these rules."
           />
-          <ul className="mt-8 grid gap-4 text-[15px] sm:grid-cols-2">
+          <ul className="mt-6 grid gap-4 text-[15px] sm:grid-cols-2">
             {[
               ["Your domain stays yours", "Registered in your name. You can take it with you if you leave."],
               ["Prices before payment", "Plan price, yearly price and every extra cost are shown before you confirm an order."],
               ["You approve before anything goes live", "Website content, social posts and ads wait for your approval."],
               ["No automatic charges", "Nothing is charged on its own. Renewal happens only when you choose it in your dashboard."],
             ].map(([t, b]) => (
-              <li key={t} className="flex gap-3 rounded-2xl border border-[#e2e8f0] bg-white p-5">
+              <li key={t} className="flex gap-3 rounded-2xl border border-[#e2e8f0] bg-white p-4">
                 <Check size={18} aria-hidden className="mt-0.5 shrink-0 text-[#2563eb]" />
                 <span>
                   <strong className="block font-bold">{t}</strong>
@@ -326,8 +280,8 @@ export default async function Home() {
       </section>
 
       {/* ---------- FAQ ---------- */}
-      <section className="px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl py-14">
+      <section className="border-y border-[#eef2f7] bg-[#f8fafc] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl py-10">
           <SectionHead
             title="Common questions"
             sub="The questions business owners ask us first, answered plainly."
@@ -337,7 +291,7 @@ export default async function Home() {
           <div className="mt-4 grid gap-x-12 md:grid-cols-2">
             {homeFaqs.map(([q, a]) => (
               <details key={q} className="group border-b border-[#eef2f7]">
-                <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-4 font-semibold">
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-3.5 font-semibold">
                   {q}
                   <Plus size={17} aria-hidden className="shrink-0 text-[#2563eb] transition-transform group-open:rotate-45" />
                 </summary>
@@ -350,9 +304,9 @@ export default async function Home() {
 
       {/* ---------- Final CTA ---------- */}
       <section className="px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl pb-16">
-          <div className="rounded-3xl bg-[#eff6ff] px-6 py-12 text-center sm:px-10">
-            <h2 className="mx-auto max-w-2xl text-[28px] leading-tight font-bold tracking-tight sm:text-3xl">
+        <div className="mx-auto max-w-6xl pb-12">
+          <div className="rounded-3xl bg-[#eff6ff] px-6 py-9 text-center sm:px-10">
+            <h2 className="mx-auto max-w-2xl text-[26px] leading-tight font-bold tracking-tight sm:text-3xl">
               Start with your website. Add WhatsApp, posts and ads when you are ready.
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-[#475569]">
