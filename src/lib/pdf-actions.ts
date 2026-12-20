@@ -99,7 +99,7 @@ async function makeOrder(
 
 /* Indian mobile: 10 digits starting 6-9, optional +91/91 prefix.
    Returns normalised +91XXXXXXXXXX or null. */
-export function indianMobile(raw: string): string | null {
+function indianMobile(raw: string): string | null {
   const d = raw.replace(/[\s()-]/g, "").replace(/^\+91/, "").replace(/^91(?=\d{10}$)/, "");
   return /^[6-9]\d{9}$/.test(d) ? `+91${d}` : null;
 }
