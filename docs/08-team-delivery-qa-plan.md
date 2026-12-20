@@ -1,7 +1,7 @@
-# Louis Agent — Phase 1: Team, Delivery & QA Plan
+# AgentLuice — Phase 1: Team, Delivery & QA Plan
 
 **Date:** 18 Dec 2026 · **Role:** Delivery Manager + QA Lead · **Status:** PLAN ONLY — no coding until owner approves this plan
-**Product name:** **Louis Agent** (owner-confirmed 18 Dec 2026). The source PDF spells it "AgentLuice"; docs 01–03 use that spelling. **Locked:** all user-facing branding, copy, emails and invoices say **Louis Agent**. Code/repo folder may stay `agentluice-phase1` internally, but domain examples become `slug.louisagent.com` (final domain = owner decision D-02). A rename sweep is a defined task in Milestone 1, not an afterthought.
+**Product name:** **AgentLuice** (owner-confirmed 18 Dec 2026). The source PDF spells it "AgentLuice"; docs 01–03 use that spelling. **Locked:** all user-facing branding, copy, emails and invoices say **AgentLuice**. Code/repo folder may stay `agentluice-phase1` internally, but domain examples become `slug.agentluice.com` (final domain = owner decision D-02). A rename sweep is a defined task in Milestone 1, not an afterthought.
 **Sources:** `workspace/user/files/AgentLuice_Strategy__1_.pdf.pdf` (3 pages) + `docs/01-architecture-loopholes-qa.md` + `docs/02-frontend-design-system.md` + `docs/03-backend-data-security.md`.
 **Scope lock:** Phase 1 = PDF only. Marketing site 7–12 pages, 4 plans (Website / WhatsApp / Social Media / Ads) monthly+yearly, template-first AI website builder with fixed prompt suggestions (~9-min target), free+paid templates, client dashboard (subdomain / buy domain / connect own domain, Active vs Upgrade), admin/team platform (CRM inquiries, orders, invoices, delivery). **Out:** voice agents, inventory/e-commerce OS, copilot, repeat orders, GEO as a sold product (interest-capture tile only).
 
@@ -150,7 +150,7 @@ Effort = person-days (pd) for a competent human team; AI-team compression notes 
 - Exit: signed decisions, team roster named, repo + tracker ready.
 
 ### M1 — Foundations (2–3 pd)
-- Repo scaffold: Next.js + TS + Tailwind v4 tokens (Bahi-Khata), fonts, lint/format, CI (build+vitest), `.env.example`, Louis Agent rename sweep in copy/config.
+- Repo scaffold: Next.js + TS + Tailwind v4 tokens (Bahi-Khata), fonts, lint/format, CI (build+vitest), `.env.example`, AgentLuice rename sweep in copy/config.
 - Design tokens + UI primitives (button/input/stamp/pill/empty/error/skeleton) passing anti-generic gate.
 - **Checkpoint C1 (owner, visual):** home hero + dashboard shell screenshots — "generic lag raha hai ya apni pehchan hai?" Fix identity here, cheap; later, expensive.
 
@@ -297,7 +297,7 @@ Feature done = code merged to `main` + CI green + unit/integration tests for its
 | R11 | AI generation cost abuse / poor output | Cost, bad sites | Medium | Caps, fallback engine, honest labelling (Backend) |
 | R12 | Owner unavailable for checkpoints → team stalls or guesses | Delay / wrong product | Medium | Pre-agreed defaults §10.3, async screenshot reviews (PM) |
 | R13 | WhatsApp/Social/Ads over-promised as automation | Refund disputes | Medium | Team-delivered copy, delivery-task transparency (Ops/PM) |
-| R14 | Name/domain confusion (Louis Agent vs AgentLuice) in branding/invoices | Rebrand rework, client confusion | Medium | Rename sweep M1, D-01/D-02 decisions (PM) |
+| R14 | Name/domain confusion (AgentLuice vs AgentLuice) in branding/invoices | Rebrand rework, client confusion | Medium | Rename sweep M1, D-01/D-02 decisions (PM) |
 
 ---
 
@@ -318,7 +318,7 @@ Rule: a decision not in this log does not exist; code comments link decision IDs
 ### 10.2 Conflicts in docs 01–03 — recommended resolutions (sign at M0)
 | ID | Conflict | Doc 01 | Doc 02/03 | Recommendation |
 |---|---|---|---|---|
-| D-01 | Product name | AgentLuice | AgentLuice | **Louis Agent** everywhere user-facing (owner-confirmed); internal folder unchanged |
+| D-01 | Product name | AgentLuice | AgentLuice | **AgentLuice** everywhere user-facing (owner-confirmed); internal folder unchanged |
 | D-02 | Domain | agentluice.com | agentluice.com | Owner picks final domain; examples use placeholder until bought |
 | D-03 | Auth | Auth.js + JWT | Custom session, hashed opaque tokens (doc 03 §5) | **Custom session** (doc 03): fewer deps, role control, admin short sessions |
 | D-04 | Grace period after expiry | 15 days site published | 3 days read-only grace (doc 03 §7.2) | **7 days** compromise: site up + banner, builder locked; owner confirms |
@@ -330,7 +330,7 @@ Rule: a decision not in this log does not exist; code comments link decision IDs
 | D-10 | GEO/AI tile | Interest-capture only | Coming-soon/omit | Interest-capture tile, not sellable (agreed) |
 
 ### 10.3 Open owner decisions, ranked (default applies if no reply, so work never stalls)
-1. **Final domain name** (louisagent.in/.com availability + purchase) — default: placeholder domain in config, `/s/[slug]` routing.
+1. **Final domain name** (agentluice.in/.com availability + purchase) — default: placeholder domain in config, `/s/[slug]` routing.
 2. **Real plan + template prices** — default: D-05 seed assumptions, labelled placeholder.
 3. **Seller legal name, GSTIN, address, state** — default: PROFORMA invoices, no real tax invoice.
 4. **Refund + grace policy** — default: 7-day refund on unused services, templates non-refundable after use, 7-day grace (D-04); legal pages marked draft.

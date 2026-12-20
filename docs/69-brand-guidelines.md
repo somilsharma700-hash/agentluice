@@ -1,11 +1,11 @@
-# Agent Louis — Complete Brand Identity Kit & Guidelines
+# AgentLuice — Complete Brand Identity Kit & Guidelines
 
-> Name FINAL: **Agent Louis** (supersedes Louis Agent everywhere).
+> Name FINAL: **AgentLuice** (supersedes AgentLuice everywhere).
 > Tagline: **Your AI Business Co-Founder**
 > No ® symbol anywhere until trademark registration is granted.
 
 ## 1. Logo system (`public/brand/`)
-Gold **A** (Agent + upward growth) + orbit swoosh (business in motion, worldwide) + four-point sparkle (AI). Clean vector geometry, manually specified paths, verified spelling "Agent Louis".
+Gold **A** (Agent + upward growth) + orbit swoosh (business in motion, worldwide) + four-point sparkle (AI). Clean vector geometry, manually specified paths, verified spelling "AgentLuice".
 
 | Asset | Files |
 |---|---|
@@ -38,7 +38,7 @@ Tone: simple professional English, no hype ("unlock/supercharge" banned), no fak
 Story/mission: every local business deserves a team that builds and runs its online presence. Vision: the operating partner for local business growth, worldwide. Values: honesty, ownership for client, craft, speed with evidence.
 
 ## 3. Website & product
-Header/footer/dashboard/admin/login use `src/components/logo.tsx` (one geometry). Favicon `/brand/favicon.svg`, app icon `/brand/app-icon.svg`, avatar `/brand/avatar.svg`, pattern `patterns/pattern-dark.svg`. Buttons: deep green primary, gold accent sparingly, cream surfaces. Empty states/loading: mark + one clear next action, no fake illustration claims. Customer published sites carry NO Agent Louis logo — their business, their brand. Screenshot style: real product, device frames, no fake metrics.
+Header/footer/dashboard/admin/login use `src/components/logo.tsx` (one geometry). Favicon `/brand/favicon.svg`, app icon `/brand/app-icon.svg`, avatar `/brand/avatar.svg`, pattern `patterns/pattern-dark.svg`. Buttons: deep green primary, gold accent sparingly, cream surfaces. Empty states/loading: mark + one clear next action, no fake illustration claims. Customer published sites carry NO AgentLuice logo — their business, their brand. Screenshot style: real product, device frames, no fake metrics.
 
 ## 4. Social kit (`public/brand/social/`)
 profile, cover-banner, post, carousel, story, reel-cover, announcement, launch templates (SVG, editable text). Instagram/LinkedIn/Facebook/YouTube use social-profile + cover-banner.
@@ -47,7 +47,7 @@ profile, cover-banner, post, carousel, story, reel-cover, announcement, launch t
 presentation, pitch-deck, pricing, company-profile, brochure, proposal, business-card, letterhead, invoice, quotation, report, email-signature templates (SVG).
 
 ## 6. Communication
-Short intro: "Agent Louis is your AI business co-founder — website, WhatsApp, social media and ads, done for you monthly."
+Short intro: "AgentLuice is your AI business co-founder — website, WhatsApp, social media and ads, done for you monthly."
 Long intro: add owner-owned domain, Active/Upgrade dashboard, template-first website in minutes, human support. Never claim customers/results not proven.
 
 ## 7. Technical files

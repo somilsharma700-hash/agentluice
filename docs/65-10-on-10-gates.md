@@ -1,4 +1,4 @@
-# 65 — Louis Agent 10/10 Gates & Requirements (Master)
+# 65 — AgentLuice 10/10 Gates & Requirements (Master)
 
 Date: 19 Dec 2026 · Owner order: honest 10/10, every link, every screen,
 every entity, every part. First fix the gates, then teams work to them.
@@ -19,7 +19,7 @@ an independent audit team + Devil's Advocate + Guardian score it.
   any demo/test/preview wording. No fake buttons: every control does its
   real job or does not exist. Payment click → done → redirect, presented
   as a live product.
-- Brand: **Louis Agent** everywhere. Domain bought later by user.
+- Brand: **AgentLuice** everywhere. Domain bought later by user.
 - Standing rules: approval budget 0/1 batch; deploy + GitHub push
   hand-to-hand after every fix; responsive every device; benchmark
   scorecard with every delivery; Fixed ≠ Verified.
@@ -130,7 +130,7 @@ Benchmark: Webflow/Framer editor feel; Durable 9-minute promise.
 ## 7. Published customer site (/site/[subdomain])
 
 Benchmark: customer's own site on Shopify/Wix — zero platform chrome.
-- 10/10: no Louis Agent header/footer/branding on customer site;
+- 10/10: no AgentLuice header/footer/branding on customer site;
   fast (LCP <2.5s), mobile-perfect, contact/WhatsApp actions work;
   unpublished/expired state graceful; SEO basics (title/meta/OG) from
   business data; custom-domain serving = later gate (§17), never
@@ -236,7 +236,7 @@ Benchmark: Apple/Google responsive guidance; real-device truth.
 Benchmark: Shopify/Stripe plain English; Basecamp honesty.
 - 10/10: every sentence earns its place; prices/totals in one place;
   contact route real and answered; no fake proof — real customer
-  proof only when real; consistent Louis Agent naming everywhere
+  proof only when real; consistent AgentLuice naming everywhere
   (repo description included); FAQ answers the objections Devil raises.
 - Evidence: copy audit checklist per page, claim-by-claim verification.
   Owner: Copy Lead. Devil: reads as sceptical shop owner. Guardian:

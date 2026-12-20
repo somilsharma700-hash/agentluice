@@ -17,7 +17,7 @@ client-fresh 390, admin-fresh Today 390). Builder scores ignored.
   NOT TESTED in this run; live Chromium blocked by proxy tunnel
   (ERR_TUNNEL_CONNECTION_FAILED) — live phone/laptop visual NOT TESTED
   by this team; screenshots used are fresh local captures.
-- Grep: purana naam (Agent Louis/Lewis/louisagent) src+public+prisma = 0;
+- Grep: purana naam (AgentLuice/Lewis/agentluice) src+public+prisma = 0;
   fake href="#" = 0; Hinglish in src = 0; footer tagline live = 0.
 - Prices live /plans: 999 / 1,499 / 4,999 / 5,999 / GEO 1,499, yearly 10x
   (9,990 / 14,990 / 49,990 / 59,990) — owner-final, ek sach.

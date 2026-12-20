@@ -65,10 +65,10 @@
 
 ## Open — owner decision required
 
-### D-OPEN-1 — Product name: AgentLuice vs Louis Agent
+### D-OPEN-1 — Product name: AgentLuice vs AgentLuice
 - **Status:** Open · **Needed before:** public entry site, domain purchase, any printed/branded material.
-- **Context:** PDF and engineering instructions say **AgentLuice**; owner earlier said the name is **Louis Agent**; repo is `agentluice`; earlier product surfaces say Louis Agent.
-- **Recommendation:** lock **AgentLuice** to match the governing instructions and repo, unless owner confirms Louis Agent as the brand — then rename everywhere in one change-controlled sweep, including domain/subdomain pattern.
+- **Context:** PDF and engineering instructions say **AgentLuice**; owner earlier said the name is **AgentLuice**; repo is `agentluice`; earlier product surfaces say AgentLuice.
+- **Recommendation:** lock **AgentLuice** to match the governing instructions and repo, unless owner confirms AgentLuice as the brand — then rename everywhere in one change-controlled sweep, including domain/subdomain pattern.
 
 ### D-OPEN-2 — Target customer segment (primary)
 - **Status:** Open · **Needed before:** PRD freeze and Gate V0 interviews (PROJECT_GOVERNANCE §4–5).

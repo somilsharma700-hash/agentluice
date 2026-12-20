@@ -1,4 +1,4 @@
-# 78 — Benchmark checker: Agent Louis vs Shopify vs Durable (2026-12-19)
+# 78 — Benchmark checker: AgentLuice vs Shopify vs Durable (2026-12-19)
 
 Role: independent benchmark checker (builder nahi). User-eye score nahi diya —
 wo sirf user dega. Yahan sirf equal / behind / ahead + gap band karne ka next step.
@@ -18,7 +18,7 @@ numbers unverified against official page directly, mark: secondary).
 
 ## Gap table
 
-| Domain | Shopify | Durable | Agent Louis | Verdict |
+| Domain | Shopify | Durable | AgentLuice | Verdict |
 |---|---|---|---|---|
 | 5-sec samajh / price visible | Price page clear, trial hook | "30 sec site" hook + free | Home: ₹999 + services above fold (doc77 PARTIAL) | EQUAL-ish, hook kamzor |
 | Try before pay | 3-day trial, $1×3mo | Free preview, no card | Koi trial/free draft-preview nahi; pehle signup/checkout | BEHIND — sabse bada conversion gap |
@@ -34,7 +34,7 @@ numbers unverified against official page directly, mark: secondary).
 | India fit | INR pricing, GST | USD, Stripe India limit | INR, WhatsApp-first, local trade templates | AHEAD |
 | Support | 24/7 | Priority live chat | Contact form only (settings khali) | BEHIND |
 
-## Devil ka sawal: "Shopify/Durable chhod ke Agent Louis kyun?"
+## Devil ka sawal: "Shopify/Durable chhod ke AgentLuice kyun?"
 
 Ek hi sachcha jawab: **done-with-you** — team WhatsApp/social/ads chala ke deti hai,
 owner sirf approve karta hai, ₹999 se shuru, domain owner ke naam. Ye Shopify

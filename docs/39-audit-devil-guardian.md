@@ -1,4 +1,4 @@
-# 39 — Devil's Advocate + Guardian Audit: Louis Agent Phase 1 (PDF product, live preview)
+# 39 — Devil's Advocate + Guardian Audit: AgentLuice Phase 1 (PDF product, live preview)
 
 **Date:** 18 December 2026 (late night IST)
 **Roles:** Devil's Advocate + Guardian (standing roles, independent of builders/research authors)
@@ -279,7 +279,7 @@ excellent ones for the pilot segment only.
 ### 1.7 Service delivery — staffing and cost of the human promise
 
 **Attack.** Three of four plans are people, not software: WhatsApp setup, Social posts
-"planned and delivered by the Louis Agent team… you approve before anything is
+"planned and delivered by the AgentLuice team… you approve before anything is
 published", Ads "set up and watched by our team". In the product, an Active service shows
 a status string and a note ("Our team is setting this up…") from a `serviceTask` row —
 there is no delivery queue depth, assignment, SLA, approval flow for posts, ad-account
@@ -525,7 +525,7 @@ success could be founder charisma, not product.
 
 **Closing line (Devil + Guardian, jointly):** The preview is honest, the research is
 disciplined, and the bundle thesis is plausible — but plausibility is not a business.
-Louis Agent becomes a business on the day five real owners pay month 2 for a service
+AgentLuice becomes a business on the day five real owners pay month 2 for a service
 that was delivered profitably and a website they are proud to show. Until then: preview
 yes (with claim fixes), customers no, claims no. Build nothing new until the pilot
 speaks.

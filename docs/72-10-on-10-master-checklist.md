@@ -1,4 +1,4 @@
-# 72 — Agent Louis 10/10 Master Checklist (honest, domain by domain)
+# 72 — AgentLuice 10/10 Master Checklist (honest, domain by domain)
 
 Date: 19 Dec 2026 · User order: team structure step by step, complete
 benchmark checklist every domain, nothing missing, research how to reach
@@ -40,7 +40,7 @@ provider, WhatsApp BSP, voice agents, e-commerce OS, consultation/
 idea-brief platform. No fake buttons, no demo/test wording on
 frontend, English only, payment click → done → redirect for now.
 
-Brand: **Agent Louis** (exact spelling). Design direction chosen by
+Brand: **AgentLuice** (exact spelling). Design direction chosen by
 user: **B Minimal SaaS** (white/blue). Logo work paused by user —
 existing mark only, monochrome, no new logo exploration.
 
@@ -122,7 +122,7 @@ Benchmark: Linear/Stripe single-system discipline.
 - [ ] Same header/footer/logo (monochrome) on marketing, dashboard, admin, auth
 - [ ] Logo one colour everywhere; favicon/app-icon/OG match
 - [ ] Buttons/cards/inputs/badges identical components, no one-off styles
-- [ ] Customer published sites carry customer brand, not Agent Louis chrome
+- [ ] Customer published sites carry customer brand, not AgentLuice chrome
 - [ ] Colour audit: grep hex values, every colour justified by token
 - [ ] Screenshot contact sheet: all key screens side by side, one family
 Status: FAIL today (home B vs old screens/logo colours) → execution started
@@ -178,7 +178,7 @@ Status: PARTIAL (features exist; timed real-user test NOT TESTED)
 ## 10. Published customer site (/site/[subdomain])
 
 Benchmark: customer site on Shopify/Wix, zero platform chrome.
-- [ ] No Agent Louis header/footer/branding on customer site
+- [ ] No AgentLuice header/footer/branding on customer site
 - [ ] Mobile-perfect, contact/WhatsApp actions work, fast LCP
 - [ ] Unpublished/expired graceful; SEO title/meta/OG from business data
 - [ ] Custom domain never claimed until it truly serves (later gate)
@@ -256,7 +256,7 @@ Status: PARTIAL (matrix rounds pass; real-device + B-style re-run pending)
 ## 18. Copy, trust, SEO, basics
 
 Benchmark: Shopify/Stripe plain English, Basecamp honesty.
-- [ ] Agent Louis naming everywhere (site, metadata, repo, invoices)
+- [ ] AgentLuice naming everywhere (site, metadata, repo, invoices)
 - [ ] Price/total in one place; contact real or hidden; no fake proof
 - [ ] Favicon, app icon, manifest, OG, sitemap, robots, 404/error, loading
 - [ ] Analytics/social handles/business email only when real accounts exist
@@ -320,12 +320,12 @@ contact sheet, then re-score user-eye before any other claim.
 - Inventory: 50 page routes, 22 API handlers, 40 Prisma models,
   8 templates, 5 seed plans (prices admin-editable, NOT final).
 - Design at HEAD: two visual products (blue home vs cream/green/gold
-  rest, gold orbit logo, Louis Agent wordmark). Working-tree B
+  rest, gold orbit logo, AgentLuice wordmark). Working-tree B
   conversion (sibling team, execution started): tokens/font/in-app
-  logo/header unified white/blue, Agent Louis name. Still open:
+  logo/header unified white/blue, AgentLuice name. Still open:
   public/brand gold assets (two logos), pill vs rounded-xl shape
   language, old green shadows/motifs, name leftovers
-  (admin@louisagent.in, louisagent.site), visually NOT TESTED.
+  (admin@agentluice.in, agentluice.site), visually NOT TESTED.
 - Backend: code breadth real (auth/RBAC/MFA/passkey, checkout/
   webhook/refund, builder/publish, CRM). Production FAIL: live
   SQLite preview (redeploy resets data), no Razorpay keys/KYC,

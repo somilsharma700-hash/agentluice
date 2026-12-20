@@ -1,6 +1,6 @@
 # 31 — Screen-by-Screen Lessons: Best Competitors
 
-**Scope:** Louis Agent Phase 1 screens — marketing site (7–12 pages), plans/pricing,
+**Scope:** AgentLuice Phase 1 screens — marketing site (7–12 pages), plans/pricing,
 template library + preview, builder with fixed prompt suggestions, domain connect,
 client dashboard (Active / Upgrade), admin CRM.
 **Method:** Public web search + page-text fetch only, 18 Dec 2026. No live browser,

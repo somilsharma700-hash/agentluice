@@ -1,4 +1,4 @@
-# Louis Agent — Deep Resource Research (19 Dec 2026)
+# AgentLuice — Deep Resource Research (19 Dec 2026)
 
 Research only, no code changed. 4 parallel teams: UI/design, builder/media, backend/infra, quality/ops.
 User rule: **benchmark pass line 8/10 minimum** — only ≥8/10 picks (verified, maintained, licence-clean)

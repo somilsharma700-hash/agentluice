@@ -1,4 +1,4 @@
-# Louis Agent — Logo System
+# AgentLuice — Logo System
 
 User caught a basic gap (2026-12-19): a worldwide product had no logo, only a plain "L" in a box. This fixes it as a system, not a picture.
 
@@ -31,5 +31,5 @@ User caught a basic gap (2026-12-19): a worldwide product had no logo, only a pl
 
 ## Rules
 - Never stretch, recolour outside palette, add gradient/shadow, or put mark on busy photo.
-- Wordmark always "Louis Agent" (Louis ink/paper, Agent teal/mint).
+- Wordmark always "AgentLuice" (Louis ink/paper, Agent teal/mint).
 - Honest limit: wordmark SVG uses Fraunces with Georgia fallback; outline conversion is a print-stage step. Trademark search not done — required before legal filing.

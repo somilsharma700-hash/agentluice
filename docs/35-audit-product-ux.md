@@ -1,4 +1,4 @@
-# 35 — Independent Product/UX Audit: Louis Agent (PDF scope only)
+# 35 — Independent Product/UX Audit: AgentLuice (PDF scope only)
 
 **Auditor stance:** independent; did not build this. **Date:** 18 Dec 2026.
 **Method:** live page-text fetch of https://agentluice.vercel.app (home, /plans?billing=YEARLY,
@@ -110,9 +110,9 @@ ticked; premium silently wins. And `generatedNote` ("Template-based draft copy (
 printed in the footer of the **published customer site** (`site-preview.tsx:55`).
 
 **C7. Domain screen promises a host that does not exist and gives no way to connect.**
-Subdomain is sold as `yourbusiness.louisagent.site` (`dashboard/domain/page.tsx:32`,
+Subdomain is sold as `yourbusiness.agentluice.site` (`dashboard/domain/page.tsx:32`,
 `pdf-actions.ts:73`) but publishing actually produces `/site/<name>` on the app domain
-(`pdf-actions.ts:216`); the `.louisagent.site` host is never served. Own-domain flow shows zero
+(`pdf-actions.ts:216`); the `.agentluice.site` host is never served. Own-domain flow shows zero
 DNS record values, no copy buttons, "records our team shares" (`domain/page.tsx:67-69`) — a dead
 end dressed as a wizard. No MX/email warning, no propagation time, no SSL status, domain not
 linked to a chosen site, buy-a-domain has no price/availability/renewal. Wix/Squarespace
@@ -168,7 +168,7 @@ done and what it cost" (ads), monthly report is a labelled placeholder card
   (`admin/catalog/page.tsx:19-25,28-35`); error param never rendered (only `notice`, line 17);
   yearly price editable independently so the "yearly = 10× monthly" claim can silently break;
   cannot edit tagline/description or create/edit a template's sections/suggestions/palette.
-- **M11 Published site is not a website:** wrapped in Louis Agent header/footer inside max-w-6xl
+- **M11 Published site is not a website:** wrapped in AgentLuice header/footer inside max-w-6xl
   (`site/[subdomain]/page.tsx`, root `layout.tsx:20`), generic page title, no nav, no
   hours/address/map/gallery/contact section, WhatsApp link has no prefilled message, phone
   unvalidated. A salon cannot put this on its Google profile with pride.
@@ -260,7 +260,7 @@ Everything else below goes.
 |---|---|---|
 | components/ui.tsx:159-163 | Header "Test mode" badge (every page) | Delete |
 | components/ui.tsx:200-205 | Footer "Preview note: Phase 1 test version… data may be reset" | Delete |
-| components/ui.tsx:221 | Footer "Louis Agent · Phase 1" | → "Louis Agent" |
+| components/ui.tsx:221 | Footer "AgentLuice · Phase 1" | → "AgentLuice" |
 | app/page.tsx:24 | Home "Phase 1 preview: checkout, domain purchase and AI generation are in labelled test mode…" | Delete |
 | app/page.tsx:42 | Trust bullet "Test-mode steps are labelled until payments and domains go live" | Replace with a real trust point |
 | app/plans/page.tsx:15 | "Checkout is in test mode in this Phase 1 preview" | Delete (honest line lives at checkout) |
@@ -273,10 +273,10 @@ Everything else below goes.
 | app/trust/page.tsx:10 | "Production backups… required before real customer data — preview says so" | Delete/replace with real practice |
 | app/privacy/page.tsx:6-8 | "test preview no real domain", "Test mode… data may be reset", "Draft notice… not final" | Publish final policy |
 | app/terms/page.tsx:7-8 | "Test mode… simulated", "Draft notice… not final legal terms" | Publish final terms |
-| app/login/page.tsx:9 | Eyebrow "Louis Agent · Phase 1" | → "Louis Agent" |
+| app/login/page.tsx:9 | Eyebrow "AgentLuice · Phase 1" | → "AgentLuice" |
 | app/signup/page.tsx:11,15,21-22 | Phase 1 eyebrow; "Checkout is in test mode"; Test-mode warning box | Delete box + eyebrow suffix |
 | app/forgot/page.tsx:9,12-13,19-21,26 | Phase 1; "email delivery is not connected in this preview" ×2; "local test link" | One honest line at action point until email is real; remove dev-link UI |
-| app/reset/[token]/page.tsx:9 | Phase 1 eyebrow | → "Louis Agent" |
+| app/reset/[token]/page.tsx:9 | Phase 1 eyebrow | → "AgentLuice" |
 | app/checkout/page.tsx:20,33,42 | Test-mode notice, "Confirm order (test mode)", badge + "Real payments start after…" | Keep ONE honest payment line; button → "Confirm order" |
 | app/dashboard/page.tsx:24 | Dashboard test-mode warning banner | Delete |
 | app/dashboard/page.tsx:72 | "Placeholder for Phase 1: monthly summary…" | Build it or remove card |
@@ -289,7 +289,7 @@ Everything else below goes.
 | app/dashboard/builder/page.tsx:47 | "(test-mode checkout)" paid-template note | Delete parenthetical |
 | app/dashboard/builder/[siteId]/page.tsx:29 | "Draft generated in Xs in this preview (template-based test mode)" | Delete entirely |
 | app/dashboard/builder/[siteId]/page.tsx:68,77 | "(test-mode checkout)", "Buy template · ₹… (test mode)" | Delete parentheticals |
-| app/site/[subdomain]/page.tsx:12 | "Published with Louis Agent (Phase 1 preview subdomain)" on customer site | → "Published with Louis Agent" or nothing |
+| app/site/[subdomain]/page.tsx:12 | "Published with AgentLuice (Phase 1 preview subdomain)" on customer site | → "Published with AgentLuice" or nothing |
 | components/site-preview.tsx:55,63 | "Demo content — your business details will appear here" + demo about text | Replace demo copy with realistic sample business, labelled "Sample" once |
 | lib/pdf-actions.ts:45,47,64,87,90,110,136,193,197,216 | User-visible notices: "Order placed (test mode)", "test-mode checkout — no real payment", "Domain … (test mode)", DNS-not-checked, generatedNote on published site, "live at /site/… in this preview" | Rewrite each as production copy; generatedNote must not render on published sites |
 | app/admin/page.tsx:55-56,182,203,218-220 | Test-mode badges, "No live AI connected", preview-database warning | Remove with old-product overview (C8) |
@@ -314,7 +314,7 @@ dishonesty: the four genuinely non-real functions keep one line each at the butt
 | Domain "Buy (test mode)" `domain/page.tsx:47` | FAKE | ₹0 order, domain saved PENDING_DNS; no availability check, price, registration, renewal |
 | Domain "Check connection" `domain/page.tsx:24` | FAKE | Writes audit log, shows notice; DNS never queried (`pdf-actions.ts:103-110`) |
 | Domain "Connect domain" + provider select `domain/page.tsx:53-60` | PARTIAL | Saves a row + provider string; no records given, nothing verified, no SSL, choice changes nothing |
-| Domain "Use subdomain" `domain/page.tsx:37` | PARTIAL | Reserves name, marks ACTIVE; host `*.louisagent.site` does not resolve; site serves at `/site/<name>` |
+| Domain "Use subdomain" `domain/page.tsx:37` | PARTIAL | Reserves name, marks ACTIVE; host `*.agentluice.site` does not resolve; site serves at `/site/<name>` |
 | Builder "Generate my website draft" `builder/page.tsx:56` | PARTIAL | String-template copy fill, not AI; fine if labelled honestly once |
 | Builder "Apply suggestions and regenerate" `builder/[siteId]:50` | PARTIAL + destructive | Regenerates copy, **wipes manual edits**, conflicts silently resolved, offers placeholder insertable |
 | Builder "Publish/Republish website" `builder/[siteId]:82` | PARTIAL | Flips status, serves app route inside Louis chrome; no domain/hosting/SSL; republish with no changes is a no-op; no unpublish |

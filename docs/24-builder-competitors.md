@@ -1,20 +1,20 @@
-# 24 — Website Builder Competitors: Deep Research for Louis Agent
+# 24 — Website Builder Competitors: Deep Research for AgentLuice
 
 **Date:** 18 Dec 2026 · **Scope:** Research only, no code changes.
-**Competitors:** Base44, Wix (AI builder; ADI discontinued), Hostinger AI Website Builder, Durable, 10Web, Framer, Squarespace, GoDaddy Airo, Boost360 (India). Shopify Theme Store used only as paid-template pricing benchmark (per Louis Agent's Shopify-style premium-template plan).
-**Louis Agent context (fixed PDF + doc 04):** Monthly/yearly Website / WhatsApp / Social / Ads plans for Indian local businesses. Website = template first → fixed prompt suggestions per template → generate/refine → connect domain → live, ~9-minute target. Basic templates included; paid premium templates sold separately.
+**Competitors:** Base44, Wix (AI builder; ADI discontinued), Hostinger AI Website Builder, Durable, 10Web, Framer, Squarespace, GoDaddy Airo, Boost360 (India). Shopify Theme Store used only as paid-template pricing benchmark (per AgentLuice's Shopify-style premium-template plan).
+**AgentLuice context (fixed PDF + doc 04):** Monthly/yearly Website / WhatsApp / Social / Ads plans for Indian local businesses. Website = template first → fixed prompt suggestions per template → generate/refine → connect domain → live, ~9-minute target. Basic templates included; paid premium templates sold separately.
 **Method:** Web search + public page reads only. No login, no purchase, no hands-on build. Prices are as reported by official pages / dated secondary reads Nov–Dec 2026 and change often — re-verify at decision time. Anything not confirmed is marked **UNVERIFIED**. No invented prices/stats.
 
 ---
 
 ## 1. Executive verdict (read this first)
 
-1. **Nobody in this set does exactly Louis Agent's flow.** The market splits into: (a) *prompt-first AI app builders* — Base44, GoDaddy Airo, 10Web, Hostinger agent mode; (b) *questionnaire-first generators* — Durable, Squarespace Blueprint AI, old Wix ADI (dead); (c) *template-first editors with AI assist* — Wix, Hostinger manual mode, Squarespace, Framer; (d) *done-for-you local platform* — Boost360. **Template-first + fixed prompt chips per template is a genuine differentiator** — closest analogues are Base44's prompt library / template remix and GoDaddy Airo's "template prompts to keep you going," neither of which is per-template guided chips for a non-technical owner.
-2. **Price floor is brutal and public.** Wix India Light ₹250/mo, Core ₹500/mo (yearly, ex-tax); Hostinger Premium ₹139–₹149/mo on 48-month upfront (renews ₹449/mo). Louis Agent cannot win as "builder software." It wins only as done-with-you: Hindi help, WhatsApp/booking/Google profile wired in, one bill, monthly cancellable, client owns domain. (Consistent with doc 04.)
-3. **Paid templates are a proven model — at global prices India SMBs won't pay.** Shopify paid themes $100–$500 one-time (median ~$300–$320); Framer paid templates mostly $39–$99 (median ~$50–$59). Wix/Hostinger/Squarespace/Durable/10Web/GoDaddy include templates in the plan (no per-template charge found). So Louis Agent's paid-template idea must be priced for Jaipur service businesses (doc 04 seed ₹1,999/₹2,999/₹4,999 — willingness **UNVERIFIED** until pilots) and must visibly beat the included basics, or owners will ask "Wix gives 2,000 free, why pay?"
-4. **Time claims are marketing, not measurements.** Durable "30 seconds," GoDaddy "in minutes," Hostinger "same day / in minutes." Independent reads agree: first *draft* is fast; a publishable site with real photos, prices, and checked copy takes far longer. Durable drafts have been caught with invented testimonials and placeholder phone numbers. Louis Agent's ~9-minute target is honest **only if** defined as "template chosen → draft preview on subdomain," with content-check + domain steps timed separately. Never promise "live business website in 9 minutes" unqualified.
-5. **Domain is where trust is won/lost.** Every serious competitor: free subdomain to start → free custom domain year 1 on annual plans (Wix, Hostinger, Squarespace, GoDaddy Airo Starter+, Durable domain credit, 10Web domain credit) → connect own domain via DNS. Boost360 is the cautionary tale: free address on nowfloats.com subdomain, custom domain is a premium feature, pricing opaque. Louis Agent must show, before payment: whose name the domain is in, renewal price, and the exact DNS steps/help offered.
-6. **Credits are the new hidden meter.** Base44, Durable, 10Web, Framer, GoDaddy Airo, Hostinger all meter AI with credits; several don't publish per-action costs clearly (Durable, GoDaddy). For a Hindi-first owner this is confusion + bill shock. Louis Agent advantage: fixed prompt chips = predictable AI cost per site; sell "included generations/edits," not credits.
+1. **Nobody in this set does exactly AgentLuice's flow.** The market splits into: (a) *prompt-first AI app builders* — Base44, GoDaddy Airo, 10Web, Hostinger agent mode; (b) *questionnaire-first generators* — Durable, Squarespace Blueprint AI, old Wix ADI (dead); (c) *template-first editors with AI assist* — Wix, Hostinger manual mode, Squarespace, Framer; (d) *done-for-you local platform* — Boost360. **Template-first + fixed prompt chips per template is a genuine differentiator** — closest analogues are Base44's prompt library / template remix and GoDaddy Airo's "template prompts to keep you going," neither of which is per-template guided chips for a non-technical owner.
+2. **Price floor is brutal and public.** Wix India Light ₹250/mo, Core ₹500/mo (yearly, ex-tax); Hostinger Premium ₹139–₹149/mo on 48-month upfront (renews ₹449/mo). AgentLuice cannot win as "builder software." It wins only as done-with-you: Hindi help, WhatsApp/booking/Google profile wired in, one bill, monthly cancellable, client owns domain. (Consistent with doc 04.)
+3. **Paid templates are a proven model — at global prices India SMBs won't pay.** Shopify paid themes $100–$500 one-time (median ~$300–$320); Framer paid templates mostly $39–$99 (median ~$50–$59). Wix/Hostinger/Squarespace/Durable/10Web/GoDaddy include templates in the plan (no per-template charge found). So AgentLuice's paid-template idea must be priced for Jaipur service businesses (doc 04 seed ₹1,999/₹2,999/₹4,999 — willingness **UNVERIFIED** until pilots) and must visibly beat the included basics, or owners will ask "Wix gives 2,000 free, why pay?"
+4. **Time claims are marketing, not measurements.** Durable "30 seconds," GoDaddy "in minutes," Hostinger "same day / in minutes." Independent reads agree: first *draft* is fast; a publishable site with real photos, prices, and checked copy takes far longer. Durable drafts have been caught with invented testimonials and placeholder phone numbers. AgentLuice's ~9-minute target is honest **only if** defined as "template chosen → draft preview on subdomain," with content-check + domain steps timed separately. Never promise "live business website in 9 minutes" unqualified.
+5. **Domain is where trust is won/lost.** Every serious competitor: free subdomain to start → free custom domain year 1 on annual plans (Wix, Hostinger, Squarespace, GoDaddy Airo Starter+, Durable domain credit, 10Web domain credit) → connect own domain via DNS. Boost360 is the cautionary tale: free address on nowfloats.com subdomain, custom domain is a premium feature, pricing opaque. AgentLuice must show, before payment: whose name the domain is in, renewal price, and the exact DNS steps/help offered.
+6. **Credits are the new hidden meter.** Base44, Durable, 10Web, Framer, GoDaddy Airo, Hostinger all meter AI with credits; several don't publish per-action costs clearly (Durable, GoDaddy). For a Hindi-first owner this is confusion + bill shock. AgentLuice advantage: fixed prompt chips = predictable AI cost per site; sell "included generations/edits," not credits.
 
 ---
 
@@ -42,7 +42,7 @@ Prices: entry paid plan as found Nov–Dec 2026. "Yearly" = per-month rate bille
 
 ### 3.1 Base44 — the prompt-flow benchmark (user's reference)
 - **Templates:** Marketplace at base44.com/templates; "Use Template" copies a complete app into your workspace (community-built, functional full-stack starters — SaaS, clinics, stores, education, internal tools per secondary reads). Also start from URL, Figma, screenshot/PDF. Template count and any paid-template pricing: **UNVERIFIED** — no per-template charge found in sources read.
-- **Prompt flow:** Prompt-first. Official **Prompt library** = ready-made full prompts, copy → fill [brackets] → send, organised by stage (first build, business app, client-facing, add logins/notifications, fixing/refining). This is the closest public analogue to Louis Agent's fixed suggestions — but it's a docs library, not in-product per-template chips. Refinement: Build mode (acts immediately), Discuss mode (plan first, ~0.3 credits/msg reported), Select mode (click element, direct edits cost no credits). Base44 itself advises short, focused, one-change prompts.
+- **Prompt flow:** Prompt-first. Official **Prompt library** = ready-made full prompts, copy → fill [brackets] → send, organised by stage (first build, business app, client-facing, add logins/notifications, fixing/refining). This is the closest public analogue to AgentLuice's fixed suggestions — but it's a docs library, not in-product per-template chips. Refinement: Build mode (acts immediately), Discuss mode (plan first, ~0.3 credits/msg reported), Select mode (click element, direct edits cost no credits). Base44 itself advises short, focused, one-change prompts.
 - **Time:** No official minute guarantee found. Secondary: "a few minutes"; one hands-on test rendered a working app in ~90 seconds. Honest read: draft fast, production-ready slower.
 - **Domain:** Publish to base44.app subdomain free; custom domain from Starter ($16/mo yearly). DNS help depth **UNVERIFIED**.
 - **Pricing:** Free $0 (25 message credits/mo, max 5/day, up to 5 apps); Starter $20/mo or $16 yearly; Builder $50/$40; Pro $100/$80; Elite from $200/$160. Two credit types (message + integration). Code export/GitHub from Builder. No India/INR pricing found.
@@ -147,7 +147,7 @@ Prices: entry paid plan as found Nov–Dec 2026. "Yearly" = per-month rate bille
 
 ---
 
-## 5. Master Learn / Avoid list for Louis Agent
+## 5. Master Learn / Avoid list for AgentLuice
 
 **LEARN (build this):**
 1. Base44 prompt library → per-template fixed chips, stage-wise (setup → services → offers → trust → refine), fill-in-the-blank with owner's real facts.
@@ -174,7 +174,7 @@ Prices: entry paid plan as found Nov–Dec 2026. "Yearly" = per-month rate bille
 
 ## 6. Benchmark scorecard (Gate B)
 
-Benchmarks: **Wix** (builder price/templates), **Base44** (prompt flow), **Boost360** (India local bundle), **Shopify/Framer** (paid templates), **Durable** (speed/bundle). Louis Agent assessed as *planned* (PDF + doc 04), not as shipped product — scores are positioning gaps, not product quality.
+Benchmarks: **Wix** (builder price/templates), **Base44** (prompt flow), **Boost360** (India local bundle), **Shopify/Framer** (paid templates), **Durable** (speed/bundle). AgentLuice assessed as *planned* (PDF + doc 04), not as shipped product — scores are positioning gaps, not product quality.
 
 | Dimension | Benchmark | Louis planned | Verdict |
 |---|---|---|---|

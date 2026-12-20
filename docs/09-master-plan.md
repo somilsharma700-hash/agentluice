@@ -1,7 +1,7 @@
-# Louis Agent — Phase 1 Master Plan (approval ke liye)
+# AgentLuice — Phase 1 Master Plan (approval ke liye)
 
 Date: 18 Dec 2026. Status: **Owner approval pending. Coding iske baad hi shuru hogi.**
-Source: Louis Agent PDF (PDF me naam "AgentLuice" likha hai, owner ne naam **Louis Agent** confirm kiya) + docs 01–08 (architecture, design, backend, market research, business/pricing, UX audit, tech audit, team/QA plan).
+Source: AgentLuice PDF (PDF me naam "AgentLuice" likha hai, owner ne naam **AgentLuice** confirm kiya) + docs 01–08 (architecture, design, backend, market research, business/pricing, UX audit, tech audit, team/QA plan).
 
 ## 1. Phase 1 me kya banega (locked scope)
 - Marketing website: 10 pages (home, 4 service pages, templates, pricing, how-it-works, contact) + legal pages (terms, privacy, refund draft)
@@ -72,12 +72,12 @@ Phase 1 me NAHI: AI voice call, inventory/e-commerce OS, copilot, repeat orders.
 
 ## 8. Sachchai wali seema (honest scope)
 - "Aaj complete working" ka matlab: saare PDF flows chalte hue, lekin payment/domain/AI/WhatsApp **test mode** me saaf label ke saath.
-- Asli live ke liye owner ko chahiye hoga: Razorpay KYC, domain company ka account + paisa, Meta/WhatsApp verification, GST details, Louis Agent ka apna domain.
+- Asli live ke liye owner ko chahiye hoga: Razorpay KYC, domain company ka account + paisa, Meta/WhatsApp verification, GST details, AgentLuice ka apna domain.
 - Insaanon ki team se ye kaam 26–55 person-days ka hai (docs 07/08). AI team parallel kaam karke aaj test-mode working version de sakti hai; production-hardening uske baad ka kaam hai.
 - Refund/GST/kanooni baatein draft hain — CA/vakeel se final karna hoga.
 
 ## 9. Owner ke faisle (approval ke saath)
-1. Naam pakka: Louis Agent (domain usi hisaab se lena hoga)
+1. Naam pakka: AgentLuice (domain usi hisaab se lena hoga)
 2. Prices upar wali salah se rakhen ya badlen? (khaas karke Ads ₹5,999 aur Social 8-post)
 3. Plan khatm hone ke baad website 15 din grace me rahe — theek hai?
 4. Pehle client kis type ke: salon/spa se shuru karen?

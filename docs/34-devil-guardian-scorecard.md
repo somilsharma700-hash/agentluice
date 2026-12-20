@@ -2,7 +2,7 @@
 
 **Date:** 18 December 2026
 **Role:** Devil's Advocate + Guardian (standing roles, independent of the research authors)
-**Scope locked:** Louis Agent Phase 1 PDF scope only — marketing site; Website / WhatsApp /
+**Scope locked:** AgentLuice Phase 1 PDF scope only — marketing site; Website / WhatsApp /
 Social Media / Ads plans, monthly/yearly; inquiry/order into admin CRM; client dashboard
 with domain setup (subdomain / buy / connect own) and services as **Active / Upgrade**;
 template-first builder (basic templates included, paid premium templates, fixed prompt

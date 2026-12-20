@@ -38,7 +38,7 @@ email (4) → … → WhatsApp/AI (8); Google OAuth sits with auth (doc 72 §13)
   (`src/app/site/[subdomain]/page.tsx:10-12`, PUBLISHED-only). Domain choices
   save honestly: SUBDOMAIN→ACTIVE-but-path-only, BUY→PENDING_REGISTRATION,
   OWN→TXT verify via `dns.resolveTxt` (`src/lib/pdf-actions.ts:487-525`,
-  token `_louisagent` TXT shown `src/app/dashboard/domain/page.tsx:160-161`;
+  token `_agentluice` TXT shown `src/app/dashboard/domain/page.tsx:160-161`;
   UI admits "separate subdomain address is not serving yet" `:76`).
   `registrarRegister()` is a stub returning `null`
   (`src/lib/integrations.ts:203-207`, called `pdf-actions.ts:465`).
@@ -133,7 +133,7 @@ email (4) → … → WhatsApp/AI (8); Google OAuth sits with auth (doc 72 §13)
   (UNVERIFIED, confirm in console).
 - **Next steps:** 1) brand domain + `APP_URL` final (redirect URI must match
   exactly: `<APP_URL>/api/auth/google/callback`). 2) Google Cloud project on
-  `somilsharma700@gmail.com`, consent screen: app name Agent Louis, support
+  `somilsharma700@gmail.com`, consent screen: app name AgentLuice, support
   email same, privacy/terms URLs on brand domain. 3) Web OAuth client with
   that one redirect URI (+ localhost only if dev needed, separate client).
   4) Keys → Vercel env; add names to `.env.example` (code lane). 5) Publish

@@ -1,4 +1,4 @@
-# Louis Agent — Logo Directions v2 (user choice pending, NOT integrated)
+# AgentLuice — Logo Directions v2 (user choice pending, NOT integrated)
 
 Purane 3 directions user ne reject kiye. Ye 6 fresh raaste hain. Sheet: `docs/screenshots/logo-directions-v2.png` (har card: bada mark + lockup, dark version, 32px, 16px favicon).
 

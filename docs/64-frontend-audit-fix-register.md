@@ -4,7 +4,7 @@ Scope (user-locked): frontend only, English, smooth/beautiful/no AI slop,
 no GST/legal/security/payment/Hindi now, no fake buttons, no demo/test
 wording, live-project presentation. Journey = PDF only:
 visitor → signup → plan/template → builder → publish → dashboard → admin.
-Brand: Louis Agent (locked). Consultation/brief/roadmap platform: REJECTED
+Brand: AgentLuice (locked). Consultation/brief/roadmap platform: REJECTED
 scope creep, not Phase 1.
 
 Benchmarks: Shopify checkout (guest-visible summary, total before account),

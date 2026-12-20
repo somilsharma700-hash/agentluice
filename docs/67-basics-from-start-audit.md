@@ -39,7 +39,7 @@ Scope now: frontend basics, English only. GST/legal/security/payment/Hindi = lat
 
 ## Brand guidelines (fixed now, one place)
 
-- **Name:** Louis Agent everywhere. URL slug agentluice is temporary until domain bought.
+- **Name:** AgentLuice everywhere. URL slug agentluice is temporary until domain bought.
 - **Mark:** ink "L" ledger stroke + brass dot (the counter bell / stamp). Files: `public/brand/` primary, mark, mono, dark, favicon, app icon.
 - **Colors:** ink `#16211c`, paper `#f6f3ec`, deep teal accent, brass `#b98a1e`. No purple/indigo gradients, no glowing orbs.
 - **Typography:** Fraunces (display) + Inter (UI). Headlines sentence case, no shouting.

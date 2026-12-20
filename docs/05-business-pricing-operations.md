@@ -1,8 +1,8 @@
-# Louis Agent — Business, Pricing & Operations Audit (Phase 1)
+# AgentLuice — Business, Pricing & Operations Audit (Phase 1)
 
 **Role:** Business, Pricing & Operations Lead
 **Date:** 18 Dec 2026
-**Product name:** **Louis Agent** (the PDF spells it "AgentLuice" — owner has confirmed the name is Louis Agent; use Louis Agent everywhere client-facing, keep the PDF filename as-is)
+**Product name:** **AgentLuice** (the PDF spells it "AgentLuice" — owner has confirmed the name is AgentLuice; use AgentLuice everywhere client-facing, keep the PDF filename as-is)
 **Scope:** Phase 1 only, per `AgentLuice_Strategy__1_.pdf.pdf` — 4 plans (Website, WhatsApp, Social Media, Ads) monthly/yearly, AI website builder from templates + fixed prompt suggestions (~9-minute target), free/paid templates, admin/team CRM, client dashboard (subdomain / buy domain / connect own domain, Active vs Upgrade).
 **Inputs read:** the PDF + `01-architecture-loopholes-qa.md`, `02-frontend-design-system.md`, `03-backend-data-security.md`.
 **Status:** Planning/audit only. No coding. Nothing here is legal or tax advice — items marked **[CA]** / **[Lawyer]** need a chartered accountant / lawyer before real money is taken.
@@ -21,7 +21,7 @@
 4. **Yearly = 10× monthly is too generous for human-delivered plans.** It is a 16.7% discount on a cost base that is mostly salaries. Keep 10× for Website (software), use **11× for WhatsApp/Social/Ads**, or keep 10× only as a launch offer with a stated end date.
 5. **No setup fee is a silent killer.** Onboarding (account setup, access, catalogue, first campaign, content calendar) costs 2–5 team-hours per service. Without a setup fee, a client who churns after month 1 is a guaranteed loss on every plan. Charge setup, waive it on yearly — that also pushes yearly sales honestly.
 6. **GEO/AI tile: register-interest only, do not sell** (agrees with docs 01/02). It is undefined in the PDF; selling it is selling vapour.
-7. **Account ownership is the trust weapon:** domain, WhatsApp number, ad account, social pages — all in the client's name, Louis Agent gets partner access only. This is the exact opposite of the Boost360 lock-in fault found in earlier research, and it should be printed on the pricing page.
+7. **Account ownership is the trust weapon:** domain, WhatsApp number, ad account, social pages — all in the client's name, AgentLuice gets partner access only. This is the exact opposite of the Boost360 lock-in fault found in earlier research, and it should be printed on the pricing page.
 
 ---
 
@@ -55,7 +55,7 @@
 - AI website builder: pick template → fixed prompt suggestions → generate → refine → publish; ~9 minutes is a **target, not a guarantee** (doc 01).
 - All **free templates**; paid templates extra (§6).
 - **1 published website** per subscription; unlimited drafts.
-- Free subdomain (`yourshop.louisagent.com` style; exact domain TBC by owner).
+- Free subdomain (`yourshop.agentluice.com` style; exact domain TBC by owner).
 - Connect own domain (client-owned) or buy domain through us (extra, §2.5).
 - **AI generation cap: 20 generations/month** included (1 generation = 1 full site generation or major section regeneration set — define precisely in product). Extra generation packs: ₹199 / 20 generations. *Uncapped AI at ₹999 is an open wallet.*
 - Self-editing: text, photos, colours, sections, timings, services, WhatsApp/call buttons, map link — unlimited self-edits.
@@ -297,12 +297,12 @@ Standard task chains:
 
 - Nothing public goes live without client approval: posts, ad creatives, WhatsApp campaign copy/audience, website publish (assisted).
 - Approval channel: dashboard task approve button preferred; WhatsApp "OK" accepted but logged into task by team same day.
-- 48-hour approval window for social batch; reminder at 24 hrs. **No deemed approval for ads spend or WhatsApp broadcasts** (money/compliance). For social posts, if client is silent after 2 reminders, posts shift — count does not carry over beyond month-end unless delay was ours. State carry-over rule: unused posts/campaigns/creatives **do not roll over** (they are monthly capacity, not a bank balance), except when Louis Agent missed the SLA.
+- 48-hour approval window for social batch; reminder at 24 hrs. **No deemed approval for ads spend or WhatsApp broadcasts** (money/compliance). For social posts, if client is silent after 2 reminders, posts shift — count does not carry over beyond month-end unless delay was ours. State carry-over rule: unused posts/campaigns/creatives **do not roll over** (they are monthly capacity, not a bank balance), except when AgentLuice missed the SLA.
 - Revision counting: 1 round = one consolidated feedback list per batch/creative set. Drip-feed feedback = extra rounds = add-on pricing. Teach this kindly at onboarding.
 
 ### 4.5 Account ownership & access (non-negotiable)
 
-| Asset | Owner | Louis Agent access |
+| Asset | Owner | AgentLuice access |
 |---|---|---|
 | Domain | Client (registrant) | Technical contact / DNS help |
 | Website content + data | Client | Platform hosting while plan active; export on exit (§5.5) |
@@ -311,7 +311,7 @@ Standard task chains:
 | Ad account (Meta/Google) | Client, client payment method | Partner access; we never hold client ad money |
 | Google Business Profile (if touched) | Client primary owner | Manager access only |
 | Templates purchased | Client licence (§6) | — |
-| Louis Agent platform, builder, free-template IP | Louis Agent | — |
+| AgentLuice platform, builder, free-template IP | AgentLuice | — |
 
 **Never ask for client passwords.** Access only via official partner invites + 2FA on team accounts. Password-sharing is a security incident and a Meta-policy risk. Print the ownership table on the pricing page — it is a selling point against lock-in competitors.
 
@@ -348,7 +348,7 @@ Onboarding is complete only when access + assets + approvals contact are in. Del
 
 ### 5.2 Privacy & data (DPDP Act) **[Lawyer]**
 - Privacy policy + terms + refund policy + grievance officer/contact (IT Act intermediary-style grievance handling as applicable).
-- Client customer data (WhatsApp lists, leads) = client is data fiduciary, Louis Agent is processor — contract clause, purpose limitation, deletion on exit, breach notification path.
+- Client customer data (WhatsApp lists, leads) = client is data fiduciary, AgentLuice is processor — contract clause, purpose limitation, deletion on exit, breach notification path.
 - Consent records for marketing messages; data minimisation in builder answers; photo/logo IP warranty from client.
 - Cookie/analytics consent on marketing site and generated client sites.
 
@@ -362,7 +362,7 @@ Onboarding is complete only when access + assets + approvals contact are in. Del
 - Meta/Google ad policies: before/after claims (salon/clinic), personal attributes, special ad categories, landing-page claims matching ad claims.
 - No fake reviews, no incentivised reviews, no follower buying — refuse in writing if client asks.
 - Copyright: client photos/music/fonts warranty; template-bundled assets licence scope; freelancer IP assignment.
-- Consumer protection: no guaranteed results claims in ads for Louis Agent itself; pricing ads must match checkout reality (GST, setup, pass-throughs).
+- Consumer protection: no guaranteed results claims in ads for AgentLuice itself; pricing ads must match checkout reality (GST, setup, pass-throughs).
 
 ### 5.5 Contracts needed before launch **[Lawyer]**
 Terms of service, privacy policy, refund/cancellation policy, service-specific inclusions page (Section 2 as annexure), template licence, freelancer agreement, client data-processing clause, grievance/contact page. Drafts can be built into the site marked DRAFT until lawyer-approved (doc 01).
@@ -377,7 +377,7 @@ Terms of service, privacy policy, refund/cancellation policy, service-specific i
 |---|---|
 | Free templates | 4–6 strong ones (salon, café/restaurant, clinic, boutique/retail, coaching, services). Free = acquisition + builder proof. Every free template must look genuinely good — a bad free tier kills the 9-minute promise |
 | Paid templates | ₹1,999 / ₹2,999 / ₹4,999 one-time by design depth (doc 01). Cost to produce one premium template properly: 30–60 design/dev hours ≈ ₹6,000–15,000 internal cost → break-even at ~3–8 sales. Do not commission 20 paid templates before demand exists; launch 3–4 paid, add by category demand |
-| Licence | 1 website, non-transferable, use while Website plan active or site hosted with us; design IP stays with Louis Agent; client content is client's. Updates/bug-fixes to template included 12 months. State before purchase (doc 01) |
+| Licence | 1 website, non-transferable, use while Website plan active or site hosted with us; design IP stays with AgentLuice; client content is client's. Updates/bug-fixes to template included 12 months. State before purchase (doc 01) |
 | Refund | Before use in published site: 7 days. After publish: no refund (digital good consumed); refund revokes licence + flags site (doc 03) |
 | Attach math | If 20% of Website clients buy a ₹2,999 template, that is +₹600 average revenue per Website client at near-zero marginal cost — templates are margin, protect quality |
 | Cannibalisation guard | Paid templates must be visibly better (sections, animations, category-specific flows), not free templates with a price tag |
@@ -425,7 +425,7 @@ Dashboard sidebar is the shop (PDF Step 3): purchased = **ACTIVE** stamp, not pu
 6. **Refund/cancel policy draft approval** (§1) incl. yearly no-pro-rata stance. **[Lawyer]** *Blocks: legal pages, checkout copy.*
 7. **Support promise:** Mon–Sat 10–7, 1-business-day response — can the team actually staff it? *Blocks: SLA copy everywhere.*
 8. **Team reality:** who is designer, who runs WhatsApp, who runs Ads (employee/freelancer/owner) and their real loaded cost vs §3.1 assumptions. *Blocks: capacity + margin truth.*
-9. **Domain registrar + margin + renewal pricing**, and final brand domain for subdomains (Louis Agent name → domain choice). *Blocks: domain flow, subdomain format.*
+9. **Domain registrar + margin + renewal pricing**, and final brand domain for subdomains (AgentLuice name → domain choice). *Blocks: domain flow, subdomain format.*
 10. **Template launch set:** how many free (4–6) and paid (3–4), categories, price tiers. *Blocks: builder content production — the longest lead-time item.*
 11. **AI provider + generation cap** (20/month + ₹199 packs) and per-generation budget ceiling. *Blocks: builder cost control.*
 12. **Grace period conflict:** 15 days (doc 01) vs 3 days (doc 03) — recommendation 15. *Blocks: expiry logic.*

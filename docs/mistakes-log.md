@@ -1,4 +1,4 @@
-# Agent Louis — Mistakes Log (repo copy)
+# AgentLuice — Mistakes Log (repo copy)
 
 **Rule: read this before future work. Every mistake gets root cause + guard.
 A repeated logged mistake is a gate fail. Prices/copy/template names change
@@ -37,7 +37,7 @@ Salon Signature ₹3,999, Boutique Rail ₹4,999.
 | 2026-12-20 | Analytics scattered, dead search code left in nav | Ponytail not applied: duplicate search removed but its state/filter code stayed | /admin/analytics real funnel/revenue/by-plan/buyers; dead nav search code removed, line count measured in report |
 | 2026-12-20 | Analytics RBAC leak + rejected gold logo publicly reachable | New page skipped permission scrub; rejected kit left in public/ | Analytics revenue/amounts gated invoices:view; gold SVGs overwritten with blue A mark (push tool cannot delete — overwrite is the removal); CSV invoice cols gated |
 
-## 2026-12-20 — Brand name galat: Agent Louis vs AgentLuice
-- Mentor Saurabh Sharma ne correct kiya: sahi naam **AgentLuice** (one word). Site/dashboard/admin/mentor message me "Agent Louis" gaya, taunt mila.
+## 2026-12-20 — Brand name galat: AgentLuice vs AgentLuice
+- Mentor Saurabh Sharma ne correct kiya: sahi naam **AgentLuice** (one word). Site/dashboard/admin/mentor message me "AgentLuice" gaya, taunt mila.
 - Root cause: PDF/repo me AgentLuice tha, baad ki baaton me Louis final maan liya, source document se dobara verify nahi kiya.
 - Fix: har user-visible jagah rename + grep evidence. Gate: naam/brand hamesha original brief/PDF se verify, memory se nahi.

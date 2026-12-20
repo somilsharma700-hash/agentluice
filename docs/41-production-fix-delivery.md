@@ -1,6 +1,6 @@
 # 41 — Production Fix Delivery (2026-12-18/19)
 
-Brand: **Louis Agent** everywhere. Scope: PDF Phase 1 only. No new modules.
+Brand: **AgentLuice** everywhere. Scope: PDF Phase 1 only. No new modules.
 
 ## Brutal truth first
 
@@ -186,7 +186,7 @@ reported, not faked.
 | Pre-publish validation | True | Adopted | Placeholder/phone/services/inactive-template blocks |
 | No fake Connected states | True | Adopted | Integration status from real env checks |
 | Integration status model | True | Adopted | Admin overview connection status |
-| Brand AgentLuice | False | Rejected | Brand is Louis Agent, final, everywhere |
+| Brand AgentLuice | False | Rejected | Brand is AgentLuice, final, everywhere |
 | Indigo/navy design direction | False | Rejected | AI-slop direction; premium language kept |
 | E-commerce builder, multi-currency, localization, full RBAC, AI delivery engine, global search | Out of scope | Rejected (roadmap) | PDF Phase 1 only, no scope creep |
 
@@ -194,7 +194,7 @@ reported, not faked.
 
 1. Database: Neon/Postgres ka free account banana ya approval dena — bina iske live data reset ho sakta hai. (Free tier se shuru ho sakta hai.)
 2. Razorpay: account + KYC karke keys dena (Key ID, Secret, Webhook secret) — tabhi asli payment chalega.
-3. Domain: registrar chunna (jaise Cloudflare/Namecheap/Hostinger) + account; aur `*.louisagent.site` + customer ke own domain par site chalane ka DNS decision.
+3. Domain: registrar chunna (jaise Cloudflare/Namecheap/Hostinger) + account; aur `*.agentluice.site` + customer ke own domain par site chalane ka DNS decision.
 4. Email: Resend (ya koi email service) account, sender domain aur team inbox confirm karna.
 5. AI: provider key + model + monthly cost cap confirm karna.
 6. WhatsApp: BSP/WABA number + token; per-message cost kaun dega, confirm karna.

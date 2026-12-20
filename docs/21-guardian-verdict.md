@@ -1,4 +1,4 @@
-# 21 — Guardian Verdict: Louis Agent Phase 1
+# 21 — Guardian Verdict: AgentLuice Phase 1
 
 Date: 18 Dec 2026 (IST, night) · Role: Guardian (user rules; can block delivery).
 Report only — no code fixes, no commit, no deploy by this review.
@@ -19,7 +19,7 @@ under the conditions in §5. Real customer data remains **No-Go** (§5).
 
 | Gate | Verdict | Evidence |
 |---|---|---|
-| 0 Understand | PASS | Docs 15/16/20 state goal + non-goals; Phase 1 = consultant → evidence-labelled, versioned Business Brief; website builder/WhatsApp/ads/payments/voice/inventory explicitly out. Locked decisions (name Louis Agent, broad segment, pure English) recorded in doc 20 and now reflected in code (below). |
+| 0 Understand | PASS | Docs 15/16/20 state goal + non-goals; Phase 1 = consultant → evidence-labelled, versioned Business Brief; website builder/WhatsApp/ads/payments/voice/inventory explicitly out. Locked decisions (name AgentLuice, broad segment, pure English) recorded in doc 20 and now reflected in code (below). |
 | 1 Plan + risk | PASS | Docs 15 (mapping, 480 lines), 16 (benchmark, 186), 17 (references), 18 (QA), 19 (security), 20 (Devil's Advocate, 652) exist; risks named with dispositions. |
 | 2 Approval budget 0/1 | PASS with condition | No per-file approval pattern in this review. Working tree is one large uncommitted batch (~50 modified/new files on `phase1-ai-platform-build`) — it must go as **one batched commit/push**, never file-by-file cards. Deploy itself is the single approval to ask for. |
 | 3 Verified build / no invention | PASS (grep-verified) | See §2–§3. No banned slop, no fake stats/testimonials/prices, test-mode labels present, name fixed, Hinglish errors gone. |
@@ -31,13 +31,13 @@ under the conditions in §5. Real customer data remains **No-Go** (§5).
 
 ## 2. Current-state checks (Guardian grep/read, 18 Dec night)
 
-- **Name:** "Louis Agent" ×18 in `src/`; "AgentLuice/agentluice" remains only as
+- **Name:** "AgentLuice" ×18 in `src/`; "AgentLuice/agentluice" remains only as
   repo/Vercel slug comments (`src/lib/db.ts`, generated Prisma schema comment),
   explicitly noted as slug-not-product. PASS.
 - **Published admin password:** `[REDACTED-CREDENTIAL]` — **zero hits** in `src/`,
   `prisma/seed.ts`, README, docs 15–16. (It still appears inside doc 19 as the
   historical finding — correct to keep as record; that password must be treated
-  as burned and never reused anywhere.) Demo login `demo@louisagent.in /
+  as burned and never reused anywhere.) Demo login `demo@agentluice.in /
   [REDACTED-CREDENTIAL]` is printed on the login page and README, labelled demo/test-mode.
   Acceptable for preview only; demo workspace must never hold real data.
 - **Banned slop:** zero hits in `src/` for delve/leverage/seamless/

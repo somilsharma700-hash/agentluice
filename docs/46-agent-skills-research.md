@@ -1,4 +1,4 @@
-# Louis Agent — Agent Skills / Agentic Tools / Department Research (19 Dec 2026)
+# AgentLuice — Agent Skills / Agentic Tools / Department Research (19 Dec 2026)
 
 12 parallel teams. **Breadth proof:** categories explored = Vercel ecosystem, Claude skills,
 agent frameworks, MCP, cloud coding agents, eval/observability, memory, voice, workflow

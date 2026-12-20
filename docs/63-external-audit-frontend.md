@@ -17,30 +17,30 @@ during the audit; in-flight changes are flagged where they affect a finding. Re-
 - Locally the product is unusually honest: **0 dead buttons, 0 `href="#"`, 0 empty hrefs,
   0 forms without an action** across 327 CTAs. Fake-button problem is essentially solved in code.
 - Real problems: mobile header overflow at HEAD (fix in flight), guest checkout journey bounces
-  to login before showing price summary, `*.louisagent.site` / own-domain CNAME promise has no
+  to login before showing price summary, `*.agentluice.site` / own-domain CNAME promise has no
   host routing behind it, 6 public pages share the homepage `<title>`, no JSON-LD anywhere,
   robots.txt has no `Sitemap:` line, OG image missing on the 3 pages that override OG.
 
-## 1. Brand consistency — Louis Agent vs agentluice
+## 1. Brand consistency — AgentLuice vs agentluice
 
 Grep of user-visible code (`src/app` + `src/components`, 102 `.tsx` files):
 
 | Term | Occurrences | Where |
 |---|---|---|
-| `Louis Agent` | 66 | Titles, header/footer, legal, checkout, OG image, passkey rpName |
+| `AgentLuice` | 66 | Titles, header/footer, legal, checkout, OG image, passkey rpName |
 | `agentluice` | 2 | Only as URL fallback: `src/app/layout.tsx:11` metadataBase, `src/app/sitemap.ts:7` |
 | `AgentLuice` / `Luice` | 0 | — |
 
-- User-visible brand is clean and consistent: **Louis Agent** everywhere (header
+- User-visible brand is clean and consistent: **AgentLuice** everywhere (header
   `src/components/client-bits.tsx:338-340`, footer `src/components/buyer-trust.tsx:139,207`,
   OG `src/app/opengraph-image.tsx:11`, icon "L" `src/app/icon.tsx`).
 - `agentluice` survives only where it must: package name, repo/Vercel slug, `APP_URL` fallback
   (`src/lib/integrations.ts:16`), reserved-subdomain list (`src/lib/pdf-actions.ts:34-36`),
   and comments that explicitly say "repository/Vercel slug remains agentluice; product name is
-  Louis Agent" (`next.config.ts:5`, `prisma/schema.prisma:2`). Good hygiene.
-- **Mismatch the customer sees**: brand says Louis Agent, URL says `agentluice.vercel.app`,
-  dashboard promises `yourbusiness.louisagent.site` (`src/app/dashboard/domain/page.tsx:74`),
-  admin seed email domain is `louisagent.in` (`prisma/seed.ts:31`), CSV export is
+  AgentLuice" (`next.config.ts:5`, `prisma/schema.prisma:2`). Good hygiene.
+- **Mismatch the customer sees**: brand says AgentLuice, URL says `agentluice.vercel.app`,
+  dashboard promises `yourbusiness.agentluice.site` (`src/app/dashboard/domain/page.tsx:74`),
+  admin seed email domain is `agentluice.in` (`prisma/seed.ts:31`), CSV export is
   `louis-agent-orders.csv`. Three domain spellings, none of them the live URL. Until a real
   domain is connected, every canonical/OG/sitemap URL also points at `agentluice.vercel.app`
   (verified in rendered HTML + sitemap), so search engines will index the wrong brand name.
@@ -63,7 +63,7 @@ template, unknown site all proper 404; `/robots.txt`, `/sitemap.xml`, `/opengrap
 | Signup/login | `/signup`, `/login` (+ Google if configured, passkey always offered `easy-login.tsx:29,43`, MFA `/login/mfa`, forgot) | Works in code; Google button only rendered when configured (honest), passkey button always shown — a user with no passkey gets an error message, not a fake success. Forgot-password honestly switches copy + CTA when email is off (`forgot/page.tsx:44-91`). |
 | Pay | Checkout → `checkoutPlanAction` (`pdf-actions.ts:130`) → Razorpay if keys, else test payment if allowed, else order saved + team confirms | Honest at every branch; notice at `checkout/page.tsx:87-88`, payment marks switch copy (`payment-marks.tsx:24-25`). Button still says "Pay ₹X" / "Processing payment…" in test mode — the honest line above it carries the truth, the button label alone does not. |
 | Dashboard | Active vs Upgrade (`dashboard/page.tsx:152-153`), builder, domain, orders/invoice PDF+CSV, support, notifications, service approve/changes | All CTAs wired to real actions/routes (see §3). |
-| Publish → live site | Builder publish → `/site/[subdomain]`; expired plan shows renew wall (`site/[subdomain]/page.tsx:60-73`) | Works as path URL. **Subdomain/own-domain serving does not exist**: no host-based rewrite in middleware (matcher is only dashboard/admin/checkout), so `x.louisagent.site` and a customer's own domain pointed at `sites.louisagent.site` (`domain/page.tsx:165`) have nothing answering them. Dashboard copy half-admits this ("live at …/site/yourbusiness right away", `domain/page.tsx:74-76`), marketing copy ("Use a Louis Agent subdomain", `page.tsx:22`, `how-it-works/page.tsx:8`) does not. |
+| Publish → live site | Builder publish → `/site/[subdomain]`; expired plan shows renew wall (`site/[subdomain]/page.tsx:60-73`) | Works as path URL. **Subdomain/own-domain serving does not exist**: no host-based rewrite in middleware (matcher is only dashboard/admin/checkout), so `x.agentluice.site` and a customer's own domain pointed at `sites.agentluice.site` (`domain/page.tsx:165`) have nothing answering them. Dashboard copy half-admits this ("live at …/site/yourbusiness right away", `domain/page.tsx:74-76`), marketing copy ("Use a AgentLuice subdomain", `page.tsx:22`, `how-it-works/page.tsx:8`) does not. |
 | Contact/inquiry | `/contact` form → `inquiryAction` → lead in CRM; direct WhatsApp/call/email only if owner entered them in settings (`contact/page.tsx:14-18`, `buyer-trust.tsx:145-163`) | Works and honest — empty settings hide the buttons instead of showing a fake number. Corollary: with settings empty (default seed), there is **no phone/WhatsApp/email anywhere on the site** — only the form. "We reply within one business day" is then the only contact promise. |
 | Admin | CRM, clients, delivery, catalog, users, settings, audit, support | All wired; catalog Save honestly disabled by role (`admin/catalog/page.tsx:58,113` + explanatory copy `:24`). |
 
@@ -81,7 +81,7 @@ for a reason; runtime link/button counts sampled on 18 public pages via Playwrig
 | Dead (`href="#"`, `href=""`, `javascript:`, preventDefault-only) | **0** | Only hash links are legitimate: skip-to-content `#main` ×3 (`client-bits.tsx:42,64,336`), builder `#preview`, in-page anchors in privacy/terms/CRM/builder/site-preview — all have matching ids/sections. |
 | Fake (looks functional, does nothing / fakes success) | **0 found** | Demo template CTAs ("Book on WhatsApp", "Call us", nav items) render as non-clickable `<span>` in demo mode, real `wa.me`/`tel:` links only with real numbers (`site-preview.tsx:284-313,663-676`). Contact buttons hidden when settings empty. Google button hidden when unconfigured. |
 | Honest-disabled | 6 sites | Catalog Save ×2 (role, with copy), bulk-leads submit until selection (`bulk-leads.tsx:46`), builder Move up/down at list ends (`builder/[siteId]/page.tsx:242,248`), admin pagination Previous/Next as `aria-disabled` spans (`admin-controls.tsx:60,68`). Plus transient pending/busy disables (SubmitButton, Razorpay, passkey, mark-read) — all with pending labels. |
-| Works but misleading label | 3 | (1) "Choose {plan}" → login wall, not checkout (middleware). (2) "Pay ₹X" in test-payment mode (honest notice above, label unchanged). (3) "Reserve name … yourbusiness.louisagent.site" — reserves a DB row; the subdomain itself does not resolve/serve (live URL is `/site/…`). |
+| Works but misleading label | 3 | (1) "Choose {plan}" → login wall, not checkout (middleware). (2) "Pay ₹X" in test-payment mode (honest notice above, label unchanged). (3) "Reserve name … yourbusiness.agentluice.site" — reserves a DB row; the subdomain itself does not resolve/serve (live URL is `/site/…`). |
 | Unreachable code | 1 | Guest branch of checkout (`checkout/page.tsx:165-175`) — middleware redirects guests first. Either drop `/checkout` from the matcher or delete the branch; today it is tested by nobody and will rot. |
 
 Sample-site prices (₹499 haircut etc., `service-page.tsx:551`) are inside labelled sample
@@ -129,7 +129,7 @@ Rendered-head audit of 18 public routes (Playwright, 1440) + code:
 |---|---|
 | Unique title+description | Only `/`, `/plans`, `/templates`, `/templates/[slug]`, `/builder`, `/whatsapp`, `/social-media`, `/ads`, `/geo` have their own. **`/how-it-works`, `/faq`, `/contact`, `/trust`, `/privacy`, `/terms` (and login/signup/forgot) all inherit the homepage title + description** (`layout.tsx:12-13`) — 6 indexable pages with duplicate titles. Biggest SEO defect. |
 | Canonical | Only `/`, `/plans`, `/templates`, `/builder` set `alternates.canonical`. Service pages, template detail, and the 6 above have none. All canonicals point to `agentluice.vercel.app` (brand mismatch, §1). |
-| Open Graph / Twitter | Root OG+Twitter set (`layout.tsx:14-15`), OG image generated (`opengraph-image.tsx`, 1200×630, 200, 47 KB). **But `/plans`, `/templates`, `/builder` override `openGraph` without images and render with no `og:image`** — the file-convention image is dropped on override. Service pages inherit generic "Louis Agent" OG title instead of their own. |
+| Open Graph / Twitter | Root OG+Twitter set (`layout.tsx:14-15`), OG image generated (`opengraph-image.tsx`, 1200×630, 200, 47 KB). **But `/plans`, `/templates`, `/builder` override `openGraph` without images and render with no `og:image`** — the file-convention image is dropped on override. Service pages inherit generic "AgentLuice" OG title instead of their own. |
 | JSON-LD schema | **None anywhere** (0 `application/ld+json` on all 18 routes; no Organization/LocalBusiness/FAQPage/Product in code). FAQ page is a natural FAQPage candidate; plans a Product/Offer candidate — only once prices/legal identity are final, else schema would publish seed prices as fact. |
 | Sitemap | Works: 14 static + 8 template URLs from DB, `revalidate=3600`, DB-failure-safe (`sitemap.ts`). No `lastModified`. URLs on agentluice domain. |
 | Robots | Works: allow `/`, disallow dashboard/admin/checkout/login/signup/forgot/reset/verify/api (`robots.ts`). **No `Sitemap:` line** (Next `MetadataRoute.Robots` supports `sitemap` field — one-line fix). `/site/*` client sites are crawlable (probably intended). |
@@ -140,12 +140,12 @@ Rendered-head audit of 18 public routes (Playwright, 1440) + code:
 
 | Claim (where) | Sach / Jhooth | Evidence |
 |---|---|---|
-| "Louis Agent" product name | **Sach** in product; URL still agentluice | §1 grep; canonical/sitemap on vercel.app slug |
+| "AgentLuice" product name | **Sach** in product; URL still agentluice | §1 grep; canonical/sitemap on vercel.app slug |
 | "Choose a plan → checkout" | **Aadha sach** — guest hits login first, plan preserved | `middleware.ts` matcher; `checkout/page.tsx:167` unreachable |
 | "Pay ₹X, service activates immediately" | **Sach in test mode with honest notice; jhooth if read as real payment** | `checkout/page.tsx:87,163-172`; `pdf-actions.ts` test branch; notice + post-payment message both say no money charged |
 | "UPI, cards, net banking" | **Sach-labelled as future** when gateway off | `payment-marks.tsx:24-25` switches copy by `razorpayConfigured()` |
-| "Use a Louis Agent subdomain" / `x.louisagent.site` | **Jhooth as DNS; sach as reserved name + `/site/x` URL** | No host routing in middleware; `domain/page.tsx:74-76` admits `/site/` URL |
-| "Connect your own domain" (CNAME `sites.louisagent.site`) | **Unverified / likely jhooth** — TXT verification is real code, but nothing serves the domain after verification | `pdf-actions.ts:446-485` verifies TXT only; no host→site serving path found |
+| "Use a AgentLuice subdomain" / `x.agentluice.site` | **Jhooth as DNS; sach as reserved name + `/site/x` URL** | No host routing in middleware; `domain/page.tsx:74-76` admits `/site/` URL |
+| "Connect your own domain" (CNAME `sites.agentluice.site`) | **Unverified / likely jhooth** — TXT verification is real code, but nothing serves the domain after verification | `pdf-actions.ts:446-485` verifies TXT only; no host→site serving path found |
 | "Buy a domain, stays in your name" | **Sach-labelled** — request saved, team registers, no payment taken | `HONEST.domainBuy` (`status.ts:81-82`), `domain/page.tsx:99,110`, `pdf-actions.ts:421-432` |
 | "Start building — free to try", premium paid at publish | **Sach** | `templates/[slug]/page.tsx:226-227`; `buyTemplateAction` |
 | "Cancel any time, active till period end" | **Sach in code** | `cancelSubscriptionAction` (`pdf-actions.ts:259`), copy consistent plans/checkout/terms |
@@ -192,7 +192,7 @@ Live at audit end: homepage 152 KB HTML, TTFB-class timings 0.34–0.99 s per ro
 | Playwright responsive 18 routes × 390/393/1366/1440 (run 1, HEAD build) | **42/72 pass** (laptop 36/36; iPhone 6/36, single header root cause) |
 | Playwright re-run after in-flight header fix | Header overflow gone where CSS loaded; run polluted by concurrent rebuild — not a clean pass |
 | CTA enumeration | 201 links + 126 buttons + 94 forms; 0 dead, 0 fake, 6 honest-disabled sites |
-| Brand grep | Louis Agent ×66 user-visible; agentluice ×2 (URL fallback only) |
+| Brand grep | AgentLuice ×66 user-visible; agentluice ×2 (URL fallback only) |
 | SEO head audit | 18 routes; duplicate title on 6 indexable pages; og:image missing on 3; JSON-LD 0 |
 | Not run | Authenticated dashboard/admin responsive + journey click-through (audit-only, no seeding); Lighthouse/Core Web Vitals (live down); per-route bundle sizes (concurrent builds) |
 
@@ -202,9 +202,9 @@ Live at audit end: homepage 152 KB HTML, TTFB-class timings 0.34–0.99 s per ro
 2. Ship the in-flight mobile header fix; add 393/1366 to `responsive-check.mjs` and gate on it.
 3. Decide guest checkout: remove `/checkout` from middleware matcher (show summary, then
    signup) or delete the dead guest branch and relabel CTAs "Create account — {plan}".
-4. Domain truth: either implement host routing for `*.louisagent.site` + own domains, or
+4. Domain truth: either implement host routing for `*.agentluice.site` + own domains, or
    change marketing/dashboard copy to the `/site/…` reality and remove the CNAME instruction
-   until `sites.louisagent.site` exists.
+   until `sites.agentluice.site` exists.
 5. SEO quick wins: unique title/description for how-it-works/faq/contact/trust/privacy/terms;
    canonicals on service + template-detail pages; `og:image` on plans/templates/builder;
    `Sitemap:` line in robots; JSON-LD only after prices/legal identity are final.
@@ -260,7 +260,7 @@ unreachable). Demo-mode spans in `site-preview.tsx` are not links and are not co
 | `src/app/reset/[token]/page.tsx` | 0 | 1 | 1 | Change password |
 | `src/app/service-page.tsx` | 3 | 0 | 0 | Ask us first |
 | `src/app/signup/page.tsx` | 3 | 1 | 1 | Create account; terms; privacy policy; Log in |
-| `src/app/site/[subdomain]/page.tsx` | 2 | 0 | 0 | Log in to Louis Agent |
+| `src/app/site/[subdomain]/page.tsx` | 2 | 0 | 0 | Log in to AgentLuice |
 | `src/app/templates/[slug]/page.tsx` | 5 | 0 | 0 | All templates; Try it with your details; See Website plan pricing; Start building — free to try |
 | `src/app/templates/[slug]/preview-stage.tsx` | 0 | 1 | 0 |  |
 | `src/app/templates/[slug]/sticky-cta.tsx` | 2 | 0 | 0 | Plan pricing; Try it with your details |
@@ -275,10 +275,10 @@ unreachable). Demo-mode spans in `site-preview.tsx` are not links and are not co
 | `src/components/admin-nav.tsx` | 1 | 0 | 0 |  |
 | `src/components/auth-buttons.tsx` | 3 | 1 | 1 | Log out; Log in; Get started |
 | `src/components/buyer-trust.tsx` | 24 | 0 | 0 | Contact; Trust &amp; support; Customer support; Website Builder; Templates; Plans; WhatsApp; Social Media; Ads |
-| `src/components/client-bits.tsx` | 11 | 4 | 0 | Skip to content; L Louis Agent |
+| `src/components/client-bits.tsx` | 11 | 4 | 0 | Skip to content; L AgentLuice |
 | `src/components/contact-form.tsx` | 0 | 1 | 1 | Send inquiry |
 | `src/components/easy-login.tsx` | 1 | 5 | 0 | }}> Continue with Google; Remove; Unlink Google |
-| `src/components/mfa-bits.tsx` | 1 | 3 | 3 | Switch on two-factor; Add Louis Agent to authenticator |
+| `src/components/mfa-bits.tsx` | 1 | 3 | 3 | Switch on two-factor; Add AgentLuice to authenticator |
 | `src/components/palette.tsx` | 0 | 2 | 0 | window.dispatchEvent(new Event(PALETTE_EVENT))} |
 | `src/components/site-preview.tsx` | 6 | 0 | 0 |  |
 | `src/components/support-band.tsx` | 4 | 1 | 0 |  |

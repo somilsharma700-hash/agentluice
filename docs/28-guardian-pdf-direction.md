@@ -1,4 +1,4 @@
-# 28 — Guardian Audit: Corrected PDF Direction (Louis Agent)
+# 28 — Guardian Audit: Corrected PDF Direction (AgentLuice)
 
 Date: 18 December 2026. Role: Guardian (independent of builders). Analysis only — no code changed.
 Sources read: `~/AGENTS.md`, `~/workspace/your_files/agent-louis-quality-gates.md`,
@@ -158,7 +158,7 @@ Stop and report to the user (no silent retry; same failure twice = stop and diag
 
 ## 9. User decision batch (ask once, together, before build)
 
-1. Final name + spelling (Louis Agent vs AgentLuice) and domain to buy later.
+1. Final name + spelling (AgentLuice vs AgentLuice) and domain to buy later.
 2. First target customer (which local-business type) for the first slice.
 3. MVP slice: which plan(s) are real software end-to-end vs manual service vs inquiry/waitlist;
    define or drop GEO.

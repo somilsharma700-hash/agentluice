@@ -1,5 +1,5 @@
 # 30 — Reviews, Complaints & Mistakes to Avoid
-## Louis Agent Phase 1 — Workstream 2: Reviews & Mistakes
+## AgentLuice Phase 1 — Workstream 2: Reviews & Mistakes
 
 **Date researched:** 18 December 2026 (IST)  
 **Scope mapped to Phase 1:** Website / WhatsApp / Social Media / Ads plans (monthly/yearly), admin/team CRM for leads/orders/invoices, client dashboard (add subdomain / buy domain / connect own domain; purchased services = **Active**, others = **Upgrade**), template-first AI builder (basic + paid templates, fixed prompt suggestions).
@@ -27,7 +27,7 @@
 | **10Web** | Trustpilot **4.3 / 5**, 2,374 reviews (Nov 2026 summary); G2 **4.6/5, 167 reviews**; Capterra **3.8/5, 44 reviews** (Jul 2026 aggregation) | https://www.stork.ai/en/10web (prices checked 1 Nov 2026); https://noonwp.com/review/10web-review (Jul 2026, 2,627 reviews across 5 platforms) | Platform gap (G2 vs Capterra/Trustpilot negatives) = inconsistent experience, refund disputes recur even under a high headline score. |
 | **Framer** | Trustpilot **1.5 / 5**, 145 reviews as of 7 Oct 2026; **1.5/5, 149 reviews, 78% one-star** on 26 Oct 2026; **1.6, 141 reviews, 76% one-star** in Sep 2026 summary | https://freelancekit.io/en/reviews/framer ; https://ai-alternative.com/tool/framer ; https://saaskly.com/category/cms-website-builders/framer | Very small, uninvited, unhappy-skewed sample; Framer reportedly had not replied to negative reviews / not recently invited reviews in those summaries. G2 is reported far higher (~4.5 in one Jul 2026 review headline) — https://www.aiinsiders.net/tools/reviews/framer . Do not quote 1.5 as “the” quality score. |
 
-**Lesson from the table itself:** headline stars hide the story. Wix/Hostinger/GoDaddy can be 3.4–4.6 and still generate thousands of billing complaints. Durable/Framer/Base44 small samples swing wildly. Louis Agent must track *complaint themes and resolution*, not chase a star average.
+**Lesson from the table itself:** headline stars hide the story. Wix/Hostinger/GoDaddy can be 3.4–4.6 and still generate thousands of billing complaints. Durable/Framer/Base44 small samples swing wildly. AgentLuice must track *complaint themes and resolution*, not chase a star average.
 
 ---
 
@@ -70,7 +70,7 @@ Sources: https://madsalt.tech/blog/base44-review/ · https://www.eqlo.app/blog/b
 - Code export / GitHub sync start at Builder tier ($40/mo billed yearly in 2026 pricing summaries); exported code still talks to Base44 backend; yearly fees non-cancelable/non-refundable in billing docs summary; cannot self-switch yearly→monthly.
 - Trustpilot 2.7–2.9 (see table) “mostly over credits and billing” vs prototype praise.
 
-**Phase 1 relevance:** If Louis Agent meters AI (fixed prompts, regenerations, WhatsApp/Social/Ads generation), publish cost per action *before* click, show balance + burn rate, never charge credits for our bug/failed generation, and never gate basic data export behind a higher plan.
+**Phase 1 relevance:** If AgentLuice meters AI (fixed prompts, regenerations, WhatsApp/Social/Ads generation), publish cost per action *before* click, show balance + burn rate, never charge credits for our bug/failed generation, and never gate basic data export behind a higher plan.
 
 ### 2.5 Squarespace — premium design, support unreachable, domain/account access, renewals
 Sources: https://bestguide.com/review/squarespace/ · https://complaintcensus.com/company/squarespace.com · https://www.trustpilot.com/review/squarespace.com?search=AI · https://checkthat.ai/brands/squarespace/reviews
@@ -109,7 +109,7 @@ Sources: https://play.google.com/store/apps/details?id=com.biz2.nowfloats · htt
 - Product bugs in reviews: social updates not posting, mobile layout broken, slow/non-working app/site, irrelevant calls instead of customer calls.
 - Pricing opacity signal: category display ₹0/year with taxes extra vs app description plans from ₹5,770/year in sources above; premium call tools (virtual number/IVR) not in basic offer; free address is nowfloats.com subdomain, custom domain needs premium. Source: https://www.techbloat.com/software/boost360/ (read 8 Oct 2026)
 
-**Phase 1 relevance:** This is our home-market cautionary tale. Louis Agent selling Website+WhatsApp+Social+Ads bundles via sales/CRM will be judged on *delivery after payment*, in Hindi/English, on phone/WhatsApp — not on a demo. Every sales promise must be a trackable CRM deliverable with owner + date, or it must not be promised.
+**Phase 1 relevance:** This is our home-market cautionary tale. AgentLuice selling Website+WhatsApp+Social+Ads bundles via sales/CRM will be judged on *delivery after payment*, in Hindi/English, on phone/WhatsApp — not on a demo. Every sales promise must be a trackable CRM deliverable with owner + date, or it must not be promised.
 
 ### 2.9 10Web — refund guarantee that evaporates, credits, generic AI, portability illusion
 Sources: https://www.stork.ai/en/10web · https://noonwp.com/review/10web-review · https://wordpressaiwebsitebuilder.com/reviews/10web-ai-website-builder/ · https://www.marketingupgrade.pro/glossary/10web
@@ -142,11 +142,11 @@ Sources: https://freelancekit.io/en/reviews/framer · https://ai-alternative.com
 7. **AI quality / credit opacity** — generic same-look templates, invented testimonials/prices/phones, AI changes unasked parts, credits burn on fixes/loops, cost per action unpublished/changeable, credits expire/no rollover (Durable, Base44, 10Web, Framer, GoDaddy Airo).
 8. **Quality / performance** — editor lag/crashes, mobile layout bugs, social sync not posting, slow sites from theme/app bloat, features not delivered as sold (Boost360, Wix, Shopify apps/themes).
 9. **Account / money holds** — locked/banned accounts, payout reserves/holds with no date, store frozen while billing continues (Wix Payments, Squarespace, Shopify). Lower frequency, highest severity.
-10. **Sales overpromise** — convincing sale, weak delivery, “results take time”, irrelevant leads/calls (Boost360; also implicit in Ads/Social bundles everywhere). For Louis Agent Ads/Social/WhatsApp plans this is existential: never guarantee leads/sales/rankings.
+10. **Sales overpromise** — convincing sale, weak delivery, “results take time”, irrelevant leads/calls (Boost360; also implicit in Ads/Social bundles everywhere). For AgentLuice Ads/Social/WhatsApp plans this is existential: never guarantee leads/sales/rankings.
 
 ---
 
-## 4. AVOID-LIST for Louis Agent — mistake → our rule
+## 4. AVOID-LIST for AgentLuice — mistake → our rule
 
 > Each rule is a Phase 1 acceptance criterion. “We will be transparent” is not a rule. The rule must be testable in UI, invoice, CRM, or support SLA.
 
@@ -246,7 +246,7 @@ Sources: https://freelancekit.io/en/reviews/framer · https://ai-alternative.com
 
 Benchmark = best-in-class trust behaviour, not best headline rating: Hostinger/Durable show high Trustpilot can coexist with renewal/domain complaints; GoDaddy shows human phone support lifts ratings despite upsells; Boost360 shows India delivery failure kills bundle trust.
 
-| Dimension | Market best signal | Market worst signal | Louis Agent Phase 1 target | Score today* |
+| Dimension | Market best signal | Market worst signal | AgentLuice Phase 1 target | Score today* |
 |---|---|---|---|---|
 | Billing transparency | Renewal price shown beside plan (Hostinger summaries note this, yet shock persists) | Early/silent renewal, refund excluded (Wix) | Total + renewal + date everywhere; consent for rise | **Design target — unverified until checkout tested** |
 | Domain freedom | External domain connect widely available | Transfer delay/proof loops (Durable/Squarespace) | Client-owned, transfer-out SLA | **Target — needs registrar flow proof** |
@@ -255,7 +255,7 @@ Benchmark = best-in-class trust behaviour, not best headline rating: Hostinger/D
 | Support humanity | GoDaddy phone, Durable named-agent praise | Bot wall (Squarespace/Framer) | Human owner + SLA + CRM visibility | **Target — needs staffing/SLA decision** |
 | India delivery | — | Boost360 after-sales silence | Promise = CRM deliverable visible to client | **Target — core differentiator if kept** |
 
-\* No score /10 is claimed for Louis Agent here because Phase 1 checkout/domain/support flows were not live-tested in this research workstream. Scoring without evidence would repeat the exact fake-claim mistake this doc warns against. Score after §5 tests pass.
+\* No score /10 is claimed for AgentLuice here because Phase 1 checkout/domain/support flows were not live-tested in this research workstream. Scoring without evidence would repeat the exact fake-claim mistake this doc warns against. Score after §5 tests pass.
 
 **Next step to close gap:** implement §5 as QA checklist; Guardian blocks launch if any of rules 1–5, 7, 10, 13, 16, 19, 22–23 fail.
 

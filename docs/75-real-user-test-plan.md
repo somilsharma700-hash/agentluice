@@ -1,9 +1,9 @@
-# 75 — Agent Louis real-user test plan
+# 75 — AgentLuice real-user test plan
 
 Date prepared: 19 Dec 2026
 Status: **NOT RUN — no results yet. Nothing in this file is a finding.**
 Purpose: watch the owner (dry run only) and 2–3 real shopkeepers use
-Agent Louis on their own phones, without help or leading questions, and
+AgentLuice on their own phones, without help or leading questions, and
 decide from observed behaviour — not opinions, not code tests — whether
 the main flow is understandable enough for a small pilot.
 
@@ -29,7 +29,7 @@ Recruiting rules:
 
 - Real business owners who could plausibly buy this. Not staff, not
   family, not the person who built it, not someone already briefed on
-  Agent Louis.
+  AgentLuice.
 - At least one participant who mainly uses WhatsApp/Instagram and does
   not regularly use a laptop. If all three are tech-confident, say so in
   the report — the result does not cover the harder case.
@@ -251,7 +251,7 @@ as their site. Time cap: 5 min.
 > अपनी दुकान के नाम वाला पता चाहिए हो, तो आप यहाँ क्या करेंगे? उसमें
 > पैसे लगेंगे या नहीं — स्क्रीन देखकर बताइए।
 
-Watching: finds domain setup, distinguishes free Agent Louis link vs
+Watching: finds domain setup, distinguishes free AgentLuice link vs
 own domain, understands domain-in-your-name and any fee shown. Do not
 complete a real domain purchase. Time cap: 4 min.
 
@@ -380,7 +380,7 @@ Phone / browser: __________________    Network:  Wi-Fi / mobile data
 Site version (URL + deploy/date): ________________________________
 Facilitator: ______________   Observer: ______________
 Recording consent:  Yes / No        Test account card #: ____
-Prior exposure to Agent Louis:  none / some (describe): ___________
+Prior exposure to AgentLuice:  none / some (describe): ___________
 
 Task | Start–end | Time | Score (unaided/assisted/fail) | Assist (A1–A4)
      | Wrong turns (where) | Verbatim quote at confusion | Severity
@@ -395,7 +395,7 @@ T8   |           |      |                               |
 T9   |           |      |                               |
 
 Comprehension checks (participant's own words, verbatim):
-- What Agent Louis does / who it is for (T1):
+- What AgentLuice does / who it is for (T1):
 - Monthly vs yearly price they stated (T2):
 - Extra costs they noticed (T2):
 - Included vs premium template (T3):

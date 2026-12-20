@@ -196,7 +196,7 @@ Ek design system har screen par: ek colour family (white/blue B-system),
 ek type family, ek button shape system, ek spacing rhythm. Eyebrow
 filler, family se alag slab, pill-vs-square mix, AI slop (purple
 gradient, glowing orb, emoji icon, "unlock/supercharge") = FAIL.
-Customer template ke apne rang allowed hain, Agent Louis chrome ke nahi.
+Customer template ke apne rang allowed hain, AgentLuice chrome ke nahi.
 Checker contact sheet aankh se dekhega, sirf hex-count par pass nahi.
 
 ### 4.7 Responsive + tap gate
@@ -267,7 +267,7 @@ evidence na ho. Env var ka dawa bina live verify banned.
 | Checkout/Plans | QA, Product, Devil | Ek-sach copy; pending loop nahi; yearly renewal yearly hi rahe; price maths |
 | Builder | QA, User-eye | Draft save/autosave conflict; publish asal mein ho; dusri website bhi publish ho |
 | Speed/Performance | QA (numbers), Release | CWV number live par; skeleton soft-200 nahi banaye |
-| Copy/SEO/Brand | Guardian, Benchmark | Naam har jagah Agent Louis; fake claim 0; private pages noindex |
+| Copy/SEO/Brand | Guardian, Benchmark | Naam har jagah AgentLuice; fake claim 0; private pages noindex |
 | Database/Auth | Security, Release, QA | Permanent DB health proof; signup→logout→login→redeploy→login persistence |
 | Fix team (audit defects) | Independent QA, Devil | Har defect fixed vs verified alag; regression re-run |
 | Koi bhi team | Guardian + Devil | Scope, fake claim, generic/loophole — bina exception |

@@ -32,7 +32,7 @@ Overflow: none in report (scrollWidth = viewport all 36 captures).
   generically — signup verified working on fresh preview-seed DB
   (303 → /dashboard). Stale-DB failure mode noted for backend owner.
 - Brand/logo changed mid-run by brand team (gold-dot L); screenshots
-  span two logo states. Brand final = Agent Louis (11:01 IST) —
+  span two logo states. Brand final = AgentLuice (11:01 IST) —
   re-shoot after brand bundle lands.
 - Deploy/push: shared tree dirty (brand team, 100+ files) — solo
   deploy unsafe; fixes committed in dc276f4 bundle + dashboard fix

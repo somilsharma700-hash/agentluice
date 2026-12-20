@@ -21,7 +21,7 @@ best maanti hai?" — feeling nahi, saboot.
 - **Overall = sabse kamzor entity ka score**, flattering average nahi.
   Ek toota link/button us entity ko 6 par cap kar deta hai.
 - **Fake kuch bhi = automatic fail (≤5):** fake button, fake stat/review,
-  invented number, demo data ko asli kehna, purana naam (Agent Louis/Lewis)
+  invented number, demo data ko asli kehna, purana naam (AgentLuice/Lewis)
   kahin bhi user-visible.
 - **Evidence or it did not happen:** screenshot (390 + 1440), test
   pass/fail count, live URL + health version. Bina saboot "done" banned.

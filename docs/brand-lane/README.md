@@ -1,6 +1,6 @@
-# Brand Lane — Agent Louis logo directions (exploration only, NOT integrated)
+# Brand Lane — AgentLuice logo directions (exploration only, NOT integrated)
 
-Reference kept in all three: **Agent Louis**, gold **A + orbit + sparkle** on
+Reference kept in all three: **AgentLuice**, gold **A + orbit + sparkle** on
 dark green, tagline *Your AI Business Co-Founder*. No ® anywhere (not registered).
 Nothing here is in `src/`/`public/`; user judges, builder does not self-approve.
 

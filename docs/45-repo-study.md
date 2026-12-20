@@ -8,7 +8,7 @@ overhaul must show repo study evidence."
 overhaul working tree — plus docs 42 (design audit, 4.4/10), 44 (resource
 research, ≥8/10 pass line), 17 and 32 (earlier GitHub vetting); (2) screened
 15 candidate repos live via web search/fetch on 19 Dec 2026 for licence +
-recent activity; (3) mapped every surviving pattern to a named Louis Agent
+recent activity; (3) mapped every surviving pattern to a named AgentLuice
 screen and marked it **Adopted already** (present in the working tree,
 verified by grep census), **Next** (not yet present), or **Reject / pattern
 only**. Licence/activity figures are search-index snapshots dated Dec 2026,
@@ -128,7 +128,7 @@ with a sentence. It is a register, not yet a pipeline.
 
 | Repo | Licence | Activity | Pattern worth adopting | Maps to our screens | Status |
 |---|---|---|---|---|---|
-| [twentyhq/twenty](https://github.com/twentyhq/twenty) | **AGPL-3.0 + commercial licence on enterprise-marked files** | ~62k stars; last commit 18 Dec 2026; release twenty/v2.73.0 on 16 Dec 2026; weekly releases | Modern CRM grammar: records with linked relations (person↔company↔deal), table/board/calendar views of the *same* data, saved views, inline editing, activity timeline per record | `/admin/crm`: lead → client → orders linkage view; board view by lead status; per-lead activity timeline (inquiry, status changes, order, invoice) | **Pattern only — licence wall.** AGPL network copyleft + enterprise files: **no code, no components, no copied UI text** may enter Louis Agent. Concepts (views, timeline, relations) are free to reimplement in our own design |
+| [twentyhq/twenty](https://github.com/twentyhq/twenty) | **AGPL-3.0 + commercial licence on enterprise-marked files** | ~62k stars; last commit 18 Dec 2026; release twenty/v2.73.0 on 16 Dec 2026; weekly releases | Modern CRM grammar: records with linked relations (person↔company↔deal), table/board/calendar views of the *same* data, saved views, inline editing, activity timeline per record | `/admin/crm`: lead → client → orders linkage view; board view by lead status; per-lead activity timeline (inquiry, status changes, order, invoice) | **Pattern only — licence wall.** AGPL network copyleft + enterprise files: **no code, no components, no copied UI text** may enter AgentLuice. Concepts (views, timeline, relations) are free to reimplement in our own design |
 | [marmelab/atomic-crm](https://github.com/marmelab/atomic-crm) | MIT | ~1.4–1.5k stars; release v1.6.0 Sep 2026 (i18n, bulk tagging, CSV import, mobile improvements); React + shadcn/ui + Supabase | Small-team CRM scope discipline: contacts, deals kanban, tasks, notes, tags, CSV import — and nothing else. Mobile-usable CRM screens. Bulk tagging pattern | `/admin/crm` scope ceiling (resist Twenty-scale custom objects); lead tags (e.g. "salon", "Jaipur", "hot"); CSV import for lead lists; tasks already exist in our CRM actions — surface them as a task list, not row forms | **Next** (tags, CSV import, task list, kanban). **Reject** Supabase/shadcn-admin-kit layers; MIT means patterns *and* component structure may be adapted with notice kept, restyled to our tokens |
 
 **Department verdict:** Atomic CRM (MIT, right-sized) is the pattern source;

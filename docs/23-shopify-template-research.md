@@ -1,8 +1,8 @@
-# 23 — Shopify Theme Store Deep Research → Louis Agent Template Library Plan
+# 23 — Shopify Theme Store Deep Research → AgentLuice Template Library Plan
 
 **Date:** 18 December 2026  
 **Scope:** Research only. No code changes.  
-**Product context:** Louis Agent / AgentLuice strategy PDF (`~/workspace/your_files/AgentLuice_Strategy_Fixed.pdf`): monthly/yearly Website, WhatsApp, Social Media and Ads plans; Website delivered by AI builder — client picks a template first, builds with fixed prompt suggestions per template, ~9-minute target, connects domain, goes live. Basic templates included with plan; paid templates are premium designs “in the style of Shopify themes”, purchased separately with checkout. The PDF gives **no actual plan or template prices** — therefore every Louis Agent price in this doc is a labelled test hypothesis, not a final price.
+**Product context:** AgentLuice / AgentLuice strategy PDF (`~/workspace/your_files/AgentLuice_Strategy_Fixed.pdf`): monthly/yearly Website, WhatsApp, Social Media and Ads plans; Website delivered by AI builder — client picks a template first, builds with fixed prompt suggestions per template, ~9-minute target, connects domain, goes live. Basic templates included with plan; paid templates are premium designs “in the style of Shopify themes”, purchased separately with checkout. The PDF gives **no actual plan or template prices** — therefore every AgentLuice price in this doc is a labelled test hypothesis, not a final price.
 
 **Evidence rule (quality gates):** Facts below are tied to sources [S1]–[S12]. Anything not directly sourced is marked **UNVERIFIED** or **HYPOTHESIS / JUDGEMENT**. Secondary counts/prices are dated and must be re-checked before publishing any claim.
 
@@ -10,19 +10,19 @@
 
 ## 1. Executive verdict
 
-1. **Copy Shopify’s system, not its catalogue size.** Shopify’s strength is not “1,395 themes”; it is the combination of (a) industry + catalog-size + feature filters, (b) one theme sold as several style **presets**, each with its own demo store, (c) try-before-you-buy in the merchant’s own store, (d) sections/blocks editing without code, and (e) a strict quality/support bar for paid themes. Louis Agent should copy those five mechanics at Indian local-business scale.
+1. **Copy Shopify’s system, not its catalogue size.** Shopify’s strength is not “1,395 themes”; it is the combination of (a) industry + catalog-size + feature filters, (b) one theme sold as several style **presets**, each with its own demo store, (c) try-before-you-buy in the merchant’s own store, (d) sections/blocks editing without code, and (e) a strict quality/support bar for paid themes. AgentLuice should copy those five mechanics at Indian local-business scale.
 2. **Do not launch with dozens of unique templates.** Launch with **8 reusable design systems → 20 template listings: 12 included (basic) + 8 paid**. One included template for each of 12 priority categories, plus one paid premium variant for the 8 categories with the highest willingness-to-pay. This mirrors Shopify’s preset model: listings multiply without multiplying codebases.
-3. **Paid must mean visibly and functionally better, not just prettier.** On Shopify, paid themes earn money through merchandising/conversion features, more sections/presets, developer support and updates — not colour swaps. For Louis Agent, paid = richer sections (booking/menu/catalogue/lead modules), stronger art direction, more presets, priority template support and updates while the plan is active.
-4. **Pricing honesty is a feature.** Shopify: one-time theme fee, separate from subscription, one store, final sale, but try first. Wix: templates bundled into subscription. Envato: per-item licence + time-limited support. Louis Agent must state, on the template card itself: one-time or recurring, per business/website or not, what happens if the Website plan lapses, GST/tax treatment, refund/switch rule, and whether updates/support are included. Never say “lifetime” unless the site/template genuinely remains usable after cancellation.
+3. **Paid must mean visibly and functionally better, not just prettier.** On Shopify, paid themes earn money through merchandising/conversion features, more sections/presets, developer support and updates — not colour swaps. For AgentLuice, paid = richer sections (booking/menu/catalogue/lead modules), stronger art direction, more presets, priority template support and updates while the plan is active.
+4. **Pricing honesty is a feature.** Shopify: one-time theme fee, separate from subscription, one store, final sale, but try first. Wix: templates bundled into subscription. Envato: per-item licence + time-limited support. AgentLuice must state, on the template card itself: one-time or recurring, per business/website or not, what happens if the Website plan lapses, GST/tax treatment, refund/switch rule, and whether updates/support are included. Never say “lifetime” unless the site/template genuinely remains usable after cancellation.
 5. **Indian local-business translation:** the winning CTA is not “Add to cart” for most categories; it is **Call + WhatsApp + Book/Order/Enquire**, with Google Maps, timings, price/menu/service list, gallery and reviews up front. Templates must be mobile-first and demoed with realistic Indian business content (no lorem ipsum, no fake ratings presented as real).
 
 ---
 
 ## 2. Benchmark scorecard (Gate B)
 
-Benchmarks: **Shopify Theme Store** (paid-theme marketplace + preset/demo/try-before-buy system) and **Wix** (templates bundled in subscription, India pricing). Louis Agent current template library state was not in scope to audit here, so “current” is marked unknown rather than invented.
+Benchmarks: **Shopify Theme Store** (paid-theme marketplace + preset/demo/try-before-buy system) and **Wix** (templates bundled in subscription, India pricing). AgentLuice current template library state was not in scope to audit here, so “current” is marked unknown rather than invented.
 
-| Dimension | Shopify (benchmark) | Wix (benchmark) | Louis Agent target | Gap / next step |
+| Dimension | Shopify (benchmark) | Wix (benchmark) | AgentLuice target | Gap / next step |
 |---|---|---|---|---|
 | Catalogue organisation | Industry, catalog size, feature, price filters; sort by relevance/newest/price [S1] | 2,000+ templates by type/industry [S9] | Category + goal (bookings/orders/leads/catalogue) + included/paid filters | Behind — build filter model in §7 |
 | Free/included vs paid | 24 free (all Shopify-made); paid $100–$500 one-time [S1] | Templates included; paid plan unlocks domain/branding/payments [S9] | 12 included + 8 paid at launch | Behind — launch set in §6 |
@@ -43,7 +43,7 @@ Benchmarks: **Shopify Theme Store** (paid-theme marketplace + preset/demo/try-be
 
 - Shopify’s own blog (Nov 2026) says the Theme Store has **1,395 themes**, filterable by free/paid, industry, catalog size and features, sortable by relevance, newest, or price [S1].
 - **Important nuance:** each **preset** of a theme gets its own listing page and demo store [S2]. Secondary counts therefore report far fewer unique themes than listings — e.g. ~329–360 unique themes behind ~1,371–1,395 listings, counted late Nov 2026 [S6][S7]. **UNVERIFIED as an official Shopify figure** (Shopify does not publish a unique-theme count in the sources checked), but the preset-listing mechanism itself is official [S2].
-- **Lesson for Louis Agent:** never market a listing count inflated by presets as “20 unique designs” if they come from 8 systems. Say “20 templates” only if each is a genuinely distinct, demoed starting point; internally track systems vs presets so quality work is not duplicated.
+- **Lesson for AgentLuice:** never market a listing count inflated by presets as “20 unique designs” if they come from 8 systems. Say “20 templates” only if each is a genuinely distinct, demoed starting point; internally track systems vs presets so quality work is not duplicated.
 
 ### 3.2 Categorisation: industry × catalog size × features
 
@@ -59,7 +59,7 @@ Benchmarks: **Shopify Theme Store** (paid-theme marketplace + preset/demo/try-be
 - **Cart & checkout:** cart notes, gift wrapping, in-store pickup, quick buy, slide-out cart, sticky cart.
 - **Product discovery:** back-to-top, breadcrumbs, collection navigation, enhanced/predictive search, infinite scroll, mega menu, product filtering/sorting, sticky header; recently viewed, recommended products.
 
-**Translation:** Louis Agent needs the same three-axis filter logic, but with local-business axes (§7.1): business category × business goal × must-have modules (booking, menu, catalogue, price list, gallery, Maps, WhatsApp ordering…).
+**Translation:** AgentLuice needs the same three-axis filter logic, but with local-business axes (§7.1): business category × business goal × must-have modules (booking, menu, catalogue, price list, gallery, Maps, WhatsApp ordering…).
 
 ### 3.3 Free vs paid split and pricing model
 
@@ -72,7 +72,7 @@ Benchmarks: **Shopify Theme Store** (paid-theme marketplace + preset/demo/try-be
 
 - A Theme Store purchase is **licensed exclusively to the store where the purchase was made**; Theme Store themes cannot legally be bought elsewhere; unlicensed themes get no support/updates and can trigger account restrictions/locks [S5 — licensing page, via search result; re-verify exact wording before quoting in legal copy].
 - Additional storefronts need separate licences [S1]. Transfer to another store is narrow: same account owner, closing the original store, which then cannot reopen [S5]. Plus/expansion stores each need their own licence [S5].
-- **Translation:** Louis Agent paid template = licence for **one business website**. A second location/brand = second licence (or a clearly priced multi-location add-on). Decide transfer rules before selling (business sold, domain changed, plan reactivated) — see §7.3.
+- **Translation:** AgentLuice paid template = licence for **one business website**. A second location/brand = second licence (or a clearly priced multi-location add-on). Decide transfer rules before selling (business sold, domain changed, plan reactivated) — see §7.3.
 
 ### 3.5 Presets and demo stores
 
@@ -86,7 +86,7 @@ Benchmarks: **Shopify Theme Store** (paid-theme marketplace + preset/demo/try-be
 - Page layout = **sections** (large areas: slideshow, newsletter, product grid, FAQ…) containing **blocks** (headings, images, buttons, slides, FAQ items…). Merchants add, rearrange and customise without code; availability depends on theme/version [S1]. Only one theme is published at a time; others sit as drafts [S1].
 - Theme Store themes must support sections on all JSON templates (except customer accounts, gift card, checkout) and a mandatory feature set (faceted filtering, predictive search, multi-level menus, newsletter, related/complementary products, rich media, country/language selectors where applicable, etc.) [S3].
 - **Uniqueness rule:** a theme must be fundamentally different from others — not achievable by colour/typography/spacing swaps or adding a few sections to another theme [S3]. Cosmetic clones are rejected.
-- **Translation:** Louis Agent’s fixed prompt suggestions should map to sections/blocks exactly like this: each template declares its section list; each prompt edits one section/block group (“Change hero headline”, “Add 3 services with prices”, “Add WhatsApp booking button”). That keeps the ~9-minute promise credible: the AI fills a known structure instead of inventing a layout per prompt.
+- **Translation:** AgentLuice’s fixed prompt suggestions should map to sections/blocks exactly like this: each template declares its section list; each prompt edits one section/block group (“Change hero headline”, “Add 3 services with prices”, “Add WhatsApp booking button”). That keeps the ~9-minute promise credible: the AI fills a known structure instead of inventing a layout per prompt.
 
 ### 3.7 What makes premium themes worth paying for
 
@@ -99,7 +99,7 @@ From official feature tags, review criteria and example listings [S1][S2][S3], p
 
 Secondary comparisons claim free themes ship ~15–20 section types / 2–4 presets vs paid ~35–50+ sections / 5–15+ presets [S12]. **UNVERIFIED** — do not quote these numbers; the directional point (paid = materially more sections/presets/features) is consistent with official feature tagging.
 
-**Anti-lesson:** if Louis Agent’s paid template is only a colour/font variant of a basic one, it fails Shopify’s uniqueness test in spirit and will feel like a paywall trick. Paid templates need extra modules + distinct art direction (§6.3).
+**Anti-lesson:** if AgentLuice’s paid template is only a colour/font variant of a basic one, it fails Shopify’s uniqueness test in spirit and will feel like a paywall trick. Paid templates need extra modules + distinct art direction (§6.3).
 
 ### 3.8 Updates and support expectations
 
@@ -107,13 +107,13 @@ Secondary comparisons claim free themes ship ~15–20 section types / 2–4 pres
 - Developers are required to provide **ongoing updates** to remain on the Theme Store; updates carry version numbers + release notes, are reviewed, and are spaced (minimum ~4 weeks between updates; new themes may update every 2 weeks for the first 2 months) to avoid update fatigue [S3, via search result — re-verify before contractual use].
 - Free Shopify themes: Shopify Support may help with certain predefined customisations; Basic+ includes up to 60 minutes of free design support in 15-minute increments; Shopify does not write custom code [S5, via search result].
 - Updates for licensed Theme Store themes are added without repurchasing; editor settings carry over; unlicensed/outside-store themes are not eligible (secondary summary [S11], consistent with [S5]).
-- **Translation:** every Louis Agent template card should show: version, last updated date, “updates included while Website plan is active” (or whatever policy is chosen), support channel + response-time promise, and a changelog. Support cost must be priced into paid templates, as Shopify explicitly tells developers to do [S2].
+- **Translation:** every AgentLuice template card should show: version, last updated date, “updates included while Website plan is active” (or whatever policy is chosen), support channel + response-time promise, and a changelog. Support cost must be priced into paid templates, as Shopify explicitly tells developers to do [S2].
 
 ### 3.9 Preview / try-before-buy UX
 
 - **View demo** on the listing → live demo store; desktop/mobile icons toggle layouts; Shopify advises browsing a collection and product page on both sizes [S1].
 - **Try theme** installs the paid theme as a draft/trial in the merchant’s own store: preview with **their own products, brand colours and style**, customise in the editor, changes are saved if they purchase; up to **19 paid themes** can be previewed for comparison; purchase is required before publishing; paid themes are non-refundable, so trying first is the safeguard [S4].
-- **Translation:** this is the single most copyable UX idea — “Preview with my business” (name, logo/colours, services, photos) before checkout, then pay only to publish on the domain. It de-risks a final-sale policy and fits Louis Agent’s 9-minute builder: preview generation *is* the trial.
+- **Translation:** this is the single most copyable UX idea — “Preview with my business” (name, logo/colours, services, photos) before checkout, then pay only to publish on the domain. It de-risks a final-sale policy and fits AgentLuice’s 9-minute builder: preview generation *is* the trial.
 
 ---
 
@@ -128,7 +128,7 @@ Secondary comparisons claim free themes ship ~15–20 section types / 2–4 pres
 
 **UNVERIFIED items in this table:** Envato figures/terms are from secondary summaries [S12]; Wix India INR pricing is secondary [S8]. Re-check official pages before using any competitor number in public marketing.
 
-**Louis Agent honesty checklist (apply to every template card + checkout):**
+**AgentLuice honesty checklist (apply to every template card + checkout):**
 - [ ] “Included with Website plan” vs “₹X one-time” — never “free” for included templates if a paid plan is required to publish on own domain.
 - [ ] One-time vs recurring, in words, next to the number. GST included or extra, in words.
 - [ ] Licence scope: one business website; second location/brand rule.
@@ -144,7 +144,7 @@ Secondary comparisons claim free themes ship ~15–20 section types / 2–4 pres
 
 ### 5.1 Prioritisation method (judgement, not statistics)
 
-No reliable category-level demand statistics were verified in this research, so prioritisation below is **reasoned judgement** scored qualitatively on three criteria. It must be validated with Louis Agent’s own lead/client data and owner interviews (§10) before being treated as fact.
+No reliable category-level demand statistics were verified in this research, so prioritisation below is **reasoned judgement** scored qualitatively on three criteria. It must be validated with AgentLuice’s own lead/client data and owner interviews (§10) before being treated as fact.
 
 - **Demand:** how often such businesses need a website + WhatsApp/social/ads bundle; how search/Maps/Instagram-driven their customers are.
 - **Willingness to pay (WTP) for a premium template:** ticket size, visual/brand importance, competition intensity.
@@ -155,7 +155,7 @@ Supporting context (directional only): conversational commerce research summaris
 ### 5.2 Priority tiers
 
 **P0 — launch first (high demand × reusable × clear website job):**
-1. **Salon / spa / beauty** — visual, price-list + gallery + booking driven; highly competitive locally; strong Instagram→WhatsApp flow. (Also Louis Agent’s known client context: Black Scissor Spa — internal context, not market proof.)
+1. **Salon / spa / beauty** — visual, price-list + gallery + booking driven; highly competitive locally; strong Instagram→WhatsApp flow. (Also AgentLuice’s known client context: Black Scissor Spa — internal context, not market proof.)
 2. **Restaurant / café / cloud kitchen** — menu, gallery, timings, location, order/reserve CTA; frequent offer/menu updates = retention.
 3. **Clinic / dental / physio / diagnostics** — trust, doctor profiles, treatments, appointment CTA; higher ticket → better WTP; compliance-sensitive content (no guaranteed-cure claims).
 4. **Coaching / institute / classes** — courses, batches, results, enquiry/lead form; seasonal admissions = ads synergy.
@@ -257,7 +257,7 @@ Shopify lesson: short theme name + ≤70-character tagline describing purpose/st
 
 ## 7. Filters, pricing presentation and licence policy
 
-### 7.1 Template library filters (Louis Agent axes)
+### 7.1 Template library filters (AgentLuice axes)
 
 - **Business category** (12 launch categories, §5.2)
 - **Goal:** Get bookings / Get orders / Get enquiries-leads / Show catalogue / Build trust
@@ -269,7 +269,7 @@ Shopify lesson: short theme name + ≤70-character tagline describing purpose/st
 
 ### 7.2 Pricing — test hypotheses only (no final prices)
 
-Anchors (sourced): Shopify paid themes $100–$500 one-time [S1]; Wix India plans reported ₹250–₹1,800/month billed yearly [S8, secondary]; Shopify India Basic reported ₹1,499/month billed yearly [S10, secondary]. Louis Agent plan prices are **not in the strategy PDF**, so absolute template prices below are **HYPOTHESES to test**, expressed also as a multiple of the (future) monthly Website plan price so they survive plan pricing decisions.
+Anchors (sourced): Shopify paid themes $100–$500 one-time [S1]; Wix India plans reported ₹250–₹1,800/month billed yearly [S8, secondary]; Shopify India Basic reported ₹1,499/month billed yearly [S10, secondary]. AgentLuice plan prices are **not in the strategy PDF**, so absolute template prices below are **HYPOTHESES to test**, expressed also as a multiple of the (future) monthly Website plan price so they survive plan pricing decisions.
 
 | Tier | Test range (one-time, per business website) | Anchor logic | Applies to |
 |---|---|---|---|
@@ -290,9 +290,9 @@ Rules:
 Recommended defaults (**policy proposals, need owner/legal confirmation**):
 1. **Licence:** one paid template = one business website. Second location/brand = second licence or priced multi-location add-on. Domain change for same business = free transfer. Business sale = transfer with written request.
 2. **Plan lapse:** template licence is retained for that business, but the live site/hosting/builder require an active Website plan; on reactivation the purchased template is restored without repurchase. Wording must not say “lifetime website” — only “one-time template fee; no repeat template charge on reactivation” if that is truly honoured.
-3. **Try before buy + refund:** full preview with client’s own details before checkout (§8); after purchase, final sale **except** defect/duplicate charge, plus a 7-day one-time switch credit to another paid template (more generous than Shopify’s final-sale [S1], justified because Louis Agent also sells the ongoing plan relationship). **HYPOTHESIS** — measure abuse/support load.
+3. **Try before buy + refund:** full preview with client’s own details before checkout (§8); after purchase, final sale **except** defect/duplicate charge, plus a 7-day one-time switch credit to another paid template (more generous than Shopify’s final-sale [S1], justified because AgentLuice also sells the ongoing plan relationship). **HYPOTHESIS** — measure abuse/support load.
 4. **Updates:** template updates (bug fixes, section improvements, compatibility) included while Website plan is active; version + changelog on listing; updates applied to a draft/preview first, never silently breaking the live site (Shopify update lesson [S3][S11]).
-5. **Support:** template help (setup, sections, prompts) with a stated response-time promise (Shopify requires developer reply within 2 business days [S3]; Louis Agent should promise only what staffing can meet — e.g. 1 business day as a **target to validate**, not a claim). Custom design/code, content writing and photography are separate paid services, stated up front.
+5. **Support:** template help (setup, sections, prompts) with a stated response-time promise (Shopify requires developer reply within 2 business days [S3]; AgentLuice should promise only what staffing can meet — e.g. 1 business day as a **target to validate**, not a claim). Custom design/code, content writing and photography are separate paid services, stated up front.
 6. **Content/IP:** demo photos/text are samples, not licensed to the client unless explicitly stated; client must own/have rights to uploaded photos, logos, reviews and claims.
 
 ---
@@ -316,7 +316,7 @@ Adapted from Shopify review criteria [S1][S3]; a template (basic or paid) does n
 
 - [ ] Distinct art direction; not a colour/font clone of another listing (uniqueness rule [S3])
 - [ ] Mobile-first: hero CTA, Call/WhatsApp bar, price/menu readable without zoom; tested on a low-end Android viewport
-- [ ] Performance/accessibility: Lighthouse targets set internally (Shopify floor is 60 performance / 90 accessibility [S3]; Louis Agent should target higher — **internal target to set and measure**, not a public claim until measured)
+- [ ] Performance/accessibility: Lighthouse targets set internally (Shopify floor is 60 performance / 90 accessibility [S3]; AgentLuice should target higher — **internal target to set and measure**, not a public claim until measured)
 - [ ] All core sections (§6.3) present, hideable, and prompt-editable; empty sections hide gracefully (no blank gaps)
 - [ ] Demo store realistic, original copy, no lorem ipsum, demo reviews/results labelled, demo photos licensed for demo use
 - [ ] WhatsApp/call/Maps/lead-form links work; prefilled WhatsApp message correct per category
@@ -361,4 +361,4 @@ Adapted from Shopify review criteria [S1][S3]; a template (basic or paid) does n
 - **[S12]** Secondary marketplace comparisons (Nov–Dec 2026) — Envato ThemeForest per-item licence + 6-month support, Elements subscription; free-vs-paid section/preset counts. https://teczpert.com/envato-elements-vs-envato-market-2026/ ; https://debutify.com/blog/where-to-buy-shopify-themes-2026
 - **[S13]** Bain & Company + Meta, “Win with Conversations” (May 2024), secondary summary — WhatsApp Business usage, small businesses selling online. https://loom.fast/whitepaper/bain-meta-win-with-conversations
 
-**Unverified / do-not-publish list:** unique Shopify theme count; $320 median/mode as official; free-vs-paid section/preset counts; Envato exact terms/prices; Wix India INR and Shopify India INR prices (secondary, dated — re-check official pages); all Louis Agent template prices (§7.2 hypotheses); category demand/WTP rankings (§5 judgement); 9-minute completion rate (strategy target, unmeasured).
+**Unverified / do-not-publish list:** unique Shopify theme count; $320 median/mode as official; free-vs-paid section/preset counts; Envato exact terms/prices; Wix India INR and Shopify India INR prices (secondary, dated — re-check official pages); all AgentLuice template prices (§7.2 hypotheses); category demand/WTP rankings (§5 judgement); 9-minute completion rate (strategy target, unmeasured).

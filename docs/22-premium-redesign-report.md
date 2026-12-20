@@ -1,4 +1,4 @@
-# Louis Agent — Premium Redesign + Admin + Deep Audit Report
+# AgentLuice — Premium Redesign + Admin + Deep Audit Report
 Date: 18 Dec 2026 (night). Live: https://agentluice.vercel.app (deployment dpl_BF7eecbQYTdKMfpQZ2nR1k1UdF9i, READY, production alias verified; live smoke 7/7).
 GitHub: one batched snapshot push to somilsharma700-hash/agentluice main, commit 7c86ea3b1b39f86b0490c4ffb1810ee8664ae376 (binary preview-seed.db excluded; build generates it). Local commit 6c06577.
 Approval cards: 1 batch (GitHub push approved once; Vercel deploy one call). No per-file cards.
@@ -8,7 +8,7 @@ Approval cards: 1 batch (GitHub push approved once; Vercel deploy one call). No 
 - Team A Research: domain deconstruction+mapping (docs/15), competitor design benchmark (docs/16), GitHub references (docs/17), current-UI audit.
 - Team B Frontend/design: premium English redesign, design system, libraries.
 - Team C Backend+Admin: admin control centre, metrics, feedback, print export, onboarding, trust.
-- Fix-batch builder: security criticals, rebrand Louis Agent, devil fix-now items.
+- Fix-batch builder: security criticals, rebrand AgentLuice, devil fix-now items.
 - Independent QA checker (docs/18): PASS 8/10 pre-fix, smoke 6/6 flow 48/48 + own journey.
 - Independent Security checker (docs/19): 3 criticals found, all fixed in fix batch.
 - Devil's Advocate + Product checker (docs/20): 14 objections, each answered with strongest honest answer + product change + residual risk.
@@ -18,7 +18,7 @@ Approval cards: 1 batch (GitHub push approved once; Vercel deploy one call). No 
 - Long-term: AI voice agents + complete business/e-commerce OS for local businesses, owner-owned, trustworthy monthly. Phase 1 wedge: idea -> consultant conversation -> decision-ready brief; brief becomes seed record + trust proof. Drift traps named: builder relapse, score machine, generic chat, vertical lock-in, test-mode-as-live, premium emptiness.
 - Domain: four buyer jobs (gut-check, document, structured thinking, launch assets); real consultant = discovery before advice; decision-grade brief = 12 parts; AI hallucinates most on market size/competition/unit economics — honest Unknown is a feature.
 - Mapping: 18 rows domain->feature->data->AI behaviour->benchmark->audit->gap/risk + 50-mistakes numbers. Unoccupied position: persistent evidence-labelled conversation + sufficiency gate + versioned editable brief. Nobody fetched does this.
-- Locked decisions built in: name Louis Agent; pure professional English; broad segment, one sharp promise "Turn a business idea or growth plan into a clear, decision-ready brief."; category examples (new business, existing shop growth, e-commerce, service).
+- Locked decisions built in: name AgentLuice; pure professional English; broad segment, one sharp promise "Turn a business idea or growth plan into a clear, decision-ready brief."; category examples (new business, existing shop growth, e-commerce, service).
 
 ## Competitors + what we learned (docs/16, sourced, unverified marked)
 Verified real: IdeaBuddy, ValidatorAI, DimeADozen, FounderPal (adjacent), LivePlan, Upmetrics, IdeaProof. Learn: IdeaProof deliverable-led hero + published formula honesty; DimeADozen "what it isn't" + receipts; form-as-hero, account after value. Avoid: purple gradients/glass/orbs/emoji/avatar proof, discount theatre, score/accuracy theatre, credit-math, generic "AI-powered all-in-one". Premium grammar: Linear/Stripe/Mercury (one accent, hairlines, light display type, one message per section) without copying their violet/gradients.
@@ -39,7 +39,7 @@ Libraries added (verified versions): clsx 2.1.1, tailwind-merge 3.7.3, class-var
 
 ## Test evidence
 - Lead re-run post-fix: tsc clean, production build pass (19 routes, no /pricing), smoke 7/7, flow 60/60 (journey, isolation 404s, injection refusal, gate incl junk facts, brief v1->v2->restore v3, export/print share-safe, feedback, next-test loop, admin metrics/search/feedback, purpose-grant + direct-URL bypass blocked, cap blocks, config rollback, audit).
-- Live: deployment READY, aliases agentluice.vercel.app + agentluice-somil6.vercel.app, home fetched live (Louis Agent promise, sample brief, test-mode notice), live smoke 7/7.
+- Live: deployment READY, aliases agentluice.vercel.app + agentluice-somil6.vercel.app, home fetched live (AgentLuice promise, sample brief, test-mode notice), live smoke 7/7.
 - Screenshots: BLOCKER honestly — no headless browser available in this environment (no chromium/playwright/puppeteer; meta-chromium refuses). Visual/responsive screenshot QA still pending via user's browser.
 
 ## Benchmark scorecard

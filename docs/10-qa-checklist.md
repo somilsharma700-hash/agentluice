@@ -1,4 +1,4 @@
-# 10 — QA Checklist (Louis Agent, Phase 1)
+# 10 — QA Checklist (AgentLuice, Phase 1)
 
 Manual acceptance checklist for the Build Lead / QA after integration.
 Automated part first, then manual flows. Login/signup are Next.js server
@@ -17,7 +17,7 @@ the smoke script deliberately does not drive them via curl.
       `/login` when logged out, unknown route = 404, `<form>` on `/contact`.
 - [ ] Seeded accounts work:
   - Admin: seeded via `ADMIN_SEED_PASSWORD` or a generated password in the credentials file outside the repo (see README). No published admin password.
-  - Client: `demo@louisagent.in` / `[REDACTED-CREDENTIAL]` (role CLIENT, Website active)
+  - Client: `demo@agentluice.in` / `[REDACTED-CREDENTIAL]` (role CLIENT, Website active)
 - [ ] Test in a private/incognito window for "logged out" and public-site
       checks, so a stale session cannot hide a bug.
 - [ ] Any FAIL in smoke, or any **blocker** item below failing = do not ship;

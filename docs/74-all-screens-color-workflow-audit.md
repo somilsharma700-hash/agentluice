@@ -21,8 +21,8 @@ logic, smoothness/transitions, colour grading / AI slop, every screen
 - Plans: 5.2rem headline + 5rem price numeral dwarfed every other page;
   italic blue "You choose." Both normalised to the type system.
   "Build your counter / Add to counter" → "Choose your services / Add service".
-- Auth (login/signup/forgot/reset): panels said "Louis Agent" while footer
-  said "Agent Louis" — fixed. Pill inputs → rounded-xl like every button.
+- Auth (login/signup/forgot/reset): panels said "AgentLuice" while footer
+  said "AgentLuice" — fixed. Pill inputs → rounded-xl like every button.
 - Buttons: pill vs rounded-xl vs rounded-md for the same action — primary
   buttons unified to rounded-xl. Green-tinted shadows
   rgba(12,90,76)/rgba(22,33,28) → blue/slate in 13 files.
@@ -31,7 +31,7 @@ logic, smoothness/transitions, colour grading / AI slop, every screen
 - Dashboard: "Register · This month" → "This month"; date no longer wraps.
 - Italic accent words removed on plans/terms/privacy/how-it-works/trust;
   contact/not-found ornaments normalised.
-- Seed admin name "Louis Agent Admin" → "Agent Louis Admin".
+- Seed admin name "AgentLuice Admin" → "AgentLuice Admin".
 
 ## Smoothness / transitions
 
@@ -64,7 +64,7 @@ logic, smoothness/transitions, colour grading / AI slop, every screen
   except amber warning / red error semantics. Rename is debt, not visual.
 - Home uses hardcoded hex duplicating tokens (~55 classes).
 - Social Media service hero is a dark slab unlike other service pages;
-  DB copy still contains "Louis Agent" in some plan deliverables
+  DB copy still contains "AgentLuice" in some plan deliverables
   (home rewrites it at render; checkout shows it raw).
 - Admin screens not re-screenshotted this round (no admin credentials in
   env); colour/type fixes apply via shared tokens/components.

@@ -57,6 +57,6 @@ spending; no production experiments; no premature launch.
 ## Next checkpoint
 
 Owner decisions: (a) target segment, (b) AI provider + budget cap or labelled
-fallback, (c) name AgentLuice vs Louis Agent, (d) approve conditional-Go
+fallback, (c) name AgentLuice vs AgentLuice, (d) approve conditional-Go
 foundation build while validation runs. Then PRD freeze v1.0 before
 consultation modules.

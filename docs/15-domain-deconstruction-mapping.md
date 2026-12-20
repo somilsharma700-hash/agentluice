@@ -1,4 +1,4 @@
-# 15 — Domain Deconstruction & Mapping: Agent Louis Phase 1
+# 15 — Domain Deconstruction & Mapping: AgentLuice Phase 1
 
 Date: 18 December 2026. Purpose: before any premium redesign, deconstruct (1) what the
 user actually intends, (2) the domain Phase 1 operates in, and (3) map every domain
@@ -130,7 +130,7 @@ are named:
 | First segment (new founder vs expanding owner vs student/creator) | Unknown — user decision pending |
 | Willingness to pay, price point, free pilot vs paid from start | Unknown — user decision pending |
 | AI provider and monthly budget cap | Unknown — user decision pending |
-| Final name: AgentLuice vs Louis Agent | Unknown — user decision pending |
+| Final name: AgentLuice vs AgentLuice | Unknown — user decision pending |
 
 ---
 
@@ -475,6 +475,6 @@ implications:
 
 1. First segment; free pilot vs paid; price. (Blocks hero pricing + onboarding copy.)
 2. AI provider + monthly budget + per-user caps. (Blocks rows 2, 10, 15 going live.)
-3. Final name: AgentLuice vs Louis Agent. (Blocks all brand copy.)
+3. Final name: AgentLuice vs AgentLuice. (Blocks all brand copy.)
 4. Validation evidence: 15 problem interviews, 5 concierge consultations, kill
    criteria (doc 14). (Blocks launch claims regardless of design quality.)

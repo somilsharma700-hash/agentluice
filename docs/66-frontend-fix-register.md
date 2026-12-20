@@ -38,7 +38,7 @@ built app (responsive checker / tsc / build / grep). A row is only
 
 ## Also fixed under docs/65 gates (§7 published site)
 
-- "Published with Louis Agent" footer removed from customer sites
+- "Published with AgentLuice" footer removed from customer sites
   (zero platform chrome); OG title/description now from business data.
 
 ## Known limits (honest)

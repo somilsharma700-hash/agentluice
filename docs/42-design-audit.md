@@ -1,4 +1,4 @@
-# 42 — Independent Design Audit: Louis Agent (why it looks generic)
+# 42 — Independent Design Audit: AgentLuice (why it looks generic)
 
 **Auditor stance:** independent; did not build this. **Date:** 19 Dec 2026 (night).
 **User verdict being tested:** "frontend very generic / low quality; wants

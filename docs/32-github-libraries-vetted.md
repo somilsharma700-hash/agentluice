@@ -1,6 +1,6 @@
 # 32 — GitHub Skills / Libraries: Vetted Install List (Workstream 4)
 
-**Product:** Louis Agent Phase 1 (PDF scope: marketing site, plans/checkout,
+**Product:** AgentLuice Phase 1 (PDF scope: marketing site, plans/checkout,
 template builder + preview, domain setup, client dashboard, admin/team CRM
 with leads/orders/invoices, support)
 **Date checked:** 18 December 2026
@@ -207,7 +207,7 @@ These are agent-side playbooks — they do not add app dependencies:
 - No Muse skill was found for Next.js/shadcn, Razorpay, or promptfoo
   (skill search, 18 Dec 2026) — those rely on vendor docs + spikes.
   `business_finance`/`business_brief` skills are for the user's own
-  business operations, not Louis Agent product code.
+  business operations, not AgentLuice product code.
 
 ## 11. Spike protocol (before any install merges)
 

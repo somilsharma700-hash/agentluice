@@ -43,7 +43,7 @@ timed; the system side is not the bottleneck.
 
 ## Admin login code-path audit (no secret handled)
 - Build runs `prisma/seed.ts` on every deploy (prepare-db, Postgres).
-- Admin email: `ADMIN_SEED_EMAIL` or default `admin@louisagent.in`.
+- Admin email: `ADMIN_SEED_EMAIL` or default `admin@agentluice.in`.
 - If admin row was created by an earlier seed without
   `ADMIN_SEED_PASSWORD`, its password is random and unknown (the
   credentials-file write cannot persist on Vercel).

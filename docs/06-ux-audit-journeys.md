@@ -1,7 +1,7 @@
-# Louis Agent Phase 1 — UX Research, Design Audit & Journeys
+# AgentLuice Phase 1 — UX Research, Design Audit & Journeys
 
 **Role:** UX Researcher + Design Auditor · **Status:** Pre-build audit — NO CODING in this document
-**Product name (locked by owner):** **Louis Agent** — the PDF says "AgentLuice"; every screen, logo, invoice and subdomain example must be renamed before build. Do not ship mixed names.
+**Product name (locked by owner):** **AgentLuice** — the PDF says "AgentLuice"; every screen, logo, invoice and subdomain example must be renamed before build. Do not ship mixed names.
 **Sources audited:** `AgentLuice_Strategy__1_.pdf.pdf` (3 pages), `01-architecture-loopholes-qa.md`, `02-frontend-design-system.md` (the design spec under audit), `03-backend-data-security.md`.
 **Scope lock:** Phase 1 only — marketing site, Website/WhatsApp/Social Media/Ads monthly+yearly plans, template-first website builder with fixed prompt suggestions (~9-minute target), free/paid templates, client dashboard (Active/Upgrade, domain options), admin/team CRM (inquiries, orders, invoices, delivery). No voice agent, inventory, copilot, repeat orders.
 
@@ -27,7 +27,7 @@ Fix those five and doc 02 is buildable. The rest of this document is the detail.
 
 | # | Strength | Why it matters for this user |
 |---|---|---|
-| S1 | **One identity idea** (bahi-khata) driving colour, type, status, pricing shape | Memorability. A Jaipur salon owner comparing Louis Agent vs Boost360 vs a local agency needs one visual hook. Warm paper + stamp is ownable; blue SaaS is not. |
+| S1 | **One identity idea** (bahi-khata) driving colour, type, status, pricing shape | Memorability. A Jaipur salon owner comparing AgentLuice vs Boost360 vs a local agency needs one visual hook. Warm paper + stamp is ownable; blue SaaS is not. |
 | S2 | **No fake proof rule** — no testimonials, logos, stats, ratings, placeholder prices | This is the exact trust fault of competitors (Boost360-style overclaiming). Honesty is the product's differentiator; doc 02 protects it at the design level. |
 | S3 | **Real coded product preview in hero**, not stock photos | Owners believe what they can see working. A mini-builder they can tap answers "yeh mere liye hai kya?" faster than any headline. |
 | S4 | **Analogy-per-technical-term copy rule** (domain = board par likha naam, dashboard = control room) | Correct for the audience's technical level. This rule should be promoted from copy guideline to acceptance criterion (§11). |
@@ -45,7 +45,7 @@ Fix those five and doc 02 is buildable. The rest of this document is the detail.
 - **R2 — Fraunces everywhere = wedding-card risk.** A high-contrast serif with italic accents can read "boutique/wedding" to a clinic, coaching or repair owner — i.e., "yeh mere type ke business ke liye nahi hai." **Fix:** Fraunces for marketing headlines and template names only; dashboard/builder/admin headings in Plus Jakarta Sans 700. Test hero headline in both fonts in the 5-owner test (§11).
 - **R3 — Palette reads "festival" if misused.** Marigold + brick + teal on warm paper is one decorative illustration away from a Diwali sale banner. **Fix:** colour discipline — paper/ink carry 85% of every screen; marigold = primary action + brand mark; brick = paid/error only; teal = active/success only. No coloured section backgrounds except ink CTA band and night footer.
 - **R4 — Rotated stamp text hurts readability.** −2° rotation + double border + mono uppercase at small size is hard for older eyes and screen readers get no benefit. **Fix:** stamp rotation only on the large success moment (publish/payment); in lists, status is a flat pill with icon + plain words (§8.1). Never colour-alone (doc 02 already says this — enforce it).
-- **R5 — "Digital Bahi-Khata" tagline under the logo** (`DUKAAN KA DIGITAL KHATA`) is clever but unexplained to a first visitor, and with the name change to **Louis Agent** (an English, person-like name) the ledger metaphor needs re-anchoring: Louis is the *munshi/agent who keeps your khata*. That story actually works — "Louis aapki dukaan ka digital khata sambhalta hai" — but it must be said in one plain line on the home page, or the name + ledger look feel random. **UNVERIFIED** whether owners connect with "Louis" as a helper name; test it (§11).
+- **R5 — "Digital Bahi-Khata" tagline under the logo** (`DUKAAN KA DIGITAL KHATA`) is clever but unexplained to a first visitor, and with the name change to **AgentLuice** (an English, person-like name) the ledger metaphor needs re-anchoring: Louis is the *munshi/agent who keeps your khata*. That story actually works — "Louis aapki dukaan ka digital khata sambhalta hai" — but it must be said in one plain line on the home page, or the name + ledger look feel random. **UNVERIFIED** whether owners connect with "Louis" as a helper name; test it (§11).
 
 ### 2.2 Comprehension risks — words a shop owner will not understand
 Doc 02's copy is better than most, but these terms survive in it and will bounce off a non-technical owner. Locked replacements in §4.3:
@@ -106,7 +106,7 @@ Instagram/WhatsApp selling already; photos are the business. May share phone wit
 - **Fears:** photo quality kharab hogi; privacy (personal number sabko dikhega).
 - **Success signal:** collection page ka link customer ko bheja; number-display choice samajh aaya.
 
-### P5 — Louis Agent team member / admin (internal)
+### P5 — AgentLuice team member / admin (internal)
 2–5 people doing sales follow-up, service delivery, billing. Desktop for CRM, phone for WhatsApp follow-ups.
 - **Top jobs:** nayi inquiry 1 ghante ke andar contact; atka hua kaam dikhe; bill bhejna 2 minute mein; kiska plan khatam ho raha hai pehle pata chale.
 - **Fears:** lead miss ho gayi; client ko galat status dikha; price galat chala gaya.
@@ -136,7 +136,7 @@ Instagram/WhatsApp selling already; photos are the business. May share phone wit
 Doc 01 lists `/about` instead of `/how-it-works`; doc 02 the reverse. **Locked: how-it-works wins** (owners ask "kaise hoga", not "aap kaun ho" — the who/where is answered by the trust block on home + contact, §4.5). Template detail and service pages are dynamic routes, not extra "pages" against the 7–12 budget.
 
 ### 4.2 Navigation
-- **Header (desktop):** Louis Agent wordmark · Website · WhatsApp · Social Media · Ads · Design · Daam · [Login] [Shuru Karo]. Four services flat in nav (no dropdown hunt); "Kaise kaam karta hai" and "Baat karo" in footer + home sections. Rationale: owners arrive looking for *their* service name, not a category.
+- **Header (desktop):** AgentLuice wordmark · Website · WhatsApp · Social Media · Ads · Design · Daam · [Login] [Shuru Karo]. Four services flat in nav (no dropdown hunt); "Kaise kaam karta hai" and "Baat karo" in footer + home sections. Rationale: owners arrive looking for *their* service name, not a category.
 - **Mobile:** wordmark + Login + hamburger; menu = big numbered list (01 Website … 06 Daam, 07 Baat Karo) + WhatsApp button pinned at bottom. Sticky bottom bar on service/pricing pages: `[Daam Dekho] [WhatsApp par Baat Karo]` — the two real intents.
 - **Client app nav (bottom tabs, mobile):** Mera Khata · Website · Bill · Aur (domain, settings, help). Desktop sidebar same labels.
 - **Admin nav:** Aaj Ka Kaam · Inquiries (Nayi Baat) · Orders · Bill · Clients · Kaam (delivery) · Design/Plan settings. Internal labels can stay English where team prefers, but status words match client-facing words exactly (team must never translate status mentally).
@@ -147,7 +147,7 @@ Doc 01 lists `/about` instead of `/how-it-works`; doc 02 the reverse. **Locked: 
 | Dashboard | **Mera Khata** | "Aapki saari service, bill aur website — ek jagah" |
 | Template | **Design** | "Taiyaar design, aapki jaankari ke saath" |
 | Domain | **Website ka naam (address)** | "Jaise dukaan ke board par naam — `aapkidukaan.com`" |
-| Subdomain | **Free wala naam** | "`aapkidukaan.louisagent…` — plan ke saath free" (exact suffix from real domain config; never invent) |
+| Subdomain | **Free wala naam** | "`aapkidukaan.agentluice…` — plan ke saath free" (exact suffix from real domain config; never invent) |
 | DNS records | **2 line jodni hain** | "Apne domain wale account mein ye 2 line daalni hain — team bhi kar degi" |
 | Active | **Chalu hai** ✓ | renewal date saath mein |
 | Upgrade | **Chalu karo — ₹X/mahina** | price button par hi |
@@ -291,7 +291,7 @@ Har template ke chips usi template ke saath seed hon (doc 02/03 schema), admin b
 - **Marketing:** poori bahi-khata pehchan — ruled lines, numbered sections, Fraunces headlines, stamp, ticket pricing.
 - **Client app + builder:** shaant tool — paper/ink, hairline rules, Jakarta headings, status pill (shabd + icon), stamp sirf success pal par. Koi perforation/ticket sajawat roz ke screen par nahi.
 - **Admin:** sabse shaant — density, saaf table, rang sirf status par. Dark sidebar rakho (doc 02) lekin content paper hi rahe.
-- **Generated client sites:** template ki apni pehchan; Louis Agent branding sirf chhota footer line (owner chahe toh plan ke hisaab se) — client ki dukaan, client ka board.
+- **Generated client sites:** template ki apni pehchan; AgentLuice branding sirf chhota footer line (owner chahe toh plan ke hisaab se) — client ki dukaan, client ka board.
 
 ### 8.2 Rang (doc 02 tokens, kasauti ke saath)
 Paper `#FAF6EE`, ink `#1A1710`, marigold `#E8A020` (action/brand), marigold-deep `#B97A0E` (chhota text/link), brick `#B3402A` (paid/error), teal `#0E6B5C` (chalu/success). Service chips doc 02 wale hi. **Kasauti:** har screen 85% paper/ink; marigold button par ink text (safed nahi — contrast); koi gradient nahi (paper ruling texture ek jagah, hero par); rang kabhi akela signal nahi. Contrast AA har text/background jodi par build se pehle table bana kar check (§11).
@@ -306,7 +306,7 @@ Har component ke saath: khaali/loading/error haalat, 360px roop, keyboard roop �
 
 ### 8.5 Anti-generic checklist (merge gate — doc 02 §12 + ye kasautiyan)
 Banned list doc 02 wali poori laagu (purple/blue gradient, glass, default shadcn zinc, teen ek-jaise card, stock/AI photo, nakli proof, emoji icon, sparkle badge, sab-centre layout, neon dark dashboard). Uske upar:
-- [ ] Screen par Louis Agent ki pehchan ek nazar mein (paper/ink/stamp/mono-paisa mein se kam se kam 2) — lekin sajawat kaam se zyada nahi
+- [ ] Screen par AgentLuice ki pehchan ek nazar mein (paper/ink/stamp/mono-paisa mein se kam se kam 2) — lekin sajawat kaam se zyada nahi
 - [ ] Har technical shabd ke saath analogy ya §4.3 wala naam; "prompt/dashboard/upgrade/checkout" akela kahin nahi
 - [ ] Paisa jahan dikhe, kul rakam (GST samet) wahi dikhe; chhupa kharcha usi screen par likha ho
 - [ ] Koi daava (support, samay, result) bina config/owner-manzuri ke nahi; test-mode badge jahan mock hai
@@ -334,7 +334,7 @@ Har screen merge se pehle: 360px aur 1280px screenshot design review mein; home/
 | D1 | Domain pehle (PDF/doc 02) vs sirf publish par (doc 01) | **Publish par.** Dashboard domain card sirf tab bada jab website atki ho; WhatsApp-only client ko domain kabhi na dikhe bada karke. |
 | D2 | Keemat: seed ₹999… (doc 01) vs "jald aa raha hai" (doc 02) vs placeholder (doc 03) | Owner keemat pakki kare tabhi pricing live; tab tak demo/test mode mein seed keemat **"test keemat" badge** ke saath. Asli client ko kabhi andaza-keemat par payment nahi. |
 | D3 | GST extra (doc 01) vs GST-inclusive (doc 03) | **Owner ko kul rakam GST samet** har jagah; bill ke andar breakup. Pricing page ki keemat = payment ki kul rakam. |
-| D4 | Naam AgentLuice (PDF/docs) vs **Louis Agent** (owner) | Har jagah Louis Agent; subdomain/email/logo config se; purana naam kahin bacha toh bug. |
+| D4 | Naam AgentLuice (PDF/docs) vs **AgentLuice** (owner) | Har jagah AgentLuice; subdomain/email/logo config se; purana naam kahin bacha toh bug. |
 | D5 | Grace 15 din (doc 01) vs 3 din (doc 03) | Owner faisla kare; UX dono mein ek jaisa (banner + site chalu + renew button) — sirf din ki sankhya copy/config se aaye. **UNVERIFIED/pending owner.** |
 | D6 | Login: email+password (doc 01) vs OTP option (doc 02) | **Mobile number + password**; email optional bill ke liye; OTP tabhi jab provider pakka ho. Number read-back confirm signup par. |
 | D7 | GEO row (PDF/doc 02) vs bechna nahi (doc 01) | Sirf "Jald aa raha hai — jaankari chahiye?" interest row; keemat/Upgrade button kabhi nahi. |
@@ -353,7 +353,7 @@ Har screen merge se pehle: 360px aur 1280px screenshot design review mein; home/
 3. Signup + test payment + design chun kar website live kare (free wala naam) — **4/5 poora karein, median samay naapo** (9-minute target ka sach yahi se milega).
 4. Dashboard par bataye kaunsi service chalu hai, kaunsi nahi, aur WhatsApp chalu karne ke kitne paise — **5/5 sahi** (status bhasha ki kasauti).
 5. Bill dhundh kar WhatsApp par bhejne layak haalat tak pahunche — **4/5.**
-6. Naam/boli kasauti: "Louis Agent" aur Hinglish copy par raay — clinic owner ko professional laga ya nahi, likh kar rakho.
+6. Naam/boli kasauti: "AgentLuice" aur Hinglish copy par raay — clinic owner ko professional laga ya nahi, likh kar rakho.
 Jo task fail ho, woh screen dobara bane — owner ko "samjhaya" nahi jayega, design theek hoga.
 
 ### 11.2 Screen-level criteria (har screen)
@@ -385,4 +385,4 @@ Jo task fail ho, woh screen dobara bane — owner ko "samjhaya" nahi jayega, des
 3. **Builder ka bojh** — 12-field form 9-minute ke vaade ko khud todta hai. 6 zaroori jawab + achha default hi raasta hai.
 4. **Pehchan ka costume ban jana** — bahi-khata sajawat zyada, kaam dheema. Identity budget (§8.1) har review mein naapo.
 5. **Delivery black-box** — WhatsApp/Social/Ads mein paisa lene ke baad khaamoshi sabse bada churn kaaran hoga; progress + approval screen hi product hai wahan.
-6. **Naam badlaav aadha reh jana** — Louis Agent har jagah, ek bhi AgentLuice bacha toh laparwahi dikhegi.
+6. **Naam badlaav aadha reh jana** — AgentLuice har jagah, ek bhi AgentLuice bacha toh laparwahi dikhegi.

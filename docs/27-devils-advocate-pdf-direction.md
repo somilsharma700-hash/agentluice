@@ -15,7 +15,7 @@
 **The PDF direction is not stupid. It is unfinished in exactly the places where money is lost.**
 
 - The PDF describes *surfaces* (plans, builder, dashboard, CRM, marketing pages) and almost none of the *economics*: no prices, no plan inclusions, no delivery cost per client, no support load, no acquisition channel, no refund/ownership terms. A direction with no prices cannot be called validated; it can only be called plausible.
-- The builder cannot win as software. Hostinger/Wix/GoDaddy/Durable/Base44 already sell generation + hosting + domain cheaper than Louis Agent can build it. The only defensible product is **done-with-you service wrapped in software**: Hindi/Hinglish human help, content collected for the owner, WhatsApp + Google presence wired in, one bill, monthly cancellable, client owns domain/accounts. If the team is not willing to run a service business, the PDF direction should be killed, not built.
+- The builder cannot win as software. Hostinger/Wix/GoDaddy/Durable/Base44 already sell generation + hosting + domain cheaper than AgentLuice can build it. The only defensible product is **done-with-you service wrapped in software**: Hindi/Hinglish human help, content collected for the owner, WhatsApp + Google presence wired in, one bill, monthly cancellable, client owns domain/accounts. If the team is not willing to run a service business, the PDF direction should be killed, not built.
 - The "~9 minutes" claim, paid-template store, and four simultaneous services are the three most dangerous promises in the PDF. Each is fixable by narrowing, and each will create refunds and bad reviews if shipped as written.
 - Keeping the current idea/brief platform as the *main* product is weaker than the PDF direction for Indian local businesses, because a brief is not a thing a salon owner can show a customer. But killing it outright wastes working assets (auth, dashboard, admin, AI plumbing, audit logs). Correct move: **demote it to an internal/onboarding tool** (idea → plan → what services to sell this client), not the headline product.
 - **Recommendation: do not build the full PDF. Run the smallest honest paid pilot in §16 first.** The pilot tests willingness to pay, delivery time, support burden, and template acceptance before the expensive machinery (template store, 4-service CRM, domain resale) exists.
@@ -24,7 +24,7 @@
 
 Benchmark = best market example per layer, not one competitor for everything.
 
-| Layer | Benchmark | Louis Agent (PDF as written) | Score /10 | Next step to close gap |
+| Layer | Benchmark | AgentLuice (PDF as written) | Score /10 | Next step to close gap |
 |---|---|---|---:|---|
 | DIY builder price/features | Hostinger AI Builder India: ₹149/mo on 48-mo term, renews ₹449/mo (Hostinger India page, search result read 18 Dec 2026) | No price, no editor spec, no hosting spec | 2 | Stop competing here; sell service, not builder |
 | Template quality | Shopify Theme Store paid themes $320–$500 one-time, free Dawn/Horizon (Theme Store prices checked 7 Dec 2026 by multiple roundups) | "Premium in style of Shopify" with no designer, no update policy | 2 | 3 excellent vertical templates, not a store |
@@ -53,7 +53,7 @@ No scorecard = generic = gate fail. This is the scorecard; the rest of the docum
 | GST: services registration threshold ₹20 lakh aggregate turnover (₹10 lakh in Manipur/Mizoram/Nagaland/Tripura); most services 18%; tax invoice fields under Rule 46; SAC e.g. 998314 IT design/development, 998361 advertising | CGST Act summaries checked Nov–Dec 2026 | General information, **not tax advice**; confirm with CA |
 | .com renewal in India roughly ₹1,300–₹1,599/year + GST at big registrars | Registrar price roundups, Sep–Dec 2026 | Indicative only; check registrar cart |
 
-**What we do NOT have (UNVERIFIED, must not be invented):** Louis Agent prices (PDF has none), willingness-to-pay of Jaipur owners for paid templates, churn rate for comparable Indian SMB bundles, customer acquisition cost, AI cost per generated site in production, support minutes per client. Every place below that needs one of these says so and turns it into a pilot measurement.
+**What we do NOT have (UNVERIFIED, must not be invented):** AgentLuice prices (PDF has none), willingness-to-pay of Jaipur owners for paid templates, churn rate for comparable Indian SMB bundles, customer acquisition cost, AI cost per generated site in production, support minutes per client. Every place below that needs one of these says so and turns it into a pilot measurement.
 
 ---
 
@@ -62,7 +62,7 @@ No scorecard = generic = gate fail. This is the scorecard; the rest of the docum
 **Severity: Critical (trust + refunds).**
 
 ### Attack
-Nine minutes from what, to what? The PDF says "about 9 minutes from template choice to finished site." A finished site for a real salon/clinic/café needs: business name spelling, services + prices, timings, address + map pin, phone/WhatsApp number, photos of *their* shop (not stock), logo or at least colours, offers, reviews/testimonials they are allowed to use, and owner approval. None of that is in the template. Then domain: buying is fast, but connecting an existing domain means registrar login (owner may not remember password, or a previous freelancer owns it), DNS records, and propagation that is minutes-to-hours for records and up to 24–48 hours for nameserver changes. Client indecision is the biggest clock: "photo achhi nahi hai, colour change karo, price abhi decide nahi kiya" — each loop is human time. Durable/Base44 can claim "site in seconds/minutes" because they generate a *draft with invented content*; the owner still has to fix it. If Louis Agent repeats the claim, the first client who takes 3 days will call it fraud, and in a local market one angry owner in a traders' WhatsApp group costs more than any ad.
+Nine minutes from what, to what? The PDF says "about 9 minutes from template choice to finished site." A finished site for a real salon/clinic/café needs: business name spelling, services + prices, timings, address + map pin, phone/WhatsApp number, photos of *their* shop (not stock), logo or at least colours, offers, reviews/testimonials they are allowed to use, and owner approval. None of that is in the template. Then domain: buying is fast, but connecting an existing domain means registrar login (owner may not remember password, or a previous freelancer owns it), DNS records, and propagation that is minutes-to-hours for records and up to 24–48 hours for nameserver changes. Client indecision is the biggest clock: "photo achhi nahi hai, colour change karo, price abhi decide nahi kiya" — each loop is human time. Durable/Base44 can claim "site in seconds/minutes" because they generate a *draft with invented content*; the owner still has to fix it. If AgentLuice repeats the claim, the first client who takes 3 days will call it fraud, and in a local market one angry owner in a traders' WhatsApp group costs more than any ad.
 
 ### Strongest honest answer
 Generation really can be minutes *if* content is collected before the clock starts and the template constrains choices. Fixed prompt suggestions per template are actually a strength here: fewer free-form prompts = fewer broken layouts. The honest claim is "**first draft in about 9 minutes after we have your details and photos; live on your domain typically same day, domain connection can take up to 48 hours in the worst case.**" That is still a strong claim versus a freelancer taking weeks — without lying.
@@ -86,10 +86,10 @@ In pilot, timestamp: details-complete → draft shown → owner-approved → liv
 **Severity: Critical (core product quality).**
 
 ### Attack
-Shopify paid themes at $320–$500 are built by specialist studios, reviewed by Shopify, updated for years, and carry hundreds of reviews (e.g. Impulse/Prestige ~90%+ positive in Dec 2026 checks). Wix/Hostinger ship hundreds of templates maintained by large design teams. Louis Agent proposing a "template library" with basic + paid tiers implies: designing many templates, keeping them responsive/accessible/fast, updating them when browsers/APIs change, fixing bugs per template, and supporting clients whose site breaks after a template update. A small team will produce 10 mediocre templates that all look like the same AI layout with different colours — exactly the "AI slop" the user banned. Worse: local businesses in the same market (two salons in one Jaipur locality) on the same template will look identical, and owners notice competitors' sites.
+Shopify paid themes at $320–$500 are built by specialist studios, reviewed by Shopify, updated for years, and carry hundreds of reviews (e.g. Impulse/Prestige ~90%+ positive in Dec 2026 checks). Wix/Hostinger ship hundreds of templates maintained by large design teams. AgentLuice proposing a "template library" with basic + paid tiers implies: designing many templates, keeping them responsive/accessible/fast, updating them when browsers/APIs change, fixing bugs per template, and supporting clients whose site breaks after a template update. A small team will produce 10 mediocre templates that all look like the same AI layout with different colours — exactly the "AI slop" the user banned. Worse: local businesses in the same market (two salons in one Jaipur locality) on the same template will look identical, and owners notice competitors' sites.
 
 ### Strongest honest answer
-Louis Agent does not need 800 templates; it needs a few templates that are *right for Indian local service businesses* in ways global templates are not: WhatsApp button + click-to-call first, price-list sections in ₹, Hindi/Hinglish copy blocks, Google Maps + timings prominent, festival-offer banner, UPI/payment-link slot, fast on cheap Android phones and patchy data. Shopify themes are commerce-first and overkill for a salon that needs calls. Depth in 2–3 verticals beats breadth.
+AgentLuice does not need 800 templates; it needs a few templates that are *right for Indian local service businesses* in ways global templates are not: WhatsApp button + click-to-call first, price-list sections in ₹, Hindi/Hinglish copy blocks, Google Maps + timings prominent, festival-offer banner, UPI/payment-link slot, fast on cheap Android phones and patchy data. Shopify themes are commerce-first and overkill for a salon that needs calls. Depth in 2–3 verticals beats breadth.
 
 ### Change it demands
 - Launch with **3 templates maximum** (one per pilot vertical, or 3 variants of one vertical), each with a named owner responsible for maintenance, a changelog, and a visual regression check before updates reach live clients.
@@ -105,12 +105,12 @@ Blind test: 10 owners (pilot prospects) see our template site vs Hostinger/Wix-g
 
 ---
 
-## 4. Objection 3 — Why pay Louis Agent when Hostinger/Wix/Base44/GoDaddy are direct and cheap?
+## 4. Objection 3 — Why pay AgentLuice when Hostinger/Wix/Base44/GoDaddy are direct and cheap?
 
 **Severity: Critical (existence of the business).**
 
 ### Attack
-Do the maths the owner will do. Hostinger: ₹149/mo headline (48 months upfront, renews ₹449). Wix Light ₹250/mo yearly. GoDaddy classic Basic ₹249/mo. Durable ~$22/mo, Base44 $16/mo yearly. All include hosting, SSL, templates/AI generation, and a known brand. The PDF has **no prices at all**, so any Louis Agent price above ~₹500/mo for "Website" looks like a markup on a commodity — unless the service wrapper is real. "Hindi support" alone is weak: Hostinger/GoDaddy already market in India with INR billing/UPI/GST invoices, and owners have nephews/freelancers. "WhatsApp integration" is a button + link anyone can add. If the pitch is software, Louis Agent loses on price, features, brand, and reliability simultaneously. That is not a market position; it is a slower, dearer copy.
+Do the maths the owner will do. Hostinger: ₹149/mo headline (48 months upfront, renews ₹449). Wix Light ₹250/mo yearly. GoDaddy classic Basic ₹249/mo. Durable ~$22/mo, Base44 $16/mo yearly. All include hosting, SSL, templates/AI generation, and a known brand. The PDF has **no prices at all**, so any AgentLuice price above ~₹500/mo for "Website" looks like a markup on a commodity — unless the service wrapper is real. "Hindi support" alone is weak: Hostinger/GoDaddy already market in India with INR billing/UPI/GST invoices, and owners have nephews/freelancers. "WhatsApp integration" is a button + link anyone can add. If the pitch is software, AgentLuice loses on price, features, brand, and reliability simultaneously. That is not a market position; it is a slower, dearer copy.
 
 ### Strongest honest answer
 The owner is not buying a builder; he is buying **not having to do it**. The gap in doc 04's research stands: DIY tools are cheap but the owner must collect content, learn the editor, connect DNS, write posts, and remember renewals — most never finish. Agencies/Boost360 do it but with annual lock-in and opaque pricing. The defensible wedge is: *team does it with you in Hindi, monthly cancellable, price published, you own domain/accounts, one dashboard/bill for website+WhatsApp+social+ads, progress shown every month.* That is a service business with software leverage, and it must be priced and staffed as one. The moment sales sells "AI builder," the wedge is gone.
@@ -158,9 +158,9 @@ Offer premium variant to every pilot client at a stated test price (labelled hyp
 
 ### Attack
 The PDF's dashboard flow (subdomain / buy .com / own domain; DNS manual / Namecheap / Cloudflare) reads simple and hides a support swamp:
-- "Own domain" often means: domain bought by a previous freelancer/agency, in *their* account, owner has no login; or expired; or registered with wrong email. Louis Agent inherits that fight.
-- "Buy a domain" through Louis Agent raises: whose name on registration? Who pays renewal in year 2 (₹1,300–₹1,599/yr + GST indicative for .com)? What if client leaves — transfer out free or hostage? What if domain is disputed/trademarked by another business?
-- DNS changes can break existing email (MX records) — owner blames Louis Agent when Gmail/Workspace mail stops.
+- "Own domain" often means: domain bought by a previous freelancer/agency, in *their* account, owner has no login; or expired; or registered with wrong email. AgentLuice inherits that fight.
+- "Buy a domain" through AgentLuice raises: whose name on registration? Who pays renewal in year 2 (₹1,300–₹1,599/yr + GST indicative for .com)? What if client leaves — transfer out free or hostage? What if domain is disputed/trademarked by another business?
+- DNS changes can break existing email (MX records) — owner blames AgentLuice when Gmail/Workspace mail stops.
 - Support expectation: owner calls at 9pm before a festival offer; "website nahi khul rahi" may be his data pack, DNS cache, or expired domain. Each incident is human time against a small monthly fee.
 - Subdomain clients (`name.agentluice.com`) build Google presence on an address they don't own; moving later loses rankings/links — a lock-in accusation waiting to happen.
 
@@ -168,7 +168,7 @@ The PDF's dashboard flow (subdomain / buy .com / own domain; DNS manual / Namech
 Domain pain is also the moat: owners *want* someone to handle this. Handled transparently — domain always registered in client's name/account where possible, renewal dates/prices shown in dashboard, DNS changes backed up and logged, email records preserved — it becomes the trust feature competitors hide. Boost360's subdomain/opacity pattern is exactly what to invert.
 
 ### Change it demands
-- Written domain policy before first sale: registrant = client; Louis Agent as technical contact only; transfer-out free within X days; renewal price + date visible; grace/expiry warnings on WhatsApp+email at 30/7/1 days (*proposed terms*).
+- Written domain policy before first sale: registrant = client; AgentLuice as technical contact only; transfer-out free within X days; renewal price + date visible; grace/expiry warnings on WhatsApp+email at 30/7/1 days (*proposed terms*).
 - Prefer client-owned registrar account (guided purchase on a call) over reselling domains; if reselling, publish margin and renewal price upfront.
 - DNS change checklist: export existing records first, preserve MX/TXT, lower TTL before migration where possible, verify from outside network, log who changed what.
 - Support boundaries in plan: channels (WhatsApp/email), hours, response-time target, what counts as included vs paid change. No 24/7 promise a small team cannot keep.
@@ -211,7 +211,7 @@ Pilot delivery audit: promised monthly deliverables vs delivered on time. **If o
 **Severity: High (retention economics).**
 
 ### Attack
-Boost360's pattern — opaque pricing (₹5,770/year listing vs ₹0/year display vs no published plans), annual commitment, complaints about service dropping after payment — is the market's trust wound. Louis Agent's monthly promise helps acquisition but creates brutal churn maths: owner pays month 1, site goes live, month 2 he asks "ab kis baat ke paise?" If monthly value (updates, posts, leads, reviews) is invisible, he cancels; acquisition cost is never recovered. Yearly plans fix cashflow but recreate lock-in resentment and refund fights ("service nahi mili, paisa wapas"). Refund policy is absent from the PDF. So are: what happens to site/content/data on cancellation, grace period, data export, domain transfer. Silence on exit = assumed hostage-taking.
+Boost360's pattern — opaque pricing (₹5,770/year listing vs ₹0/year display vs no published plans), annual commitment, complaints about service dropping after payment — is the market's trust wound. AgentLuice's monthly promise helps acquisition but creates brutal churn maths: owner pays month 1, site goes live, month 2 he asks "ab kis baat ke paise?" If monthly value (updates, posts, leads, reviews) is invisible, he cancels; acquisition cost is never recovered. Yearly plans fix cashflow but recreate lock-in resentment and refund fights ("service nahi mili, paisa wapas"). Refund policy is absent from the PDF. So are: what happens to site/content/data on cancellation, grace period, data export, domain transfer. Silence on exit = assumed hostage-taking.
 
 ### Strongest honest answer
 Monthly + transparent exit is precisely the differentiator — *if* monthly deliverables are visible and reported (what was done, what enquiries came, what's next). Owners renew services they can see working (calls, WhatsApp chats, Google views) and cancel dashboards they never open. A fair refund rule (e.g. pro-rata / first-month guarantee — *proposed, to price*) costs little if delivery is real and buys disproportionate trust.
@@ -254,12 +254,12 @@ Pilot: measure AI cost + human fix-up minutes per approved site. **If fix-up tim
 
 ---
 
-## 10. Objection 9 — When the generated site looks bad, it is Louis Agent's brand on the owner's shopfront
+## 10. Objection 9 — When the generated site looks bad, it is AgentLuice's brand on the owner's shopfront
 
 **Severity: High (reputation).**
 
 ### Attack
-A bad freelancer site is the freelancer's fault; a bad Louis Agent template site, sold monthly with our dashboard and support, is *our* fault in every owner conversation. Failure modes: identical sites for neighbouring competitors, foreign stock photos for a local business, wrong service prices published, broken mobile layout, slow loading on cheap phones, English-only copy for Hindi customers, fake-looking testimonials. Owners will screenshot and share. Also the reverse: owner demands garish changes ("sab kuch bada bada, chamakta hua") — obey and portfolio looks cheap; refuse and client feels not served.
+A bad freelancer site is the freelancer's fault; a bad AgentLuice template site, sold monthly with our dashboard and support, is *our* fault in every owner conversation. Failure modes: identical sites for neighbouring competitors, foreign stock photos for a local business, wrong service prices published, broken mobile layout, slow loading on cheap phones, English-only copy for Hindi customers, fake-looking testimonials. Owners will screenshot and share. Also the reverse: owner demands garish changes ("sab kuch bada bada, chamakta hua") — obey and portfolio looks cheap; refuse and client feels not served.
 
 ### Strongest honest answer
 A quality gate before go-live (checklist: mobile view, speed, real photos or honest stock, prices verified by owner sign-off, WhatsApp/call buttons tested, map pin correct) prevents most public embarrassment. Owner sign-off on content/prices in writing (WhatsApp confirmation counts) shares responsibility fairly. Design guardrails (limited colour/font choices that cannot break the template) let owners personalise without destroying layout.
@@ -313,7 +313,7 @@ Rules change (GST, WhatsApp pricing, ad policies); small-team compliance will al
 **Severity: Critical (go-to-market absence).**
 
 ### Attack
-Journey starts "client visits the website, selects a plan." Indian local owners do not wake up searching for an unknown brand's builder. Hostinger/Wix/GoDaddy buy search/ads at scale; Boost360 has field sales/app distribution; freelancers have locality trust. Louis Agent has (per PDF) a 7–12 page marketing site and no channel: no local partnerships, no referral system, no content/SEO plan, no sales motion, no CAC budget. Building the platform first and hoping for visits is the most common SMB-software death. Also the dashboard-first flow (domain step before service value) assumes a motivated self-serve user who may not exist in this segment.
+Journey starts "client visits the website, selects a plan." Indian local owners do not wake up searching for an unknown brand's builder. Hostinger/Wix/GoDaddy buy search/ads at scale; Boost360 has field sales/app distribution; freelancers have locality trust. AgentLuice has (per PDF) a 7–12 page marketing site and no channel: no local partnerships, no referral system, no content/SEO plan, no sales motion, no CAC budget. Building the platform first and hoping for visits is the most common SMB-software death. Also the dashboard-first flow (domain step before service value) assumes a motivated self-serve user who may not exist in this segment.
 
 ### Strongest honest answer
 Local trust channels can beat ads for this segment: one locality, one vertical, in-person demos with a draft site already made for the owner's business ("yeh dekho, aapki dukaan ki website ready hai"), referrals from accountants/printers/market associations, existing client Black Scissor Spa as proof (with permission). Concierge selling also teaches objections faster than analytics. But this is founder-led sales work, not a website funnel — plan and budget for it honestly.

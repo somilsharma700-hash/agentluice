@@ -1,6 +1,6 @@
 # 15 — Competitor & Design Benchmark
 
-**Product:** Agent Louis (Louis Agent) — AI consultant conversation → structured, editable, versioned Business Brief
+**Product:** AgentLuice (AgentLuice) — AI consultant conversation → structured, editable, versioned Business Brief
 **Date:** 18 December 2026
 **Scope:** Research only. No code edits.
 **Language / tone target:** English, premium. No AI slop: no purple gradients, glassmorphism, glowing orbs, emoji-as-UI, or fake testimonials.
@@ -24,7 +24,7 @@
 | Upmetrics | Yes — upmetrics.co (not upmetrics.com) | AI business plan + forecast | Modern business plan software for modern founders | Free; $14 / $37 per mo billed annually (official pricing) |
 | IdeaProof | Yes — ideaproof.io | Validation → launch kit | Don't build products nobody wants | One-time credit packs €19.99 / €49.99 / €99.99 (official) |
 
-**Pattern:** the market splits into (a) *score/verdict in ~2 minutes* (ValidatorAI, DimeADozen free score, IdeaProof), (b) *guided plan + financials* (IdeaBuddy, LivePlan, Upmetrics), and (c) *do the marketing for you* (FounderPal). **None of the seven positions primarily as an ongoing AI consultant conversation that maintains a living, editable, versioned brief** — that is Agent Louis's opening, and also its explanation burden: the hero must show the brief, not just promise a score.
+**Pattern:** the market splits into (a) *score/verdict in ~2 minutes* (ValidatorAI, DimeADozen free score, IdeaProof), (b) *guided plan + financials* (IdeaBuddy, LivePlan, Upmetrics), and (c) *do the marketing for you* (FounderPal). **None of the seven positions primarily as an ongoing AI consultant conversation that maintains a living, editable, versioned brief** — that is AgentLuice's opening, and also its explanation burden: the hero must show the brief, not just promise a score.
 
 ---
 
@@ -64,7 +64,7 @@
 ## 4. FounderPal (adjacent — AI marketing assistant)
 
 - **Sources:** https://founderpal.ai/ (fetched 18 Dec 2026) · https://fieldtestedtools.com/reviews/founderpal-review/ (pricing checked 16 Nov 2026)
-- **Positioning:** "Grow Your Business With a Personal AI Marketing Assistant" — for busy founders without a marketer. Not idea validation; included because its *assistant/co-pilot* framing is the closest to Agent Louis's consultant framing.
+- **Positioning:** "Grow Your Business With a Personal AI Marketing Assistant" — for busy founders without a marketer. Not idea validation; included because its *assistant/co-pilot* framing is the closest to AgentLuice's consultant framing.
 - **Hero structure:** avatar stack + "Trusted by 2250+ Founders" (vendor claim) above H1 → H1 → bolded-benefit subhead → "Meet your marketing co-pilot. Available 24/7." → four feature blocks (Audience Research, Unique Positioning, Brand Marketing, Distribution Strategy) each with product imagery → customer logo wall ("loved by 2238 customers" — note the two different counts on one page) → founder story section ("Hi, it's Dan") → CTA.
 - **Visual identity:** partly sourced — a green CTA button is described in a FounderPal video summary (search extract); exact palette/type UNVERIFIED (visual). Layout: friendly indie-SaaS, avatar/logo heavy.
 - **Trust signals:** founder-as-person story, customer logos, counts. Weakness: inconsistent counts (2250+ vs 2238) on the same page — exactly the kind of detail that breaks premium trust.
@@ -128,7 +128,7 @@
 
 ---
 
-## What Agent Louis should learn / avoid
+## What AgentLuice should learn / avoid
 
 ### Learn
 1. **Show the deliverable in the hero** (IdeaProof's real report; DimeADozen's free preview). For Louis: a real, labelled sample Business Brief beside/under the H1 — sections, version history, an edited field — not a chat mockup alone. Chat is the input; the brief is the product.
@@ -149,7 +149,7 @@
 6. **Credit-math onboarding:** per-step credit tables in the hero path (IdeaProof) — keep metering invisible until pricing.
 7. **Category-generic hero:** "All-in-one … powered by AI" (IdeaBuddy) says nothing ownable; "powered by AI" is table stakes, not positioning.
 
-## Proposed design direction for Agent Louis
+## Proposed design direction for AgentLuice
 
 **Concept: "The consultant's desk" — an editorial document product, not an AI dashboard.**
 
@@ -165,7 +165,7 @@
 
 ## Benchmark scorecard (per quality gates)
 
-Benchmarks: IdeaProof (deliverable-led hero), DimeADozen (honesty/pricing clarity), Stripe+Mercury (premium design language). Agent Louis today is pre-launch with no public marketing surface in scope of this research, so scores rate the *proposed direction vs benchmark*, not a shipped page.
+Benchmarks: IdeaProof (deliverable-led hero), DimeADozen (honesty/pricing clarity), Stripe+Mercury (premium design language). AgentLuice today is pre-launch with no public marketing surface in scope of this research, so scores rate the *proposed direction vs benchmark*, not a shipped page.
 
 | Dimension | Benchmark | Louis direction | Score /10 | Next step to close gap |
 |---|---|---|---|---|

@@ -38,8 +38,8 @@ no login this round. Live visual (390/1440 screenshot, click-through):
   /contact, /faq, /how-it-works. Demo site labelled demo ("sample
   business… illustrative", demo form "no lead is created") — fake
   claim nahi. How-it-works 5 steps, Active/Upgrade sahi.
-- **Old name = 0:** live fetched pages me Agent Louis/Lewis kahin
-  nahi; code grep `Agent Louis|Agent Lewis|louisagent` in
+- **Old name = 0:** live fetched pages me AgentLuice/Lewis kahin
+  nahi; code grep `AgentLuice|AgentLuice|agentluice` in
   src+public+prisma = **0**. Caveat: local tree dirty hai (292 files
   modified, HEAD 2dacb37 ≠ live 802b28a) — grep local tree ka hai,
   live build ka saboot sirf fetched pages hain.

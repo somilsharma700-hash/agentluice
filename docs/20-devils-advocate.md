@@ -1,4 +1,4 @@
-# 20 — Devil's Advocate + Product Checker: Agent Louis Phase 1
+# 20 — Devil's Advocate + Product Checker: AgentLuice Phase 1
 
 Date: 18 December 2026. Role: attack hard, then answer my own attacks honestly.
 Report only — no code was edited for this document.
@@ -16,7 +16,7 @@ adversarial inputs (results quoted below). No live site was opened; this is a
 code-and-copy audit, and visual judgement is limited to classes/tokens.
 
 Locked user decisions incorporated (18 Dec 22:47 IST): **(1)** final name is
-**Louis Agent** (UI rebrand pending); **(2)** segment is broad by design — new
+**AgentLuice** (UI rebrand pending); **(2)** segment is broad by design — new
 founder, existing owner expanding, anyone with an idea, all business types;
 positioning "broad door, one sharp promise": *"Turn a business idea or growth
 plan into a clear, decision-ready brief."*; **(3)** pure professional English
@@ -431,8 +431,8 @@ Exact quotes, each checkable against code:
    surface discloses. Test-mode labelling covers the chat, not the template
    nature of the deliverable.
 7. Name: UI, metadata, export, seed emails, and system prompt all say
-   **AgentLuice**; locked name is **Louis Agent**; docs say Agent Louis /
-   Louis Agent. Every day this ships, brand equity accrues to a dead name,
+   **AgentLuice**; locked name is **AgentLuice**; docs say AgentLuice /
+   AgentLuice. Every day this ships, brand equity accrues to a dead name,
    and the export filename/footer carry it into users' files.
 
 **Strongest honest answer.** Most claims are *directionally* true and several
@@ -443,7 +443,7 @@ outrunning enforcement — the classic premium-copy trap.
 **Product change demanded.** Claim-by-claim copy audit against code before
 launch (this list is the start); fix the admin-purpose bypass in code, not
 copy; remove printed demo credentials from any publicly reachable login;
-complete the Louis Agent rebrand + English-everywhere pass as one batch,
+complete the AgentLuice rebrand + English-everywhere pass as one batch,
 including export, errors, and template text. **Disposition: Fix now.**
 
 ### O10. Test-mode honesty: strong banners, leaky edges. Severity: Medium (High if publicly reachable with real signups).
@@ -499,7 +499,7 @@ forecasts in Phase 1. **Disposition: Fix now** (a–c); rest
 
 ### O12. Segment/pricing/name indecision — partly locked, pricing still blocks. Severity: High.
 
-**Evidence.** Name and segment now locked (Louis Agent; broad door) but not
+**Evidence.** Name and segment now locked (AgentLuice; broad door) but not
 yet reflected in UI/copy (O9.7, O4) — indecision has become implementation
 debt. Pricing remains undecided and it blocks: hero (no pricing section,
 FAQ punts — honestly, but a punt), free-tier limits (O3 cost exposure),
@@ -599,7 +599,7 @@ brief job; IdeaProof for hero/demo; LivePlan for financials. Scores are
 judgement from code/copy inspection + docs 15/16, labelled **Inferred** —
 no competitor product was re-tested live in this pass. 10 = category best.
 
-| Dimension | Benchmark | Louis Agent today | Score /10 | Gap-closing next step |
+| Dimension | Benchmark | AgentLuice today | Score /10 | Gap-closing next step |
 |---|---|---|---:|---|
 | First value / entry friction | ValidatorAI, IdeaProof (free, no wall) | Signup first | 2 | Hero input → skeleton before account |
 | Discovery quality | IdeaBuddy guide (form) | 9 fixed questions, regex filing | 3 | Branching + structured extraction + evals |
@@ -628,7 +628,7 @@ incumbent depth — but it is not closed by design polish.
 sufficiency substance (O6); remove invented confidence (O7); sample-brief
 parity or honest labelling + absolute-claim softening (O8/O9); admin-purpose
 bypass + remove printed demo credentials (O9); test/template labels on
-signup/dashboard/brief/export/recommendations (O10); Louis Agent rebrand +
+signup/dashboard/brief/export/recommendations (O10); AgentLuice rebrand +
 pure English everywhere incl. templates/errors/export (O9/O12); hero
 value-before-signup + break-even scaffold (O11); next-test tracker + honest
 returning metric (O2); regenerate warning (O13); cost-accounting honesty

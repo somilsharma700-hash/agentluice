@@ -148,7 +148,7 @@ Vercel → Project → Settings → Environment Variables (Production scope).
 - [ ] Data/privacy: retention already coded (docs/47); DPDP Act notice/consent wording lawyer-checked — unverified requirement, ask lawyer
 
 ### Google login / AI / WhatsApp / ops
-- Google: OAuth consent screen (app name Agent Louis, support email
+- Google: OAuth consent screen (app name AgentLuice, support email
   `somilsharma700@gmail.com`), redirect URI exact match with `APP_URL`.
 - AI: key + billing by user; `AI_PROVIDER_URL`, `AI_MODEL`,
   `AI_GLOBAL_DAILY_CAP` set before key goes live (cost kill-switch).

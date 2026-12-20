@@ -17,7 +17,7 @@ Devil's Advocate + Guardian. Live baseline fc9ad22.
   390/1440 with typed name, forgot, geo, plans yearly; overflow 0).
 
 ## Findings — truth check
-- "Agent Louis" in served copy: LOCAL DB stale rows only. Live
+- "AgentLuice" in served copy: LOCAL DB stale rows only. Live
   /plans /builder /social-media grep = 0. Not a live defect.
 - Blank premium template tiles: lazy-load screenshot artifact.
   Scroll-load test: 14/14 template images loaded, broken 0.

@@ -1,6 +1,6 @@
 # 17 — GitHub / Open-Source References for Premium Redesign
 
-**Product:** Agent Louis — AI consultant conversation → structured, editable, versioned Business Brief
+**Product:** AgentLuice — AI consultant conversation → structured, editable, versioned Business Brief
 **Date checked:** 18 December 2026
 **Scope:** Research only. No code edits, no installs.
 **Current stack (from `package.json`, read 18 Dec 2026):** Next.js 16.5.3, React 19.3.1, Tailwind CSS 4.3.5 (`@tailwindcss/postcss`), `lucide-react` ^1.94.0, Prisma 7.10.1, Zod 4. No shadcn/ui, Radix, table, chart, chat, or editor library is installed yet.
@@ -111,7 +111,7 @@ Admin needs (from Phase 1 scope): users/workspaces, AI usage & cost monitoring, 
 - **Licence:** MIT core, paid Enterprise Edition modules (Dec 2026 sources).
 - **Maintenance signal:** ~27k stars, last commit 17 Dec 2026, v5.15.9 mid-Dec 2026 — genuinely well maintained.
 - **Borrow (pattern only):** Its list → detail → edit information architecture and filter-chip behaviour are a good checklist for admin completeness (bulk actions, export, saved filters) — as a checklist, not code.
-- **Do NOT copy/install:** Do not adopt the framework — Material Design surface, SPA data-provider architecture, and enterprise upsell path all fight our Next.js + editorial design system. Admin is a small part of Agent Louis; a framework for it would wag the product.
+- **Do NOT copy/install:** Do not adopt the framework — Material Design surface, SPA data-provider architecture, and enterprise upsell path all fight our Next.js + editorial design system. Admin is a small part of AgentLuice; a framework for it would wag the product.
 
 ---
 
@@ -199,7 +199,7 @@ Key product question first: **is the brief a structured form-like document (sect
 
 ## 5. AI-eval tooling (later, briefly)
 
-Purpose for Agent Louis: fixed consultant test cases (idea in → questions asked → brief fields produced), scored for invented facts, assumption labelling, and brief completeness — the Benchmark Gate applied to the AI itself. None of this belongs in the redesign; it is dev/CI tooling for when prompt/model changes need regression protection.
+Purpose for AgentLuice: fixed consultant test cases (idea in → questions asked → brief fields produced), scored for invented facts, assumption labelling, and brief completeness — the Benchmark Gate applied to the AI itself. None of this belongs in the redesign; it is dev/CI tooling for when prompt/model changes need regression protection.
 
 ### 5.1 promptfoo/promptfoo — first choice later
 - **URL:** https://github.com/promptfoo/promptfoo
@@ -219,7 +219,7 @@ Purpose for Agent Louis: fixed consultant test cases (idea in → questions aske
 - **URL:** https://github.com/vibrantlabsai/ragas (moved from `explodinggradients/ragas`, which redirects)
 - **Licence:** Apache-2.0.
 - **Maintenance signal:** **Conflicting** — ~16.3k stars; several sources report last push 24 Feb 2026 (quiet), while others report a v0.4.4 release in Nov 2026. Mark **UNVERIFIED** until checked directly.
-- **Borrow:** Nothing now. Ragas evaluates retrieval-augmented generation; Agent Louis Phase 1 has no RAG pipeline in scope.
+- **Borrow:** Nothing now. Ragas evaluates retrieval-augmented generation; AgentLuice Phase 1 has no RAG pipeline in scope.
 - **Do NOT copy/install:** Do not adopt for consultant/brief evals — wrong tool shape, plus the maintenance conflict above. Revisit only if a retrieval feature ships.
 
 ---

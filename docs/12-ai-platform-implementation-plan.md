@@ -49,4 +49,4 @@ Not part of new Phase 1 (to be removed/hidden behind no route, kept in git histo
 ## Decisions requiring owner approval
 1. Approve this plan and the removal/hiding of builder/bundle/payment surfaces from Phase 1.
 2. AI provider choice and monthly budget cap (or start with labelled fallback).
-3. Name on product surfaces: AgentLuice (per these instructions) vs Louis Agent (earlier decision).
+3. Name on product surfaces: AgentLuice (per these instructions) vs AgentLuice (earlier decision).

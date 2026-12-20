@@ -106,7 +106,7 @@ no sticky publish bar, full reload per action — on mobile this is scroll
 ping-pong on the product's core screen. Published site: 6 layout variants
 (classic/editorial/collection/menu/bold/grid) + per-trade CSS motifs is
 real template design work, BUT root layout still wraps it in Louis
-header/footer + `max-w-7xl` column + "Published with Louis Agent" — a salon
+header/footer + `max-w-7xl` column + "Published with AgentLuice" — a salon
 cannot proudly share a site wearing our chrome. Doc 42 RC7 unsolved.
 
 ### Dashboard — 6.5

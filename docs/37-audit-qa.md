@@ -1,4 +1,4 @@
-# 37 — Independent QA Audit (Louis Agent Phase 1)
+# 37 — Independent QA Audit (AgentLuice Phase 1)
 
 Auditor did not build this. Date: 2026-12-18. Code: `~/workspace/agentluice-phase1`
 (local prod build on :3100), live: https://agentluice.vercel.app.

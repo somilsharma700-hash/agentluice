@@ -1,4 +1,4 @@
-# 18 — Independent QA Checker Report (Agent Louis / AgentLuice Phase 1)
+# 18 — Independent QA Checker Report (AgentLuice / AgentLuice Phase 1)
 
 Date: 18 Dec 2026 (IST, evening) · Checker: independent QA subagent (did not build this code, made no code fixes, no commit, no deploy)
 Scope executed locally only: typecheck, production build, seed, local server `PORT=3100 ALLOW_DEV_RESET_LINK=1`, smoke + flow suites, independent HTTP/cookie journey, grep checks, screenshot availability check.

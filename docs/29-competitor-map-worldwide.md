@@ -1,8 +1,8 @@
-# 29 — Worldwide Competitor Map: Louis Agent Phase 1
+# 29 — Worldwide Competitor Map: AgentLuice Phase 1
 
 **Date:** 18 December 2026 · **Scope:** Research only. Phase 1 only.
-**Louis Agent Phase 1 (PDF scope):** marketing site; Website / WhatsApp / Social Media / Ads plans, monthly and yearly; inquiry/order into an admin CRM; client dashboard with domain setup (subdomain, buy a domain, or connect own domain); services shown as **Active** or **Upgrade**; template-first AI website builder — basic templates included, paid premium templates, fixed prompt suggestions per template, about 9 minutes to a draft; two platforms (admin/team and client).
-**Brand rule:** Louis Agent, professional English, no AI slop, no fake numbers, ratings, testimonials or results.
+**AgentLuice Phase 1 (PDF scope):** marketing site; Website / WhatsApp / Social Media / Ads plans, monthly and yearly; inquiry/order into an admin CRM; client dashboard with domain setup (subdomain, buy a domain, or connect own domain); services shown as **Active** or **Upgrade**; template-first AI website builder — basic templates included, paid premium templates, fixed prompt suggestions per template, about 9 minutes to a draft; two platforms (admin/team and client).
+**Brand rule:** AgentLuice, professional English, no AI slop, no fake numbers, ratings, testimonials or results.
 
 ## How to read this document
 
@@ -10,7 +10,7 @@
 - Every competitor is introduced in **one plain line first**, because the reader is not assumed to know these names.
 - Prices are as found in sources read Nov–Dec 2026 (see Sources). Prices change often. **UNVERIFIED** means the figure could not be confirmed on an official page in this research, or sources conflict. Do not quote an UNVERIFIED figure to a customer.
 - "Complaints" means recurring themes in reviews/comparisons found in research, not a statistical survey. Review platforms skew negative; treat themes as risks to avoid, not as proof about every customer.
-- No Louis Agent prices are set here. The strategy PDF gives no plan or template prices.
+- No AgentLuice prices are set here. The strategy PDF gives no plan or template prices.
 
 ## Executive verdict
 
@@ -341,10 +341,10 @@
 
 ---
 
-## 5. What this means for Louis Agent Phase 1
+## 5. What this means for AgentLuice Phase 1
 
 ### 5.1 Positioning (one honest paragraph)
-For Indian local service businesses, Louis Agent is a done-with-you growth setup: pick a category template, answer fixed prompt suggestions, preview your website with your own details in about 9 minutes, connect your domain, and run Website, WhatsApp, Social and Ads as clear monthly/yearly plans from one client dashboard — with a human team behind an admin CRM who can see every inquiry, order and next step. Not the cheapest builder (Wix/Hostinger), not a lead marketplace (JustDial/IndiaMART), not an opaque annual bundle (Boost360/Hibu pattern).
+For Indian local service businesses, AgentLuice is a done-with-you growth setup: pick a category template, answer fixed prompt suggestions, preview your website with your own details in about 9 minutes, connect your domain, and run Website, WhatsApp, Social and Ads as clear monthly/yearly plans from one client dashboard — with a human team behind an admin CRM who can see every inquiry, order and next step. Not the cheapest builder (Wix/Hostinger), not a lead marketplace (JustDial/IndiaMART), not an opaque annual bundle (Boost360/Hibu pattern).
 
 ### 5.2 Non-negotiable trust rules (from competitor mistakes)
 1. **Published prices, monthly and yearly,** with GST treatment and renewal price on the plan card (Shoopy lesson). No ₹0 display for paid products (Boost360 anti-pattern).

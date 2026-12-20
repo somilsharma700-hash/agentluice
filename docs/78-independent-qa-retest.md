@@ -20,9 +20,9 @@ No deploy/push/build by this check (shared dirty tree, 27 files).
    HTML contains BOTH "our team will confirm payment details with you"
    AND "Confirm your order here and your plan activates right away."
    One truth, one line — not yet true live.
-2. **Grammar live**: "Publish on a Agent Louis address" on live checkout
-   (checkout deliverables rename misses the "a Louis Agent" → "an" case
-   that other pages handle; root cause DB rows still say Louis Agent,
+2. **Grammar live**: "Publish on a AgentLuice address" on live checkout
+   (checkout deliverables rename misses the "a AgentLuice" → "an" case
+   that other pages handle; root cause DB rows still say AgentLuice,
    render-time rename hack everywhere else).
 3. **"Active until 19 Jan 2027"** shown before payment with no
    "after payment" qualifier live — Team C fix (92efb09) is local only,

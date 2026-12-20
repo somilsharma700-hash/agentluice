@@ -130,10 +130,10 @@ has-checked states, publish checklist. Still below gate: preview is not
 sticky beside the forms — edit→scroll-up→check→scroll-down ping-pong
 remains on the core screen; every action is a full reload (no autosave,
 dirty state, or inline validation); no undo. Published site fixed: bare
-full-width shell verified live (200, "Published with Louis Agent" line
+full-width shell verified live (200, "Published with AgentLuice" line
 only). But: (1) it is `body:has(.published-site)` hiding header/footer with
 `display:none !important` — chrome, nav JS and ⌘K palette still ship in the
-customer's page DOM (12 "Louis Agent" strings in served HTML); fragile,
+customer's page DOM (12 "AgentLuice" strings in served HTML); fragile,
 wasteful, and any future header change can break customer sites.
 (2) **Preview/delivery gap:** demo previews show photography; a real
 published salon site shows CSS arches/blobs and a gallery repeating

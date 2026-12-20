@@ -15,7 +15,7 @@ closes the internal P0 gaps that code alone can close.
 
 | External audit point | Verdict | Evidence / action |
 |---|---|---|
-| Brand shows Louis Agent, not AgentLuice | **Reject** | Owner decision: Louis Agent everywhere; repo/Vercel slug only remains agentluice. |
+| Brand shows AgentLuice, not AgentLuice | **Reject** | Owner decision: AgentLuice everywhere; repo/Vercel slug only remains agentluice. |
 | Homepage previews generic "Your Business / Service one" | **Stale** | Realistic sample businesses (Glow Studio Salon, Annapurna Café…) shipped in audit-fix round; fallback sample only for unknown category. Design team owns further polish. |
 | Test mode checkout/domain/AI on live homepage | **Partly stale** | Public test/preview wording removed; one honest line remains at each action point (checkout, domain, draft). Test payment is owner-ordered until gateway connects and is labelled test payment in dashboard, notifications, invoice, terms. |
 | Preview data can reset | **True — external blocker** | Live still SQLite /tmp until Neon `DATABASE_URL` set. Code dual-mode ready; migrations now versioned (below). |

@@ -1,4 +1,4 @@
-# 36 — Independent Backend Audit (Louis Agent Phase 1)
+# 36 — Independent Backend Audit (AgentLuice Phase 1)
 
 Auditor did not build this. Scope: code in `~/workspace/agentluice-phase1`
 (delivery doc `docs/29-pdf-phase1-delivery.md`), live
@@ -129,7 +129,7 @@ worst combination).
 **H4. Subdomain reservation can be hijacked; reserved names publishable.**
 Publish auto-generates a subdomain checking only `Site.subdomain`
 uniqueness (`pdf-actions.ts:204-208`), never `Domain.host`. If user A
-reserves `salon.louisagent.site` on the Domain page but hasn't published,
+reserves `salon.agentluice.site` on the Domain page but hasn't published,
 user B with a business named "Salon" publishes first and takes `/site/salon`;
 the domain upsert (`:210-214`) then updates *A's* Domain row to ACTIVE
 (update clause doesn't set/check `userId`). A later publishes onto a
@@ -234,7 +234,7 @@ inquiries records the *unauthenticated, spoofable* email as actor
 - BASIC template "buy" redirect claims "test-mode checkout — no real
   payment was taken" although nothing was bought (`pdf-actions.ts:56-64`).
 - Domain regexes reject legitimate hosts (`yourbusiness.co.in` can't be
-  bought, `:84`), accept claiming `louisagent.site` itself as an own
+  bought, `:84`), accept claiming `agentluice.site` itself as an own
   domain (`:95`), no length/label validation beyond slugify truncation.
 - ServiceTask is created even for self-serve Website plan; its status
   gates nothing — team queue noise, and dashboard shows whichever task was
@@ -353,7 +353,7 @@ everywhere means no stale-cache class of bugs; brief versioning/restore.
 7. **Decisions without accounts**: expiry grace period & site behaviour
    (fix A2), refund policy on template tier/price changes (M1), whether
    inactive-plan subscribers keep service, demo account on production
-   (seeded `demo@louisagent.in` with known password in every preview DB —
+   (seeded `demo@agentluice.in` with known password in every preview DB —
    remove before real launch), captcha provider if signup abuse appears.
 
 ## 4. Test-evidence gaps

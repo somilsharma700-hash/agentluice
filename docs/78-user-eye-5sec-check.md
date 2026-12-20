@@ -21,7 +21,7 @@ Code score is separate and not claimed here.
 | Dashboard (team-b, fresh) | PARTIAL | Next step clear ("No service bought yet — start with one plan", See plans). Fail points: heading "Team, your dashboard" reads odd; stats wall of zeros before services; duplicate See plans buttons; bottom nav labels cut/overlapped by dev badge in shot. |
 | Admin CRM (team-b, fresh) | PARTIAL | Purpose line clear, search + counts visible, logout present. Fail points: nav card eats half the first screen before any work; "AGENT LOUIS ADMIN · ADMIN" repeated; counts row wraps untidily. |
 | Service pages (WhatsApp/Ads/GEO) | PARTIAL PASS | Offer + ₹ price + CTA above fold. Eyebrow filler on each; GEO headline is jargon for a shopkeeper ("search and AI tools describe your business correctly"). |
-| Social | FAIL (consistency) | Dark slab hero unlike every other service page — family break visible in contact sheet; copy still says "Louis Agent team" in capture. |
+| Social | FAIL (consistency) | Dark slab hero unlike every other service page — family break visible in contact sheet; copy still says "AgentLuice team" in capture. |
 | How it works / FAQ / Trust / Contact | PARTIAL PASS | Plain headlines, honest rules. Contact shows form only, no phone/WhatsApp — a shopkeeper's first trust check fails. |
 | Builder landing | PARTIAL | Offer clear, template preview visible; price not in first screen. |
 | 404 / Privacy / Terms / Forgot | PASS | Plain, one clear next action. Forgot honestly says reset by email not available yet. |
@@ -32,7 +32,7 @@ Code score is separate and not claimed here.
 2. Plans first screen must show services+prices, not billing toggle philosophy.
 3. Home: proof/contact absent; product below fold; generic look remains.
 4. Eyebrow filler lines on most pages (user already called this faltu).
-5. Social dark slab + stale "Louis Agent" copy in DB rows.
+5. Social dark slab + stale "AgentLuice" copy in DB rows.
 6. Login passkey-first with no explanation; dashboard zero-stats wall + duplicate CTA; admin nav eating first screen.
 7. Authenticated builder editor + published site: NOT TESTED — no fresh screenshots exist. 5-sec verdict impossible until captured.
 

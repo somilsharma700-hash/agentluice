@@ -1,4 +1,4 @@
-# 26 — Louis Agent: Template Builder Architecture + Phased Build Plan
+# 26 — AgentLuice: Template Builder Architecture + Phased Build Plan
 
 **Status:** Planning only. No code, deploy, or push authorised by this document.
 **Source of truth:** `~/workspace/your_files/AgentLuice_Strategy_Fixed.pdf` (corrected direction)
@@ -298,4 +298,4 @@ Team on every phase: Lead, Product checker, Builder(s) — Frontend/Design, Back
 4. Real customer data, real payments, and real domain registration stay blocked until their respective gates (PostgreSQL+RLS, Razorpay KYC, registrar account) pass with evidence.
 5. Any phase failing its benchmark threshold or tests twice → stop, diagnose, report — no third identical retry, no weakened tests.
 
-**Open owner decisions (blocking later phases, not Phase 0 start):** final brand/domain spelling (Louis Agent vs AgentLuice), plan prices, template licence scope, site-on-lapse policy, GST/invoicing, CRM build-vs-buy, registrar choice, refund policy, refinement allowance per plan.
+**Open owner decisions (blocking later phases, not Phase 0 start):** final brand/domain spelling (AgentLuice vs AgentLuice), plan prices, template licence scope, site-on-lapse policy, GST/invoicing, CRM build-vs-buy, registrar choice, refund policy, refinement allowance per plan.

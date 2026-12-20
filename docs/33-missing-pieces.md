@@ -1,4 +1,4 @@
-# 33 — What the Prompt Missed: Missing Pieces for Louis Agent Phase 1
+# 33 — What the Prompt Missed: Missing Pieces for AgentLuice Phase 1
 
 **Date:** 18 December 2026
 **Workstream:** 5 — Missing pieces audit
@@ -51,10 +51,10 @@
 
 ## 1. Pricing & packaging — P1 Essential
 
-**Why it matters:** The PDF has no prices, no inclusions, no caps (doc 25, doc 27 §0). Without them every sale is a negotiation, every plan is "unlimited" in the client's head, and human-service plans (Social/Ads/WhatsApp) can lose money on every client (doc 27 §13). Price is also the trust signal: opaque pricing is exactly the Boost360 wound Louis Agent differentiates against.
+**Why it matters:** The PDF has no prices, no inclusions, no caps (doc 25, doc 27 §0). Without them every sale is a negotiation, every plan is "unlimited" in the client's head, and human-service plans (Social/Ads/WhatsApp) can lose money on every client (doc 27 §13). Price is also the trust signal: opaque pricing is exactly the Boost360 wound AgentLuice differentiates against.
 
 **Competitor evidence:**
-- Price floor is public and brutal: Wix India Light ₹250/mo, Core ₹500/mo (yearly, ex-tax); Hostinger AI Builder ₹139–₹149/mo on 48-month upfront, renewing ₹449/mo [Doc 24 §1–2; Doc 27 §1]. Louis Agent cannot win as builder software — price must buy *service*, and the plan card must say so.
+- Price floor is public and brutal: Wix India Light ₹250/mo, Core ₹500/mo (yearly, ex-tax); Hostinger AI Builder ₹139–₹149/mo on 48-month upfront, renewing ₹449/mo [Doc 24 §1–2; Doc 27 §1]. AgentLuice cannot win as builder software — price must buy *service*, and the plan card must say so.
 - Boost360 pricing is conflicting/opaque (₹5,770/yr listing vs ₹0/yr display vs ₹29,999–₹69,999/yr brochure) — the anti-pattern: never quote one number, never hide taxes [Doc 24 §3.9].
 - Paid templates are proven one-time purchases elsewhere (Shopify $100–$500, Framer mostly $39–$99) but at global prices; Indian local willingness-to-pay is **UNVERIFIED** until pilots [Doc 24 §1; Doc 23 §7.2].
 - Current seed prices in the build (Website ₹999, WhatsApp ₹1,499, Social ₹4,999, Ads ₹5,999/mo; yearly = 10×; paid templates ₹3,999/₹4,999) are labelled assumptions, admin-editable [Doc 29] — they are a starting hypothesis, not a decision.
@@ -97,7 +97,7 @@
 **Competitor evidence:**
 - Shopify requires paid-theme developers to reply within **two business days** and price support into the theme fee [Doc 23 §3.8] — support is a costed obligation, not a favour.
 - Boost360 complaint pattern: service drops after payment [Doc 27 §1] — the exact fear a stated, kept support promise answers.
-- Global builders are English-first/self-serve; Hindi done-with-you help is Louis Agent's open gap [Doc 24 §4].
+- Global builders are English-first/self-serve; Hindi done-with-you help is AgentLuice's open gap [Doc 24 §4].
 
 **Smallest Phase 1 version:**
 - Channels: WhatsApp (primary) + email + in-dashboard ticket (already built, doc 29). No phone promise unless staffed.
@@ -112,7 +112,7 @@
 
 ## 4. Trust / legal — refund, domain ownership, data export, terms/privacy — P1 Essential
 
-**Why it matters:** Silence on exit reads as hostage-taking in this market (doc 27 §8). These four policies are the cheapest trust Louis Agent can buy and the difference from Boost360-style lock-in. They must exist *before* the first invoice, not after the first dispute (doc 27 §11 hard gate; doc 28 §7).
+**Why it matters:** Silence on exit reads as hostage-taking in this market (doc 27 §8). These four policies are the cheapest trust AgentLuice can buy and the difference from Boost360-style lock-in. They must exist *before* the first invoice, not after the first dispute (doc 27 §11 hard gate; doc 28 §7).
 
 **Competitor evidence:**
 - Shopify: licence = one store, final sale, but try-before-buy makes final-sale fair [Doc 23 §3.3–3.4]. Louis can be more generous (switch credit) because it also sells the ongoing plan [Doc 23 §7.3 — PROPOSAL].
@@ -132,12 +132,12 @@
 
 ## 5. SEO for the marketing site — P1 Simple
 
-**Why it matters:** The marketing site's Phase 1 job is credibility for people already sent there (in-person demos, referrals, WhatsApp links), not winning Google against Hostinger/Wix ad budgets (doc 27 §12). But basic SEO hygiene is nearly free now and painful to retrofit; generated client sites also need sane defaults or owners blame Louis Agent for invisibility.
+**Why it matters:** The marketing site's Phase 1 job is credibility for people already sent there (in-person demos, referrals, WhatsApp links), not winning Google against Hostinger/Wix ad budgets (doc 27 §12). But basic SEO hygiene is nearly free now and painful to retrofit; generated client sites also need sane defaults or owners blame AgentLuice for invisibility.
 
 **Competitor evidence:** Durable generates SEO/schema/sitemap by default [Doc 24 §3.4]; Wix documents Google Business Profile booking connection as a checklist item [Doc 24 §3.2]. Nobody wins local owners on blog content in this set — assisted presence (site + Google profile + WhatsApp) is the bundle.
 
 **Smallest Phase 1 version:**
-- Marketing site: unique title + description per page, clean URLs, sitemap.xml, robots.txt, Open Graph tags (so WhatsApp shares look right), fast mobile pages, one Google Business Profile for Louis Agent itself.
+- Marketing site: unique title + description per page, clean URLs, sitemap.xml, robots.txt, Open Graph tags (so WhatsApp shares look right), fast mobile pages, one Google Business Profile for AgentLuice itself.
 - Client sites: title/description from business basics, sitemap, mobile-first, call/WhatsApp/map actions — generated by default, no SEO promises or "rank #1" language anywhere.
 - No keyword stuffing, no fake reviews/schema ratings. Ever.
 
@@ -149,7 +149,7 @@
 
 **Why it matters:** Without ~10 numbers, Phase 1 cannot answer its only real questions: Do owners reach preview? Do they pay? Do they pay month 2? What does delivery/support cost per client? Doc 27's kill-criteria all depend on these measurements.
 
-**Competitor evidence:** Credits/meters are how competitors measure (and confuse) — Louis Agent measures internally, sells outcomes externally [Doc 24 §1, §5]. Boost360 puts Google-profile analytics in the dashboard [Doc 24 §3.9] — client-visible value numbers matter for renewal (§7), but a full analytics product is not Phase 1.
+**Competitor evidence:** Credits/meters are how competitors measure (and confuse) — AgentLuice measures internally, sells outcomes externally [Doc 24 §1, §5]. Boost360 puts Google-profile analytics in the dashboard [Doc 24 §3.9] — client-visible value numbers matter for renewal (§7), but a full analytics product is not Phase 1.
 
 **Smallest Phase 1 version:**
 - Track a short funnel event list only: visit → template viewed → preview generated → checkout started → paid → domain connected → site live → month-2 paid. Plus internal counters: support tickets/minutes per client, delivery tasks on-time %, AI cost per site (once real AI is connected).
@@ -164,7 +164,7 @@
 
 **Why it matters:** Month 1 sells itself (website goes live). Month 2 is where monthly plans die: "ab kis baat ke paise?" (doc 27 §8). Acquisition cost is only recovered if owners renew, and owners renew visible work, not dashboards they never open.
 
-**Competitor evidence:** Annual lock-in (Boost360, Hostinger 48-month) solves churn by trapping — and creates the resentment/refund pattern Louis Agent differentiates against [Doc 24 §4; Doc 27 §8]. The alternative proven in the bundle set is visible monthly value: bookings, reviews, profile analytics (Durable/Boost360) [Doc 24 §3.4, §3.9].
+**Competitor evidence:** Annual lock-in (Boost360, Hostinger 48-month) solves churn by trapping — and creates the resentment/refund pattern AgentLuice differentiates against [Doc 24 §4; Doc 27 §8]. The alternative proven in the bundle set is visible monthly value: bookings, reviews, profile analytics (Durable/Boost360) [Doc 24 §3.4, §3.9].
 
 **Smallest Phase 1 version:**
 - **Monthly one-page WhatsApp report** per client, simple Hindi/English: work done this month, enquiries/calls/WhatsApp clicks where honestly measurable, what's next month. No report = no renewal expectation [Doc 27 §8].
@@ -199,7 +199,7 @@
 
 ## 9. Template quality bar — P1 Essential
 
-**Why it matters:** Templates are the product the owner shows customers; a bad one carries Louis Agent's brand, not a freelancer's (doc 27 §10). Paid templates additionally must visibly beat included ones, or "Wix gives 2,000 free, why pay?" kills the store [Doc 24 §1].
+**Why it matters:** Templates are the product the owner shows customers; a bad one carries AgentLuice's brand, not a freelancer's (doc 27 §10). Paid templates additionally must visibly beat included ones, or "Wix gives 2,000 free, why pay?" kills the store [Doc 24 §1].
 
 **Competitor evidence:**
 - Shopify: paid themes pass review (features, performance, accessibility, design, documentation, support); uniqueness rule rejects colour/font clones; demo stores must be realistic, no lorem ipsum [Doc 23 §3.3, §3.5–3.6].
@@ -267,7 +267,7 @@
 
 **Why it matters:** Phase 1 will hold client leads, customer lists, invoices, domain and (later) WhatsApp/ad account access. One cross-client data leak or unrecoverable loss ends the trust story permanently. Current preview runs on SQLite and may reset [Doc 29] — fine for demo, not for real clients.
 
-**Competitor evidence:** Managed hosting with backups/SSL is bundled by every serious builder (10Web daily backups, Wix/Hostinger SSL) [Doc 24 §2]; client-owned domain/accounts + export is Louis Agent's stated anti-lock-in position [Doc 28 §7].
+**Competitor evidence:** Managed hosting with backups/SSL is bundled by every serious builder (10Web daily backups, Wix/Hostinger SSL) [Doc 24 §2]; client-owned domain/accounts + export is AgentLuice's stated anti-lock-in position [Doc 28 §7].
 
 **Smallest Phase 1 version:**
 - PostgreSQL + row-level security + cross-tenant access tests before real customer data [Doc 28 §7 — standing No-Go until then].

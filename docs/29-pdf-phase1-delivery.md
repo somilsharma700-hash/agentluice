@@ -1,4 +1,4 @@
-# 29 — Louis Agent Phase 1 (PDF scope only) — Delivery
+# 29 — AgentLuice Phase 1 (PDF scope only) — Delivery
 
 User lock (18 Dec 23:12 IST): build only as much as the PDF says. Simple working
 model first; improvements in the next phase.
