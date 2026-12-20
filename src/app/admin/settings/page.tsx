@@ -72,25 +72,12 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         <Eyebrow>Admin · Settings</Eyebrow>
         <h1 className="display-md mt-2">Settings</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Team roles and permissions, business details, and connection
-          status. You are signed in as {admin.name} ({role}).
+          Account security, team, business details and connections.
+          Signed in as {admin.name} ({role}).
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
-
-      <section className="panel mt-4 p-4">
-        <h2 className={h2}>Your permissions</h2>
-        <p className="mt-3 flex flex-wrap gap-1.5">
-          {permissionsFor(role).length
-            ? permissionsFor(role).map((p) => <Badge key={p}>{p}</Badge>)
-            : <span className="text-sm text-ink-soft">No staff modules for this role.</span>}
-        </p>
-        <p className="mt-2.5 text-xs leading-relaxed text-ink-soft">
-          Permissions are enforced on the server for every page and action; hiding a
-          menu item is never the control.
-        </p>
-      </section>
 
       <section className="panel mt-4 p-4" id="security">
         <h2 className={h2}>Your account security</h2>
@@ -243,13 +230,13 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       )}
 
       {canSettings && biz && (
-        <section className="panel mt-4 p-4" id="business">
-          <h2 className={h2}>Business, tax &amp; contact</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">
-            Legal identity and GST details are stamped on new invoices; contact details are
-            what the public site shows. Leave a field blank until the real value exists —
-            blanks are hidden, never replaced with a placeholder. GST cannot be switched on
-            without a real legal name, address and GSTIN.
+        <details className="panel mt-4 p-4" id="business">
+          <summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-semibold tracking-tight">
+            Business, tax &amp; contact
+            <span className="ml-2 text-xs font-normal text-ink-soft">invoice identity, GST, public contact — tap to open</span>
+          </summary>
+          <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-ink-soft">
+            Leave a field blank until the real value exists — blanks stay hidden.
           </p>
           {can(role, "settings:edit") ? (
             <form action={adminSaveBusinessSettingsAction} className="mt-4 space-y-5">
@@ -315,11 +302,14 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
               </div>
             </form>
           ) : <p className="mt-3 text-sm text-ink-soft">View only for your role.</p>}
-        </section>
+        </details>
       )}
 
-      <section className="panel mt-4 overflow-hidden">
-        <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold tracking-tight">Connections & database</h2>
+      <details className="panel mt-4 overflow-hidden">
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-[15px] font-semibold tracking-tight">
+          Connections &amp; database
+          <span className="ml-2 text-xs font-normal text-ink-soft">{connections.filter(([, on]) => on).length} of {connections.length} connected — tap to open</span>
+        </summary>
         <ul className="divide-y divide-line px-4">
           {connections.map(([name, on, noteText]) => (
             <li key={name} className="flex items-start gap-3 py-3.5 text-sm">
@@ -335,7 +325,26 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
               <span className="text-ink-soft">{dbMode}. Keys and database are changed in hosting settings, not here.</span></span>
           </li>
         </ul>
-      </section>
+      </details>
+      <details className="panel mt-4 p-4">
+        <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold tracking-tight">
+          Your access
+          <Badge tone={["OWNER", "ADMIN"].includes(role) ? "ink" : "neutral"}>
+            {["OWNER", "ADMIN"].includes(role) ? `${role} · Full access` : role}
+          </Badge>
+          <span className="text-xs font-normal text-ink-soft tabular-nums">
+            {permissionsFor(role).length} permissions · tap to see details
+          </span>
+        </summary>
+        <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
+          Modules: {[...new Set(permissionsFor(role).map((x) => x.split(":")[0]))].join(", ") || "none"}.
+          Permissions are enforced on the server for every page and action; hiding a
+          menu item is never the control.
+        </p>
+        <p className="mt-2 font-mono text-[11px] leading-relaxed break-words text-ink-faint">
+          {permissionsFor(role).join(" · ") || "No staff modules for this role."}
+        </p>
+      </details>
     </div>
   );
 }

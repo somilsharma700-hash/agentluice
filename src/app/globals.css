@@ -144,9 +144,12 @@ html { scroll-behavior: smooth; }
   /* Compact 2-column card: label/value pairs sit side by side instead of
      one tall stack with an empty right half (user screenshot 2026-12-20). */
   .crm-cards tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 2px; border: 1px solid var(--color-line); border-radius: 14px; padding: 10px 14px; margin-top: 10px; background: var(--color-surface); }
-  .crm-cards td { display: block; min-width: 0; border-bottom: 0; padding: 3px 0; overflow-wrap: anywhere; text-align: left; }
+  .crm-cards td { display: block; min-width: 0; border-bottom: 0; padding: 3px 0; overflow-wrap: break-word; text-align: left; }
   .crm-cards td:first-child { grid-column: 1 / -1; font-size: 15px; }
+  .crm-cards td[data-label="Invoice"], .crm-cards td[data-label="Actions"], .crm-cards td[data-label="Status / assign"] { grid-column: 1 / -1; }
   .crm-cards td:empty { display: none; }
+  .crm-cards td button { white-space: nowrap; }
+  .crm-cards td { overflow-wrap: break-word; word-break: normal; }
   /* Column label above each value (data-label copied from thead by the
      Table component / admin clients table) so a stacked card reads
      without the clipped header row. */
@@ -173,3 +176,56 @@ button:active, a:active { transform: translateY(1px); }
 details > summary { transition: color .18s ease; }
 details > summary:hover { color: var(--color-accent-deep); }
 img { transition: opacity .25s ease; }
+
+/* ---------- Dark mode (user order 2026-12-20) ----------
+   Token override only: every screen already paints from --color-*,
+   so site + dashboard + admin flip together. Stored choice wins,
+   otherwise system (pre-paint script in root layout). Published
+   customer sites (/site/*) never get data-theme — they stay light.
+   Contrast: ink #f1f5f9 on paper #0b1220 ≈ 15:1; ink-soft #cbd5e1
+   ≈ 11:1; ink-faint #94a3b8 ≈ 6.9:1; accent #60a5fa ≈ 7:1. */
+:root { color-scheme: light; }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #0b1220;
+  --color-paper-deep: #16213a;
+  --color-surface: #111c30;
+  --color-surface-2: #0e1830;
+  --color-ink: #f1f5f9;
+  --color-ink-soft: #cbd5e1;
+  --color-ink-faint: #9db2cc;
+  --color-line: #263650;
+  --color-line-strong: #3b5175;
+  --color-accent: #3b82f6; /* white button text + dark-bg text both pass */
+  --color-accent-deep: #93c5fd;
+  --color-accent-soft: #172c52;
+  --color-brass: #93c5fd;
+  --color-brass-soft: #172c52;
+  --color-marigold: #fbbf24;
+  --color-brick: #f87171;
+  --color-brick-soft: #3a1620;
+  --color-warn-soft: #33270e;
+  --color-paper-muted: #64748b;
+  --color-ink-band: #060c18;
+  --shadow-card: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.55);
+  --shadow-lift: 0 2px 4px rgba(0,0,0,.45), 0 20px 44px -16px rgba(0,0,0,.65);
+}
+[data-theme="dark"] .panel { box-shadow: var(--shadow-card); }
+[data-theme="dark"] ::selection { background: var(--color-accent-soft); color: var(--color-accent-deep); }
+[data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea { color-scheme: dark; }
+/* Hardcoded light utilities that bypass tokens (header, cards, logo). */
+[data-theme="dark"] .bg-white { background-color: var(--color-surface); }
+[data-theme="dark"] .bg-\[\#f8fafc\] { background-color: var(--color-paper); }
+[data-theme="dark"] .bg-\[\#eff6ff\] { background-color: var(--color-accent-soft); }
+[data-theme="dark"] .bg-\[\#dbeafe\] { background-color: var(--color-accent-soft); }
+[data-theme="dark"] .bg-\[\#fffbeb\] { background-color: var(--color-warn-soft); }
+[data-theme="dark"] .bg-\[\#fef2f2\] { background-color: var(--color-brick-soft); }
+[data-theme="dark"] .text-\[\#0b1220\] { color: var(--color-ink); }
+[data-theme="dark"] .text-\[\#334155\] { color: var(--color-ink-soft); }
+[data-theme="dark"] .text-\[\#475569\] { color: var(--color-ink-soft); }
+[data-theme="dark"] .text-\[\#64748b\] { color: var(--color-ink-faint); }
+[data-theme="dark"] .text-\[\#2563eb\] { color: var(--color-accent); }
+[data-theme="dark"] .border-\[\#e2e8f0\] { border-color: var(--color-line); }
+[data-theme="dark"] .border-\[\#eef2f7\] { border-color: var(--color-line); }
+[data-theme="dark"] .browser-frame, [data-theme="dark"] .browser-url { background: var(--color-surface); }
+@media print { [data-theme="dark"] body { background: #fff; color: #000; } }

@@ -58,12 +58,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Clients</Eyebrow>
         <h1 className="display-md mt-2">Clients</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Open any client for their full profile — services, orders, invoices, websites,
-          domains, support, leads and timeline, with actions on every record.
-          Paid totals count real payments only — test payments are excluded.
-          {" "}{activeCount} active plan{activeCount === 1 ? "" : "s"} right now.
-        </p>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Open a client for services, orders and invoices.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">

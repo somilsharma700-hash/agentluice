@@ -15,9 +15,9 @@ export function StepUpField({ id }: { id: string }) {
       </label>
       <input
         id={id} name="stepUp" type="password" autoComplete="current-password"
-        placeholder="Password or 6-digit code"
+        placeholder="Confirm password"
         title={`Step-up confirmation for this sensitive action. Lasts ${STEP_UP_MINUTES} minutes.`}
-        className={`${inputCls} w-44 py-1.5 text-[13px]`}
+        className={`${inputCls} w-36 py-1.5 text-[13px]`}
       />
     </span>
   );
@@ -40,10 +40,8 @@ export function MfaEnrollPanel({
   if (!configured) {
     return (
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-        Two-factor setup is not available yet: the server encryption key
-        (<span className="font-mono text-[13px]">MFA_ENCRYPTION_KEY</span>) has not been set
-        in hosting settings. Set a 32-byte key there, then return here to enroll.
-        Until then, sign-in continues with your password only.
+        Two-factor setup will be available soon. Until then, sign-in
+        continues with your password only.
       </p>
     );
   }

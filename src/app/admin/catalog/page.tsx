@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Eyebrow>Admin · Catalog</Eyebrow>
         <h1 className="display-md mt-2">Plans &amp; templates</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Prices, deliverables and availability update the website immediately. See the live <Link href="/plans" className="font-semibold text-accent-deep underline">plans page</Link> and <Link href="/templates" className="font-semibold text-accent-deep underline">template library</Link>.{editable ? "" : " Your role can view the catalog but not change prices."}
+          Changes go live on the website immediately.{editable ? "" : " View only for your role."}
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
@@ -38,8 +38,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <h2 className="mt-8 flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">Plans <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{plans.length}</span></h2>
       <div className="mt-3 space-y-4">
         {shownPlans.map((p) => (
-          <section key={p.id} className="panel overflow-hidden">
-            <form action={adminPlanPriceAction} className="space-y-3.5 p-4">
+          <details key={p.id} className="panel overflow-hidden">
+            <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-[15px] font-semibold">
+              {p.name}
+              <Badge tone={p.active ? "active" : "neutral"}>{p.active ? "Selling" : "Hidden"}</Badge>
+              <span className="ml-auto text-sm font-normal text-ink-soft tabular-nums">{rupees(p.monthlyPaise)}/month · {rupees(p.yearlyPaise)}/year</span>
+            </summary>
+            <form action={adminPlanPriceAction} className="space-y-3.5 border-t border-line p-4">
               <input type="hidden" name="slug" value={p.slug} />
               <p className="flex flex-wrap items-center gap-2 border-b border-line pb-3.5 text-[15px] font-semibold tracking-tight">
                 {p.name}
@@ -80,15 +85,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <textarea id={`del-${p.slug}`} name="deliverables" rows={6} defaultValue={p.deliverables} className={`${inputCls} mt-1.5 py-1.5 text-sm`} />
               </div>
             </form>
-          </section>
+          </details>
         ))}
       </div>
 
       <h2 className="mt-10 flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">Template library <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{templates.length}</span></h2>
       <div className="mt-3 space-y-4">
         {shownTemplates.map((t) => (
-          <section key={t.id} className="panel overflow-hidden">
-            <form action={adminTemplateAction} className="space-y-3.5 p-4">
+          <details key={t.id} className="panel overflow-hidden">
+            <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-[15px] font-semibold">
+              {t.name}
+              <Badge>{t.category}</Badge>
+              <span className="ml-auto text-sm font-normal text-ink-soft">{t.tier === "PAID" ? `Premium · ${rupees(t.pricePaise)}` : "Included"}</span>
+            </summary>
+            <form action={adminTemplateAction} className="space-y-3.5 border-t border-line p-4">
               <input type="hidden" name="slug" value={t.slug} />
               <p className="flex flex-wrap items-center gap-2 border-b border-line pb-3.5 text-[15px] font-semibold tracking-tight">
                 {t.name}
@@ -125,7 +135,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <textarea id={`tdesc-${t.slug}`} name="description" rows={2} defaultValue={t.description} className={`${inputCls} mt-1.5 py-1.5 text-sm`} />
               </div>
             </form>
-          </section>
+          </details>
         ))}
       </div>
     </div>

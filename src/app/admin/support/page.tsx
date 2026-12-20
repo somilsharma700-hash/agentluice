@@ -40,7 +40,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Support</Eyebrow>
         <h1 className="display-md mt-2">Support queue</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Open tickets first (latest 100 shown). Tickets are visible to the support team so we can reply; replies appear in the customer&apos;s dashboard and notify them.</p>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Open tickets first. Replies reach the client dashboard.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">

@@ -33,8 +33,7 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
         <Eyebrow>Admin · Audit</Eyebrow>
         <h1 className="display-md mt-2">Audit log</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Orders, payments, catalog changes, domain actions, sign-ins and other team
-          actions — newest first.
+Newest team actions first.
         </p>
       </div>
       {deadJobs.length > 0 && (
@@ -68,8 +67,8 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
           <tbody>
             {logs.map((l) => (
               <tr key={l.id} className="transition-colors hover:bg-surface-2">
-                <Td className="font-mono text-xs whitespace-nowrap text-ink-soft tabular-nums">{l.createdAt.toLocaleString("en-IN")}</Td>
-                <Td className="font-medium">{l.actor}</Td>
+                <Td className="font-mono text-xs whitespace-nowrap text-ink-soft tabular-nums">{l.createdAt.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</Td>
+                <Td className="font-medium break-all">{l.actor}</Td>
                 <Td className="font-mono text-xs font-semibold">{l.action}</Td>
                 <Td className="text-ink-soft">{l.detail}</Td>
               </tr>

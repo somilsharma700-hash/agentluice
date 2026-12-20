@@ -44,7 +44,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mb-4 flex min-h-11 w-full items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
+        className="mb-4 hidden min-h-11 w-full lg:flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
         aria-haspopup="dialog"
       >
         <Search size={15} aria-hidden /> Jump to a screen…

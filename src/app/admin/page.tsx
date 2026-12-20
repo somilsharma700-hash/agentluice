@@ -101,17 +101,17 @@ export default async function AdminOverview() {
     const pct = Math.round(((cur - prev) / prev) * 100);
     return { text: `${pct > 0 ? "+" : ""}${pct}% vs prior ${period}`, up: pct >= 0 };
   };
-  const stats: { title: string; value: string; sub: string; delta: { text: string; up: boolean } | null }[] = [
-    { title: "Leads (7 days)", value: String(leads7), sub: `${leads30} in 30 days · ${newLeads} new`, delta: delta(leads7, leadsPrev7, "7 days") },
-    { title: "Orders (30 days)", value: String(orders30), sub: `${pendingOrders} pending payment`, delta: delta(orders30, ordersPrev30, "30 days") },
-    { title: "Revenue (30 days)", value: rupees(revenue30), sub: `${paidOrders.length} real paid orders · test payments excluded`, delta: delta(revenue30, revenuePrev30, "30 days") },
-    { title: "MRR (real paid plans)", value: rupees(mrr),
+  const stats: { title: string; value: string; sub: string; href: string; delta: { text: string; up: boolean } | null }[] = [
+    { title: "Leads (7 days)", href: "/admin/crm#leads", value: String(leads7), sub: `${leads30} in 30 days · ${newLeads} new`, delta: delta(leads7, leadsPrev7, "7 days") },
+    { title: "Orders (30 days)", href: "/admin/crm#orders", value: String(orders30), sub: `${pendingOrders} pending payment`, delta: delta(orders30, ordersPrev30, "30 days") },
+    { title: "Revenue (30 days)", href: "/admin/analytics", value: rupees(revenue30), sub: `${paidOrders.length} real paid orders · test payments excluded`, delta: delta(revenue30, revenuePrev30, "30 days") },
+    { title: "MRR (real paid plans)", href: "/admin/analytics", value: rupees(mrr),
       sub: testSubs > 0
         ? `${realPaidSubs} real paid · ${testSubs} test activation${testSubs === 1 ? "" : "s"} excluded`
         : `${activeSubs.length} active subscriptions`,
       delta: null },
-    { title: "Clients", value: String(clients), sub: `${sitesPublished} published of ${sitesTotal} websites`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
-    { title: "Needs attention", value: String(newLeads + pendingOrders + openTickets + domainsPending), sub: `${pendingOrders} pending payments · ${openTickets} open tickets · ${domainsPending} domains pending`, delta: null },
+    { title: "Clients", href: "/admin/clients", value: String(clients), sub: `${sitesPublished} published of ${sitesTotal} websites`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
+    { title: "Needs attention", href: "/admin/crm#leads", value: String(newLeads + pendingOrders + openTickets + domainsPending), sub: `${pendingOrders} pending payments · ${openTickets} open tickets · ${domainsPending} domains pending`, delta: null },
   ];
   // Control-room queues: every count is a real queue with a door
   // into the screen where the work is done.
@@ -143,9 +143,6 @@ export default async function AdminOverview() {
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/crm#leads" className={buttonVariants({ size: "sm" })}>+ New lead</Link>
           <Link href="/admin/crm" className={buttonVariants({ variant: "outline", size: "sm" })}>Open CRM</Link>
-          <Link href="/admin/catalog" className={buttonVariants({ variant: "outline", size: "sm" })}>Plans &amp; templates</Link>
-          <Link href="/admin/delivery" className={buttonVariants({ variant: "outline", size: "sm" })}>Delivery board</Link>
-          <Link href="/admin/support" className={buttonVariants({ variant: "outline", size: "sm" })}>Support queue</Link>
         </div>
       </div>
       {temporaryDb && (
@@ -154,25 +151,9 @@ export default async function AdminOverview() {
           Move to the production database before onboarding customers.
         </p>
       )}
-      <section aria-label="14 day trend" className="panel mt-4 p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold">Leads & revenue — last 14 days</h2><p className="text-xs text-ink-soft"><span className="font-semibold text-accent-deep">— Leads</span> · <span className="font-semibold text-emerald-700">— Revenue (real paid)</span></p></div>
-        <svg viewBox="0 0 560 96" className="mt-3 h-28 w-full" role="img" aria-label={`Leads per day: ${leadByDay.join(", ")}. Revenue paise per day: ${revByDay.join(", ")}`}>
-          <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={points(leadByDay, maxLead)} />
-          <polyline fill="none" stroke="#047857" strokeWidth="2.5" points={points(revByDay, maxRev)} />
-        </svg>
-        <p className="text-xs text-ink-soft tabular-nums">{days[0]} → {days[13]} · {leadByDay.reduce((a,b)=>a+b,0)} leads · {rupees(revByDay.reduce((a,b)=>a+b,0))} real revenue</p>
-      </section>
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
-        <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Today queue</h2>
-          {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex flex-wrap gap-x-2 py-2.5 text-sm"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{t.service} · {t.status.replaceAll("_"," ")}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtDate(t.dueAt)}` : "No due date"}{t.assignee ? ` · ${t.assignee}` : ""}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open delivery tasks. Queue is clear.</p>}
-        </section>
-        <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent activity</h2>
-          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex flex-wrap gap-x-2 py-2.5 text-sm"><span className="font-medium">{a.action}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
-        </section>
-      </div>
       <section aria-label="Work queues" className="panel mt-4 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2.5">
-          <MetaLabel as="h2" className="text-ink-soft">Control room · Queues</MetaLabel>
+          <MetaLabel as="h2" className="text-ink-soft">Aaj ka kaam · Work queues</MetaLabel>
           <p className="text-xs text-ink-soft tabular-nums">
             {connected} of {integrations.length} connections live
             {newLeads + pendingOrders + openTickets + domainsPending === 0
@@ -198,6 +179,14 @@ export default async function AdminOverview() {
           ))}
         </ul>
       </section>
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+        <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Today queue</h2>
+          {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex flex-wrap gap-x-2 py-2.5 text-sm"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{t.service} · {t.status.replaceAll("_"," ")}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtDate(t.dueAt)}` : "No due date"}{t.assignee ? ` · ${t.assignee}` : ""}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open delivery tasks. Queue is clear.</p>}
+        </section>
+        <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent activity</h2>
+          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex flex-wrap gap-x-2 py-2.5 text-sm"><span className="font-medium">{a.action}</span><span className="text-ink-soft">{a.actor}</span><span className="ml-auto text-xs text-ink-soft">{fmtDate(a.createdAt)}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
+        </section>
+      </div>
       <dl className="panel mt-4 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-3 xl:grid-cols-6 xl:divide-x">
         {stats
           .filter((st) => canMoney || !/Revenue|MRR/.test(st.title))
@@ -205,8 +194,8 @@ export default async function AdminOverview() {
           .filter((st) => canOrders || !st.title.startsWith("Orders"))
           .filter((st) => canClients || st.title !== "Clients")
           .filter((st) => (canLeads || canSupport || canDomains) || st.title !== "Needs attention")
-          .map(({ title, value, sub, delta: d }, i) => (
-          <div key={title} className={`px-4 py-3 ${i >= 2 ? "border-t border-line" : ""} ${i >= 3 ? "xl:border-t-0" : ""} ${i === 2 ? "lg:border-t-0 xl:border-t-0" : ""}`}>
+          .map(({ title, value, sub, href, delta: d }, i) => (
+          <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className={`block px-4 py-3 transition-colors hover:bg-surface-2 ${i >= 2 ? "border-t border-line" : ""} ${i >= 3 ? "xl:border-t-0" : ""} ${i === 2 ? "lg:border-t-0 xl:border-t-0" : ""}`}>
             <MetaLabel as="dt" className="text-ink-soft">{title}</MetaLabel>
             <dd className="mt-1 text-[26px] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
             <dd className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed text-ink-soft tabular-nums">
@@ -217,63 +206,17 @@ export default async function AdminOverview() {
               )}
               <span>{sub}</span>
             </dd>
-          </div>
+          </Link>
         ))}
       </dl>
-      {(canClients || canAudit) && (
-        <AdminCharts
-          plans={canClients ? [...byPlan.entries()].map(([name, value]) => ({ name, value })) : []}
-          events={canAudit ? events30.map((e) => ({ name: e.type, value: e._count.type })) : []}
-        />
-      )}
-
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
-        {canClients && (
-        <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold tracking-tight">Active services by plan</h2>
-          <div className="px-4 py-3">
-            {byPlan.size ? (
-              <ul className="divide-y divide-line">
-                {[...byPlan.entries()].map(([name, count]) => (
-                  <li key={name} className="flex items-center justify-between py-2.5 text-sm first:pt-0 last:pb-0">
-                    <span className="font-medium">{name}</span>
-                    <span className="font-mono text-sm font-semibold tabular-nums">{count}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="text-sm text-ink-soft">No active subscriptions yet.</p>}
-            <MetaLabel as="h3" className="mt-5 border-t border-line pt-4 text-ink-soft">Expiring in the next 7 days</MetaLabel>
-            {expiring.length ? (
-              <ul className="mt-2 space-y-1.5 text-sm text-ink-soft">
-                {expiring.map((s) => (
-                  <li key={s.id} className="tabular-nums"><Link href={`/admin/clients/${s.user.id}`} className="font-medium text-accent-deep hover:underline">{s.user.name}</Link> ({s.user.email}) — {s.plan.name} until {fmtDate(s.currentPeriodEnd)}{s.cancelAtPeriodEnd ? " · cancelled" : ""}</li>
-                ))}
-              </ul>
-            ) : <p className="mt-2 text-sm text-ink-soft">None.</p>}
-            <MetaLabel as="h3" className="mt-5 border-t border-line pt-4 text-ink-soft">Activity (30 days)</MetaLabel>
-            <p className="mt-2 font-mono text-xs leading-relaxed text-ink-soft tabular-nums">
-              {canAudit && events30.length
-                ? events30.map((e) => `${e.type}: ${e._count.type}`).join(" · ")
-                : "No events recorded yet."}
-            </p>
-          </div>
-        </section>
-        )}
-        {canSettings && (
-        <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold tracking-tight">Connections</h2>
-          <ul className="divide-y divide-line px-4">
-            {integrations.map(([name, on, noteText]) => (
-              <li key={name} className="flex items-start gap-3 py-3.5 text-sm">
-                <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${on ? "bg-accent" : "bg-line-strong"}`} />
-                <span className="flex-1"><strong className="font-semibold">{name}.</strong> <span className="text-ink-soft">{on ? "Live." : noteText}</span></span>
-                <Badge tone={on ? "active" : "pending"}>{on ? "Connected" : "Not connected"}</Badge>
-              </li>
-            ))}
-          </ul>
-        </section>
-        )}
-      </div>
+      <section aria-label="14 day trend" className="panel mt-4 p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold">Leads & revenue — last 14 days</h2><p className="text-xs text-ink-soft"><span className="font-semibold text-accent-deep">— Leads</span> · <span className="font-semibold text-emerald-700">— Revenue (real paid)</span></p></div>
+        <svg viewBox="0 0 560 96" className="mt-3 h-28 w-full" role="img" aria-label={`Leads per day: ${leadByDay.join(", ")}. Revenue paise per day: ${revByDay.join(", ")}`}>
+          <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={points(leadByDay, maxLead)} />
+          <polyline fill="none" stroke="#047857" strokeWidth="2.5" points={points(revByDay, maxRev)} />
+        </svg>
+        <p className="text-xs text-ink-soft tabular-nums">{days[0]} → {days[13]} · {leadByDay.reduce((a,b)=>a+b,0)} leads · {rupees(revByDay.reduce((a,b)=>a+b,0))} real revenue</p>
+      </section>
 
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         {canOrders && (

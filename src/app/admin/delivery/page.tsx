@@ -48,11 +48,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · Delivery</Eyebrow>
         <h1 className="display-md mt-2">Delivery queue</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Move service tasks across the board, assign owners and due dates, and send
-          deliverables for client approval. Every move updates the client&apos;s dashboard
-          and notifies them; approval itself is always the client&apos;s decision.
-        </p>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Assign owners and due dates; send deliverables for approval.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
 
@@ -63,7 +59,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         {TASK_COLS.map((col) => {
           const colTasks = shownTasks.filter((t) => t.status === col);
           return (
-            <section key={col} aria-label={label(TASK_LABEL, col)} className="panel overflow-hidden">
+            <section key={col} aria-label={label(TASK_LABEL, col)} className={`panel overflow-hidden ${colTasks.length === 0 ? "max-md:opacity-70" : ""}`}>
               <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">
                 {label(TASK_LABEL, col)}
                 <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colTasks.length}</span>
@@ -106,7 +102,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                     )}
                   </article>
                 ))}
-                {colTasks.length === 0 && <p className="px-1 py-3 text-center text-[13px] text-ink-faint">Nothing here.</p>}
+                {colTasks.length === 0 && <p className="px-1 py-1.5 text-center text-[13px] text-ink-faint">Nothing here.</p>}
               </div>
             </section>
           );

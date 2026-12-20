@@ -85,7 +85,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
       <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
         <p className="flex items-baseline gap-2">
           <span className="font-display text-lg font-semibold tracking-tight">AgentLuice</span>
-          <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-paper uppercase">Super Admin</span>
+          <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-paper uppercase">{role === "OWNER" || role === "ADMIN" ? "Owner" : role ?? "Admin"}</span>
         </p>
         <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close admin menu"
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-soft hover:bg-paper-deep hover:text-ink lg:hidden">

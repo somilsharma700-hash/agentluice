@@ -60,7 +60,7 @@ function FilterChips({ param, current, options, params, anchor }: {
         const active = current === value;
         return (
           <Link key={value || "all"} href={href(value)} aria-current={active ? "true" : undefined}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${active
+            className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${active
               ? "border-accent bg-accent text-white"
               : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
             {labelText}
@@ -149,11 +149,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <div className="rise">
       <div className="mt-5 border-b border-line pb-4">
         <Eyebrow>Admin · CRM</Eyebrow>
-        <h1 className="display-md mt-2">CRM — leads, orders, delivery</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Every enquiry and order from the website lands here. Confirm payments, deliver services,
-          manage domains and send deliverables for client approval from this screen. Open any client name for their full profile, or work the <Link href="/admin/delivery" className="font-semibold text-accent-deep underline">delivery board</Link>.
-        </p>
+        <h1 className="display-md mt-2">CRM</h1>
+<p className="mt-1 text-sm text-ink-soft">Leads, orders, delivery and domains — one queue.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-end gap-3">
@@ -166,16 +163,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </div>
 
       <nav aria-label="CRM sections"
-        className="sticky top-[4.5rem] z-30 mt-4 flex flex-wrap gap-1 rounded-3xl sm:rounded-full border border-line bg-surface p-1 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.25)]">
+        className="mt-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
         {[
           ["leads", "Leads", leadTotal], ["orders", "Orders", orderTotal],
           ["delivery", "Delivery", taskTotal], ["deliverables", "Deliverables", deliverableTotal],
           ["domains", "Domains", domainTotal], ["clients", "Clients", clientTotal],
         ].map(([id, labelText, count]) => (
           <a key={id} href={`#${id}`}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-ink-soft transition-colors hover:bg-accent-soft hover:text-accent-deep">
-            {labelText}
-            <span className="text-[11px] font-semibold text-ink-faint tabular-nums">{count}</span>
+            className="panel block px-3 py-2.5 transition-colors hover:border-accent">
+            <span className="block text-xl leading-none font-semibold tabular-nums">{count}</span>
+            <span className="mt-1 block text-xs font-medium text-ink-soft">{labelText}</span>
           </a>
         ))}
       </nav>
@@ -274,10 +271,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
                   <Td>
                     {!canInvoices ? <span className="text-ink-faint">—</span> : o.invoice ? (
-                      <span className="flex items-center gap-2">
-                        <span className="font-mono text-xs">{o.invoice.number}</span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-mono text-xs whitespace-nowrap">{o.invoice.number}</span>
                         <span className="text-ink-soft">{label(INVOICE_LABEL, o.invoice.status)}</span>
-                        <a href={`/admin/invoices/${o.invoice.id}`} className="font-semibold text-accent-deep hover:underline">View invoice PDF</a>
+                        <a href={`/admin/invoices/${o.invoice.id}`} className="font-semibold whitespace-nowrap text-accent-deep hover:underline">Invoice PDF</a>
                         {canInvoiceEdit && (
                           <form action={adminInvoiceAction} className="flex items-center gap-2">
                             <input type="hidden" name="orderId" value={o.id} />

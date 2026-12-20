@@ -51,7 +51,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         <Eyebrow>Admin · Users</Eyebrow>
         <h1 className="display-md mt-2">Users</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Clients and team accounts — open a client name for their full profile; team roles are managed in Settings. Disabling a user blocks their sign-in and ends their sessions.
+          Client and team accounts. Roles are managed in Settings.
           If a client is locked out, email them a reset link — nobody on the team should know a
           client&apos;s password. Only the Owner/Admin can set a temporary password directly.
         </p>
