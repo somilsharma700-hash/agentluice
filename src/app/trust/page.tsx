@@ -22,7 +22,7 @@ const rows: [string, string][] = [
 
 export default function Page() {
   return (
-    <div className="py-14 sm:py-20">
+    <div className="py-8 sm:py-10">
       {/* Header */}
       <div className="grid gap-8 md:grid-cols-12 md:items-end">
         <div className="md:col-span-8">

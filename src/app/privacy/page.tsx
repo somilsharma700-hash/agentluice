@@ -24,8 +24,8 @@ const rows: [string, string][] = [
 
 export default function Page() {
   return (
-    <div className="py-14 sm:py-20">
-      <div className="grid gap-12 lg:grid-cols-12">
+    <div className="py-8 sm:py-10">
+      <div className="grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <div className="lg:sticky lg:top-28">
             <Eyebrow rule className="rise">Privacy</Eyebrow>

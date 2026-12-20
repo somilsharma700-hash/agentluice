@@ -149,8 +149,10 @@ export async function loginAction(fd: FormData) {
       redirect("/login/mfa");
     }
     await createSession(user!.id, user!.role, { remember: fd.get("remember")==="on" });
-    redirect(`/admin/settings?notice=${encodeURIComponent(
-      `Two-factor authentication is required for your role. Please set it up below by ${user!.mfaGraceUntil.toISOString().slice(0, 10)}.`)}#security`);
+    // Land on Overview like every other staff login; the MFA setup
+    // reminder shows as a banner there (admin/page.tsx) instead of
+    // hijacking the landing screen to Settings.
+    redirect(next || "/admin");
   }
   await createSession(user!.id, user!.role, { remember: fd.get("remember")==="on" });
   redirect(next || (user!.role !== "CLIENT" ? "/admin" : "/dashboard"));

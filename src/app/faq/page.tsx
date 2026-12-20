@@ -23,8 +23,8 @@ const faqs: [string, string][] = [
 
 export default function Page() {
   return (
-    <div className="py-14 sm:py-20">
-      <div className="grid gap-12 md:grid-cols-12">
+    <div className="py-8 sm:py-10">
+      <div className="grid gap-8 md:grid-cols-12">
         {/* Sticky editorial header */}
         <div className="md:col-span-4">
           <div className="lg:sticky lg:top-28">

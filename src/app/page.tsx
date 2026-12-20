@@ -103,7 +103,7 @@ export default async function Home() {
 
       {/* ---------- 1. Hero: what, for whom, price, next step ---------- */}
       <section className="px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-6xl items-center gap-6 pt-6 pb-8 sm:pt-12 lg:grid-cols-2 lg:gap-12 lg:pb-14">
+        <div className="mx-auto grid max-w-6xl items-center gap-6 pt-6 pb-8 sm:pt-12 lg:grid-cols-2 lg:gap-8 lg:pb-14">
           <div>
             <h1 className="text-[34px] leading-[1.12] font-bold tracking-[-1.2px] sm:text-[54px] sm:leading-[1.06]">
               Your business online — website, WhatsApp, posts and ads.

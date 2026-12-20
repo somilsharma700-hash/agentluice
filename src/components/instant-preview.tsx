@@ -30,7 +30,7 @@ export function InstantPreview({ templates }: { templates: InstantTemplate[] }) 
   const headline = (content.headline ?? "").replaceAll(sample.name, displayName);
 
   return (
-    <section aria-label="Preview your business on a template" className="mt-16 grid items-start gap-8 md:grid-cols-2">
+    <section aria-label="Preview your business on a template" className="mt-10 grid items-start gap-8 md:grid-cols-2">
       <div>
         <p className="eyebrow">Free preview · no account</p>
         <h2 className="display-md mt-2.5">See your business on a template</h2>

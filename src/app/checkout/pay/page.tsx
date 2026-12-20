@@ -63,7 +63,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     } catch { /* shown below */ }
   }
   return (
-    <div className="rise mx-auto max-w-md py-10 sm:py-14">
+    <div className="rise mx-auto max-w-md py-7 sm:py-9">
       <Suspense fallback={null}><NoticeToast /></Suspense>
       <h1 className="display-md">Complete payment</h1>
       <p role="status" className="mt-3 rounded-xl border border-marigold/40 bg-warn-soft px-4 py-3 text-sm leading-relaxed text-marigold">

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { startAuthentication, startRegistration, browserSupportsWebAuthn } from "@simplewebauthn/browser";
 
-const btn = "flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-line-strong bg-surface px-5 py-3 text-[15px] font-semibold text-ink transition hover:border-accent disabled:opacity-60";
+const btn = "flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent disabled:opacity-60";
 
 export function EasyLogin({ google, next }: { google: boolean; next: string }) {
   const [busy, setBusy] = useState(""); const [error, setError] = useState("");
@@ -72,7 +72,7 @@ export function AddPasskey() {
     <div>
       <input type="password" value={credential} onChange={(e) => setCredential(e.target.value)}
         placeholder="Password or authenticator code (only if asked)" autoComplete="current-password"
-        className="mb-2 min-h-12 w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink" />
+        className="mb-2 min-h-11 w-full rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-base text-ink" />
       <button type="button" className={btn} disabled={busy} onClick={add}>
         {busy ? "Waiting for Face ID / fingerprint…" : "Add Face ID / passkey to this device"}
       </button>

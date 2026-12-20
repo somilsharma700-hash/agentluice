@@ -5,7 +5,7 @@ import { safeNext } from "@/lib/auth";
 import { SubmitButton } from "@/components/client-bits";
 import { PasswordField } from "../login/password-field";
 export const metadata = { title: "Create account — AgentLuice", robots: { index: false, follow: false } };
-const pillCls = "w-full rounded-xl border border-line-strong bg-surface px-5 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-ink-faint";
+const pillCls = "w-full rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-base text-ink shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-ink-faint";
 
 export default async function Signup({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
@@ -26,8 +26,8 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
   const toBuilder = next.startsWith("/dashboard/builder");
   const templateTitle = chosenTemplate.replace(/\b\w/g, (c) => c.toUpperCase());
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
-      <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-8 lg:flex lg:flex-col">
+    <div className="mx-auto grid max-w-4xl gap-5 py-5 lg:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
+      <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-6 lg:flex lg:flex-col">
         <p className="font-display text-[22px] font-semibold tracking-tight">
           Agent<span className="text-mint">Luice</span>
         </p>
@@ -35,7 +35,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
           <p className="display-md max-w-sm text-paper-band">
             Your website, WhatsApp, social media and ads — managed from one dashboard.
           </p>
-          <ul className="mt-6 space-y-2.5 border-t border-white/15 pt-6 text-sm">
+          <ul className="mt-4 space-y-2 border-t border-white/15 pt-4 text-sm">
             {[
               "Template-first website builder",
               "Domain setup, in your name",
@@ -47,12 +47,12 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
             ))}
           </ul>
         </div>
-        <p className="mt-10 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
+        <p className="mt-6 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
         <p className="eyebrow">Get started</p>
-      <h1 className="display-md mt-3">{fromCheckout ? "Create your account to continue" : toBuilder && templateTitle ? `Build with ${templateTitle}` : "Get started"}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
+      <h1 className="display-md mt-2">{fromCheckout ? "Create your account to continue" : toBuilder && templateTitle ? `Build with ${templateTitle}` : "Get started"}</h1>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
         {fromCheckout
           ? "Your chosen plan stays selected. Create your account and you go straight to checkout, where you review the price before paying — nothing is charged for creating an account."
           : toBuilder
@@ -60,13 +60,13 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
             : "Create an account, choose a plan, set up your website link or domain and build your website from a template."}
       </p>
       {(chosenPlan || chosenTemplate) && (
-        <p className="mt-4 rounded-xl border border-line bg-accent-soft/60 px-4 py-3 text-sm font-medium text-ink" role="status">
+        <p className="mt-3 rounded-xl border border-line bg-accent-soft/60 px-3.5 py-2.5 text-sm font-medium text-ink" role="status">
           Your selection is saved{chosenPlan ? <>: <span className="capitalize">{chosenPlan}</span> plan</> : null}{chosenTemplate ? <> with the <span className="capitalize">{chosenTemplate}</span> template</> : null}. It will be waiting after you create your account.
         </p>
       )}
-      {bannerError && <div className="mt-5"><Notice tone="err">{bannerError}</Notice></div>}
-      <section className="panel mt-6">
-        <form action={signupAction} className="space-y-4 p-6">
+      {bannerError && <div className="mt-3"><Notice tone="err">{bannerError}</Notice></div>}
+      <section className="panel mt-4">
+        <form action={signupAction} className="space-y-3.5 p-5">
           <input type="hidden" name="next" value={next} />
           <div>
             <label htmlFor="signup-name" className="block text-[13px] font-semibold">Your name</label>
@@ -88,7 +88,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
           <PasswordField id="signup-password" name="password" label="Password"
             autoComplete="new-password" minLength={8}
             hint="At least 8 characters." error={passwordError} />
-          <SubmitButton className="w-full rounded-full py-3" pendingLabel="Creating account…">Create account</SubmitButton>
+          <SubmitButton className="w-full rounded-full py-2.5" pendingLabel="Creating account…">Create account</SubmitButton>
           <p className="text-xs leading-relaxed text-ink-soft">By creating an account you agree to our <Link href="/terms" className="tap-inline underline">terms</Link> and <Link href="/privacy" className="tap-inline underline">privacy policy</Link>.</p>
         </form>
       </section>

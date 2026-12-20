@@ -9,7 +9,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     window.addEventListener("online", on); window.addEventListener("offline", off);
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); }; }, [error]);
   return (
-    <div className="relative mx-auto max-w-2xl py-20 text-center sm:py-28">
+    <div className="relative mx-auto max-w-2xl py-12 text-center sm:py-10">
       <div className="texture-dots pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(closest-side,black,transparent)]" aria-hidden />
       <p className="eyebrow rise">AgentLuice</p>
       <h1 className="display-lg rise rise-1 mt-5">Something went wrong</h1>

@@ -198,7 +198,7 @@ export default async function TemplateDetail(
       </div>
 
       {/* ---------- Sections + licence ---------- */}
-      <div className="mt-section grid gap-12 md:grid-cols-12 md:gap-8 lg:gap-12">
+      <div className="mt-section grid gap-8 md:grid-cols-12 md:gap-8 lg:gap-8">
         <section className="md:col-span-7">
           <SectionHeading index="01" title="Sections on the page" />
           <ol className="mt-2">

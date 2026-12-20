@@ -82,8 +82,8 @@ function NotIncluded({ lines }: { lines: string[] }) {
 function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
   const { included, notIncluded } = splitDeliverables(plan);
   return (
-    <div className="py-14 sm:py-20">
-      <div className="grid items-start gap-12 md:grid-cols-12">
+    <div className="py-8 sm:py-10">
+      <div className="grid items-start gap-8 md:grid-cols-12">
         <div className="md:col-span-7">
           <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
           <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
@@ -118,7 +118,7 @@ function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
         </ol>
       </section>
 
-      <section className="mt-16">
+      <section className="mt-10">
         <SectionHeading index="02" title="What is included" />
         <div className="panel card-pad mt-8">
           <ul className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
@@ -141,7 +141,7 @@ function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
 function SocialLayout({ plan, points }: { plan: Plan; points: string[] }) {
   const { included, notIncluded } = splitDeliverables(plan);
   return (
-    <div className="py-10 sm:py-14">
+    <div className="py-7 sm:py-9">
       {/* Same white family hero as the other service pages (user-eye
           2026-12-19: the dark slab broke the family). */}
       <div className="grid items-start gap-10 md:grid-cols-12">
@@ -190,7 +190,7 @@ function SocialLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <NotIncluded lines={notIncluded} />
       </section>
 
-      <section className="mt-16">
+      <section className="mt-10">
         <SectionHeading index="02" title="What happens after you choose it" />
         <ol className="relative mt-8 space-y-0 border-l border-line-strong pl-8">
           {points.map((x) => (
@@ -210,8 +210,8 @@ function SocialLayout({ plan, points }: { plan: Plan; points: string[] }) {
 function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
   const { included, notIncluded } = splitDeliverables(plan);
   return (
-    <div className="py-14 sm:py-20">
-      <div className="grid gap-12 md:grid-cols-12">
+    <div className="py-8 sm:py-10">
+      <div className="grid gap-8 md:grid-cols-12">
         <div className="md:col-span-7">
           <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
           <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
@@ -251,7 +251,7 @@ function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
         </div>
       </section>
 
-      <section className="mt-16">
+      <section className="mt-10">
         <SectionHeading index="02" title="What is included" />
         <ul className="ledger mt-2">
           {included.map((x) => (
@@ -265,7 +265,7 @@ function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <NotIncluded lines={notIncluded} />
       </section>
 
-      <section className="mt-16">
+      <section className="mt-10">
         <SectionHeading index="03" title="What happens after you choose it" />
         <ol className="mt-2">
           {points.map((x, i) => (
@@ -285,7 +285,7 @@ function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
 function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
   const { included, notIncluded } = splitDeliverables(plan);
   return (
-    <div className="py-14 sm:py-20">
+    <div className="py-8 sm:py-10">
       <div className="rise max-w-3xl">
         <Eyebrow rule>{plan.name} plan</Eyebrow>
         <h1 className="display-xl mt-6">{plan.tagline}</h1>
@@ -340,7 +340,7 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
         </p>
       </section>
 
-      <div className="mt-16 grid gap-12 md:grid-cols-2">
+      <div className="mt-10 grid gap-8 md:grid-cols-2">
         <section>
           <SectionHeading index="02" title="What is included" />
           <ul className="mt-2">

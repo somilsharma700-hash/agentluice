@@ -158,6 +158,12 @@ export default async function AdminOverview() {
   const maxLead = Math.max(1, ...leadByDay), maxRev = Math.max(1, ...revByDay);
   return (
     <div className="rise">
+      {!admin.mfaEnabledAt && admin.mfaGraceUntil && (
+        <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-accent-soft/60 px-3.5 py-2.5 text-sm text-ink" role="status">
+          Two-factor authentication is required for your role — set it up by {admin.mfaGraceUntil.toISOString().slice(0, 10)}.
+          <Link href="/admin/settings#security" className="font-semibold text-accent-deep underline-offset-2 hover:underline">Set up now</Link>
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line pb-3">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           <h1 className="display-md">Overview</h1>

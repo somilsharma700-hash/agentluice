@@ -10,8 +10,8 @@ export default async function Reset({ params, searchParams }: { params: Promise<
   const fieldError = sp.error && /between 8 and 128/i.test(sp.error) ? sp.error : undefined;
   const bannerError = sp.error && !fieldError ? sp.error : undefined;
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
-      <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-8 lg:flex lg:flex-col">
+    <div className="mx-auto grid max-w-4xl gap-5 py-5 lg:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
+      <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-6 lg:flex lg:flex-col">
         <p className="font-display text-[22px] font-semibold tracking-tight">
           Agent<span className="text-mint">Luice</span>
         </p>
@@ -19,7 +19,7 @@ export default async function Reset({ params, searchParams }: { params: Promise<
           <p className="display-md max-w-sm text-paper-band">
             Your website, WhatsApp, social media and ads — managed from one dashboard.
           </p>
-          <ul className="mt-6 space-y-2.5 border-t border-white/15 pt-6 text-sm">
+          <ul className="mt-4 space-y-2 border-t border-white/15 pt-4 text-sm">
             {[
               "Template-first website builder",
               "Domain setup, in your name",
@@ -31,20 +31,20 @@ export default async function Reset({ params, searchParams }: { params: Promise<
             ))}
           </ul>
         </div>
-        <p className="mt-10 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
+        <p className="mt-6 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
         <p className="eyebrow">Password</p>
-      <h1 className="display-md mt-3">Set a new password</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">Choose a password you have not used here before.</p>
+      <h1 className="display-md mt-2">Set a new password</h1>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">Choose a password you have not used here before.</p>
       {bannerError && <div className="mt-5"><Notice tone="err">{bannerError}</Notice></div>}
-      <section className="panel mt-6">
-        <form action={resetAction} className="space-y-4 p-6">
+      <section className="panel mt-4">
+        <form action={resetAction} className="space-y-3.5 p-5">
           <input type="hidden" name="token" value={token} />
           <PasswordField id="reset-password" name="password" label="New password"
             autoComplete="new-password" minLength={8}
             hint="At least 8 characters." error={fieldError} />
-          <button className={`${btnCls} w-full py-3`}>Change password</button>
+          <button className={`${btnCls} w-full py-2.5`}>Change password</button>
         </form>
       </section>
       </div>

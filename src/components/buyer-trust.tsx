@@ -93,8 +93,8 @@ export async function SiteFooter() {
   const col = "flex flex-col text-sm text-ink-soft [&_a]:inline-flex [&_a]:min-h-9 [&_a]:w-fit [&_a]:items-center [&_a:hover]:text-accent-deep";
   const head = "mb-1.5 text-[11px] font-semibold tracking-[0.14em] text-ink-faint uppercase";
   return (
-    <footer className="mt-16 border-t border-line bg-surface">
-      <div className="mx-auto grid max-w-7xl grid-cols-3 gap-x-4 gap-y-6 px-4 py-8 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1fr] lg:px-8">
+    <footer className="mt-10 border-t border-line bg-surface">
+      <div className="mx-auto grid max-w-7xl grid-cols-3 gap-x-4 gap-y-5 px-4 py-6 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1fr] lg:px-8">
         <div className="col-span-3 md:col-span-1">
           <p className="flex items-center gap-2"><LogoMark className="h-8 w-8" /><LogoWordmark className="text-xl" /></p>
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">Website, WhatsApp, social media and ads for local businesses, from one dashboard.</p>

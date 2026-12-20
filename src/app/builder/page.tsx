@@ -33,7 +33,7 @@ export default async function Page() {
   const demos = [...new Map(templates.map((t) => [t.category, t])).values()].slice(0, 3);
   if (!plan || !plan.active) notFound();
   return (
-    <div className="py-12 sm:py-16">
+    <div className="py-8 sm:py-10">
       <div className="grid items-start gap-10 md:grid-cols-2">
       <div className="rise max-w-3xl">
         <p className="eyebrow">{plan!.name} plan</p>
@@ -73,7 +73,7 @@ export default async function Page() {
       </div>
 
       {/* live template demos */}
-      <div className="mt-16 flex flex-wrap items-end justify-between gap-3">
+      <div className="mt-10 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">Template library</p>
           <h2 className="display-md mt-2.5">Start from a designed template</h2>
@@ -114,7 +114,7 @@ export default async function Page() {
         ))}
       </div>
 
-      <div className="mt-16 grid items-start gap-6 md:grid-cols-[2fr_1fr]">
+      <div className="mt-10 grid items-start gap-6 md:grid-cols-[2fr_1fr]">
         <div className="space-y-6">
           <section className="panel p-6 sm:p-8">
             <h2 className="display-md">What is included</h2>

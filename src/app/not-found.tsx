@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui";
 
 export default function NotFound() {
   return (
-    <div className="relative mx-auto max-w-2xl py-20 text-center sm:py-28">
+    <div className="relative mx-auto max-w-2xl py-12 text-center sm:py-10">
       <div className="texture-dots pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(closest-side,black,transparent)]" aria-hidden />
       <p className="eyebrow rise">Page not found</p>
       <p className="display-xl rise rise-1 mt-4 text-accent-deep" aria-hidden>404</p>

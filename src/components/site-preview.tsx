@@ -788,7 +788,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       {/* hero, one composition per layout */}
       {layout === "editorial" ? (
         <div className="px-5 pt-10 @lg:px-10 @lg:pt-14">
-          <div className="grid items-stretch gap-8 @lg:grid-cols-[7fr_5fr] @lg:gap-12">
+          <div className="grid items-stretch gap-8 @lg:grid-cols-[7fr_5fr] @lg:gap-8">
             <div className="flex flex-col justify-center py-2">
               {heroCopy()}
               <p className="mt-8 flex flex-wrap gap-x-6 gap-y-1 border-t pt-4 text-[13px] font-medium text-ink-soft" style={{ borderColor: mix(22) }}>
@@ -827,7 +827,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <Art category={cat} palette={P} photo={heroSample} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="mt-9 aspect-[21/8] w-full rounded-2xl @lg:aspect-[21/6]" />
         </div>
       ) : layout === "bold" ? (
-        <div className="focus-on-dark relative overflow-hidden bg-ink px-5 py-12 text-paper @lg:px-10 @lg:py-16">
+        <div className="focus-on-dark relative overflow-hidden bg-ink px-5 py-12 text-paper @lg:px-10 @lg:py-10">
           {heroPhoto || (heroSample && SAMPLE_PHOTO[cat]) ? (
             <div className="absolute inset-y-0 right-0 hidden w-[38%] @lg:block">
               {heroPhoto ? (
@@ -856,7 +856,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         </div>
       ) : layout === "grid" ? (
         <div className="px-5 pt-10 @lg:px-10 @lg:pt-14">
-          <div className="grid items-stretch gap-8 @lg:grid-cols-2 @lg:gap-12">
+          <div className="grid items-stretch gap-8 @lg:grid-cols-2 @lg:gap-8">
             <div className="flex flex-col justify-center">{heroCopy()}</div>
             <div className="order-first grid grid-cols-2 gap-3 @lg:order-none">
               <Art category={cat} palette={P} photo={heroSample} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} variant={0} className="aspect-[4/5] w-full rounded-2xl" />
@@ -874,7 +874,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       ) : (
         /* classic */
         <div className="px-5 pt-10 @lg:px-10 @lg:pt-14">
-          <div className="grid items-stretch gap-8 @lg:grid-cols-[6fr_5fr] @lg:gap-12">
+          <div className="grid items-stretch gap-8 @lg:grid-cols-[6fr_5fr] @lg:gap-8">
             <div className="flex flex-col justify-center py-2">{heroCopy()}</div>
             <div className="relative order-first @lg:order-none">
               <Art category={cat} palette={P} photo={heroSample} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} word={false} className="aspect-[4/3] w-full rounded-2xl @lg:aspect-auto @lg:h-full @lg:min-h-[380px]" />

@@ -23,8 +23,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     ...(settings.email ? [["Email", settings.email, `mailto:${settings.email}`] as [string, string, string]] : []),
   ];
   return (
-    <div className="py-14 sm:py-20">
-      <div className="grid gap-12 md:grid-cols-12 md:gap-8 lg:gap-12">
+    <div className="py-8 sm:py-10">
+      <div className="grid gap-8 md:grid-cols-12 md:gap-8 lg:gap-8">
         {/* Editorial header */}
         <div className="md:col-span-5">
           <div className="md:sticky md:top-28">

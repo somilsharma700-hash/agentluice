@@ -21,19 +21,19 @@ export default async function LoginMfa({ searchParams }: { searchParams: Promise
     ? { secret: null, hidden: false }
     : await claimPendingSecret(pending!.id);
   return (
-    <div className="rise mx-auto w-full max-w-md py-10">
+    <div className="rise mx-auto w-full max-w-md py-6">
       <p className="eyebrow">AgentLuice · Sign-in</p>
-      <h1 className="display-md mt-3">{enrolled ? "Enter your code" : "Set up two-factor authentication"}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
+      <h1 className="display-md mt-2">{enrolled ? "Enter your code" : "Set up two-factor authentication"}</h1>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
         {enrolled
           ? <>Signed in as {pending!.email}. Enter the 6-digit code from your authenticator app, or one of your recovery codes.</>
           : <>Your role ({pending!.role}) requires two-factor authentication. Set it up now to continue to the admin panel.</>}
       </p>
-      <div className="mt-5 space-y-3">
+      <div className="mt-3 space-y-2">
         {sp.error && <Notice tone="err">{sp.error}</Notice>}
         {sp.notice && <Notice>{sp.notice}</Notice>}
       </div>
-      <section className="panel mt-6 p-6">
+      <section className="panel mt-4 p-5">
         {enrolled ? (
           <form action={verifyMfaLoginAction} className="space-y-4">
             <div>
