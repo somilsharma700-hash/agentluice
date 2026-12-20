@@ -3,8 +3,8 @@ import { can } from "@/lib/rbac";
 import Link from "next/link";
 import { db, safeJson } from "@/lib/db";
 import { rupees, monthlyEquivalent } from "@/lib/catalog";
-import { adminPlanPriceAction, adminTemplateAction } from "@/lib/pdf-actions";
-import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
+import { adminPlanPriceAction, adminTemplateAction, adminTemplateCreateAction } from "@/lib/pdf-actions";
+import { Badge, Notice, inputCls, btnCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
 import { StepUpField } from "@/components/mfa-bits";
 import { AdminSearch } from "@/components/admin-controls";
 export const dynamic = "force-dynamic";
@@ -18,7 +18,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     db.template.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
   const shownPlans = plans.filter((p) => !q || `${p.name} ${p.slug}`.toLowerCase().includes(q));
-  const shownTemplates = templates.filter((t) => !q || `${t.name} ${t.slug} ${t.category}`.toLowerCase().includes(q));
+  const categories = [...new Set(templates.map((t) => t.category))];
+  const cat = categories.includes(sp.cat ?? "") ? sp.cat : "";
+  const shownTemplates = templates.filter((t) =>
+    (!cat || t.category === cat) &&
+    (!q || `${t.name} ${t.slug} ${t.category}`.toLowerCase().includes(q)));
+  const catHref = (c: string) => {
+    const params = new URLSearchParams();
+    if (sp.q) params.set("q", sp.q);
+    if (c) params.set("cat", c);
+    const qs = params.toString();
+    return `/admin/catalog${qs ? `?${qs}` : ""}#templates`;
+  };
   return (
     <div className="rise">
       <div className="mt-2 border-b border-line pb-3">
@@ -89,13 +100,91 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         ))}
       </div>
 
-      <h2 className="mt-10 flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">Template library <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{templates.length}</span></h2>
+      <h2 id="templates" className="mt-10 flex scroll-mt-28 flex-wrap items-baseline gap-2 text-[15px] font-semibold tracking-tight">
+        Template library
+        <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">
+          {cat || q ? `${shownTemplates.length} of ${templates.length}` : templates.length}
+        </span>
+        <span className="text-xs font-normal text-ink-faint">Choose a category to see its templates. Open one to edit it, or add a new template.</span>
+      </h2>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Template category">
+        <Link href={catHref("")} aria-current={!cat ? "page" : undefined}
+          className={`${!cat ? btnCls : btnGhost} min-h-11 rounded-full px-3.5`}>All · {templates.length}</Link>
+        {categories.map((c) => (
+          <Link key={c} href={catHref(c)} aria-current={cat === c ? "page" : undefined}
+            className={`${cat === c ? btnCls : btnGhost} min-h-11 rounded-full px-3.5`}>
+            {c} · {templates.filter((t) => t.category === c).length}
+          </Link>
+        ))}
+      </div>
+
+      {editable && (
+        <details className="panel mt-3 overflow-hidden">
+          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-3.5 py-2.5 text-[15px] font-semibold">
+            + Add a template
+            <span className="text-xs font-normal text-ink-faint">Name, category, price — sections copy from that category so the builder works at once.</span>
+          </summary>
+          <form action={adminTemplateCreateAction} className="space-y-3.5 border-t border-line p-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="min-w-52 flex-1">
+                <MetaLabel as="label" htmlFor="new-template-name" className="block text-ink-soft">Template name</MetaLabel>
+                <input id="new-template-name" name="name" required minLength={2} maxLength={60}
+                  placeholder="e.g. Salon Glow" className={`${inputCls} mt-1.5 py-1.5 text-sm`} />
+              </div>
+              <div className="min-w-44 flex-1">
+                <MetaLabel as="label" htmlFor="new-template-category" className="block text-ink-soft">Category</MetaLabel>
+                <input id="new-template-category" name="category" required minLength={2} maxLength={40}
+                  list="template-categories" defaultValue={cat} placeholder="Pick or type a new category"
+                  className={`${inputCls} mt-1.5 py-1.5 text-sm`} />
+                <datalist id="template-categories">
+                  {categories.map((c) => <option key={c} value={c} />)}
+                </datalist>
+              </div>
+              <div>
+                <MetaLabel as="label" htmlFor="new-template-tier" className="block text-ink-soft">Tier</MetaLabel>
+                <select id="new-template-tier" name="tier" defaultValue="BASIC"
+                  className="mt-1.5 rounded-md border border-line-strong bg-surface px-2 py-2 text-sm font-medium">
+                  <option value="BASIC">Included</option>
+                  <option value="PAID">Premium</option>
+                </select>
+              </div>
+              <div>
+                <MetaLabel as="label" htmlFor="new-template-price" className="block text-ink-soft">Price ₹ (premium)</MetaLabel>
+                <input id="new-template-price" name="price" type="number" min="0" max="100000" defaultValue={0}
+                  className={`${inputCls} mt-1.5 w-32 py-1.5 tabular-nums`} />
+              </div>
+              <label className="flex min-h-11 items-center gap-1.5 text-sm font-medium">
+                <input type="checkbox" name="active" defaultChecked className="h-4 w-4 accent-[#2563eb]" /> Selling
+              </label>
+            </div>
+            <div>
+              <MetaLabel as="label" htmlFor="new-template-description" className="block text-ink-soft">Description</MetaLabel>
+              <textarea id="new-template-description" name="description" rows={2} maxLength={400}
+                placeholder="One line a client will read on the templates page."
+                className={`${inputCls} mt-1.5 py-1.5 text-sm`} />
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <StepUpField id="stepup-template-new" />
+              <button className={btnCls}>Add template</button>
+            </div>
+          </form>
+        </details>
+      )}
+
+      {shownTemplates.length === 0 && (
+        <p className="panel mt-3 p-3 text-sm text-ink-soft">
+          No templates{cat ? ` in ${cat}` : ""}{q ? ` match “${sp.q}”` : ""}.{" "}
+          <Link href={catHref("")} className="font-semibold underline">Show all {templates.length} templates</Link>
+          {editable ? " or add one above." : "."}
+        </p>
+      )}
       <div className="mt-3 space-y-4">
         {shownTemplates.map((t) => (
           <details key={t.id} className="panel overflow-hidden">
             <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-3.5 py-2.5 text-[15px] font-semibold">
               {t.name}
               <Badge>{t.category}</Badge>
+              {!t.active && <Badge tone="neutral">Hidden</Badge>}
               <span className="ml-auto text-sm font-normal text-ink-soft">{t.tier === "PAID" ? `Premium · ${rupees(t.pricePaise)}` : "Included"}</span>
             </summary>
             <form action={adminTemplateAction} className="space-y-3.5 border-t border-line p-4">
@@ -109,8 +198,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <span className="ml-auto text-sm font-normal text-ink-soft tabular-nums">
                   {t.styleName} · {t.layout} layout · sections: {safeJson<string[]>(t.sections, []).join(", ")}
                 </span>
+                <Link href={`/templates/${t.slug}`} className="text-sm font-semibold underline">Preview</Link>
               </p>
               <div className="flex flex-wrap items-end gap-3">
+                <div className="min-w-48 flex-1">
+                  <MetaLabel as="label" htmlFor={`tname-${t.slug}`} className="block text-ink-soft">Name</MetaLabel>
+                  <input id={`tname-${t.slug}`} name="name" required minLength={2} maxLength={60}
+                    defaultValue={t.name} className={`${inputCls} mt-1.5 py-1.5 text-sm`} />
+                </div>
+                <div className="min-w-40 flex-1">
+                  <MetaLabel as="label" htmlFor={`tcat-${t.slug}`} className="block text-ink-soft">Category</MetaLabel>
+                  <input id={`tcat-${t.slug}`} name="category" required minLength={2} maxLength={40}
+                    list="template-categories" defaultValue={t.category} className={`${inputCls} mt-1.5 py-1.5 text-sm`} />
+                </div>
                 <div>
                   <MetaLabel as="label" htmlFor={`tier-${t.slug}`} className="block text-ink-soft">Tier</MetaLabel>
                   <select id={`tier-${t.slug}`} name="tier" defaultValue={t.tier}

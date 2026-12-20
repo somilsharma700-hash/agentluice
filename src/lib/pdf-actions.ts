@@ -27,8 +27,12 @@ function emailGate(user: { emailVerifiedAt: Date | null }, back: string) {
 }
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
-const err = (p: string, m: string) => `${p}?error=${encodeURIComponent(m)}`;
-const note = (p: string, m: string) => `${p}${p.includes("?") ? "&" : "?"}notice=${encodeURIComponent(m)}`;
+const withParam = (p: string, k: string, m: string) => {
+  const [path, hash] = p.split("#");
+  return `${path}${path.includes("?") ? "&" : "?"}${k}=${encodeURIComponent(m)}${hash ? `#${hash}` : ""}`;
+};
+const err = (p: string, m: string) => withParam(p, "error", m);
+const note = (p: string, m: string) => withParam(p, "notice", m);
 const DEVA: Record<string, string> = { "अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ए":"e","ऐ":"ai","ओ":"o","औ":"au","क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ng","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"ny","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h","ा":"a","ि":"i","ी":"ee","ु":"u","ू":"oo","े":"e","ै":"ai","ो":"o","ौ":"au","ं":"n","ँ":"n","ः":"h","्":"","०":"0","१":"1","२":"2","३":"3","४":"4","५":"5","६":"6","७":"7","८":"8","९":"9" };
 const slugify = (s: string) => [...s].map((c) => DEVA[c] ?? c).join("").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 const RESERVED = new Set(["admin", "www", "api", "app", "support", "louis", "agentluice", "mail", "login", "signup", "dashboard", "plans", "templates", "checkout", "site", "geo", "builder", "contact", "faq", "terms", "privacy", "trust", "ads", "whatsapp", "social-media", "how-it-works",
@@ -1387,9 +1391,14 @@ export async function adminTemplateAction(fd: FormData) {
   const tier = str(fd, "tier") === "PAID" ? "PAID" : "BASIC";
   if (!(price >= 0 && price <= 100000) || (tier === "PAID" && price < 1))
     redirect(err("/admin/catalog", "A premium template needs a price of at least ₹1 (maximum ₹1,00,000). Nothing was changed."));
+  const name = str(fd, "name").slice(0, 60);
+  const category = str(fd, "category").slice(0, 40);
+  if (name.length < 2 || category.length < 2)
+    redirect(err("/admin/catalog", "Template name and category need at least 2 characters. Nothing was changed."));
   await db.template.update({
     where: { slug: t!.slug },
     data: {
+      name, category,
       pricePaise: tier === "PAID" ? price * 100 : 0, tier,
       active: fd.get("active") === "on",
       description: str(fd, "description").slice(0, 400) || t!.description,
@@ -1397,7 +1406,47 @@ export async function adminTemplateAction(fd: FormData) {
   });
   await audit(admin.email, "template-edit", t!.slug, admin.id);
   revalidatePath("/", "layout"); revalidatePath("/admin/catalog");
-  redirect(note("/admin/catalog", "Template updated. The website shows the change immediately."));
+  redirect(note(`/admin/catalog?cat=${encodeURIComponent(category)}#templates`, "Template updated. The website shows the change immediately."));
+}
+
+/** Add a template to the library. Sections/suggestions/palette are copied
+ *  from the first template in the same category (else the first overall) so
+ *  the builder works with it immediately; admin then edits price/tier/copy. */
+export async function adminTemplateCreateAction(fd: FormData) {
+  const admin = await requirePermission("catalog:edit");
+  await assertStepUp(admin, fd, "/admin/catalog");
+  const name = str(fd, "name").slice(0, 60);
+  const category = str(fd, "category").slice(0, 40);
+  const tier = str(fd, "tier") === "PAID" ? "PAID" : "BASIC";
+  const price = priceRupees(fd, "price");
+  if (name.length < 2 || category.length < 2)
+    redirect(err("/admin/catalog#templates", "Template name and category need at least 2 characters. Nothing was added."));
+  if (!(price >= 0 && price <= 100000) || (tier === "PAID" && price < 1))
+    redirect(err("/admin/catalog#templates", "A premium template needs a price of at least ₹1 (maximum ₹1,00,000). Nothing was added."));
+  let slug = slugify(name);
+  if (!slug || isReservedSub(slug)) slug = `template-${slug || "new"}`;
+  const taken = new Set((await db.template.findMany({ select: { slug: true } })).map((x) => x.slug));
+  if (taken.has(slug)) { let n = 2; while (taken.has(`${slug}-${n}`)) n++; slug = `${slug}-${n}`; }
+  const base =
+    (await db.template.findFirst({ where: { category }, orderBy: { sortOrder: "asc" } })) ??
+    (await db.template.findFirst({ orderBy: { sortOrder: "asc" } }));
+  const last = await db.template.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
+  const created = await db.template.create({
+    data: {
+      slug, name, category, tier,
+      pricePaise: tier === "PAID" ? price * 100 : 0,
+      description: str(fd, "description").slice(0, 400),
+      palette: base?.palette ?? "#2563eb", surface: base?.surface ?? "#ffffff",
+      styleName: base?.styleName ?? "Clean", layout: base?.layout ?? "classic",
+      sections: base?.sections ?? "[]", suggestions: base?.suggestions ?? "[]",
+      sortOrder: (last?.sortOrder ?? 0) + 1,
+      active: fd.get("active") === "on",
+    },
+  });
+  await audit(admin.email, "template-create", created.slug, admin.id);
+  revalidatePath("/", "layout"); revalidatePath("/admin/catalog");
+  redirect(note(`/admin/catalog?cat=${encodeURIComponent(category)}#templates`,
+    `Template “${name}” added${created.active ? " and selling" : " (hidden until you switch Selling on)"}.`));
 }
 
 /** Requeue a dead-letter job after fixing the cause. audit:approve =
