@@ -79,6 +79,21 @@ async function main() {
       await db.user.update({ where: { id: existingAdmin.id }, data: { name: existingAdmin.name.replaceAll("AgentLuice", "AgentLuice") } });
   }
 
+  // Dedicated mentor admin (env-only): MANAGER role, must change password
+  // on first login. Set MENTOR_ADMIN_PASSWORD (>=12) + redeploy to create;
+  // remove the env var afterwards. Never seeded by default.
+  const mentorPassword = process.env.MENTOR_ADMIN_PASSWORD;
+  if (mentorPassword && mentorPassword.length >= 12) {
+    const mentorEmail = (process.env.MENTOR_ADMIN_EMAIL ?? "mentor@agentluice.in").toLowerCase();
+    const mentor = await db.user.upsert({
+      where: { email: mentorEmail },
+      update: { role: "MANAGER", disabled: false, mustChangePassword: true, passwordHash: await bcrypt.hash(mentorPassword, 10) },
+      create: { name: "Mentor", email: mentorEmail, passwordHash: await bcrypt.hash(mentorPassword, 10), role: "MANAGER", mustChangePassword: true },
+    });
+    await db.session.deleteMany({ where: { userId: mentor.id } }).catch(() => {});
+    console.log("Mentor admin seeded (MANAGER, mustChangePassword).");
+  }
+
   // Optional env-only demo user for local development. No seeded data.
   const demoEmail = process.env.DEMO_SEED_EMAIL?.toLowerCase();
   const demoPassword = process.env.DEMO_SEED_PASSWORD;
