@@ -112,9 +112,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
               : <p className="mt-2 text-xs text-ink-soft">Setup complete. Your website is live.</p>}
           </div>
           <DashboardSidebarNav sections={sections} />
-          <p className="border-t border-line bg-surface-2 px-4 py-3 text-xs leading-relaxed text-ink-soft">
-            Services you bought show as Active. The rest stay visible with an Upgrade option and price.
-          </p>
         </div>
       </aside>
       <div className="min-w-0"><Suspense fallback={null}><NoticeToast /></Suspense>{children}</div>

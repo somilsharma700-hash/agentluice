@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <div className="rise">
       <div className="border-b border-line pb-5">
         <h1 className="display-md">Support</h1>
-        <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Message our team. Replies appear here in your dashboard.</p>
+        <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Message our team — replies land here.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
@@ -31,7 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </div>
             <div>
               <label htmlFor="sup-body" className="block text-[13px] font-semibold">Message</label>
-              <textarea id="sup-body" name="body" rows={5} required className={`${inputCls} mt-1.5`} placeholder="Tell us what happened, and what you expected." />
+              <textarea id="sup-body" name="body" rows={3} required className={`${inputCls} mt-1.5`} placeholder="Tell us what happened, and what you expected." />
             </div>
             <SubmitButton className="w-full rounded-full" pendingLabel="Sending…">Send to our team</SubmitButton>
           </form>

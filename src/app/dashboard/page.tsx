@@ -75,7 +75,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
         <div>
           <h1 className="display-md">{user.name.split(" ")[0]}, your dashboard</h1>
-          <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Set up your domain, build your website, and manage every service from here.</p>
+          <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">Your services, website and domain — all here.</p>
         </div>
         <Link href="/plans" className={buttonVariants({ variant: "outline", size: "sm" })}>
           See plans <ArrowRight size={14} aria-hidden />
@@ -117,15 +117,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
         <dl className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
           {[
-            ["Active services", String(activeCount)],
-            ["Paid this month", rupees(paidThisMonth)],
-            ["Deliverables", String(deliverables.length)],
-            ["Waiting for your approval", String(waitingApproval)],
-          ].map(([dt, dd], i) => (
-            <div key={dt} className={`px-4 py-3.5 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
+            ["Active services", String(activeCount), "#services"],
+            ["Paid this month", rupees(paidThisMonth), "/dashboard/orders"],
+            ["Deliverables", String(deliverables.length), "#services"],
+            ["Waiting for approval", String(waitingApproval), firstWaiting ? `/dashboard/service/${firstWaiting.service}` : "#services"],
+          ].map(([dt, dd, href], i) => (
+            <Link key={dt} href={href} className={`block px-4 py-3.5 transition-colors hover:bg-surface-2 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
               <dt className="text-xs font-medium text-ink-soft">{dt}</dt>
               <dd className="mt-1 text-[26px] leading-none font-semibold tracking-tight tabular-nums">{dd}</dd>
-            </div>
+            </Link>
           ))}
         </dl>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line bg-accent-soft/50 px-4 py-4">
@@ -154,7 +154,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           const grace = inGrace(sub);
           const ServiceIcon = SERVICE_ICON[s.slug] ?? Globe;
           return (
-            <section key={s.slug} className={`panel panel-hover flex flex-col p-5 ${active ? "" : "bg-surface-2/60"}`}>
+            <section key={s.slug} className={`panel panel-hover flex flex-col p-4 ${active ? "" : "bg-surface-2/60"}`}>
               <div className="flex items-start justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
                   <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? "bg-accent-soft text-accent-deep" : "bg-paper-deep text-ink-soft"}`}>
@@ -171,14 +171,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </div>
               <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-soft">
                 {grace && sub?.graceUntil
-                  ? `Your ${sub.billing === "YEARLY" ? "yearly" : "monthly"} period ended on ${fmtDate(sub.currentPeriodEnd)}. Your service stays on until ${fmtDate(sub.graceUntil)} — renew before then to keep it live.`
+                  ? `Ended ${fmtDate(sub.currentPeriodEnd)} · on until ${fmtDate(sub.graceUntil)} — renew to keep it live.`
                   : active && sub
-                  ? `${sub.billing === "YEARLY" ? "Yearly" : "Monthly"} plan is Active until ${fmtDate(sub.currentPeriodEnd)}${sub.cancelAtPeriodEnd ? " · will not renew" : ""}${task && task.status !== "LIVE" ? ` · Our team is still ${label(TASK_LABEL, task.status).toLowerCase()} the service — Active means your plan is paid and on.` : task ? " · Service is live." : ""}`
+                  ? `Active until ${fmtDate(sub.currentPeriodEnd)}${sub.cancelAtPeriodEnd ? " · will not renew" : ""}${task && task.status !== "LIVE" ? ` · Team: ${label(TASK_LABEL, task.status)}` : task ? " · Live" : ""}`
                   : state === "expired" && sub
                     ? `Your plan ended on ${fmtDate(sub.currentPeriodEnd)}. Renew to restart the service.`
                     : state === "pending-payment"
                       ? "Your order is awaiting payment."
-                      : "Not purchased yet. It stays visible here so you can upgrade any time."}
+                      : "Not purchased yet — upgrade any time."}
               </p>
               <div className="mt-4 border-t border-line pt-4">
                 {grace && sub
@@ -214,7 +214,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 </li>
               ))}
             </ul>
-          ) : <p className="mt-2 text-sm leading-relaxed text-ink-soft">No domain yet. Publish on your website link (/site/yourbusiness), ask us to register a domain in your name, or start assisted setup for your own domain.</p>}
+          ) : <p className="mt-2 text-sm leading-relaxed text-ink-soft">No domain yet — set one up in a minute.</p>}
         </section>
         <section className="panel flex flex-col p-5">
           <div className="flex items-baseline justify-between gap-2">

@@ -19,7 +19,7 @@ export default async function Page() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow>Updates</Eyebrow>
-          <h1 className="display-lg mt-2">Notifications</h1>
+          <h1 className="display-md mt-2">Notifications</h1>
           <p className="mt-2 text-sm text-ink-soft">
             Order, service and approval updates for your account.
             {unread > 0 ? ` ${unread} unread.` : ""}

@@ -12,7 +12,7 @@ export default async function Security({ searchParams }: { searchParams: Promise
   const passkeys = await db.passkey.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
   const me = await db.user.findUnique({ where: { id: user.id }, select: { googleSub: true, name: true, phone: true, email: true } });
   return (
-    <div className="mx-auto max-w-2xl py-8">
+    <div className="mx-auto max-w-2xl">
       <h1 className="display-md">Your profile &amp; login</h1>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice tone="ok">{sp.notice}</Notice></div>}
@@ -32,7 +32,7 @@ export default async function Security({ searchParams }: { searchParams: Promise
           <Link href="/dashboard/change-password" className="font-semibold text-accent-deep underline">Change your password</Link>
         </p>
       </section>
-      <p className="mt-2 text-[15px] text-ink-soft">Add Face ID / passkey on this device and you will not need to type your password here again. Your password still works everywhere else.</p>
+      <p className="mt-2 text-[15px] text-ink-soft">Face ID / passkey on this device — no password typing here.</p>
       <section className="panel mt-6 space-y-4 p-6">
         <AddPasskey />
         {passkeys.length > 0 && <ul className="space-y-2 text-sm text-ink-soft">

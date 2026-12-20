@@ -57,9 +57,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <div>
       <Eyebrow>AgentLuice · Website</Eyebrow>
-      <h1 className="display-lg mt-3">Website builder</h1>
-      <p className="lede mt-3 max-w-2xl">
-        Choose a template, add your business basics, then use the suggestion cards made for your template. Review, refine and publish.
+      <h1 className="display-md mt-3">Website builder</h1>
+      <p className="mt-1.5 text-[15px] text-ink-soft">
+        Pick a template, add basics, publish.
       </p>
       <StepRail current={sp.template && selected?.slug === sp.template ? 2 : 1} />
       <div className="mt-5 space-y-3">
