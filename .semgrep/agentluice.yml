@@ -1,0 +1,76 @@
+# AgentLuice custom Semgrep rules (own rules, no third-party ruleset licence).
+# Run: semgrep --config .semgrep/agentluice.yml src scripts prisma
+# or:  node scripts/security-scan.mjs
+rules:
+  - id: agentluice-no-dangerously-set-inner-html
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      dangerouslySetInnerHTML is banned (XSS). Render text normally.
+      Sole reviewed exception: src/components/json-ld.tsx (JSON.stringify
+      with "<" escaped), excluded below.
+    pattern: "dangerouslySetInnerHTML={{ __html: $X }}"
+    paths:
+      exclude:
+        - src/components/json-ld.tsx
+        - src/generated/**
+
+  - id: agentluice-no-eval
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: eval / new Function execute strings as code — banned.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+    paths:
+      exclude:
+        - src/generated/**
+
+  - id: agentluice-no-prisma-raw-unsafe
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Prisma $queryRawUnsafe/$executeRawUnsafe allow SQL injection.
+      Use the typed client or parameterised $queryRaw.
+    pattern-either:
+      - pattern: $DB.$queryRawUnsafe(...)
+      - pattern: $DB.$executeRawUnsafe(...)
+    paths:
+      exclude:
+        - src/generated/**
+
+  - id: agentluice-no-hardcoded-secret
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Hardcoded secret-looking string. Read secrets from process.env;
+      never commit a real value.
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $NAME = "..."
+          - pattern: |
+              const $NAME = "..."
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)(secret|api_?key|private_?key|access_?token)
+      - pattern-not-regex: (?i)(example|demo|test|placeholder|changeme)
+    paths:
+      exclude:
+        - src/generated/**
+        - scripts/**
+
+  - id: agentluice-no-shell-string-exec-in-src
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Shell string execution in app code is banned (command injection).
+      Build/test scripts under scripts/ are reviewed separately.
+    pattern-either:
+      - pattern: execSync(...)
+      - pattern: exec(...)
+    paths:
+      include:
+        - src/**
+      exclude:
+        - src/generated/**

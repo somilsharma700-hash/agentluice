@@ -1,7 +1,7 @@
 {
   "name": "agentluice",
   "version": "0.1.0",
-  "description": "AgentLuice \u2014 Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses, with a template-first website builder, client dashboard and admin CRM.",
+  "description": "AgentLuice — Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses, with a template-first website builder, client dashboard and admin CRM.",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -27,7 +27,8 @@
     "test:live-preview": "node scripts/live-preview-test.mjs",
     "test:table-labels": "node scripts/table-labels-test.mjs",
     "test:builder-timing": "node scripts/builder-timing-test.mjs",
-    "test:logic": "tsx scripts/logic-test.ts"
+    "test:logic": "tsx scripts/logic-test.ts",
+    "test:security-scan": "node scripts/security-scan.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -69,5 +70,10 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.0"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
   }
 }
