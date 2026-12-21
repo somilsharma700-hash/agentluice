@@ -151,7 +151,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
     <>
       <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
         <p className="flex items-center gap-2.5">
-          <span aria-hidden className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/12 font-display text-lg font-bold text-white">A</span>
+          <span aria-hidden className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white font-display text-lg font-bold text-[#0b2a6b]">A</span>
           <span className="font-display text-[17px] font-semibold tracking-tight text-white">AgentLuice</span>
         </p>
         <button ref={closeRef} type="button" onClick={closeDrawer} aria-label="Close admin menu"
@@ -192,12 +192,12 @@ export function AdminNav({ counts, allowed, userName, role }: {
           </div>
         ))}
       </nav>
-      <div className="mx-3 mb-3 hidden rounded-2xl bg-white/8 p-3.5 lg:block">
+      <div className="mx-3 mb-3 hidden rounded-2xl border border-white/10 bg-white/10 p-3.5 lg:block">
         <p className="text-[13px] leading-snug font-semibold text-white">Grow client businesses with digital services</p>
         <p className="side-label mt-1 text-xs">Website · WhatsApp · Social · Ads</p>
       </div>
       <div className="side-foot px-3.5 py-2.5">
-        {userName && <p className="text-[13px] leading-snug font-semibold break-words text-white" title={userName}>{userName}<span className="side-label block text-[11px] font-medium">{role === "OWNER" || role === "ADMIN" ? "Owner" : role ?? "Admin"}</span></p>}
+        <p className="text-[13px] leading-snug font-semibold break-words text-white" title={userName || undefined}>{userName || "Admin"}<span className="side-label block text-[11px] font-medium">{role === "OWNER" || role === "ADMIN" ? "Owner" : role ?? "Admin"}</span></p>
         <div className="mt-1 flex items-center gap-1">
           <button type="button" onClick={toggleTheme} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} aria-pressed={dark}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium whitespace-nowrap text-white/85 transition-colors hover:bg-white/10 hover:text-white lg:min-h-9">
@@ -215,6 +215,21 @@ export function AdminNav({ counts, allowed, userName, role }: {
 
   return (
     <>
+      {/* Deep navy sidebar (own blue family, reference dark-sidebar
+          placement). Scoped here because globals.css .admin-side is the
+          light shell and is owned elsewhere; brand/footer text in this
+          component is white, so the sidebar must always be dark or the
+          brand and user name are white-on-white invisible. */}
+      <style>{`
+        .admin-side.admin-side-navy{background:linear-gradient(180deg,#0b2a6b 0%,#0a2540 55%,#081c33 100%);color:#fff;border-color:rgba(255,255,255,.14)}
+        .admin-side.admin-side-navy .side-label{color:rgba(191,219,254,.75)}
+        .admin-side.admin-side-navy a.side-link{color:rgba(219,234,254,.9)}
+        .admin-side.admin-side-navy a.side-link:hover{background:rgba(255,255,255,.1);color:#fff}
+        .admin-side.admin-side-navy a.side-link[data-active="true"]{background:#fff;color:#0b2a6b;box-shadow:none}
+        .admin-side.admin-side-navy a.side-link:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+        .admin-side.admin-side-navy .side-badge{background:#2563eb;color:#fff}
+        .admin-side.admin-side-navy .side-foot{border-top-color:rgba(255,255,255,.16)}
+      `}</style>
       {/* Mobile top bar: brand + pending-work badge at a glance, one tap
           to the drawer. No long name/role string crowding the bar. */}
       <div className="panel sticky top-2 z-40 mb-3 flex items-center gap-1 px-2 py-1.5 shadow-md lg:hidden">
@@ -240,7 +255,7 @@ export function AdminNav({ counts, allowed, userName, role }: {
       )}
       <aside aria-label="Admin sidebar"
         className={cn(
-          "admin-side flex flex-col overflow-hidden shadow-xl",
+          "admin-side admin-side-navy flex flex-col overflow-hidden shadow-xl",
           "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:h-dvh max-lg:w-[min(84vw,300px)] max-lg:rounded-none max-lg:shadow-2xl max-lg:transition-[transform,visibility] max-lg:duration-200",
           open ? "max-lg:visible max-lg:translate-x-0" : "max-lg:invisible max-lg:pointer-events-none max-lg:-translate-x-full",
           "lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:self-start")}>

@@ -42,6 +42,15 @@ export const badgeCls = {
   upgrade: "bg-brass-soft text-brass ring-1 ring-brass/40",
 } as const;
 
+// Desktop sidebar is deep navy-blue with white text (reference dark
+// sidebar, own blue family) — badges tuned for that surface. The
+// mobile drawer stays light and keeps badgeCls above.
+const sideBadgeCls = {
+  active: "bg-[#dbeafe] text-[#1d4ed8]",
+  warn: "bg-amber-100 text-amber-800",
+  upgrade: "bg-white/10 text-blue-100 ring-1 ring-white/25",
+} as const;
+
 export function isNavActive(pathname: string, href: string) {
   if (href === "/dashboard") return pathname === "/dashboard";
   const base = href.split("?")[0];
@@ -58,7 +67,7 @@ export function DashboardSidebarNav({ sections }: { sections: DashNavSection[] }
     <nav aria-label="Dashboard" className="px-2 pb-2">
       {sections.map((section) => (
         <div key={section.title} className="pt-3 first:pt-1">
-          <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-faint uppercase">
+          <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-blue-200/60 uppercase">
             {section.title}
           </p>
           <ul className="space-y-0.5">
@@ -74,16 +83,16 @@ export function DashboardSidebarNav({ sections }: { sections: DashNavSection[] }
                     className={cn(
                       "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors",
                       active
-                        ? "bg-accent-soft font-semibold text-accent-deep"
-                        : "font-medium text-ink hover:bg-paper-deep"
+                        ? "bg-[#2563eb] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,.8)]"
+                        : "font-medium text-blue-50/85 hover:bg-white/10 hover:text-white"
                     )}
                   >
-                    <Icon size={17} aria-hidden className={cn("shrink-0", active ? "text-accent-deep" : "text-ink-soft")} />
+                    <Icon size={17} aria-hidden className={cn("shrink-0", active ? "text-white" : "text-blue-200/80")} />
                     <span className="min-w-0 flex-1 leading-tight">{item.label}</span>
                     {item.badge && (
                       <span className={cn(
                         "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap tabular-nums",
-                        badgeCls[item.badgeTone ?? "upgrade"]
+                        sideBadgeCls[item.badgeTone ?? "upgrade"]
                       )}>
                         {item.badge}
                       </span>
@@ -95,9 +104,9 @@ export function DashboardSidebarNav({ sections }: { sections: DashNavSection[] }
           </ul>
         </div>
       ))}
-      <form action={logoutAction} className="mt-3 border-t border-line px-1 pt-2">
-        <button className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink hover:bg-paper-deep">
-          <LogOut size={17} aria-hidden className="text-ink-soft" /> Log out
+      <form action={logoutAction} className="mt-3 border-t border-white/15 px-1 pt-2">
+        <button className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-blue-50/85 hover:bg-white/10 hover:text-white">
+          <LogOut size={17} aria-hidden className="text-blue-200/80" /> Log out
         </button>
       </form>
     </nav>

@@ -222,24 +222,24 @@ export default async function AdminOverview() {
   return (
     <div className="rise">
       {!admin.mfaEnabledAt && admin.mfaGraceUntil && (
-        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-amber-300/60 bg-warn-soft px-4 py-3 text-sm text-ink" role="status">
-          <ShieldAlert size={18} aria-hidden className="shrink-0 text-marigold" />
+        <div className="mb-3 flex items-center gap-x-2.5 gap-y-1 rounded-xl border border-amber-300/60 bg-warn-soft px-3.5 py-2 text-[13px] text-ink" role="status">
+          <ShieldAlert size={16} aria-hidden className="shrink-0 text-marigold" />
           <span className="min-w-0 flex-1"><strong className="font-semibold">Two-factor authentication required</strong>
-          <span className="block text-[13px] text-ink-soft">Add an extra layer of security to your account by {fmtIstDate(admin.mfaGraceUntil)} (IST).</span></span>
-          <Link href="/admin/settings#security" className={buttonVariants({ size: "sm" })}>Set up <ArrowRight size={14} aria-hidden /></Link>
+          <span className="text-ink-soft"> — add an extra layer of security by {fmtIstDate(admin.mfaGraceUntil)} (IST).</span></span>
+          <Link href="/admin/settings#security" className={`${buttonVariants({ size: "sm" })} shrink-0`}>Set up <ArrowRight size={14} aria-hidden /></Link>
         </div>
       )}
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 pb-1">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 pb-1">
+        <div className="min-w-0">
           <h1 className="display-md">Overview</h1>
           <p className="mt-0.5 text-[13.5px] text-ink-soft">
             Welcome back{admin.name ? `, ${admin.name.split(" ")[0]}` : ""}! Here&apos;s what&apos;s happening with AgentLuice today.
           </p>
-          <p className="mt-1 inline-flex rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-soft tabular-nums">
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="inline-flex rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-soft tabular-nums">
             {now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0) === 0 ? "all real queues clear" : `${queues.reduce((a, q) => a + q.count, 0)} need attention (real records only)`}
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
           {can(admin.role, "leads:create") && (
             <Link href="/admin/crm#leads" className={buttonVariants({ size: "sm" })}>+ New lead</Link>
           )}
@@ -249,56 +249,9 @@ export default async function AdminOverview() {
         </div>
       </div>
       {temporaryDb && (
-        <p className="mt-4 rounded-xl border border-marigold/40 bg-marigold/10 px-4 py-2.5 text-sm font-medium text-marigold">
+        <p className="mt-2 rounded-xl border border-marigold/40 bg-marigold/10 px-3.5 py-2 text-[13px] font-medium text-marigold">
           Temporary database — data may reset. Move to production before onboarding.
         </p>
-      )}
-      <section aria-label="Work queues" className="panel mt-3 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2.5">
-          <span><h2 className="text-[15px] font-semibold tracking-tight">Action Centre</h2><span className="text-xs text-ink-soft">Real records only — demo and test/QA items are excluded from these counts and labelled on each queue.</span></span>
-          <p className="text-xs text-ink-soft tabular-nums">
-            {connected} of {integrations.length} connections on
-          </p>
-        </div>
-        {/* Max 4 columns: at 1440 the admin column is ~945px, so 7-up
-            left each label ~35px and words broke mid-word (Pend/ing).
-            Overlapping -1px borders draw dividers at any column count
-            without a grey empty cell when the last row is short. */}
-        <ul className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 lg:grid-cols-4">
-          {queues.map((q) => (
-            <li key={q.label}>
-              <Link href={q.href} aria-label={`${q.label}: ${q.count}. ${q.action}.`} className="admin-action group flex h-full min-h-14 items-center gap-2.5 px-3.5 py-3">
-                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${q.count > 0 ? "bg-marigold" : "bg-accent"}`} />
-                <span className="text-xl leading-none font-semibold tracking-tight tabular-nums">{q.count}</span>
-                <span className="min-w-0 flex-1 text-[13px] leading-tight font-medium hyphens-none [overflow-wrap:normal]">{q.label}</span>
-                <ArrowRight size={14} aria-hidden className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-      {(canDelivery || canAudit) && (
-      <div className={`mt-3 grid items-start gap-4 ${canDelivery && canAudit ? "lg:grid-cols-2" : ""}`}>
-        {canDelivery && (
-        <section className="panel overflow-hidden">
-          <div className="border-b border-line px-4 py-3">
-            <h2 className="text-[15px] font-semibold">Delivery queue — service tasks</h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-ink-soft tabular-nums">
-              Showing {todayTasks.length} of {openTasksReal} open real service tasks (not yet live).
-              Separate count: {deliveryOpen} open real deliverables (work items) — that is the Action Centre number.
-              Tasks and deliverables are different records, so the two numbers need not match.
-              {taskExcl + deliveryExcl > 0 ? ` ${taskExcl} demo/test tasks + ${deliveryExcl} demo/test deliverables excluded.` : ""}
-            </p>
-          </div>
-          {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{serviceLabel(t.service)} · {label(TASK_LABEL, t.status)}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtIstDate(t.dueAt)} IST` : "No due date"}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : " · Unassigned"}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open real delivery tasks. Queue is clear.</p>}
-        </section>
-        )}
-        {canAudit && (
-        <section className="panel overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent activity</h2>
-          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><span className="font-medium">{eventLabel(a.action)}</span><span className="text-ink-soft" title={a.actor}>{assigneeLabel(a.actor)}</span><span className="ml-auto text-xs text-ink-soft tabular-nums">{fmtIstDateTime(a.createdAt)} IST</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
-        </section>
-        )}
-      </div>
       )}
       {(() => {
         // KPI cards the role may see; grid columns follow the visible
@@ -314,9 +267,9 @@ export default async function AdminOverview() {
           : visibleStats.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
         const kpiIcon = (t: string) => t.startsWith("Leads") ? Users : t.startsWith("Orders") ? ShoppingBag : t.startsWith("Clients") ? ContactRound : Wallet;
         return (
-      <dl className={`mt-4 grid grid-cols-2 gap-3 ${cols}`}>
+      <dl className={`mt-3 grid grid-cols-2 gap-3 ${cols}`}>
         {visibleStats.map(({ title, value, sub, note, href, delta: d }, i) => (
-          <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className="admin-kpi group block cursor-pointer px-4 py-4 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">
+          <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className={`admin-kpi group block cursor-pointer px-4 py-3.5 ${i === visibleStats.length - 1 && visibleStats.length % 2 === 1 ? "max-lg:col-span-2" : ""}  focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none`}>
             <span className="flex items-start justify-between gap-2">
               <span className="admin-icon-chip">{(() => { const I = kpiIcon(title); return <I size={18} aria-hidden />; })()}</span>
               <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />
@@ -337,8 +290,33 @@ export default async function AdminOverview() {
       </dl>
         );
       })()}
+      <section aria-label="Today's work queues" className="panel mt-3 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2.5">
+          <span><h2 className="text-[15px] font-semibold tracking-tight">Today&apos;s Work</h2><span className="text-xs text-ink-soft">Action Centre — real records only; demo and test/QA excluded from these counts.</span></span>
+          <p className="text-xs text-ink-soft tabular-nums">
+            {connected} of {integrations.length} connections on
+          </p>
+        </div>
+        {/* Max 4 columns: at 1440 the admin column is ~945px, so 7-up
+            left each label ~35px and words broke mid-word (Pend/ing).
+            Overlapping -1px borders draw dividers at any column count
+            without a grey empty cell when the last row is short. */}
+        <ul className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-4">
+          {queues.map((q) => (
+            <li key={q.label}>
+              <Link href={q.href} aria-label={`${q.label}: ${q.count}. ${q.note} ${q.action}.`} className="admin-action group flex h-full min-h-12 items-center gap-2.5 px-3.5 py-2.5">
+                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${q.count > 0 ? "bg-marigold" : "bg-accent"}`} />
+                <span className="text-xl leading-none font-semibold tracking-tight tabular-nums">{q.count}</span>
+                <span className="min-w-0 flex-1 text-[13px] leading-tight font-medium hyphens-none [overflow-wrap:normal]">{q.label}</span>
+                <ArrowRight size={14} aria-hidden className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {(canLeads || canMoney || canDelivery) && (
+      <div className={`mt-4 grid items-start gap-4 ${(canLeads || canMoney) && canDelivery ? "lg:grid-cols-[1.6fr_1fr]" : ""}`}>
       {(canLeads || canMoney) && (
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
       <section aria-label="14 day trend" className="panel p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-semibold">{canLeads && canMoney ? "Leads & revenue" : canLeads ? "Leads" : "Revenue"} — last 14 days incl. today (IST)</h2>
@@ -368,14 +346,31 @@ export default async function AdminOverview() {
           {canMoney && ` · ${rupees(revByDay.reduce((a,b)=>a+b,0))} real revenue`}
         </p>
       </section>
+      )}
+        {canDelivery && (
+        <section className="panel overflow-hidden">
+          <div className="border-b border-line px-4 py-3">
+            <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold">Delivery Queue</h2><Link href="/admin/delivery" className="text-[13px] font-semibold text-accent-deep hover:underline">Open board</Link></div>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink-soft tabular-nums">
+              Service tasks: showing {todayTasks.length} of {openTasksReal} open real tasks (not yet live).
+              Separate count: {deliveryOpen} open real deliverables (work items) — that is the Action Centre number.
+              Tasks and deliverables are different records, so the two numbers need not match.
+              {taskExcl + deliveryExcl > 0 ? ` ${taskExcl} demo/test tasks + ${deliveryExcl} demo/test deliverables excluded.` : ""}
+            </p>
+          </div>
+          {todayTasks.length ? <ul className="divide-y divide-line px-4">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-2.5 text-sm break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{serviceLabel(t.service)} · {label(TASK_LABEL, t.status)}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtIstDate(t.dueAt)} IST` : "No due date"}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : " · Unassigned"}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No open real delivery tasks. Queue is clear.</p>}
+        </section>
+        )}
+      </div>
+      )}
       {canLeads && (() => {
         const stage = (k: string) => leadStages.find((x) => x.status === k)?._count.status ?? 0;
         const rows: [string, number][] = [["New leads", stage("NEW")], ["Contacted", stage("CONTACTED")], ["Qualified", stage("QUALIFIED")], ["Proposal", stage("PROPOSAL")], ["Converted", stage("CONVERTED")], ["Lost", stage("LOST")]];
         const total = rows.reduce((a, [, n]) => a + n, 0);
         return (
-          <section aria-label="Leads by stage" className="panel p-4">
+          <section aria-label="Leads by stage" className="panel mt-4 p-4">
             <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold tracking-tight">Leads by stage <span className="text-xs font-medium text-ink-soft">(real leads, all time; demo/test excluded)</span></h2><Link href="/admin/crm#leads" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
-            {total ? <ul className="mt-4 space-y-3">{rows.map(([label2, n], i) => (
+            {total ? <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">{rows.map(([label2, n], i) => (
               <li key={label2} className="grid grid-cols-[86px_1fr_34px] items-center gap-2.5 text-[13px]">
                 <span className="font-medium">{label2}</span>
                 <span className="flex items-center gap-2"><span className="font-semibold tabular-nums">{n}</span>
@@ -387,9 +382,6 @@ export default async function AdminOverview() {
           </section>
         );
       })()}
-      </div>
-      )}
-
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         {canOrders && (
         <section className="panel overflow-hidden">
@@ -442,6 +434,11 @@ export default async function AdminOverview() {
         </section>
         )}
       </div>
+        {canAudit && (
+        <section className="panel mt-4 overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent activity</h2>
+          {recentAudit.length ? <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap gap-x-2 py-2 text-sm break-words"><span className="font-medium">{eventLabel(a.action)}</span><span className="text-ink-soft" title={a.actor}>{assigneeLabel(a.actor)}</span><span className="ml-auto text-xs text-ink-soft tabular-nums">{fmtIstDateTime(a.createdAt)} IST</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No admin activity recorded yet.</p>}
+        </section>
+        )}
     </div>
   );
 }

@@ -85,7 +85,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     expiringRows.filter((s) => classifyEmail(s.user.email) === "real").map((s) => s.userId),
   ).size;
   return (
-    <div className="admin-shell py-3 sm:py-4 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-5">
+    <div className="admin-shell py-3 sm:py-4 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-4">
       <AdminNav
         counts={{ newLeads, openTickets, deliveryOpen, pendingOrders, domainsPending, followUpsDue, deadJobs, expiringSoon }}
         allowed={allowed}
