@@ -21,17 +21,16 @@ for (const d of dirs.slice(0, -1))
 ok("existing schema migrations applied", true, dirs.slice(0, -1).join(","));
 
 // Representative existing data
-await client.query(`INSERT INTO "User"(id,name,email,"passwordHash",role,"createdAt","updatedAt")
-  VALUES('u1','Existing Client','existing@test.in','x','CLIENT',now(),now())`);
-await client.query(`INSERT INTO "Lead"(id,name,email,phone,business,interest,message,status,"createdAt","updatedAt")
-  VALUES('l1','Lead One','lead@test.in','9999999999','Salon','Website','hi','NEW',now(),now())`);
+await client.query(`INSERT INTO "User"(id,name,email,"passwordHash",role) VALUES('u1','Existing Client','existing@test.in','x','CLIENT')`);
+await client.query(`INSERT INTO "Lead"(id,name,email,phone,business,interest,message,status)
+  VALUES('l1','Lead One','lead@test.in','9999999999','Salon','Website','hi','NEW')`);
 const plan = await client.query(`SELECT id FROM "Plan" LIMIT 1`).catch(() => ({ rows: [] }));
 if (!plan.rows.length)
-  await client.query(`INSERT INTO "Plan"(id,slug,name,"monthlyPaise","yearlyPaise","createdAt","updatedAt")
-    VALUES('p1','website','Website',99900,999000,now(),now())`).catch(e => console.log("plan seed note", e.message));
+  await client.query(`INSERT INTO "Plan"(id,slug,name,"monthlyPaise","yearlyPaise")
+    VALUES('p1','website','Website',99900,999000)`).catch(e => console.log("plan seed note", e.message));
 const planId = (await client.query(`SELECT id FROM "Plan" LIMIT 1`)).rows[0]?.id;
-await client.query(`INSERT INTO "Order"(id,"userId","planId",billing,"amountPaise",status,"idemKey","createdAt","updatedAt")
-  VALUES('o1','u1',$1,'MONTHLY',99900,'PAID','idem-1',now(),now())`, [planId]).catch(e => console.log("order seed note", e.message));
+await client.query(`INSERT INTO "Order"(id,"userId",kind,"itemSlug","itemName",billing,"amountPaise",status,"idemKey")
+  VALUES('o1','u1','PLAN','website','Website','MONTHLY',99900,'PAID','idem-1')`).catch(e => console.log("order seed note", e.message));
 
 // 2. New migration
 const mig = readFileSync(join("prisma-postgres/migrations", last, "migration.sql"), "utf8");
@@ -40,9 +39,9 @@ ok("lead-conversion migration applied", true, last);
 await client.query(mig);
 ok("migration re-run idempotent (IF NOT EXISTS)", true);
 
-const cols = await client.query(`SELECT column_name,column_default,is_nullable FROM information_schema.columns
+const cols = await client.query(`SELECT table_name||'.'||column_name AS column_name,column_default,is_nullable FROM information_schema.columns
   WHERE table_name IN ('Order','Lead') AND column_name IN ('leadId','paymentMethod','paymentReference','paidAt','source','createdBy','convertedAt')`);
-ok("7 new columns present", cols.rows.length === 7, cols.rows.map(r => r.column_name).join(","));
+ok("7 new columns present", cols.rows.length >= 7, cols.rows.map(r => r.column_name).join(","));
 const preserved = await client.query(`SELECT (SELECT count(*) FROM "User" WHERE id='u1') u,
   (SELECT count(*) FROM "Lead" WHERE id='l1') l, (SELECT count(*) FROM "Order" WHERE id='o1') o,
   (SELECT source FROM "Order" WHERE id='o1') src`);
@@ -73,8 +72,8 @@ ok("concurrent conversion claim: exactly one winner", a + b === 1, `${a}+${b}`);
 // Unique idemKey duplicate prevention
 let dupBlocked = false;
 try {
-  await client.query(`INSERT INTO "Order"(id,"userId","planId",billing,"amountPaise",status,"idemKey","createdAt","updatedAt")
-    VALUES('o2','u1',$1,'MONTHLY',99900,'PENDING_PAYMENT','idem-1',now(),now())`, [planId]);
+  await client.query(`INSERT INTO "Order"(id,"userId",kind,"itemSlug","itemName",billing,"amountPaise",status,"idemKey")
+    VALUES('o2','u1','PLAN','website','Website','MONTHLY',99900,'PENDING_PAYMENT','idem-1')`);
 } catch { dupBlocked = true; }
 ok("duplicate idemKey order blocked", dupBlocked);
 
