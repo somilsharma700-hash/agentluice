@@ -67,7 +67,9 @@ check("csv export dedicated permission", read("src/app/admin/export/route.ts").i
 check("analytics server-gated by analytics:view", read("src/app/admin/analytics/page.tsx").includes('requirePermission("analytics:view")') && read("src/lib/rbac.ts").includes('analytics: ["view"]'));
 check("analytics nav permission-gated", read("src/app/admin/layout.tsx").includes('can(role, "analytics:view") ? ["/admin/analytics"]'));
 check("no dead #team nav entry", !read("src/app/admin/layout.tsx").includes("#team") && !read("src/components/admin-nav.tsx").includes("#team"));
-check("admin nav four groups + Overview label", ["Workspace","Operations","Business","Management"].every((g) => read("src/components/admin-nav.tsx").includes(`title: "${g}"`)) && read("src/components/admin-nav.tsx").includes('label: "Overview"') && read("src/app/admin/page.tsx").includes(">Overview</h1>"));
+// Four groups, renamed in the admin redesign (Owner Workspace /
+// Operations / Product & Team / System); Overview label + H1 unchanged.
+check("admin nav four groups + Overview label", ["Owner Workspace","Operations","Product & Team","System"].every((g) => read("src/components/admin-nav.tsx").includes(`title: "${g}"`)) && (read("src/components/admin-nav.tsx").match(/\{ title: "/g) ?? []).length === 4 && read("src/components/admin-nav.tsx").includes('label: "Overview"') && read("src/app/admin/page.tsx").includes(">Overview</h1>"));
 check("reset mail per-email cap", read("src/lib/actions.ts").includes("reset-mail:"));
 check("login password max length", read("src/lib/actions.ts").includes("password.length <= 128"));
 check("health detail requires cron secret", read("src/app/api/health/route.ts").includes("detailAuthorised") && read("src/app/api/health/route.ts").includes("timingSafeEqual"));

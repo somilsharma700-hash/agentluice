@@ -104,7 +104,9 @@ t("requeue requires audit:approve", pdf.includes('requirePermission("audit:appro
 const adminAct = readFileSync("src/lib/admin-actions.ts", "utf8");
 t("step-up: create staff + role + toggle staff", (adminAct.match(/await assertStepUp\(admin, fd, "\/admin\/settings"\)/g) ?? []).length >= 3);
 t("step-up: MARK_PAID + REFUND", pdf.includes('["REFUND", "MARK_PAID"].includes(str(fd, "action"))'));
-t("step-up: catalog plan+template", (pdf.match(/assertStepUp\(admin, fd, "\/admin\/catalog"\)/g) ?? []).length === 2);
+// 3 catalog step-ups: plan price edit, template price/tier edit, and
+// template create (adminTemplateCreateAction) — all catalog:edit + step-up.
+t("step-up: catalog plan+template edit+create", (pdf.match(/assertStepUp\(admin, fd, "\/admin\/catalog"\)/g) ?? []).length === 3);
 t("step-up: toggle user + reset user password", (act.match(/assertStepUp\(admin, fd, "\/admin\/users"\)/g) ?? []).length === 2);
 // Role change revokes sessions + MFA grace ends
 t("role change revokes sessions", adminAct.includes("db.session.deleteMany({ where: { userId: target!.id } })") && adminAct.includes("mfaGraceUntil: new Date()"));

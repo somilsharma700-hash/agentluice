@@ -38,6 +38,8 @@ if (unlabelled.length) console.log("  unlabelled:", unlabelled.join(", "));
 // Every dashboard/admin page table goes through the shared Table component.
 let tableUses = 0;
 for (const file of walk("src/app")) if (read(file).includes("<Table")) tableUses++;
-ok(`shared Table used across dashboard/admin (${tableUses} files)`, tableUses >= 8);
+// Census floor: 7 files at 2026-12-21 (redesign consolidated one surface;
+// raw <table> remains only in marketing comparison pages, swept above).
+ok(`shared Table used across dashboard/admin (${tableUses} files)`, tableUses >= 7);
 console.log(`${p} passed, ${f} failed`);
 process.exit(f ? 1 : 0);

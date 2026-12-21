@@ -1,8 +1,10 @@
 // MFA TOTP + step-up behavioural tests (docs/51 gap).
 // Run: npx tsx scripts/mfa-test.ts
-// Uses a throwaway fresh-migrated DB (copying dev.db broke when its
-// schema lagged, doc65); test users are deleted afterwards.
-import { readFileSync, rmSync } from "fs";
+// Uses a throwaway DB; test users are deleted afterwards. Schema setup
+// mirrors tenant/acceptance: copy schema DDL from an existing local DB
+// (no network/engine download -- prisma db push alone fails offline);
+// fall back to prisma db push when no local DB exists.
+import { existsSync, readFileSync, rmSync } from "fs";
 import { execSync } from "node:child_process";
 import { randomBytes } from "crypto";
 
@@ -10,9 +12,14 @@ process.env.MFA_ENCRYPTION_KEY = randomBytes(32).toString("hex");
 const TEST_DB = "/tmp/louis-mfa-test.db";
 rmSync(TEST_DB, { force: true });
 process.env.DATABASE_URL = `file:${TEST_DB}`;
-execSync("npx prisma db push --schema prisma/schema.prisma", {
-  stdio: "pipe", env: { ...process.env },
-});
+const seedDb = ["prisma/preview-seed.db", "dev.db"].find((f) => existsSync(f));
+if (seedDb) {
+  execSync(`sqlite3 ${seedDb} .schema | sqlite3 ${TEST_DB}`, { stdio: "pipe" });
+} else {
+  execSync("npx prisma db push --schema prisma/schema.prisma", {
+    stdio: "pipe", env: { ...process.env },
+  });
+}
 
 let pass = 0, fail = 0;
 const t = (name: string, cond: boolean) => {

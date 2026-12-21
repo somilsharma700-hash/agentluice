@@ -12,7 +12,7 @@ check("syncs business basics", ["d-name", "d-cat", "d-city", "d-phone", "d-wa", 
 check("syncs section blocks", tools.includes('textarea[name^="block__"]'));
 check("autosave does not refresh mid-typing", !/if \(res\?\.ok\) router\.refresh\(\)/.test(tools));
 check("builder page uses LiveSitePreview", page.includes("<LiveSitePreview"));
-check("copy promises instant update", page.includes("updates instantly"));
+check("copy promises instant update", page.includes("updates as you type"));
 check("preview remounts on server change (no stale snapshot)", page.includes("site!.updatedAt.toISOString()"));
 check("autosave saves are serialized (no false two-tab conflict)", tools.includes("inFlight") && tools.includes("queued"));
 check("autosave flushes before publish/other forms", tools.includes('document.addEventListener("submit", onSubmit, true)') && tools.includes("form.requestSubmit()"));
@@ -23,6 +23,9 @@ check("no-change autosave writes nothing", route.includes("serialized === site.c
 const actions = readFileSync("src/lib/pdf-actions.ts", "utf8");
 check("unpicked suggestion empty block removed", actions.includes("keptBlocks"));
 const seed = readFileSync("prisma/seed.ts", "utf8");
-check("seed preserves admin description", !/update: \{[\s\S]*?description: t\.description/.test(seed));
+// Default seed update must not overwrite admin-edited description/tier/
+// price; only the explicit SEED_RESTORE_CATALOG=1 branch may.
+const defaultBranch = seed.match(/update: restoreCatalog[\s\S]*?: \{([\s\S]*?)\},\n\s+create: \{ \.\.\.rest/)?.[1] ?? "";
+check("seed preserves admin description", seed.includes('SEED_RESTORE_CATALOG === "1"') && defaultBranch.length > 0 && !/description|tier|pricePaise/.test(defaultBranch));
 console.log(`\nlive-preview: ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

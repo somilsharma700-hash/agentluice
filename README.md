@@ -6,6 +6,10 @@ a client dashboard (services marked Active / Upgrade) and an admin CRM.
 
 Live: https://agentluice-six.vercel.app · Repository slug: `agentluice`
 
+Stack: Next.js 16 (App Router), React 19, Prisma, Tailwind CSS 4.
+Production database: Neon Postgres (see Database below). The package is
+private and proprietary — see `LICENSE`.
+
 ## What works
 
 - **Marketing**: home, plans (monthly/yearly, deliverables with quantities),
@@ -13,9 +17,11 @@ Live: https://agentluice-six.vercel.app · Repository slug: `agentluice`
   GEO / AI), how it works, FAQ, trust, terms, privacy, contact.
 - **Checkout**: one-click payment completes the order — service becomes
   Active, invoice is generated (PDF download + CSV export), admin sees it in
-  the CRM. Until the Razorpay gateway is connected, checkout completes as a
-  test payment and says so in one line on the checkout page. Renewal extends
-  from the current period end; cancellation takes effect at period end.
+  the CRM. Real payments are deferred by owner decision: until the Razorpay
+  gateway is connected, checkout completes as a test payment (only when
+  `ALLOW_TEST_PAYMENTS="1"` is set) and says so in one line on the checkout
+  page. No real money moves yet. Renewal extends from the current period
+  end; cancellation takes effect at period end.
 - **Builder**: included and premium templates with distinct layouts and
   sections, per-template suggestion cards, manual edits preserved across
   regeneration, draft vs published versions, publish/unpublish, premium
@@ -48,14 +54,45 @@ shows one honest line at the action point and never fakes success:
 
 Razorpay webhook endpoint: `POST /api/webhooks/razorpay` (signature-verified).
 
+### Connections pending (launch checklist)
+
+The product is built to become usable as each connection is made; none of
+these is connected yet, and nothing above should be read as claiming
+otherwise:
+
+- [ ] Razorpay (real payments) — deferred by owner decision; test payments
+  stay on until the owner connects the gateway. Then set the three
+  `RAZORPAY_*` vars, register the webhook, and turn `ALLOW_TEST_PAYMENTS`
+  off.
+- [ ] Email provider (Resend: `RESEND_API_KEY`, `EMAIL_FROM`, `TEAM_EMAIL`)
+  — until then updates appear in the dashboard and support helps with
+  password resets.
+- [ ] AI provider (`AI_API_KEY`, `AI_PROVIDER_URL`, `AI_MODEL`) — until then
+  structured template copy runs.
+- [ ] Domain registrar (`REGISTRAR_API_KEY`, `REGISTRAR_PROVIDER`) — until
+  then the team registers saved domain choices in the client's name.
+- [ ] WhatsApp BSP (`WHATSAPP_BSP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`) —
+  until then the team delivers the WhatsApp service manually.
+- [ ] Background jobs / backup scheduling (`CRON_SECRET` + a scheduler
+  calling `/api/jobs/run`, and backup storage) — jobs and backup code
+  exist; the scheduler and off-site backup storage are not connected yet.
+- [ ] Error monitoring (`SENTRY_DSN`) — until then errors are
+  structured-logged only.
+- [ ] Own domain, real contact details, and real customer proof — deferred
+  by owner decision until launch; demo contact/proof values live in one
+  central config (`src/lib/site-config.ts`) to swap in one place. Demo
+  orders/data are never real revenue.
+
 ## Database
 
-SQLite today (local `dev.db`; on Vercel a catalogue-seeded copy in `/tmp`).
-The `/tmp` copy is per-instance and can reset on cold start — move to the
-production PostgreSQL database before onboarding real customers
-(see `docs/41-production-fix-delivery.md`). The shipped seed database
-contains catalogue data and the admin account only: no demo account, no
-sample client data.
+Production runs on Neon Postgres: `scripts/prepare-db.mjs` swaps the Prisma
+datasource to `postgresql` at build time when `DATABASE_URL` is a Postgres
+connection string, applies `prisma-postgres/` migrations, and refuses a
+silent SQLite-preview deploy on Vercel (fail-closed) unless
+`ALLOW_SQLITE_PREVIEW` is deliberately set. Local development uses SQLite
+(`dev.db`, `prisma/schema.prisma` provider `sqlite`). The default seed
+contains catalogue data and the admin account only; a demo user/site is
+seeded only when the `DEMO_SEED_*` env vars are explicitly set.
 
 ## Run locally
 
@@ -83,5 +120,7 @@ BASE_URL=https://agentluice-six.vercel.app npm run test:smoke
 
 ## Docs
 
-Audit and delivery documents live in `docs/` (35–40 independent audits,
-41 production-fix delivery report).
+Audit, delivery, and fix-round documents live in `docs/`, numbered in
+order (latest: `docs/153-checklist-fix-round.md`). `public/llms.txt` is the
+factual summary for AI assistants; keep its prices in sync with the admin
+catalogue.

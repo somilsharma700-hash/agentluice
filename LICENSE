@@ -1,0 +1,14 @@
+Copyright (c) 2026 AgentLuice. All rights reserved.
+
+This software and its source code are proprietary and confidential.
+No part of this repository may be copied, modified, distributed,
+sublicensed, sold, or used to create derivative works, in whole or in
+part, without prior written permission from the copyright holder.
+
+Access to this repository does not grant any licence to use the code,
+design, content, or brand assets in it. The package is marked
+"private": true in package.json and is not published for reuse.
+
+Third-party open-source components used by this project remain under
+their own licences; this notice applies only to AgentLuice's own code
+and content.

@@ -31,7 +31,11 @@
     "test:builder-history": "node scripts/builder-history-media-test.mjs",
     "test:logic": "tsx scripts/logic-test.ts",
     "test:security-scan": "node scripts/security-scan.mjs",
-    "test:tenant": "tsx scripts/tenant-isolation-test.ts"
+    "test:tenant": "tsx scripts/tenant-isolation-test.ts",
+    "typecheck": "tsc --noEmit",
+    "test:demo-visual": "node scripts/demo-visual-test.mjs",
+    "test:site-visit": "tsx scripts/site-visit-test.ts",
+    "test:all": "npm run typecheck && npm run test:security && npm run test:rbac && npm run test:logic && npm run test:live-preview && npm run test:table-labels && BASE_URL= npm run test:builder-history && npm run test:acceptance && npm run test:mfa && npm run test:tenant && npm run test:demo-visual && npm run test:site-visit && npm run test:security-scan"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

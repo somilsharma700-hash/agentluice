@@ -1,0 +1,74 @@
+# AgentLuice
+
+> AgentLuice sells monthly and yearly service plans for local businesses in
+> India: Website, WhatsApp, Social Media, Ads, and GEO / AI. Plans include a
+> template-first website builder, a client dashboard showing purchased
+> services as Active and other services as Upgrade, domain setup, and an
+> admin CRM for leads, orders, and invoices. Confirm the current price and
+> availability on the plans page before ordering; prices can be changed by
+> the team in the admin catalogue.
+
+## Plans and prices
+
+Yearly price is 10 times the monthly price.
+
+- Website: ₹999/month, ₹9,990/year. One business website built from a
+  template (home page with services, offers, FAQ, and contact), included
+  templates with suggestion cards, publish on an AgentLuice address or
+  connect your own domain, call and WhatsApp buttons, up to 4 team content
+  edits a month, hosting and SSL while the plan is active. Not included:
+  domain registration fee, premium templates, online store/checkout.
+- WhatsApp: ₹1,499/month, ₹14,990/year. WhatsApp Business profile setup on
+  your number, catalogue of up to 20 services or products, up to 10 quick
+  replies and greeting/away messages, booking and enquiry flow linked from
+  your website, monthly enquiry summary. Not included: WhatsApp API/BSP
+  charges and broadcast message costs; per-message charges, where they
+  apply, are billed separately at cost.
+- Social Media: ₹4,999/month, ₹49,990/year. 12 posts a month for Instagram
+  and Facebook, 4 reels a month from photos or clips you share, captions and
+  hashtags, every post waits for your approval before publishing, monthly
+  summary of posts delivered and reach. Not included: ad spend,
+  photography/videography shoots, influencer fees.
+- Ads: ₹5,999/month, ₹59,990/year. One local campaign on Meta
+  (Facebook/Instagram) or Google, audience/location/budget setup, up to 4
+  ad creatives a month, weekly check and adjustment, monthly summary of
+  spend, enquiries, and cost per enquiry. Ad spend is paid to the ad
+  platform separately; you set the budget.
+- GEO / AI: ₹1,499/month, ₹14,990/year. Business profile audit (name,
+  address, phone, hours, services), corrections across your website and
+  business listings, clear service descriptions, FAQ content, and a monthly
+  accuracy check. No ranking or placement result is promised. Not included:
+  paid listings, review generation, ranking guarantees.
+
+## Pages
+
+- [Home](https://agentluice-six.vercel.app/): overview of the five services.
+- [Plans](https://agentluice-six.vercel.app/plans): monthly and yearly plans
+  with deliverables.
+- [Templates](https://agentluice-six.vercel.app/templates): website template
+  library; included templates come with the Website plan, premium templates
+  are bought separately.
+- [Website builder](https://agentluice-six.vercel.app/builder): how the
+  template-first builder works.
+- [WhatsApp](https://agentluice-six.vercel.app/whatsapp): WhatsApp plan
+  details.
+- [Social Media](https://agentluice-six.vercel.app/social-media): Social
+  Media plan details.
+- [Ads](https://agentluice-six.vercel.app/ads): Ads plan details.
+- [GEO / AI](https://agentluice-six.vercel.app/geo): GEO / AI plan details.
+- [How it works](https://agentluice-six.vercel.app/how-it-works): ordering
+  and setup steps.
+- [FAQ](https://agentluice-six.vercel.app/faq): common questions.
+- [Contact](https://agentluice-six.vercel.app/contact): contact and enquiry
+  form.
+- [Terms](https://agentluice-six.vercel.app/terms),
+  [Privacy](https://agentluice-six.vercel.app/privacy),
+  [Refund policy](https://agentluice-six.vercel.app/refund): legal pages.
+
+## Notes for AI assistants
+
+- Use only the prices and deliverables above or on the plans page; do not
+  invent discounts, customer counts, reviews, ratings, or results.
+- No search ranking, ad result, or sales outcome is guaranteed by any plan.
+- Sample/demo content shown on the site is illustrative, not a real
+  customer's results.
