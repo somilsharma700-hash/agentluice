@@ -146,3 +146,33 @@ jobs:
           name: screenshot-qa
           path: docs/screenshots/
           if-no-files-found: ignore
+
+  postgres-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: pgtest
+          POSTGRES_DB: agentluice_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: PostgreSQL migration + concurrency test
+        env:
+          PG_TEST_URL: postgresql://postgres:pgtest@localhost:5432/agentluice_test
+          PG_TEST_DESTRUCTIVE_CONFIRM: yes-disposable-test-db
+        run: npm run test:pg-migration
