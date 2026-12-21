@@ -51,8 +51,10 @@ const SECTIONS: { title: string; items: Item[] }[] = [
 ];
 
 // ONE counting rule (also in admin/layout.tsx + admin/page.tsx): the
-// mobile badge total below = sum of exactly the Today queue counts,
-// each already RBAC-scrubbed to 0 server-side when not permitted.
+// mobile badge total below = sum of exactly the Overview Action
+// Centre queue counts, REAL records only (demo/test partitioned out
+// server-side, doc 152), each already RBAC-scrubbed to 0 when the
+// role lacks that queue's view permission.
 export type AdminNavCounts = {
   newLeads: number; openTickets: number; deliveryOpen: number; pendingOrders: number;
   domainsPending: number; followUpsDue: number; deadJobs: number; expiringSoon: number;

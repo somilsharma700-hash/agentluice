@@ -34,9 +34,8 @@ export default async function AdminOverview() {
   // with minimal fields and partitioned in JS so real+demo+test always
   // equals the total; Prisma `NOT: { OR: … }` over nullable markers
   // silently dropped NULL rows and made counts disagree.
-  // NOTE: the nav badge in admin/layout.tsx still uses the old
-  // all-records definition — it must adopt the same partition (see
-  // docs/149) or its total will differ from the attention total here.
+  // The nav badge in admin/layout.tsx adopts this same partition
+  // (doc 152), so its total equals the attention total here.
   const [
     leadRows, orderRows, subs, siteRows, clientRows, ticketRows, recentOrdersRaw,
     domainRows, followUpRows, deadJobs, queuedJobs, taskRows, recentAuditRaw, deliverableRows,
@@ -199,8 +198,8 @@ export default async function AdminOverview() {
   // Control-room queues: every count is a real queue with a door
   // into the screen where the work is done.
   // Attention total = sum of exactly these REAL-only queue counts.
-  // The nav badge (admin/layout.tsx, other lane) must adopt the same
-  // partition or it will show a higher all-records total (doc 149).
+  // The nav badge (admin/layout.tsx) sums the same partitioned
+  // queues (doc 152) — one definition, two renderings.
   const connected = integrations.filter(([, on]) => on).length;
   const queues: { label: string; count: number; note: string; href: string; action: string }[] = [
     ...(canLeads ? [{ label: "New leads", count: newLeads, note: `Waiting for first contact (real only)${newLeadExcl > 0 ? ` · ${newLeadExcl} demo/test excluded` : ""}${duplicateNewLeads > 0 ? ` · ${duplicateNewLeads} duplicate email${duplicateNewLeads === 1 ? "" : "s"} — check before contacting twice` : ""}`, href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
@@ -371,11 +370,11 @@ export default async function AdminOverview() {
       </section>
       {canLeads && (() => {
         const stage = (k: string) => leadStages.find((x) => x.status === k)?._count.status ?? 0;
-        const rows: [string, number][] = [["New leads", stage("NEW")], ["Contacted", stage("CONTACTED")], ["Qualified", stage("QUALIFIED")], ["Proposal", stage("PROPOSAL")], ["Converted", stage("CONVERTED")]];
+        const rows: [string, number][] = [["New leads", stage("NEW")], ["Contacted", stage("CONTACTED")], ["Qualified", stage("QUALIFIED")], ["Proposal", stage("PROPOSAL")], ["Converted", stage("CONVERTED")], ["Lost", stage("LOST")]];
         const total = rows.reduce((a, [, n]) => a + n, 0);
         return (
-          <section aria-label="Lead conversion funnel" className="panel p-4">
-            <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold tracking-tight">Lead Conversion Funnel <span className="text-xs font-medium text-ink-soft">(real leads, all time; demo/test excluded)</span></h2><Link href="/admin/crm#leads" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
+          <section aria-label="Leads by stage" className="panel p-4">
+            <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold tracking-tight">Leads by stage <span className="text-xs font-medium text-ink-soft">(real leads, all time; demo/test excluded)</span></h2><Link href="/admin/crm#leads" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
             {total ? <ul className="mt-4 space-y-3">{rows.map(([label2, n], i) => (
               <li key={label2} className="grid grid-cols-[86px_1fr_34px] items-center gap-2.5 text-[13px]">
                 <span className="font-medium">{label2}</span>
@@ -383,7 +382,8 @@ export default async function AdminOverview() {
                 <span aria-hidden className="h-2.5 flex-1 overflow-hidden rounded-full bg-paper-deep"><span className="block h-full rounded-full" style={{ width: `${Math.round((n / Math.max(1, total)) * 100)}%`, background: `color-mix(in srgb, var(--color-accent) ${100 - i * 16}%, white)` }} /></span></span>
                 <span className="text-right text-ink-soft tabular-nums">{Math.round((n / total) * 100)}%</span>
               </li>))}</ul>
-            : <p className="py-6 text-sm text-ink-soft">No real leads yet — the funnel fills as enquiries arrive.</p>}
+            : <p className="py-6 text-sm text-ink-soft">No real leads yet — stages fill as enquiries arrive.</p>}
+            {total > 0 && <p className="mt-3 text-xs leading-relaxed text-ink-soft">Snapshot of where real leads sit today, including Lost — not a conversion rate. Percentages are each stage&apos;s share of all {total} real leads; a lead counted as Converted is no longer counted in earlier stages.</p>}
           </section>
         );
       })()}

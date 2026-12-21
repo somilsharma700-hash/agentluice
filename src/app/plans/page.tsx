@@ -13,7 +13,7 @@ export const metadata = pageMetadata({
 });
 
 const notes: [string, string][] = [
-  ["Renewal and cancellation", "Renewal: your plan stays active until the end of the paid period. Renew from your dashboard at the price shown there — nothing is charged automatically. Cancel any time from your dashboard; cancellation takes effect at the end of the paid period."],
+  ["Renewal and cancellation", "Renewal: your plan stays active until the end of the paid period, with a short grace window after it to renew before the service pauses. Renew from your dashboard at the price shown there — nothing is charged automatically. Cancel any time from your dashboard: if you cancel before the paid period ends, the plan stays active until that period ends and does not renew (the grace window does not apply after a cancellation); if you cancel during the grace window, the service stops straight away."],
   ["Refunds", "If we cannot deliver a service you paid for, we refund it in full. Contact support to ask."],
 ];
 
@@ -80,7 +80,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
             {
               label: "Renewal",
               value: "Manual — no auto-charge",
-              note: "Nothing is charged automatically. Renew from your dashboard at the price shown there, or cancel any time; the plan stays active until the end of the paid period.",
+              note: "Nothing is charged automatically. Renew from your dashboard at the price shown there, or cancel any time; cancelling before the paid period ends keeps the plan active until that period ends (no grace window after cancelling), and cancelling during the post-period grace window stops the service straight away.",
             },
           ]}
         />

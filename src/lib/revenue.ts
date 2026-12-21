@@ -69,6 +69,25 @@ export const classifyOrder = (o: DemoMarkers & { testMode?: boolean }): RecordCl
   return "real";
 };
 
+/** Same one classification for the other admin entities (doc 152).
+ *  These mirror the inline partitions Overview already used, so the
+ *  nav badge, delivery board and CRM breakdowns cannot drift from
+ *  the Overview attention counts again. */
+export const classifyTicket = (t: { idemKey?: string | null; user?: { email?: string | null } | null }): RecordClass =>
+  hasDemoMarker(t.idemKey) || classifyEmail(t.user?.email) === "demo" ? "demo"
+  : classifyEmail(t.user?.email) === "test" ? "test" : "real";
+
+export const classifyDomain = (d: { host: string; user?: { email?: string | null } | null }): RecordClass =>
+  d.host.startsWith("demo-") || classifyEmail(d.user?.email) === "demo" ? "demo"
+  : classifyEmail(d.user?.email) === "test" ? "test" : "real";
+
+export const classifyDeliverable = (d: { title: string; user?: { email?: string | null } | null }): RecordClass =>
+  classifyEmail(d.user?.email) === "demo" || /demo/i.test(d.title) ? "demo"
+  : classifyEmail(d.user?.email) === "test" ? "test" : "real";
+
+export const classifyTask = (t: { user?: { email?: string | null } | null }): RecordClass =>
+  classifyEmail(t.user?.email);
+
 /** Partition rows into real/demo/test in one pass — the three counts
  *  always sum to rows.length, in every toggle mode. */
 export function partitionByClass<T>(rows: T[], classify: (row: T) => RecordClass) {

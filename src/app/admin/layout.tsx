@@ -5,6 +5,10 @@ import { AdminNav } from "@/components/admin-nav";
 import { Suspense } from "react";
 import { NoticeToast } from "@/components/library-bits";
 import { CommandPalette } from "@/components/command-palette";
+import {
+  partitionByClass, classifyLead, classifyOrder, classifyTicket,
+  classifyDomain, classifyDeliverable, classifyEmail,
+} from "@/lib/revenue";
 
 export const metadata = { title: "Admin — AgentLuice", robots: { index: false, follow: false } };
 
@@ -27,46 +31,59 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ...(can(role, "audit:view") ? ["/admin/audit"] : []),
     ...(can(role, "settings:view") || can(role, "team:view") ? ["/admin/settings"] : []),
   ];
-  // ONE counting rule (also in admin/page.tsx + admin-nav.tsx): the
-  // mobile nav badge total = sum of exactly the Today queue counts —
-  // new leads, unpaid orders, open tickets, domains pending,
-  // follow-ups due, failed jobs, expiring soon, delivery open — each
-  // 0 when the role lacks that queue's view permission (same RBAC
-  // scrubbing as the Today page). Change both places together.
+  // ONE counting rule (doc 152, also admin/page.tsx + admin-nav.tsx):
+  // the nav badge total = sum of exactly the Overview Action Centre
+  // queue counts, REAL records only. Demo (seeded demo.*@example.com /
+  // demo-seed-*) and test/QA records are partitioned out with the one
+  // classifier in lib/revenue.ts — the same partition Overview uses —
+  // so the badge can never show a higher all-records total than the
+  // "need attention (real records only)" figure on Overview. Each
+  // queue is 0 when the role lacks that queue's view permission (same
+  // RBAC scrubbing as Overview). Failed jobs are system records with
+  // no demo/test class, counted as-is in both places. Change both
+  // places together.
   const now = new Date();
   const in7 = new Date(now.getTime() + 7 * 86400000);
-  const [newLeads, openTickets, deliveryOpen, pendingOrders, domainsPending, followUpsDue, deadJobs, expiringSoon] = await Promise.all([
-    can(role, "leads:view") ? db.lead.count({ where: { status: "NEW" } }) : Promise.resolve(0),
-    can(role, "support:view") ? db.supportTicket.count({ where: { status: { not: "RESOLVED" } } }) : Promise.resolve(0),
-    can(role, "delivery:view")
-      ? db.serviceDeliverable.count({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } } })
-      : Promise.resolve(0),
-    can(role, "orders:view")
-      ? db.order.count({ where: { status: "PENDING_PAYMENT" } })
-      : Promise.resolve(0),
-    can(role, "domains:view")
-      ? db.domain.count({ where: { status: { in: ["PENDING_DNS", "PENDING_REGISTRATION"] } } })
-      : Promise.resolve(0),
+  const [leadRows, ticketRows, deliverableRows, orderRows, domainRows, followUpRows, deadJobs, expiringRows] = await Promise.all([
     can(role, "leads:view")
-      ? db.lead.count({ where: { followUpAt: { lte: now }, status: { notIn: ["CONVERTED", "LOST"] } } })
-      : Promise.resolve(0),
+      ? db.lead.findMany({ where: { status: "NEW" }, select: { email: true, idemKey: true, name: true, business: true } })
+      : Promise.resolve([]),
+    can(role, "support:view")
+      ? db.supportTicket.findMany({ where: { status: { not: "RESOLVED" } }, select: { idemKey: true, user: { select: { email: true } } } })
+      : Promise.resolve([]),
+    can(role, "delivery:view")
+      ? db.serviceDeliverable.findMany({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } }, select: { title: true, user: { select: { email: true } } } })
+      : Promise.resolve([]),
+    can(role, "orders:view")
+      ? db.order.findMany({ where: { status: "PENDING_PAYMENT" }, select: { testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } })
+      : Promise.resolve([]),
+    can(role, "domains:view")
+      ? db.domain.findMany({ where: { status: { in: ["PENDING_DNS", "PENDING_REGISTRATION"] } }, select: { host: true, user: { select: { email: true } } } })
+      : Promise.resolve([]),
+    can(role, "leads:view")
+      ? db.lead.findMany({ where: { followUpAt: { lte: now }, status: { notIn: ["CONVERTED", "LOST"] } }, select: { email: true, idemKey: true, name: true, business: true } })
+      : Promise.resolve([]),
     can(role, "audit:view") ? db.job.count({ where: { status: "DEAD" } }) : Promise.resolve(0),
-    // Mirrors Today exactly: isActive(sub, now) (src/lib/status.ts —
-    // ACTIVE and period not ended, or in non-cancelling grace) with
-    // currentPeriodEnd <= in7. No approximation.
+    // Mirrors Overview exactly: distinct REAL clients whose ACTIVE
+    // period ends within 7 days and has not ended yet (grace-window
+    // plans are already past period end and are not double-counted
+    // here; Overview's "Expiring soon" queue is the same definition).
     can(role, "clients:view")
-      ? db.subscription.count({
-          where: {
-            status: "ACTIVE",
-            currentPeriodEnd: { lte: in7 },
-            OR: [
-              { currentPeriodEnd: { gt: now } },
-              { cancelAtPeriodEnd: false, graceUntil: { gt: now } },
-            ],
-          },
+      ? db.subscription.findMany({
+          where: { status: "ACTIVE", currentPeriodEnd: { gt: now, lte: in7 } },
+          select: { userId: true, user: { select: { email: true } } },
         })
-      : Promise.resolve(0),
+      : Promise.resolve([]),
   ]);
+  const newLeads = partitionByClass(leadRows, classifyLead).real.length;
+  const openTickets = partitionByClass(ticketRows, classifyTicket).real.length;
+  const deliveryOpen = partitionByClass(deliverableRows, classifyDeliverable).real.length;
+  const pendingOrders = partitionByClass(orderRows, classifyOrder).real.length;
+  const domainsPending = partitionByClass(domainRows, classifyDomain).real.length;
+  const followUpsDue = partitionByClass(followUpRows, classifyLead).real.length;
+  const expiringSoon = new Set(
+    expiringRows.filter((s) => classifyEmail(s.user.email) === "real").map((s) => s.userId),
+  ).size;
   return (
     <div className="admin-shell py-3 sm:py-4 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-5">
       <AdminNav

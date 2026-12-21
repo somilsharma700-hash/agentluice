@@ -93,9 +93,14 @@ const paletteOf = (t: TemplateLike) => LEGACY_PALETTE[t.palette.toLowerCase()] ?
 const surfaceOf = (t: TemplateLike) => LEGACY_SURFACE[t.surface.toLowerCase()] ?? t.surface;
 const PHOTO_POSITION = ["50% 50%", "50% 22%", "32% 60%", "68% 38%"];
 
-function Art({ category, palette, variant = 0, className = "", word = true, photo = false, photoSrc, photoAlt = "", slug, priority = false }: {
+function Art({ category, palette, variant = 0, className = "", word = true, photo = false, photoSrc, photoAlt = "", slug, priority = false, sampleAlt }: {
   category: string; palette: string; variant?: number; className?: string; word?: boolean; photo?: boolean;
   photoSrc?: string; photoAlt?: string; slug?: string; priority?: boolean;
+  /** Descriptive alt for the sample photo (template thumbnails). When
+   *  set, the photo is exposed to assistive tech with this text;
+   *  without it the sample photo stays decorative (alt="") because
+   *  surrounding preview text already describes it. */
+  sampleAlt?: string;
 }) {
   const mix = (pct: number, base = "white") => `color-mix(in srgb, ${palette} ${pct}%, ${base})`;
   const label = MOTIF_WORD[category] ?? category.toLowerCase();
@@ -103,7 +108,7 @@ function Art({ category, palette, variant = 0, className = "", word = true, phot
   const src = photoSrc ?? (photo ? (slug ? TEMPLATE_PHOTO[slug] : undefined) ?? SAMPLE_PHOTO[category] : undefined);
   if (src) {
     return (
-      <div aria-hidden={!photoSrc || undefined} className={`relative overflow-hidden ${className}`} style={{ background: mix(14) }}>
+      <div aria-hidden={!photoSrc && !sampleAlt ? true : undefined} className={`relative overflow-hidden ${className}`} style={{ background: mix(14) }}>
         {photoSrc ? (
           // Customer upload: unknown dimensions, served by our media
           // routes — plain img avoids the optimizer fetching private URLs.
@@ -111,7 +116,8 @@ function Art({ category, palette, variant = 0, className = "", word = true, phot
           <img src={photoSrc} alt={photoAlt} loading={variant === 0 ? "eager" : "lazy"}
             className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: PHOTO_POSITION[v] }} />
         ) : (
-          <Image unoptimized src={src} alt="" fill sizes="(max-width: 768px) 100vw, 640px" priority={priority}
+          <Image unoptimized src={src} alt={sampleAlt ?? ""} fill sizes="(max-width: 768px) 100vw, 640px" priority={priority}
+            fetchPriority={priority ? "high" : undefined}
             className="object-cover" style={{ objectPosition: PHOTO_POSITION[v] }} />
         )}
         {/* Scrim only behind the word label; a blanket 40% black
@@ -953,6 +959,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
   const mix = (pct: number, base = "white") => `color-mix(in srgb, ${P} ${pct}%, ${base})`;
   const rows = (services || "").split("\n").map((x) => x.trim()).filter(Boolean).map(parseService).slice(0, 3);
   const dark = layout === "bold";
+  const thumbAlt = `${template.name} template preview — sample ${cat} website photo for ${name}`;
   return (
     <div className="overflow-hidden rounded-xl border" style={{ background: dark ? "#111827" : surfaceOf(template), borderColor: mix(24) }}>
       <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${dark ? "border-white/10" : "bg-white/70"}`} style={dark ? undefined : { borderColor: mix(18) }}>
@@ -975,7 +982,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
             <p className="mt-1.5 line-clamp-3 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
             <p className="mt-2 border-t pt-2 text-[11px] font-medium text-ink-soft" style={{ borderColor: mix(22) }}>By appointment · WhatsApp</p>
           </div>
-          <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} className="aspect-[3/4] w-full rounded-t-[999px] rounded-b-xl" />
+          <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} sampleAlt={thumbAlt} className="aspect-[3/4] w-full rounded-t-[999px] rounded-b-xl" />
         </div>
       ) : layout === "collection" ? (
         <div className="px-4 pt-4">
@@ -983,7 +990,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
           <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[0, 1, 2].map((v) => (
-              <Art key={v} category={cat} palette={P} photo slug={template.slug} variant={v} word={false} priority={priority && v === 0} className="aspect-[3/4] w-full rounded-lg" />
+              <Art key={v} category={cat} palette={P} photo slug={template.slug} variant={v} word={false} priority={priority && v === 0} sampleAlt={v === 0 ? thumbAlt : undefined} className="aspect-[3/4] w-full rounded-lg" />
             ))}
           </div>
         </div>
@@ -992,7 +999,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
           <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
           <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} className="aspect-[4/3] w-full rounded-lg" />
+            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} sampleAlt={thumbAlt} className="aspect-[4/3] w-full rounded-lg" />
             <div className="flex flex-col justify-center rounded-lg px-3 py-2 text-white" style={{ background: mix(84, "black") }}>
               <p className="font-display text-[13px] leading-snug font-semibold">{cat} in Jaipur</p>
               <p className="mt-0.5 text-[11px] text-white/80">Message us to start</p>
@@ -1004,7 +1011,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
           <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>— {cat} · Jaipur —</p>
           <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
           <div className="relative mt-3">
-            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} className="aspect-[21/8] w-full rounded-lg" />
+            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} sampleAlt={thumbAlt} className="aspect-[21/8] w-full rounded-lg" />
           </div>
         </div>
       ) : dark ? (
@@ -1012,7 +1019,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
           <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-white/70 uppercase">{cat} · Jaipur</p>
           <p className="mt-1.5 line-clamp-2 font-sans text-xl leading-none font-extrabold tracking-tight text-paper uppercase">{content.headline || name}</p>
           <div className="relative mt-3">
-            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} className="aspect-[21/8] w-full rounded-lg" />
+            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} sampleAlt={thumbAlt} className="aspect-[21/8] w-full rounded-lg" />
           </div>
         </div>
       ) : (
@@ -1022,7 +1029,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
             <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
           </div>
           <div className="relative mt-3 px-4">
-            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} className="aspect-[16/9] w-full rounded-lg" />
+            <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} sampleAlt={thumbAlt} className="aspect-[16/9] w-full rounded-lg" />
           </div>
         </>
       )}

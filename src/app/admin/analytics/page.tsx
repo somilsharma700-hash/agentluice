@@ -209,9 +209,11 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
           <span className="font-semibold text-ink">Funnel (different periods — read carefully):</span>{" "}
           <span className="tabular-nums">{leads} leads in the last {days} days → {converted} of those converted ({conv}%)</span>
           {" · "}
-          <span className="tabular-nums">{clients} clients all time ({realClientsInRange} real joined in the last {days} days)</span>.
+          <span className="tabular-nums">{clients} clients all time{includeDemo ? " (real + demo included, test/QA excluded)" : " (real only; demo/test excluded)"} ({realClientsInRange} real joined in the last {days} days)</span>.
           Clients also join by direct signup without a lead, and the client total is all-time while leads are last-{days}-days,
-          so clients can be higher than leads — this is not one cohort.
+          so clients can be higher than leads — this is not one cohort. The conversion rate is also an immature-cohort
+          figure: leads that arrived near the end of the last {days} days have not had time to convert yet, so {conv}%
+          understates this cohort&apos;s eventual rate — judge it only once the cohort has aged.
         </p>
       )}
     </div>

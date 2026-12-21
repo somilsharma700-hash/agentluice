@@ -127,5 +127,35 @@ guard("/templates category chips wrap on laptop (no clipped chip)",
     service.includes("Cancel plan") && service.includes("Confirm cancellation") && service.includes("Cancelling stops renewal"));
   guard("renewal: days-left from IST calendar helper",
     dashboard.includes("istDayStart(sub.currentPeriodEnd)"));
+  // Doc 152: nav badge = Overview real-only attention; delivery/CRM
+  // counts real-only or labelled all-records; honest funnel labels.
+  const layout = src("src/app/admin/layout.tsx");
+  const delivery = src("src/app/admin/delivery/page.tsx");
+  const crm = src("src/app/admin/crm/page.tsx");
+  const preview = src("src/components/site-preview.tsx");
+  const plans = src("src/app/plans/page.tsx");
+  guard("counts: nav badge partitions real-only like Overview",
+    layout.includes("partitionByClass") && layout.includes("classifyLead") &&
+    layout.includes("classifyDeliverable") && !layout.includes("db.lead.count"));
+  guard("counts: delivery summary real-only, boards labelled all records",
+    delivery.includes("open real tasks") && delivery.includes("open real deliverables") &&
+    delivery.includes("all records") && delivery.includes("partitionByClass"));
+  guard("counts: CRM totals/chips/pager labelled all records with real breakdown",
+    crm.includes("all records ·") && crm.includes("All records") &&
+    crm.includes("of ${total} all records") && crm.includes("partitionByClass"));
+  guard("funnel: overview renamed Leads by stage incl Lost, snapshot note",
+    overview.includes("Leads by stage") && overview.includes('stage("LOST")') &&
+    overview.includes("not a conversion rate") && !overview.includes("Lead Conversion Funnel"));
+  guard("funnel: analytics immature-cohort + include-demo client label",
+    analytics.includes("immature-cohort") && analytics.includes("real + demo included"));
+  guard("images: template thumbnails descriptive alt + hero fetchPriority",
+    preview.includes("template preview — sample") && preview.includes('fetchPriority={priority ? "high"'));
+  guard("plans: cancel sentence reconciles grace behaviour",
+    plans.includes("grace window does not apply after a cancellation") &&
+    plans.includes("cancelling during the post-period grace window stops the service straight away"));
 }
+guard("/templates thumbnails carry descriptive alt text",
+  /alt="[^"]*template preview — sample [^"]*website photo/.test(templatesHtml));
+guard("/plans cancel/grace wording rendered",
+  plansHtml.includes("grace window does not apply after a cancellation"));
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

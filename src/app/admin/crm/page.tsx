@@ -21,6 +21,10 @@ import { ConfirmButton } from "@/components/admin-confirm";
 import { adminCreateLeadAction } from "@/lib/admin-actions";
 import { adminDeleteLeadAction } from "@/lib/lead-actions";
 import { HashScroll } from "@/components/hash-scroll";
+import {
+  partitionByClass, classifyLead, classifyOrder, classifyEmail,
+  classifyTask, classifyDomain, classifyDeliverable, classNote, type RecordClass,
+} from "@/lib/revenue";
 export const metadata = { title: "CRM — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 const sel = "max-w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
@@ -56,7 +60,7 @@ function Pager({ param, page, total, params, anchor }: {
   const current = Math.min(page, pages);
   const from = total === 0 ? 0 : (current - 1) * PAGE + 1;
   const to = Math.min(current * PAGE, total);
-  const range = `Showing ${from}–${to} of ${total}`;
+  const range = `Showing ${from}–${to} of ${total} all records`;
   if (pages <= 1) return <p className="mt-3 border-t border-line pt-3 font-mono text-xs text-ink-soft tabular-nums">{range}</p>;
   const href = (p: number) => `/admin/crm?${new URLSearchParams({ ...params, [param]: String(p) })}#${anchor}`;
   return (
@@ -131,7 +135,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   let [
     leads, leadTotal, orders, orderTotal, clients, clientTotal,
     tasks, taskTotal, domains, domainTotal, deliverables, deliverableTotal, allClients,
-    leadByStatus, orderByStatus, taskByStatus,
+    leadByStatus, orderByStatus, taskByStatus, classRows,
   ] = await Promise.all([
     tab === "leads" ? db.lead.findMany({ where: leadWhere, orderBy: { createdAt: "desc" }, skip: (lp - 1) * PAGE, take: PAGE }) : Promise.resolve([]),
     db.lead.count({ where: leadWhere }),
@@ -156,7 +160,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     tab === "leads" ? db.lead.groupBy({ by: ["status"], where: leadSearch, _count: { status: true } }) : Promise.resolve([]),
     tab === "orders" ? db.order.groupBy({ by: ["status"], where: orderSearch, _count: { status: true } }) : Promise.resolve([]),
     tab === "delivery" ? db.serviceTask.groupBy({ by: ["status"], _count: { status: true } }) : Promise.resolve([]),
+    // Minimal classifier rows for the ACTIVE tab only (doc 152): CRM
+    // lists/totals/chips/pagers are all-records (demo/test stay
+    // reachable for the team) and are labelled as such, with the
+    // real-only breakdown next to the active section total so they
+    // never contradict Overview/Analytics headline counts.
+    tab === "leads" ? db.lead.findMany({ where: leadWhere, select: { email: true, idemKey: true, name: true, business: true } }).then((rows) => partitionByClass(rows, classifyLead))
+    : tab === "orders" ? db.order.findMany({ where: orderWhere, select: { testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } } }).then((rows) => partitionByClass(rows, classifyOrder))
+    : tab === "delivery" ? db.serviceTask.findMany({ where: taskWhere, select: { user: { select: { email: true } } } }).then((rows) => partitionByClass(rows, classifyTask))
+    : tab === "deliverables" ? db.serviceDeliverable.findMany({ select: { title: true, user: { select: { email: true } } } }).then((rows) => partitionByClass(rows, classifyDeliverable))
+    : tab === "domains" ? db.domain.findMany({ where: domainWhere, select: { host: true, user: { select: { email: true } } } }).then((rows) => partitionByClass(rows, classifyDomain))
+    : db.user.findMany({ where: clientWhere, select: { email: true } }).then((rows) => partitionByClass(rows, (c) => classifyEmail(c.email))),
   ]);
+  const sectionLabel = (total: number, parts: Record<RecordClass, unknown[]>) =>
+    `${total} all records · ${parts.real.length} real${classNote(parts.demo.length, parts.test.length, "included")}`;
+  const chipNote = (
+    <p className="mt-1.5 text-xs text-ink-soft">Chip counts are all records within the current search (demo/test included). Overview and Analytics headline counts are real only, so they can be lower.</p>
+  );
   // RBAC read gate (docs/48): sections a role cannot view are scrubbed
   // server-side — no PII, counts or rows reach the HTML (direct URL safe).
   if (!can(admin.role, "leads:view")) { leads = []; leadTotal = 0; leadByStatus = []; }
@@ -169,6 +189,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (!can(admin.role, "delivery:view")) { tasks = []; taskTotal = 0; taskByStatus = []; deliverables = []; deliverableTotal = 0; }
   if (!can(admin.role, "domains:view")) { domains = []; domainTotal = 0; }
   if (!can(admin.role, "clients:view")) { clients = []; clientTotal = 0; allClients = []; }
+  const tabPerm = { leads: "leads:view", orders: "orders:view", delivery: "delivery:view", deliverables: "delivery:view", domains: "domains:view", clients: "clients:view" } as const;
+  const shownClassRows = can(admin.role, tabPerm[tab as keyof typeof tabPerm])
+    ? classRows : { real: [], demo: [], test: [] };
   // Invoice detail needs invoices:view (SALES/DELIVERY see orders, not
   // invoice numbers/PDFs); the deliverable client-picker (names+emails)
   // is only for roles that can actually create deliverables.
@@ -212,7 +235,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="mt-2 border-b border-line pb-3">
         <Eyebrow>Admin · CRM</Eyebrow>
         <h1 className="display-md mt-0.5">CRM</h1>
-<p className="mt-1 text-sm text-ink-soft">Leads, orders, delivery and domains — one queue.</p>
+<p className="mt-1 text-sm text-ink-soft">Leads, orders, delivery and domains — one queue. Counts here are <strong className="font-semibold text-ink">all records</strong> (real + demo + test/QA, so the team can reach every record); Overview and Analytics headline counts are real only.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
@@ -239,15 +262,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             aria-current={tab === id ? "page" : undefined}
             className={`panel flex min-h-11 items-baseline gap-2 px-3 py-2 transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
             <span className="text-lg leading-none font-semibold tabular-nums">{count}</span>
-            <span className="text-xs font-medium text-ink-soft">{labelText}</span>
+            <span className="text-xs font-medium text-ink-soft">{labelText}<span className="block text-[10px] font-normal text-ink-faint">all records</span></span>
           </a>
         ))}
       </nav>
 
       {tab === "leads" && (<section id="leads" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Leads & enquiries <span className="text-ink-soft tabular-nums">({leadTotal})</span></h2>
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Leads & enquiries <span className="text-ink-soft tabular-nums">({sectionLabel(leadTotal, shownClassRows)})</span></h2>
         <FilterChips param="ls" current={ls} params={params} anchor="leads" options={[
-          ["", "All", totalOf(leadByStatus)],
+          ["", "All records", totalOf(leadByStatus)],
           ["NEW", "New", countOf(leadByStatus, "NEW")],
           ["CONTACTED", "Contacted", countOf(leadByStatus, "CONTACTED")],
           ["QUALIFIED", "Qualified", countOf(leadByStatus, "QUALIFIED")],
@@ -255,6 +278,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           ["CONVERTED", "Converted", countOf(leadByStatus, "CONVERTED")],
           ["LOST", "Lost", countOf(leadByStatus, "LOST")],
         ]} />
+        {chipNote}
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
           <span className="font-semibold text-ink-soft">Saved views:</span>
           {[["", "All leads"], ["new", "New"], ["overdue", "Follow-up overdue"], ["unassigned", "Unassigned"]].map(([v, label]) => (
@@ -369,14 +393,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </section>)}
 
       {tab === "orders" && (<section id="orders" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({orderTotal})</span></h2>
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({sectionLabel(orderTotal, shownClassRows)})</span></h2>
         <FilterChips param="os" current={os} params={params} anchor="orders" options={[
-          ["", "All", totalOf(orderByStatus)],
+          ["", "All records", totalOf(orderByStatus)],
           ["PENDING_PAYMENT", "Pending payment", countOf(orderByStatus, "PENDING_PAYMENT")],
           ["PAID", "Paid", countOf(orderByStatus, "PAID")],
           ["CANCELLED", "Cancelled", countOf(orderByStatus, "CANCELLED")],
           ["REFUNDED", "Refunded", countOf(orderByStatus, "REFUNDED")],
         ]} />
+        {chipNote}
         {orders.length ? (
           <Table className={dense}>
             <thead><tr><Th>Client</Th><Th>Item</Th><Th className="text-right">Amount</Th><Th>Status</Th><Th>Invoice</Th><Th>Actions</Th></tr></thead>
@@ -443,14 +468,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </section>)}
 
       {tab === "delivery" && (<section id="delivery" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Service delivery queue <span className="text-ink-soft tabular-nums">({taskTotal})</span></h2>
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Service delivery queue <span className="text-ink-soft tabular-nums">({sectionLabel(taskTotal, shownClassRows)})</span></h2>
         <FilterChips param="ts" current={ts} params={params} anchor="delivery" options={[
-          ["", "All", totalOf(taskByStatus)],
+          ["", "All records", totalOf(taskByStatus)],
           ["SETUP", "Setting up", countOf(taskByStatus, "SETUP")],
           ["IN_PROGRESS", "In progress", countOf(taskByStatus, "IN_PROGRESS")],
           ["WAITING_CLIENT", "Waiting for client", countOf(taskByStatus, "WAITING_CLIENT")],
           ["LIVE", "Live", countOf(taskByStatus, "LIVE")],
         ]} />
+        {chipNote}
         {tasks.length ? (
           <Table className={`${dense} [&_[data-label='Status_/_assign_/_client_note']]:col-span-2`}>
             <thead><tr><Th>Client</Th><Th>Service</Th><Th>Status / assign / client note</Th></tr></thead>
@@ -484,7 +510,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </section>)}
 
       {tab === "deliverables" && (<section id="deliverables" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Deliverables for client approval <span className="text-ink-soft tabular-nums">({deliverableTotal})</span></h2>
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Deliverables for client approval <span className="text-ink-soft tabular-nums">({sectionLabel(deliverableTotal, shownClassRows)})</span></h2>
         {can(admin.role, "delivery:edit") && (
         <form action={adminDeliverableAction} className="mt-3 flex min-w-0 flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1 basis-64">
@@ -553,7 +579,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </section>)}
 
       {tab === "domains" && (<section id="domains" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Domains ({domainTotal})</h2>
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Domains <span className="text-ink-soft tabular-nums">({sectionLabel(domainTotal, shownClassRows)})</span></h2>
         {domains.length ? (
           <Table className={dense}>
             <thead><tr><Th>Domain</Th><Th>Client</Th><Th>Status</Th><Th>Manage</Th></tr></thead>
@@ -596,7 +622,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </section>)}
 
       {tab === "clients" && (<section id="clients" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Clients <span className="text-ink-soft tabular-nums">({clientTotal})</span></h2>
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Clients <span className="text-ink-soft tabular-nums">({sectionLabel(clientTotal, shownClassRows)})</span></h2>
         {clients.length ? (
           <div className="mt-2 min-w-0 max-w-full text-[13px] [&_td]:py-1.5 [&_th]:py-1.5">
             <ClientsTable rows={clients.map((c) => ({ id: c.id, name: c.name + (c.disabled ? " (disabled)" : ""), email: c.email + (c.phone ? ` · ${c.phone}` : ""), services: c.subscriptions.filter((x) => isActive(x)).map((x) => x.currentPeriodEnd <= new Date() ? `${x.plan.name} (grace, renew soon)` : x.plan.name).join(", ") || "—", orders: c._count.orders, sites: c._count.sites, joined: fmtDate(c.createdAt) }))} />

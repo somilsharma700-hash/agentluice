@@ -7,6 +7,7 @@ import { adminTaskAction, adminDeliverableWrapAction } from "@/lib/admin-actions
 import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
 import { AdminSearch } from "@/components/admin-controls";
 import { ci } from "@/lib/search";
+import { partitionByClass, classifyTask, classifyDeliverable, classNote } from "@/lib/revenue";
 export const metadata = { title: "Delivery — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
   };
   const now = new Date();
   const [tasks, deliverables, clients, taskTotal, delTotal, clientsTotal, clientsMatchTotal,
-    openTasks, overdueTasks, unassignedTasks, openDeliverables] = await Promise.all([
+    taskClassRows, delClassRows] = await Promise.all([
     db.serviceTask.findMany({
       orderBy: { updatedAt: "desc" }, take: 200,
       include: { user: { select: { id: true, name: true, email: true } } },
@@ -52,11 +53,22 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
     db.serviceDeliverable.count(),
     db.user.count({ where: { role: "CLIENT" } }),
     db.user.count({ where: clientWhere }),
-    db.serviceTask.count({ where: { status: { not: "LIVE" } } }),
-    db.serviceTask.count({ where: { status: { not: "LIVE" }, dueAt: { lt: now } } }),
-    db.serviceTask.count({ where: { status: { not: "LIVE" }, assignee: "" } }),
-    db.serviceDeliverable.count({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } } }),
+    // Minimal rows for the one real/demo/test partition (doc 152):
+    // the summary headline counts below are REAL only, matching
+    // Overview; the boards themselves still show every record.
+    db.serviceTask.findMany({ select: { status: true, assignee: true, dueAt: true, user: { select: { email: true } } } }),
+    db.serviceDeliverable.findMany({ select: { status: true, title: true, user: { select: { email: true } } } }),
   ]);
+  const taskParts = partitionByClass(taskClassRows, classifyTask);
+  const delParts = partitionByClass(delClassRows, classifyDeliverable);
+  const realOpenTasks = taskParts.real.filter((t) => t.status !== "LIVE");
+  const openTasks = realOpenTasks.length;
+  const overdueTasks = realOpenTasks.filter((t) => t.dueAt && t.dueAt < now).length;
+  const unassignedTasks = realOpenTasks.filter((t) => t.assignee === "").length;
+  const openDelStatuses = ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"];
+  const openDeliverables = delParts.real.filter((d) => openDelStatuses.includes(d.status)).length;
+  const openTaskExcl = [...taskParts.demo, ...taskParts.test].filter((t) => t.status !== "LIVE").length;
+  const openDelExcl = [...delParts.demo, ...delParts.test].filter((d) => openDelStatuses.includes(d.status)).length;
   const overdue = (d: Date | null, done: boolean) => !!d && !done && d < new Date();
   const match = (text: string) => !q || text.toLowerCase().includes(q);
   const shownTasks = tasks.filter((t) => match(`${t.service} ${t.user.name} ${t.user.email} ${t.assignee} ${t.note}`));
@@ -71,11 +83,16 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft tabular-nums" aria-label="Delivery summary">
-        <span><strong className="font-semibold text-ink">{openTasks}</strong> open tasks</span>
-        <span><strong className="font-semibold text-brick">{overdueTasks}</strong> overdue</span>
-        <span><strong className="font-semibold text-ink">{unassignedTasks}</strong> unassigned</span>
-        <span><strong className="font-semibold text-ink">{openDeliverables}</strong> open deliverables</span>
-        <span><strong className="font-semibold text-ink">{delTotal}</strong> deliverables total</span>
+        <span><strong className="font-semibold text-ink">{openTasks}</strong> open real tasks</span>
+        <span><strong className="font-semibold text-brick">{overdueTasks}</strong> overdue (real)</span>
+        <span><strong className="font-semibold text-ink">{unassignedTasks}</strong> unassigned (real)</span>
+        <span><strong className="font-semibold text-ink">{openDeliverables}</strong> open real deliverables</span>
+        <span><strong className="font-semibold text-ink">{delTotal}</strong> deliverables total (all records)</span>
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-ink-soft tabular-nums">
+        Summary counts are real records only, matching Overview{(taskParts.demo.length + taskParts.test.length + delParts.demo.length + delParts.test.length) > 0 ? ` — tasks${classNote(taskParts.demo.length, taskParts.test.length, "excluded") || " · none excluded"}, deliverables${classNote(delParts.demo.length, delParts.test.length, "excluded") || " · none excluded"}` : ""}.
+        {(openTaskExcl > 0 || openDelExcl > 0) ? ` ${openTaskExcl} demo/test open tasks + ${openDelExcl} demo/test open deliverables are excluded above.` : ""}
+        {" "}The boards below show all records, demo/test included, so nothing is hidden from the team.
       </p>
 
       <div className="mt-3">
@@ -84,10 +101,10 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       </div>
 
       <h2 className="mt-4 text-[15px] font-semibold tracking-tight">
-        Service tasks <span className="text-ink-soft tabular-nums">(showing {shownTasks.length} of {taskTotal})</span>
+        Service tasks <span className="text-ink-soft tabular-nums">(showing {shownTasks.length} of {taskTotal} all records)</span>
       </h2>
       {tasks.length < taskTotal && (
-        <p className="mt-1 text-[13px] text-ink-soft">Board loads the {tasks.length} most recently updated of {taskTotal} tasks; search covers those {tasks.length}.</p>
+        <p className="mt-1 text-[13px] text-ink-soft">Board loads the {tasks.length} most recently updated of {taskTotal} tasks (all records, demo/test included; column counts are shown records); search covers those {tasks.length}.</p>
       )}
       <div className="mt-2.5 grid items-start gap-2.5 md:grid-cols-2 xl:grid-cols-4">
         {TASK_COLS.map((col) => {
@@ -147,10 +164,10 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       </div>
 
       <h2 className="mt-5 text-[15px] font-semibold tracking-tight">
-        Deliverables for client approval <span className="text-ink-soft tabular-nums">(showing {shownDeliverables.length} of {delTotal})</span>
+        Deliverables for client approval <span className="text-ink-soft tabular-nums">(showing {shownDeliverables.length} of {delTotal} all records)</span>
       </h2>
       {deliverables.length < delTotal && (
-        <p className="mt-1 text-[13px] text-ink-soft">Board loads the {deliverables.length} most recently updated of {delTotal} deliverables; search covers those {deliverables.length}.</p>
+        <p className="mt-1 text-[13px] text-ink-soft">Board loads the {deliverables.length} most recently updated of {delTotal} deliverables (all records, demo/test included; column counts are shown records); search covers those {deliverables.length}.</p>
       )}
       {editable && (
         <form method="get" action="/admin/delivery" className="mt-3 flex min-w-0 max-w-lg items-end gap-2" role="search">
@@ -175,10 +192,10 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
             </select>
             <p className="mt-1 text-xs text-ink-soft">
               {cq
-                ? `Showing ${clients.length} of ${clientsMatchTotal} clients matching “${cq}”.`
+                ? `Showing ${clients.length} of ${clientsMatchTotal} clients matching “${cq}” (all records).`
                 : clientsTotal > clients.length
-                  ? `Showing the ${clients.length} newest of ${clientsTotal} clients — search above to find an older client.`
-                  : `${clientsTotal} client${clientsTotal === 1 ? "" : "s"} in total.`}
+                  ? `Showing the ${clients.length} newest of ${clientsTotal} clients (all records, demo/test included) — search above to find an older client.`
+                  : `${clientsTotal} client${clientsTotal === 1 ? "" : "s"} in total (all records, demo/test included).`}
             </p>
           </div>
           <div>

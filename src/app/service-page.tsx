@@ -547,7 +547,7 @@ export function WebsiteProof() {
             </span>
           </div>
           <div className="relative min-h-48">
-            <Image unoptimized src="/samples/salon.webp" alt="" fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
+            <Image unoptimized src="/samples/salon.webp" alt="Sample salon website photo" fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
           </div>
         </div>
       </div>

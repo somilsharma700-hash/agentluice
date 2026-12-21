@@ -155,7 +155,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             >
               {(TEMPLATE_PHOTO[t.slug] ?? SAMPLE_PHOTO[t.category]) ? (
                 <span className="relative block h-28 overflow-hidden">
-                  <Image unoptimized src={TEMPLATE_PHOTO[t.slug] ?? SAMPLE_PHOTO[t.category]} alt="" fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
+                  <Image unoptimized src={TEMPLATE_PHOTO[t.slug] ?? SAMPLE_PHOTO[t.category]} alt={`${t.name} template — sample ${t.category} website photo`} fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
                 </span>
               ) : (
                 <span aria-hidden className="flex h-28">

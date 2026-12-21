@@ -47,6 +47,7 @@ Duplicate numbers: 106 (x2), 116 (x2), 124 (x2), 127 (x2), 130 (x2), 29 (x2), 45
 - [132-browser-visual-defects-round.md](132-browser-visual-defects-round.md)
 - [133-minor-defects-round.md](133-minor-defects-round.md)
 - [134-p1-p2-8point-round.md](134-p1-p2-8point-round.md)
+- [136-next-slice-to-8.md](136-next-slice-to-8.md)
 - [14-pre-development-risk-direction-audit.md](14-pre-development-risk-direction-audit.md)
 - [15-domain-deconstruction-mapping.md](15-domain-deconstruction-mapping.md)
 - [16-competitor-design-benchmark.md](16-competitor-design-benchmark.md)
@@ -145,4 +146,5 @@ Duplicate numbers: 106 (x2), 116 (x2), 124 (x2), 127 (x2), 130 (x2), 29 (x2), 45
 - [97-weak-areas-round.md](97-weak-areas-round.md)
 - [98-benchmark-scorecard-framework.md](98-benchmark-scorecard-framework.md)
 - [99-sync-check.md](99-sync-check.md)
+- [152-devil-p0-fix.md](152-devil-p0-fix.md)
 - [mistakes-log.md](mistakes-log.md)
