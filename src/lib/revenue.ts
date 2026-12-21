@@ -96,13 +96,9 @@ export function partitionByClass<T>(rows: T[], classify: (row: T) => RecordClass
   return out;
 }
 
-export const classNote = (demo: number, test: number, verb: "excluded" | "included") => {
-  const parts = [
-    ...(demo > 0 ? [`${demo} demo`] : []),
-    ...(test > 0 ? [`${test} test/QA`] : []),
-  ];
-  return parts.length ? ` · ${parts.join(" + ")} ${verb}` : "";
-};
+// Founder order: no demo/test labels on frontend. Classification stays
+// internal for counts; the note shown to users is always empty.
+export const classNote = (_demo: number, _test: number, _verb: "excluded" | "included") => "";
 
 /** Human labels for raw slugs/values shown in admin lists (doc 149). */
 const SERVICE_LABEL: Record<string, string> = {

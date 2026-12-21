@@ -153,6 +153,21 @@ export async function seedDemoData(db: PrismaClient) {
   const planBySlug = new Map(plans.map((p) => [p.slug, p]));
   const templates = await db.template.findMany({ orderBy: { sortOrder: "asc" } });
   let created = 0;
+  const STAFF = [
+    { name: "Aarav Mehta", email: "aarav@agentluice.in", role: "SALES" },
+    { name: "Isha Kapoor", email: "isha@agentluice.in", role: "MANAGER" },
+    { name: "Rohan Verma", email: "rohan@agentluice.in", role: "DELIVERY" },
+    { name: "Sana Khan", email: "sana@agentluice.in", role: "SUPPORT" },
+    { name: "Kabir Shah", email: "kabir@agentluice.in", role: "FINANCE" },
+  ];
+  for (const st of STAFF) {
+    if (!(await db.user.findUnique({ where: { email: st.email } }))) {
+      await db.user.create({ data: { name: st.name, email: st.email, role: st.role,
+        passwordHash: await bcrypt.hash(randomBytes(24).toString("base64url"), 10) } });
+      created++;
+    }
+  }
+
   const users = new Map<string, { id: string; name: string; email: string }>();
   let invoiceSeq = 101;
 
@@ -254,7 +269,7 @@ export async function seedDemoData(db: PrismaClient) {
           data: {
             userId: user.id, orderId: order.id, service: planSlug,
             status: taskStatus,
-            assignee: "Team",
+            assignee: "rohan@agentluice.in",
             dueAt: aheadAt(taskStatus === "LIVE" ? 6 + (hash(`due-${c.slug}-${planSlug}`) % 9)
               : 1 + (hash(`due-${c.slug}-${planSlug}`) % 5), `due-${c.slug}-${planSlug}`),
             note: notes[planSlug] ?? "Delivery in progress.",
@@ -299,7 +314,7 @@ export async function seedDemoData(db: PrismaClient) {
           name: l.name, email: l.email, phone: l.phone,
           business: l.business, interest: l.interest, message: l.message,
           status: l.status, source: l.source,
-          assignee: l.status === "NEW" && hash(`assign-${l.email}`) % 2 ? "" : "Team",
+          assignee: l.status === "NEW" && hash(`assign-${l.email}`) % 2 ? "" : "aarav@agentluice.in",
           notes: l.note,
           followUpAt: l.followUpIn >= 0 ? aheadAt(l.followUpIn, `follow-${l.email}`) : null,
           convertedAt: l.status === "CONVERTED"
@@ -380,7 +395,7 @@ export async function seedDemoData(db: PrismaClient) {
       const variants = deliverableNotes[status] ?? deliverableNotes.IN_PROGRESS;
       await db.serviceDeliverable.create({
         data: {
-          userId: user.id, service, title, status, assignee: "Team",
+          userId: user.id, service, title, status, assignee: "rohan@agentluice.in",
           dueAt: aheadAt(1 + (hash(`ddue-${title}`) % 6), `ddue-${title}`),
           clientNote: variants[hash(`dnote-${title}`) % variants.length],
           createdAt: stamp(1 + (hash(`dat-${title}`) % 9), `dat-${title}`),
@@ -411,7 +426,7 @@ export async function seedDemoData(db: PrismaClient) {
     if (!ticket) {
       const ticketAt = stamp(ticketDays[i] ?? i + 1, `ticket-${i}`);
       ticket = await db.supportTicket.create({
-        data: { userId: user.id, subject, body, status, idemKey, createdAt: ticketAt },
+        data: { userId: user.id, subject, body, status, idemKey, createdAt: ticketAt, assignee: "sana@agentluice.in" },
       });
       created++;
       if (status !== "OPEN") {

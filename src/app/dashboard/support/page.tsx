@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <div className="rise">
       <div className="border-b border-line pb-3">
         <h1 className="display-md">Support</h1>
-        <p className="mt-1 text-note text-ink-soft">Message our team — replies land here.</p>
+        <p className="mt-1 text-note text-ink-soft">Message our team — first reply within 1 business day, replies land here.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}

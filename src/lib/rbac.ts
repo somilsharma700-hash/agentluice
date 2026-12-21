@@ -27,12 +27,16 @@ const M: Record<Role, Partial<Record<Module, Action[]>>> = {
     (["leads","clients","orders","invoices","refunds","catalog","delivery","support","domains","aiCost","audit","settings","team","export","analytics"] as Module[])
       .map((m) => [m, ["view","create","edit","delete","approve"]]),
   ),
-  // Legacy ADMIN == Owner (existing seeded account). New hires should get a
-  // scoped role below, not ADMIN.
-  ADMIN: Object.fromEntries(
-    (["leads","clients","orders","invoices","refunds","catalog","delivery","support","domains","aiCost","audit","settings","team","export","analytics"] as Module[])
-      .map((m) => [m, ["view","create","edit","delete","approve"]]),
-  ),
+  // ADMIN is broad operations, NOT Owner: no refund approval, no settings/team
+  // changes, no deletes. Owner-only powers stay with OWNER (founder order).
+  ADMIN: {
+    leads: ["view","create","edit"], clients: ["view","create","edit"],
+    orders: ["view","create","edit"], invoices: ["view","create","edit"],
+    refunds: ["view"], catalog: ["view","create","edit"],
+    delivery: ["view","create","edit","approve"], support: ["view","create","edit"],
+    domains: ["view","create","edit"], aiCost: ["view"], audit: ["view"],
+    settings: ["view"], team: ["view"], export: ["view"], analytics: ["view"],
+  },
   MANAGER: {
     leads: ["view","create","edit"], clients: ["view","edit"],
     orders: ["view","edit"], invoices: ["view"], refunds: ["view"], // refund approve = Owner/Finance

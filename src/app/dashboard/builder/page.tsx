@@ -182,7 +182,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       <div className="mt-5 flex flex-wrap items-end justify-between gap-2">
         <h2 className="display-md"><span className="mr-2 font-mono text-sm font-semibold text-accent">01</span>Choose a template</h2>
-        <p className="text-sm text-ink-soft">You can build with premium templates for free — payment is due only when you publish.</p>
+        <p className="text-sm text-ink-soft">Included templates publish at no extra cost. Premium templates: build free, pay only if you publish with one — the price is shown before you choose.</p>
       </div>
       <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 [mask-image:linear-gradient(to_right,black_92%,transparent)] [scrollbar-width:none] sm:mt-4 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:[mask-image:none]" role="group" aria-label="Filter templates by business type">
         <Link href="/dashboard/builder" aria-current={!sp.category ? "page" : undefined} className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-2 text-note font-semibold ${!sp.category ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>All · {templates.length}</Link>

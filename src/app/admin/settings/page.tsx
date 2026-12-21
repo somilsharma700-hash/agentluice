@@ -115,7 +115,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                     <span className="text-sm font-medium">{u.id===admin.id ? `${u.name} (you)` : u.name}</span>
                     <Badge tone="neutral">{u.role}</Badge>
                     <span className="text-xs text-ink-soft">
-                      {["OWNER", "ADMIN"].includes(u.role) ? "Full access" : `${modules} modules`}
+                      {u.role === "OWNER" ? "Full access" : `${modules} modules`}
                     </span>
                     {u.disabled && <Badge tone="expired">Disabled</Badge>}
                   </div>
@@ -296,7 +296,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           Your access
           <Badge tone="neutral">{role}</Badge>
           <span className="text-xs font-normal text-ink-soft tabular-nums">
-            {["OWNER", "ADMIN"].includes(role) ? "Full access · " : ""}{plainAccess(role).length} modules
+            {role === "OWNER" ? "Full access · " : ""}{plainAccess(role).length} modules
           </span>
           <ChevronDown size={16} aria-hidden className="ml-auto shrink-0 text-ink-faint transition-transform group-open:rotate-180" />
         </summary>

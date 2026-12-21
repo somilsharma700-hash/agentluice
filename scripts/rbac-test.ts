@@ -17,7 +17,7 @@ t("SUPPORT cannot refund", !can("SUPPORT", "refunds:approve"));
 t("SALES cannot refund", !can("SALES", "refunds:approve"));
 t("DELIVERY cannot refund or edit catalog", !can("DELIVERY", "refunds:approve") && !can("DELIVERY", "catalog:edit"));
 t("MANAGER cannot approve refund (Owner/Finance only)", !can("MANAGER", "refunds:approve") && can("FINANCE", "refunds:approve") && can("OWNER", "refunds:approve"));
-t("only OWNER/ADMIN edit pricing catalog delete", !can("MANAGER", "catalog:delete") && can("OWNER", "catalog:delete"));
+t("only OWNER deletes pricing catalog", !can("MANAGER", "catalog:delete") && can("OWNER", "catalog:delete"));
 
 // Team/settings are Owner-tier
 t("MANAGER cannot invite/edit team or settings", !can("MANAGER", "team:edit") && !can("MANAGER", "settings:edit"));
@@ -29,7 +29,7 @@ t("SUPPORT can edit support, not leads", can("SUPPORT", "support:edit") && !can(
 t("SALES leads yes, invoices no", can("SALES", "leads:edit") && !can("SALES", "invoices:view"));
 t("CSV export Owner/Manager/Finance only", ["OWNER","ADMIN","MANAGER","FINANCE"].every(r => can(r, "export:view")) && ["DELIVERY","SUPPORT","SALES","CLIENT"].every(r => !can(r, "export:view")));
 t("FINANCE invoices+aiCost, no delivery edit", can("FINANCE", "invoices:edit") && can("FINANCE", "aiCost:view") && !can("FINANCE", "delivery:edit"));
-t("legacy ADMIN keeps full access", can("ADMIN", "refunds:approve") && can("ADMIN", "team:edit") && can("ADMIN", "catalog:edit"));
+t("ADMIN is not Owner", !can("ADMIN", "refunds:approve") && !can("ADMIN", "team:edit") && !can("ADMIN", "settings:edit") && can("ADMIN", "catalog:edit") && can("OWNER", "refunds:approve"));
 // Analytics aggregates: Owner/Admin/Manager/Finance only (doc 122)
 t("analytics:view Owner/Admin/Manager/Finance only",
   ["OWNER","ADMIN","MANAGER","FINANCE"].every(r => can(r, "analytics:view")) &&
@@ -57,7 +57,7 @@ t("profile PAGE goes through purpose+audit gate (no bypass)",
   && profilePage.indexOf("recordClientProfileView(admin") < profilePage.indexOf("subscriptions: {"));
 t("shared gate writes client-profile-view audit", profileLib.includes("client-profile-view"));
 t("SUPPORT cannot set known password (team:edit = OWNER/ADMIN only)",
-  !can("SUPPORT", "team:edit") && !can("MANAGER", "team:edit") && can("OWNER", "team:edit") && can("ADMIN", "team:edit"));
+  !can("SUPPORT", "team:edit") && !can("MANAGER", "team:edit") && can("OWNER", "team:edit") && !can("ADMIN", "team:edit"));
 t("known-password reset action gated team:edit, link action support:edit",
   /adminResetUserPasswordAction[\s\S]{0,400}requirePermission\("team:edit"\)/.test(act)
   && /adminSendPasswordResetLinkAction[\s\S]{0,200}requirePermission\("support:edit"\)/.test(act));

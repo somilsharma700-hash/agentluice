@@ -310,11 +310,11 @@ export default async function LeadDetail({
                 <MetaLabel className="text-ink-soft">Payment</MetaLabel>
                 <div className="mt-1 flex flex-wrap gap-1">
                   <label className={pillCls}>
-                    <input type="radio" name="paymentMode" value="PAID_OFFLINE" defaultChecked className="sr-only" />
+                    <input type="radio" name="paymentMode" value="PAID_OFFLINE" className="sr-only" />
                     Paid offline
                   </label>
                   <label className={pillCls}>
-                    <input type="radio" name="paymentMode" value="PENDING" className="sr-only" />
+                    <input type="radio" name="paymentMode" value="PENDING" defaultChecked className="sr-only" />
                     Payment pending
                   </label>
                 </div>

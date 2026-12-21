@@ -9,7 +9,7 @@ import axe from "axe-core";
 const base = process.env.BASE || "http://localhost:3000";
 const templateSlugs = [
   "salon-classic", "salon-signature", "restaurant-table", "clinic-care",
-  "coaching-focus", "boutique-rail", "gym-strength", "local-services",
+  "coaching-focus", "boutique-rail", "boutique-basic", "kirana-store", "gym-strength", "local-services",
 ];
 const paths = [
   "/", "/plans", "/templates", "/builder", "/whatsapp", "/social-media",
@@ -18,7 +18,9 @@ const paths = [
 ];
 let failures = 0;
 for (const path of paths) {
-  const res = await fetch(base + path);
+  let res;
+  try { res = await fetch(base + path, { signal: AbortSignal.timeout(15000) }); }
+  catch (e) { console.log(path, "FETCH FAIL", e.message); failures++; continue; }
   const html = await res.text();
   const dom = new JSDOM(html, { url: base + path, runScripts: "outside-only" });
   const doc = dom.window.document;

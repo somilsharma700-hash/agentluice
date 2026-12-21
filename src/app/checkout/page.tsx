@@ -141,7 +141,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <div className="flex items-baseline justify-between gap-3"><dt>{plan!.name} ({billing === "YEARLY" ? "1 year" : "1 month"})</dt><dd className="font-semibold text-ink tabular-nums">{rupees(dueTodayPaise)}</dd></div>
               {template && <div className="flex items-baseline justify-between gap-3"><dt>Template: {template.name}</dt><dd className="text-right">{template.tier === "PAID" ? `${rupees(template.pricePaise)} one-time, due at publish — not today` : "Included — ₹0 extra"}</dd></div>}
               {templateDuePaise > 0 && <div className="flex items-baseline justify-between gap-3"><dt>First {billing === "YEARLY" ? "year" : "month"} total if you publish (plan + template)</dt><dd className="font-semibold text-ink tabular-nums">{rupees(dueTodayPaise + templatePayablePaise)}</dd></div>}
-              <div className="flex items-baseline justify-between gap-3"><dt>Ad spend, message charges</dt><dd className="text-right">Shown separately where they apply</dd></div>
+              <div className="flex items-baseline justify-between gap-3"><dt>GST</dt><dd className="text-right">{settings.taxEnabled ? (settings.taxInclusive ? `Included in the price above (${settings.taxRatePercent}%)` : `Added in the total above (${settings.taxRatePercent}%)`) : "Not charged on this order"}</dd></div>
+              {plan!.slug === "ads" && <div className="flex items-baseline justify-between gap-3"><dt>Ad spend</dt><dd className="text-right">Paid to Meta/Google separately — you set the budget; not included above</dd></div>}
+              {plan!.slug === "whatsapp" && <div className="flex items-baseline justify-between gap-3"><dt>Message charges</dt><dd className="text-right">Meta conversation charges are separate, shown before you send</dd></div>}
               <div className="flex items-baseline justify-between gap-3"><dt>Active until, after payment</dt><dd className="font-semibold text-ink tabular-nums">{fmtDate(periodEnd)}</dd></div>
               {queued.length > 0 && (
                 <div className="border-t border-line pt-3 text-note leading-relaxed">

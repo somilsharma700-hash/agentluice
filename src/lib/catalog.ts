@@ -90,6 +90,8 @@ const TRADE_CARDS: Record<string, { whatsapp: string; faq: string }> = {
   "restaurant-table": { whatsapp: "Push table bookings on WhatsApp", faq: "Add table & delivery questions" },
   "clinic-care": { whatsapp: "Push appointment enquiries", faq: "Add appointment & cost questions" },
   "coaching-focus": { whatsapp: "Push demo-class enquiries", faq: "Add admission & batch questions" },
+  "boutique-basic": { whatsapp: "Push WhatsApp ordering", faq: "Add size & exchange questions" },
+  "kirana-store": { whatsapp: "Push WhatsApp grocery orders", faq: "Add delivery & monthly-list questions" },
   "boutique-rail": { whatsapp: "Push WhatsApp ordering", faq: "Add ordering & exchange questions" },
   "gym-strength": { whatsapp: "Push free-trial bookings", faq: "Add trial & plan questions" },
   "local-services": { whatsapp: "Push visit bookings", faq: "Add visit & pricing questions" },
@@ -145,6 +147,14 @@ const extra: Record<string, Suggestion[]> = {
     { id: "gallery-note", label: "Write your gallery note", changes: "Opens the gallery section for photos of pieces and the store that you upload. It stays hidden on your published site until you write it.", effect: "block:Gallery" },
     { id: "timings", label: "Add store timings and location", changes: "Opens opening hours and directions for you to fill in. It stays hidden on your published site until you write it.", effect: "block:Timings & location" },
   ],
+  "boutique-basic": [
+    { id: "collections", label: "Show collections", changes: "Opens collections in your words with WhatsApp ordering. Hidden until you write it.", effect: "block:Collections" },
+    { id: "timings", label: "Add store timings", changes: "Opens opening hours and directions. Hidden until you write it.", effect: "block:Timings & location" },
+  ],
+  "kirana-store": [
+    { id: "monthly-list", label: "Monthly grocery list", changes: "Opens a monthly-list section customers send on WhatsApp. Hidden until you write it.", effect: "block:Monthly list" },
+    { id: "delivery", label: "Show delivery areas", changes: "Opens delivery areas and timings in your words. Hidden until you write it.", effect: "block:Delivery" },
+  ],
   "gym-strength": [
     { id: "plans", label: "Show membership plans", changes: "Presents your plans with prices you set — monthly, quarterly, yearly.", effect: "pricelist" },
     { id: "trainers", label: "Introduce trainers", changes: "Opens a trainers section from names and specialities you provide. It stays hidden on your published site until you write it.", effect: "block:Trainers" },
@@ -191,6 +201,8 @@ export const TEMPLATE_SEED = [
   { slug: "clinic-care", name: "Clinic Care", category: "Clinic & Dental", tier: "BASIC", pricePaise: 0, palette: "#0e5f52", surface: "#f7fbf9", styleName: "Clean and trustworthy", layout: "classic", description: "Calm priced treatment list, check-up packages, doctor introduction, clinic timings and appointment enquiries.", sections: ["Hero", "About", "Treatments", "Packages", "Meet your doctor", "Timings & location", "FAQ", "Contact"] },
   { slug: "coaching-focus", name: "Coaching Focus", category: "Coaching & Classes", tier: "BASIC", pricePaise: 0, palette: "#274690", surface: "#f8faff", styleName: "Clear and confident", layout: "grid", description: "Course tiles, a batch timetable, demo-class enquiries, centre timings and clear fees for coaching and classes.", sections: ["Hero", "About", "Courses", "Batches", "Demo class", "Timings & location", "FAQ", "Contact"] },
   { slug: "boutique-rail", name: "Boutique Rail", category: "Boutique & Fashion", tier: "PAID", pricePaise: 499900, palette: "#5b2333", surface: "#fdf8f8", styleName: "Fashion editorial", layout: "collection", description: "Collection tiles first, new arrivals, a store gallery, offers, timings and WhatsApp ordering for boutiques and clothing labels.", sections: ["Hero", "Collections", "New arrivals", "Gallery", "About", "Offers", "Timings & location", "FAQ", "Contact"] },
+  { slug: "boutique-basic", name: "Boutique Basic", category: "Boutique & Fashion", tier: "BASIC", pricePaise: 0, palette: "#7c2d4e", surface: "#fdf7f9", styleName: "Clean boutique", layout: "collection", description: "Included starter boutique site: collections, prices, offers, timings and WhatsApp ordering. Publish without a premium template.", sections: ["Hero", "Collections", "About", "Offers", "Timings & location", "FAQ", "Contact"] },
+  { slug: "kirana-store", name: "Kirana Store", category: "Kirana & Grocery", tier: "BASIC", pricePaise: 0, palette: "#166534", surface: "#f7fbf7", styleName: "Fresh grocery", layout: "grid", description: "Grocery categories, monthly list on WhatsApp, delivery areas, offers, timings and call ordering for kirana stores.", sections: ["Hero", "Categories", "Monthly list", "Delivery", "Offers", "Timings & location", "FAQ", "Contact"] },
   { slug: "gym-strength", name: "Gym Strength", category: "Gym & Fitness", tier: "BASIC", pricePaise: 0, palette: "#111827", surface: "#f9fafb", styleName: "Bold and direct", layout: "bold", description: "Bold poster hero, plan tiles, trainer introductions, a floor gallery, free-trial enquiries and gym timings.", sections: ["Hero", "About", "Plans", "Trainers", "Free trial", "Gallery", "Timings & location", "FAQ", "Contact"] },
   { slug: "local-services", name: "Local Services", category: "Home & Local Services", tier: "BASIC", pricePaise: 0, palette: "#0f4c81", surface: "#f5f8fc", styleName: "Practical blue", layout: "grid", description: "Practical service tiles, combined-job packages, the areas you cover, working hours, a rate card and call or WhatsApp enquiries for local businesses.", sections: ["Hero", "Services", "Packages", "Service area", "About", "Timings & location", "FAQ", "Contact"] },
   { slug: "cafe-bakery", name: "Café & Bakery", category: "Restaurant & Café", tier: "BASIC", pricePaise: 0, palette: "#6d28d9", surface: "#faf7ff", styleName: "Warm café menu", layout: "menu", description: "Cake and bake menu, celebration packs, a photo gallery, timings and WhatsApp cake enquiries for cafés and home bakers.", sections: ["Hero", "About", "Menu highlights", "Packages", "Gallery", "Offers", "Timings & location", "FAQ", "Contact"] },

@@ -60,7 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <span className="text-ink-soft">
                     {d.kind === "SUBDOMAIN"
                       ? linkedSite?.status === "PUBLISHED" ? "Your live address — share this link" : "Saved name — publish your website to make this address live"
-                      : d.kind === "BUY" ? "Saved choice — our team will register it in your name and confirm here"
+                      : d.kind === "BUY" ? "Saved choice — our team will register it in your name within 2 business days and confirm here"
                       : d.status === "ACTIVE" ? "Your own domain — connected to your website"
                       : "Your own domain — not connected yet. Next step: add the verification code below, then press Check connection"}
                     {linkedSite ? ` · ${linkedSite.name}` : ""}
