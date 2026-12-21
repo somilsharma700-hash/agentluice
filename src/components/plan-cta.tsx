@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { displayPlanName } from "@/lib/plan-name";
+export { displayPlanName };
 
 /**
  * Guest checkout honesty (docs/63 §2): a guest who picks a plan must
@@ -41,8 +43,10 @@ export function planCtaHref(checkoutPath: string, signedIn: boolean): string {
   return signedIn ? checkoutPath : `/signup?next=${encodeURIComponent(checkoutPath)}`;
 }
 
+
 export function choosePlanLabel(planName: string, signedIn: boolean): string {
-  return signedIn ? `Choose ${planName}` : `Create account — ${planName}`;
+  const name = displayPlanName(planName);
+  return signedIn ? `Choose ${name}` : `Create account — ${name}`;
 }
 
 export function PlanCta({

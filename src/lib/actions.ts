@@ -10,6 +10,7 @@ import {
   safeNext, currentUser, assertStepUp,
 } from "./auth";
 import { appUrl, emailConfigured, sendEmail, notifyTeam } from "./integrations";
+import { indianMobile } from "./phone";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 // Passwords are never trimmed: the password set is the password checked.
@@ -55,6 +56,12 @@ export async function signupAction(fd: FormData) {
       : "Please use a password of at least 8 characters."));
   }
   const { name, email, password } = parsed.data;
+  // Optional at signup (existing flows omit it); validated when given
+  // and stored normalised on User.phone for WhatsApp updates.
+  const phoneRaw = str(fd, "phone");
+  const phone = phoneRaw ? indianMobile(phoneRaw) : null;
+  if (phoneRaw && !phone)
+    redirect(signupErr("Please enter a valid 10-digit mobile number starting with 6-9 (with or without +91), or leave it blank."));
   if (await rateLimited(email, "SIGNUP", 5, 60)) redirect(signupErr("Too many attempts. Please try again in an hour."));
   if (await signupIpCapped()) redirect(signupErr("Too many accounts created from this connection today. Please try again tomorrow or contact support."));
   const exists = await db.user.findUnique({ where: { email }, select: { id: true } });
@@ -65,7 +72,7 @@ export async function signupAction(fd: FormData) {
     redirect(signupErr("We could not create an account with those details. If you already have an account, log in instead."));
   }
   const user = await db.user.create({
-    data: { name, email, passwordHash: await hashPassword(password), role: "CLIENT" }, // never ADMIN
+    data: { name, email, phone, passwordHash: await hashPassword(password), role: "CLIENT" }, // never ADMIN
   }).catch(() => null);
   if (!user) {
     await recordAttempt(email, "SIGNUP", false);
@@ -122,7 +129,7 @@ export async function loginAction(fd: FormData) {
     : (await verifyPassword(password.slice(0, 128), DUMMY_PASSWORD_HASH), false);
   if (!user || user.disabled || !passwordOk) {
     await recordAttempt(email, "LOGIN", false);
-    redirect(err("/login", "Email or password is incorrect.") + (next ? `&next=${encodeURIComponent(next)}` : ""));
+    redirect(err("/login", "Email or password is incorrect.") + `&email=${encodeURIComponent(email)}` + (next ? `&next=${encodeURIComponent(next)}` : ""));
   }
   await recordAttempt(email, "LOGIN", true);
   await audit(email, "login", "", user!.id);

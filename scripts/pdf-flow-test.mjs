@@ -144,7 +144,14 @@ async function main() {
   for (const p of ["/admin/workspaces", "/admin/config", "/admin/feedback"]) {
     const rr = await req(adm, p);
     const rrBody = await rr.text();
-    ok(`retired admin screen gone ${p}`, rr.status === 404 || /404|not found/i.test(rrBody), String(rr.status));
+    // C-23: config/feedback stubs redirect to the nearest real screen;
+    // workspaces stays 404. Either way no retired screen renders.
+    const dest = p === "/admin/config" ? "/admin/settings" : p === "/admin/feedback" ? "/admin/support" : null;
+    const gone = dest
+      ? ([301, 302, 303, 307, 308].includes(rr.status) && (rr.headers.get("location") || "").includes(dest))
+        || (rr.status === 200 && /NEXT_REDIRECT|http-equiv="refresh"/.test(rrBody) && rrBody.includes(dest))
+      : rr.status === 404 || /404|not found/i.test(rrBody);
+    ok(`retired admin screen gone ${p}`, gone, String(rr.status));
   }
   html = await (await req(adm, "/admin/crm?tab=leads")).text();
   const crmOrders = await (await req(adm, "/admin/crm?tab=orders")).text();

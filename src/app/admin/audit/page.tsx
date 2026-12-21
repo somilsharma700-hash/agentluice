@@ -5,6 +5,7 @@ import { PAGE_SIZE, parsePage } from "@/lib/admin-metrics";
 import { AdminSearch, AdminPagination } from "@/components/admin-controls";
 import { Table, Th, Td, Eyebrow } from "@/components/ui";
 import { adminRequeueJobAction } from "@/lib/pdf-actions";
+import { assigneeLabel } from "@/lib/revenue";
 export const metadata = { title: "Audit log — AgentLuice Admin" };
 
 export default async function AdminAudit({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -21,6 +22,7 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
     where: { status: "DEAD" }, orderBy: { updatedAt: "desc" }, take: 20,
     select: { id: true, kind: true, attempts: true, lastError: true, updatedAt: true },
   }).catch(() => []);
+  const deadTotal = await db.job.count({ where: { status: "DEAD" } }).catch(() => deadJobs.length);
   const [parkedJobs, queuedJobs] = await Promise.all([
     db.job.count({ where: { status: "QUEUED", result: { startsWith: "park:" } } }).catch(() => 0),
     db.job.count({ where: { status: "QUEUED", NOT: { result: { startsWith: "park:" } } } }).catch(() => 0),
@@ -38,23 +40,23 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
         <Eyebrow>Admin · Audit</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Audit Logs</h1>
-          <p className="min-w-0 truncate text-[13px] text-ink-soft">Newest team actions first.</p>
+          <p className="min-w-0 truncate text-note text-ink-soft">Newest team actions first.</p>
         </div>
       </div>
       {(parkedJobs > 0 || queuedJobs > 0) && (
         <section className="panel mt-2.5 p-3">
           <h2 className="text-sm font-semibold">Background jobs waiting ({parkedJobs + queuedJobs})</h2>
-          <p className="mt-0.5 text-[13px] leading-snug text-ink-soft">
+          <p className="mt-0.5 text-note leading-snug text-ink-soft">
             {parkedJobs > 0 && <>{parkedJobs} parked because the email/AI provider is not connected yet — kept safely, sent when it connects, stale email expires after 72 hours. </>}
             {queuedJobs > 0 && <>{queuedJobs} queued to run on the next cron or action.</>}
           </p>
         </section>
       )}
-      {deadJobs.length > 0 && (
+      {deadTotal > 0 && (
         <section className="panel mt-2.5 p-3">
-          <h2 className="text-sm font-semibold">Failed background jobs ({deadJobs.length})</h2>
-          <p className="mt-0.5 text-[13px] text-ink-soft">These emails or AI jobs failed after all retries. Fix the cause, then requeue.</p>
-          <ul className="mt-1.5 divide-y divide-line text-[13px]">
+          <h2 className="text-sm font-semibold">Failed background jobs ({deadTotal})</h2>
+          <p className="mt-0.5 text-note text-ink-soft">These emails or AI jobs failed after all retries. Fix the cause, then requeue.{deadTotal > deadJobs.length ? ` Showing the latest ${deadJobs.length} of ${deadTotal}.` : ""}</p>
+          <ul className="mt-1.5 divide-y divide-line text-note">
             {deadJobs.map((j) => (
               <li key={j.id} className="flex flex-wrap items-center gap-2 py-1.5">
                 <span className="font-mono text-xs font-semibold">{j.kind}</span>
@@ -74,7 +76,7 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
         <AdminSearch action="/admin/audit" q={q} placeholder="Actor, action, or detail…" />
       </div>
       <section className="panel mt-2.5 overflow-hidden px-3 py-1">
-        <Table className="text-[13px] [&_td]:py-1 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3">
+        <Table className="text-note [&_td]:py-1 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3">
           <thead>
             <tr><Th>Time (IST)</Th><Th>Actor</Th><Th>Action</Th><Th>Detail</Th></tr>
           </thead>
@@ -82,8 +84,8 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
             {logs.map((l) => (
               <tr key={l.id} className="transition-colors hover:bg-surface-2">
                 <Td className="font-mono text-xs whitespace-nowrap text-ink-soft tabular-nums">{l.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</Td>
-                <Td className="max-w-44 truncate font-medium" title={l.actor}>{l.actor}</Td>
-                <Td className="text-[13px] font-semibold whitespace-nowrap">{l.action.replaceAll("-", " ").replaceAll("_", " ")}</Td>
+                <Td className="max-w-44 truncate font-medium" title={l.actor}>{assigneeLabel(l.actor) || l.actor}</Td>
+                <Td className="text-note font-semibold whitespace-nowrap">{l.action.replaceAll("-", " ").replaceAll("_", " ")}</Td>
                 <Td className="max-w-md truncate text-ink-soft" title={l.detail}>{l.detail}</Td>
               </tr>
             ))}

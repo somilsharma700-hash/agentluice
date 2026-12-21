@@ -221,7 +221,7 @@ function GalleryTiles({ category, palette, captions, photo = false, photos, name
               className={`w-full rounded-xl ${photos.length === 1 ? "aspect-[16/10] @lg:aspect-[21/8]" : i % 2 ? "aspect-[4/5]" : "aspect-[4/4.4]"}`} />
             <figcaption className="mt-1.5 flex items-baseline justify-between gap-2 text-xs font-medium text-ink-soft">
               <span className="truncate">{captions[i] ?? name}</span>
-              <span aria-hidden className="font-mono text-[11px]" style={{ color: palette }}>{String(i + 2).padStart(2, "0")}</span>
+              <span aria-hidden className="font-mono text-micro" style={{ color: palette }}>{String(i + 2).padStart(2, "0")}</span>
             </figcaption>
           </figure>
         ))}
@@ -255,7 +255,7 @@ function GalleryTiles({ category, palette, captions, photo = false, photos, name
             className={`w-full rounded-xl ${i % 2 ? "aspect-[4/5]" : "aspect-[4/4.4]"}`} />
           <figcaption className="mt-1.5 flex items-baseline justify-between gap-2 text-xs font-medium text-ink-soft">
             <span className="truncate">{cap}</span>
-            <span aria-hidden className="font-mono text-[11px]" style={{ color: palette }}>{String(i + 1).padStart(2, "0")}</span>
+            <span aria-hidden className="font-mono text-micro" style={{ color: palette }}>{String(i + 1).padStart(2, "0")}</span>
           </figcaption>
         </figure>
       ))}
@@ -329,7 +329,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   const navItems = [...new Set(["Services", "About", ...blocks.map((b) => b.title).slice(0, 2), "Contact"])];
 
   const navLink = (item: string, tone: "dark" | "light" = "dark") => {
-    const cls = `inline-flex min-h-11 items-center text-[13px] font-medium whitespace-nowrap transition-opacity hover:opacity-70 ${tone === "light" ? "text-white/85" : "text-ink-soft"}`;
+    const cls = `inline-flex min-h-11 items-center text-note font-medium whitespace-nowrap transition-opacity hover:opacity-70 ${tone === "light" ? "text-white/85" : "text-ink-soft"}`;
     return demo
       ? <span key={item} className={cls}>{item}</span>
       : <a key={item} href={`#${item.toLowerCase().replace(/[^a-z]+/g, "-")}`} className={cls}>{item}</a>;
@@ -365,7 +365,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   );
 
   const eyebrow = (tone: "dark" | "light" = "dark") => (
-    <p className="flex items-center gap-2.5 font-mono text-[11px] font-semibold tracking-[0.2em] uppercase"
+    <p className="flex items-center gap-2.5 font-mono text-micro font-semibold tracking-[0.2em] uppercase"
       style={{ color: tone === "light" ? "rgba(255,255,255,.75)" : P }}>
       <span aria-hidden className="inline-block h-px w-7" style={{ background: tone === "light" ? "rgba(255,255,255,.6)" : P }} />
       {cat}{city ? ` · ${city}` : ""}
@@ -385,7 +385,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         {content.headline || name}
       </HeroHeading>
       {content.about && (
-        <p className={`mt-4 max-w-xl text-[15px] leading-relaxed @lg:text-base ${tone === "light" ? "text-white/80" : "text-ink-soft"}`}>
+        <p className={`mt-4 max-w-xl text-body leading-relaxed @lg:text-base ${tone === "light" ? "text-white/80" : "text-ink-soft"}`}>
           {content.about}
         </p>
       )}
@@ -399,7 +399,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
   const sectionHead = (index: number, title: string, note?: string) => (
     <div className="flex flex-wrap items-end justify-between gap-2 border-t pt-6" style={{ borderColor: mix(26) }}>
       <div>
-        <p className="font-mono text-[11px] font-semibold tracking-[0.2em]" style={{ color: P }}>
+        <p className="font-mono text-micro font-semibold tracking-[0.2em]" style={{ color: P }}>
           {String(index).padStart(2, "0")}
         </p>
         <SectionHeadingTag aria-hidden={headingHidden} className="mt-1 font-display text-[clamp(1.4rem,3.6cqw,2rem)] leading-tight font-semibold text-ink">{title}</SectionHeadingTag>
@@ -415,7 +415,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       {layout === "menu" || content.priceList ? (
         <ul className="mt-5 grid gap-x-10 gap-y-3.5 @lg:grid-cols-2">
           {serviceList.map((s, i) => (
-            <li key={`${s.label}-${i}`} className="flex items-baseline gap-2.5 text-[15px] text-ink">
+            <li key={`${s.label}-${i}`} className="flex items-baseline gap-2.5 text-body text-ink">
               <span className="font-display text-base font-medium">{s.label}</span>
               <span className="flex-1 border-b border-dotted" style={{ borderColor: mix(45) }} aria-hidden />
               {s.price && <span className="font-semibold tabular-nums" style={{ color: P }}>{s.price}</span>}
@@ -440,8 +440,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
               <Art category={cat} palette={P} variant={i + 1} word={false} photo={samplePhotos} slug={template.slug} className="aspect-[4/3] w-full"
                 photoSrc={galleryPhotos.length ? galleryPhotos[i % galleryPhotos.length] : undefined} photoAlt={name} />
               <div className="px-3.5 py-3">
-                <p className="font-display text-[15px] leading-snug font-semibold text-ink">{s.label}</p>
-                {s.price && <p className="mt-0.5 text-[13px] font-medium tabular-nums" style={{ color: P }}>{s.price}</p>}
+                <p className="font-display text-body leading-snug font-semibold text-ink">{s.label}</p>
+                {s.price && <p className="mt-0.5 text-note font-medium tabular-nums" style={{ color: P }}>{s.price}</p>}
               </div>
             </li>
           ))}
@@ -451,7 +451,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           {serviceList.map((s, i) => (
             <li key={`${s.label}-${i}`} className={`rounded-xl px-5 py-5 ${i === 1 ? "text-white" : "bg-ink text-paper"}`}
               style={i === 1 ? { background: mix(88, "black") } : undefined}>
-              <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase opacity-60">
+              <p className="font-mono text-micro font-semibold tracking-[0.18em] uppercase opacity-60">
                 {String(i + 1).padStart(2, "0")} · Plan
               </p>
               <p className="mt-2 font-display text-lg leading-snug font-semibold">{s.label}</p>
@@ -468,7 +468,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
                 {String(i + 1).padStart(2, "0")}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-[17px] leading-snug font-semibold text-ink">{s.label}</span>
+                <span className="block font-display text-body leading-snug font-semibold text-ink">{s.label}</span>
                 {s.price && <span className="mt-0.5 block text-sm font-medium tabular-nums" style={{ color: P }}>{s.price}</span>}
               </span>
             </li>
@@ -479,7 +479,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <ul className="mt-5 divide-y overflow-hidden rounded-xl border bg-white/80" style={{ borderColor: mix(20) }}>
           {serviceList.map((s, i) => (
             <li key={`${s.label}-${i}`} className="flex items-baseline justify-between gap-4 px-5 py-3.5" style={{ borderColor: mix(14) }}>
-              <span className="flex items-baseline gap-3 text-[15px] font-medium text-ink">
+              <span className="flex items-baseline gap-3 text-body font-medium text-ink">
                 <span aria-hidden className="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-2px] rounded-full" style={{ background: P }} />
                 {s.label}
               </span>
@@ -500,7 +500,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <BadgePercent size={20} />
         </span>
         <div className="min-w-[200px] flex-1">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.2em] uppercase" style={{ color: P }}>Current offer</p>
+          <p className="font-mono text-micro font-semibold tracking-[0.2em] uppercase" style={{ color: P }}>Current offer</p>
           <p className="mt-1 font-display text-lg leading-snug font-semibold text-ink @lg:text-xl">{content.offers}</p>
         </div>
         {offerClaim ? (
@@ -534,8 +534,8 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             <ul className="mt-4 grid gap-2.5 @md:grid-cols-3">
               {blockLines(b.text).map((l, i) => (
                 <li key={`${l.label}-${i}`} className="rounded-xl border bg-white px-4 py-3.5" style={{ borderColor: mix(20) }}>
-                  <p className="font-display text-[15px] font-semibold text-ink">{l.label}</p>
-                  {l.price && <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">{l.price}</p>}
+                  <p className="font-display text-body font-semibold text-ink">{l.label}</p>
+                  {l.price && <p className="mt-1 text-note leading-relaxed text-ink-soft">{l.price}</p>}
                 </li>
               ))}
             </ul>
@@ -551,7 +551,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         <section key={b.title} {...anchor} className="focus-on-dark scroll-mt-6 overflow-hidden rounded-2xl text-white" style={{ background: dark }}>
           <div className="grid @lg:grid-cols-[1fr_1.4fr]">
             <div className="px-6 py-6 @lg:px-8 @lg:py-8">
-              <p className="font-mono text-[11px] font-semibold tracking-[0.2em] text-white/70">
+              <p className="font-mono text-micro font-semibold tracking-[0.2em] text-white/70">
                 {String(index).padStart(2, "0")}
               </p>
               <SectionHeadingTag aria-hidden={headingHidden} className="mt-1.5 font-display text-[clamp(1.4rem,3.6cqw,2rem)] leading-tight font-semibold">{b.title}</SectionHeadingTag>
@@ -559,7 +559,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             <ul className="divide-y divide-white/15 px-6 pb-6 @lg:px-8 @lg:py-8">
               {blockLines(b.text).map((l, i) => (
                 <li key={`${l.label}-${i}`} className="py-3 first:pt-0 last:pb-0">
-                  <p className="text-[15px] font-semibold">{l.label}</p>
+                  <p className="text-body font-semibold">{l.label}</p>
                   {l.price && <p className="mt-0.5 text-sm leading-relaxed text-white/80">{l.price}</p>}
                 </li>
               ))}
@@ -582,7 +582,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
                 <Clock size={15} aria-hidden style={{ color: P }} /> Opening hours
                 {published && <OpenNowBadge lines={lines} palette={P} />}
               </p>
-              <ul className="mt-2.5 space-y-1.5 text-[15px] text-ink-soft">
+              <ul className="mt-2.5 space-y-1.5 text-body text-ink-soft">
                 {lines.filter(isHours).map((l, i) => <li key={`${l}-${i}`}>{l}</li>)}
               </ul>
             </div>
@@ -590,7 +590,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
               <p className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <MapPin size={15} aria-hidden style={{ color: P }} /> Find us
               </p>
-              <p className="mt-2.5 text-[15px] leading-relaxed text-ink-soft">
+              <p className="mt-2.5 text-body leading-relaxed text-ink-soft">
                 {lines.filter((l) => !isHours(l)).join(" ") || `${cat}${city ? ` in ${city}` : ""} — message us for directions.`}
               </p>
               {published ? (
@@ -643,7 +643,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <ul className="mt-2 divide-y" style={{ borderColor: mix(18) }}>
             {blockLines(b.text).map((l, i) => (
               <li key={`${l.label}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5" style={{ borderColor: mix(16) }}>
-                <span className="font-display text-[17px] font-semibold text-ink">{l.label}</span>
+                <span className="font-display text-body font-semibold text-ink">{l.label}</span>
                 {l.price && <span className="text-sm text-ink-soft">{l.price}</span>}
               </li>
             ))}
@@ -655,12 +655,12 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       /* One clear invitation with the booking buttons beside it. */
       return (
         <section key={b.title} {...anchor} className="scroll-mt-6 rounded-2xl border px-6 py-6 @lg:px-8" style={{ borderColor: mix(30), background: mix(9) }}>
-          <p className="font-mono text-[11px] font-semibold tracking-[0.2em]" style={{ color: P }}>
+          <p className="font-mono text-micro font-semibold tracking-[0.2em]" style={{ color: P }}>
             {String(index).padStart(2, "0")}
           </p>
           <SectionHeadingTag aria-hidden={headingHidden} className="mt-1.5 font-display text-[clamp(1.4rem,3.6cqw,2rem)] leading-tight font-semibold text-ink">{b.title}</SectionHeadingTag>
           <div className="mt-3 grid items-start gap-2 @lg:grid-cols-[1.4fr_1fr]">
-            <p className="max-w-2xl text-[15px] leading-relaxed whitespace-pre-wrap text-ink-soft">{b.text}</p>
+            <p className="max-w-2xl text-body leading-relaxed whitespace-pre-wrap text-ink-soft">{b.text}</p>
             <div className="[&>div]:mt-0 @lg:justify-self-end">{ctaRow()}</div>
           </div>
         </section>
@@ -675,7 +675,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
             photoSrc={galleryPhotos.length > 2 ? galleryPhotos[(index - 2 + galleryPhotos.length) % galleryPhotos.length] : undefined} photoAlt={name} />
           <ul className="space-y-3">
             {blockLines(b.text).map((l, i) => (
-              <li key={`${l.label}-${i}`} className="max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+              <li key={`${l.label}-${i}`} className="max-w-2xl text-body leading-relaxed text-ink-soft">
                 <strong className="font-semibold text-ink">{l.label}</strong>
                 {l.price ? ` — ${l.price}` : ""}
               </li>
@@ -693,7 +693,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       <div className="mt-3 divide-y" style={{ borderColor: mix(18) }}>
         {content.faq.map((f, i) => (
           <details key={`${f.q}-${i}`} className="group py-1" style={{ borderColor: mix(16) }}>
-            <summary className="flex min-h-11 items-center justify-between gap-4 py-3 text-[15px] font-semibold text-ink">
+            <summary className="flex min-h-11 items-center justify-between gap-4 py-3 text-body font-semibold text-ink">
               {f.q}
               <Plus size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-45" style={{ color: P }} />
             </summary>
@@ -723,7 +723,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
         ].map(([title, text], i) => (
           <li key={title} className="rounded-xl border bg-white px-5 py-4" style={{ borderColor: mix(20) }}>
             <p aria-hidden className="font-display text-2xl font-semibold italic" style={{ color: P }}>{i + 1}</p>
-            <p className="mt-1.5 text-[15px] font-semibold text-ink">{title}</p>
+            <p className="mt-1.5 text-body font-semibold text-ink">{title}</p>
             <p className="mt-1 text-sm leading-relaxed text-ink-soft">{text}</p>
           </li>
         ))}
@@ -769,28 +769,28 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       <div className={`flex items-center justify-between gap-4 border-b px-5 py-3.5 @lg:px-10 ${layout === "bold" ? "focus-on-dark border-white/10 bg-ink text-paper" : "bg-white/70"}`}
         style={layout === "bold" ? undefined : { borderColor: mix(18) }}>
         <p className="flex min-w-0 items-center gap-2.5">
-          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display text-[15px] font-semibold text-white"
+          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display text-body font-semibold text-white"
             style={{ background: P }}>
             {name.trim().charAt(0).toUpperCase()}
           </span>
-          <span className={`truncate font-display text-[17px] font-semibold tracking-tight ${layout === "bold" ? "text-paper" : "text-ink"}`}>{name}</span>
+          <span className={`font-display text-body leading-tight font-semibold tracking-tight break-words ${layout === "bold" ? "text-paper" : "text-ink"}`}>{name}</span>
         </p>
-        <nav aria-label={`${name} sections`} className="hidden items-center gap-5 @md:flex">
+        <nav aria-label={`${name} sections`} className="hidden items-center gap-5 @lg:flex">
           {navItems.map((item) => navLink(item, layout === "bold" ? "light" : "dark"))}
         </nav>
         {wa ? (
           <a href={waHref} target="_blank" rel="noopener noreferrer"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-semibold text-white"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-note font-semibold text-white"
             style={{ background: P }}>
             <MessageCircle size={13} aria-hidden /><span className="@md:hidden">WhatsApp</span><span className="hidden @md:inline">{content.cta || "Book on WhatsApp"}</span>
           </a>
         ) : demo || enquiryDemo ? (
           <span role="button" aria-disabled="true" aria-label={`${content.cta || "Book on WhatsApp"} (switched off on this demo website)`}
-            className="inline-flex min-h-11 shrink-0 cursor-not-allowed items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-semibold text-white opacity-60 saturate-50" style={{ background: P }}>
+            className="inline-flex min-h-11 shrink-0 cursor-not-allowed items-center gap-1.5 rounded-full px-4 py-2.5 text-note font-semibold text-white opacity-60 saturate-50" style={{ background: P }}>
             <MessageCircle size={13} aria-hidden /><span className="@md:hidden">WhatsApp</span><span className="hidden @md:inline">{content.cta || "Book on WhatsApp"}</span>
           </span>
         ) : phone ? (
-          <a href={`tel:${phone.replace(/[^+0-9]/g, "")}`} className="shrink-0 text-[13px] font-semibold" style={{ color: P }}>{phone}</a>
+          <a href={`tel:${phone.replace(/[^+0-9]/g, "")}`} className="shrink-0 text-note font-semibold" style={{ color: P }}>{phone}</a>
         ) : null}
       </div>
 
@@ -800,7 +800,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           <div className="grid items-stretch gap-8 @lg:grid-cols-[7fr_5fr] @lg:gap-8">
             <div className="flex flex-col justify-center py-2">
               {heroCopy()}
-              <p className="mt-8 flex flex-wrap gap-x-6 gap-y-1 border-t pt-4 text-[13px] font-medium text-ink-soft" style={{ borderColor: mix(22) }}>
+              <p className="mt-8 flex flex-wrap gap-x-6 gap-y-1 border-t pt-4 text-note font-medium text-ink-soft" style={{ borderColor: mix(22) }}>
                 <span>{cat}</span>
                 {city && <span>{city}</span>}
                 {phone && <span>{phone}</span>}
@@ -824,13 +824,13 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
       ) : layout === "menu" ? (
         <div className="px-5 pt-10 text-center @lg:px-10 @lg:pt-14">
           <div data-edit-section="Hero" className="mx-auto max-w-2xl">
-            <p className="flex items-center justify-center gap-3 font-mono text-[11px] font-semibold tracking-[0.22em] uppercase" style={{ color: P }}>
+            <p className="flex items-center justify-center gap-3 font-mono text-micro font-semibold tracking-[0.22em] uppercase" style={{ color: P }}>
               <span aria-hidden className="h-px w-10" style={{ background: mix(45) }} />
               {cat}{city ? ` · ${city}` : ""}
               <span aria-hidden className="h-px w-10" style={{ background: mix(45) }} />
             </p>
             <HeroHeading aria-hidden={headingHidden} className={`mt-4 ${headlineCls} text-ink`}>{content.headline || name}</HeroHeading>
-            {content.about && <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-ink-soft @lg:text-base">{content.about}</p>}
+            {content.about && <p className="mx-auto mt-4 max-w-xl text-body leading-relaxed text-ink-soft @lg:text-base">{content.about}</p>}
             <div className="flex justify-center [&>div]:justify-center">{ctaRow()}</div>
           </div>
           <Art category={cat} palette={P} photo={heroSample} photoSrc={heroPhoto} slug={template.slug} photoAlt={name} className="mt-9 aspect-[21/8] w-full rounded-2xl @lg:aspect-[21/6]" />
@@ -856,7 +856,7 @@ export function SitePreview({ template, name, category, city, phone, whatsapp, s
           </div>
           <div className="relative max-w-2xl">
             {heroCopy("light")}
-            <p className="mt-9 flex flex-wrap gap-x-6 gap-y-1 border-t border-white/15 pt-4 font-mono text-[11px] font-semibold tracking-[0.18em] text-paper/60 uppercase">
+            <p className="mt-9 flex flex-wrap gap-x-6 gap-y-1 border-t border-white/15 pt-4 font-mono text-micro font-semibold tracking-[0.18em] text-paper/60 uppercase">
               <span>{cat}</span>
               {city && <span>{city}</span>}
               {phone && <span>{phone}</span>}
@@ -964,12 +964,12 @@ export function SitePreviewThumb({ template, name, category, services, content, 
     <div className="overflow-hidden rounded-xl border" style={{ background: dark ? "#111827" : surfaceOf(template), borderColor: mix(24) }}>
       <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${dark ? "border-white/10" : "bg-white/70"}`} style={dark ? undefined : { borderColor: mix(18) }}>
         <p className="flex min-w-0 items-center gap-2">
-          <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-display text-xs font-semibold text-white" style={{ background: P }}>
+          <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-display text-xs font-semibold text-white" style={{ background: P }}>
             {name.trim().charAt(0).toUpperCase()}
           </span>
           <span className={`truncate font-display text-sm font-semibold tracking-tight ${dark ? "text-paper" : "text-ink"}`}>{name}</span>
         </p>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap text-white" style={{ background: P }}>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-micro font-semibold whitespace-nowrap text-white" style={{ background: P }}>
           <MessageCircle size={11} aria-hidden /> WhatsApp
         </span>
       </div>
@@ -978,15 +978,15 @@ export function SitePreviewThumb({ template, name, category, services, content, 
       {layout === "editorial" ? (
         <div className="grid grid-cols-[1.15fr_1fr] items-stretch gap-3 px-4 pt-4">
           <div className="flex flex-col justify-center py-1">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
+            <p className="font-mono text-micro font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
             <p className="mt-1.5 line-clamp-3 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
-            <p className="mt-2 border-t pt-2 text-[11px] font-medium text-ink-soft" style={{ borderColor: mix(22) }}>By appointment · WhatsApp</p>
+            <p className="mt-2 border-t pt-2 text-micro font-medium text-ink-soft" style={{ borderColor: mix(22) }}>By appointment · WhatsApp</p>
           </div>
           <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} sampleAlt={thumbAlt} className="aspect-[3/4] w-full rounded-t-[999px] rounded-b-xl" />
         </div>
       ) : layout === "collection" ? (
         <div className="px-4 pt-4">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
+          <p className="font-mono text-micro font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
           <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[0, 1, 2].map((v) => (
@@ -996,19 +996,19 @@ export function SitePreviewThumb({ template, name, category, services, content, 
         </div>
       ) : layout === "grid" ? (
         <div className="px-4 pt-4">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
+          <p className="font-mono text-micro font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
           <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} sampleAlt={thumbAlt} className="aspect-[4/3] w-full rounded-lg" />
             <div className="flex flex-col justify-center rounded-lg px-3 py-2 text-white" style={{ background: mix(84, "black") }}>
-              <p className="font-display text-[13px] leading-snug font-semibold">{cat} in Jaipur</p>
-              <p className="mt-0.5 text-[11px] text-white/80">Message us to start</p>
+              <p className="font-display text-note leading-snug font-semibold">{cat} in Jaipur</p>
+              <p className="mt-0.5 text-micro text-white/80">Message us to start</p>
             </div>
           </div>
         </div>
       ) : layout === "menu" ? (
         <div className="px-4 pt-4 text-center">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>— {cat} · Jaipur —</p>
+          <p className="font-mono text-micro font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>— {cat} · Jaipur —</p>
           <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
           <div className="relative mt-3">
             <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} sampleAlt={thumbAlt} className="aspect-[21/8] w-full rounded-lg" />
@@ -1016,7 +1016,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
         </div>
       ) : dark ? (
         <div className="px-4 pt-4">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-white/70 uppercase">{cat} · Jaipur</p>
+          <p className="font-mono text-micro font-semibold tracking-[0.18em] text-white/70 uppercase">{cat} · Jaipur</p>
           <p className="mt-1.5 line-clamp-2 font-sans text-xl leading-none font-extrabold tracking-tight text-paper uppercase">{content.headline || name}</p>
           <div className="relative mt-3">
             <Art category={cat} palette={P} photo slug={template.slug} variant={0} word={false} priority={priority} sampleAlt={thumbAlt} className="aspect-[21/8] w-full rounded-lg" />
@@ -1025,7 +1025,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
       ) : (
         <>
           <div className="px-4 pt-4">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
+            <p className="font-mono text-micro font-semibold tracking-[0.18em] uppercase" style={{ color: P }}>{cat} · Jaipur</p>
             <p className="mt-1.5 line-clamp-2 font-display text-lg leading-snug font-semibold text-ink">{content.headline || name}</p>
           </div>
           <div className="relative mt-3 px-4">
@@ -1037,16 +1037,16 @@ export function SitePreviewThumb({ template, name, category, services, content, 
         <ul className="grid grid-cols-3 gap-2 px-4 py-3">
           {rows.map((r, i) => (
             <li key={`${r.label}-${i}`} className="rounded-lg border bg-white px-2.5 py-2" style={{ borderColor: mix(18) }}>
-              <span className="block truncate text-[12px] font-semibold text-ink">{r.label}</span>
-              {r.price && <span className="mt-0.5 block truncate text-[11px] font-medium tabular-nums" style={{ color: P }}>{r.price}</span>}
+              <span className="block truncate text-xs font-semibold text-ink">{r.label}</span>
+              {r.price && <span className="mt-0.5 block truncate text-micro font-medium tabular-nums" style={{ color: P }}>{r.price}</span>}
             </li>
           ))}
         </ul>
       ) : (
         <ul className={`divide-y px-4 py-1 ${dark ? "divide-white/10" : ""}`} style={dark ? undefined : { borderColor: mix(14) }}>
           {rows.map((r, i) => (
-            <li key={`${r.label}-${i}`} className={`flex items-baseline gap-2 py-2 text-[13px] ${dark ? "text-paper" : "text-ink"}`} style={dark ? undefined : { borderColor: mix(12) }}>
-              {layout === "editorial" && <span className="font-mono text-[11px] font-semibold" style={{ color: P }}>{String(i + 1).padStart(2, "0")}</span>}
+            <li key={`${r.label}-${i}`} className={`flex items-baseline gap-2 py-2 text-note ${dark ? "text-paper" : "text-ink"}`} style={dark ? undefined : { borderColor: mix(12) }}>
+              {layout === "editorial" && <span className="font-mono text-micro font-semibold" style={{ color: P }}>{String(i + 1).padStart(2, "0")}</span>}
               <span className="truncate font-medium">{r.label}</span>
               {layout === "menu" && <span aria-hidden className="flex-1 border-b border-dotted" style={{ borderColor: mix(45) }} />}
               {r.price && <span className={`shrink-0 font-semibold tabular-nums ${layout === "menu" ? "" : "ml-auto"}`} style={{ color: dark ? "#fff" : P }}>{r.price}</span>}
@@ -1054,7 +1054,7 @@ export function SitePreviewThumb({ template, name, category, services, content, 
           ))}
         </ul>
       ))}
-      <p className={`px-4 py-2 text-[11px] ${dark ? "text-paper/60" : "text-ink-soft"}`}>Your details replace this text.</p>
+      <p className={`px-4 py-2 text-micro ${dark ? "text-paper/60" : "text-ink-soft"}`}>Your details replace this text.</p>
     </div>
   );
 }

@@ -96,15 +96,15 @@ export default async function Page({
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
           <h1 className="display-md">{plan!.name}</h1>
-          <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-ink-soft">{plan!.tagline}</p>
+          <p className="mt-1.5 max-w-xl text-body leading-relaxed text-ink-soft">{plan!.tagline}</p>
         </div>
         {statusBadge}
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice tone="ok">{sp.notice}</Notice></div>}
       {grace && sub?.graceUntil && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-marigold/40 bg-warn-soft px-5 py-4" role="status">
-          <p className="min-w-0 flex-1 text-[15px] leading-relaxed text-marigold">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-warn/40 bg-warn-soft px-5 py-4" role="status">
+          <p className="min-w-0 flex-1 text-body leading-relaxed text-warn">
             <strong>Renew soon:</strong> your period ended on {fmtDate(sub.currentPeriodEnd)}, but {plan!.name} stays on until {fmtDate(sub.graceUntil)}. Renew before then so nothing pauses.
           </p>
           <Link href={`/checkout?plan=${plan!.slug}&billing=${sub.billing}`} className={buttonVariants({ size: "sm" })}>
@@ -121,16 +121,16 @@ export default async function Page({
       {active ? (
         <>
           <section className="panel mt-4 overflow-hidden">
-            <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">Service status</h2>
+            <h2 className="border-b border-line px-5 py-3.5 text-body font-semibold tracking-tight">Service status</h2>
             <dl className="grid divide-line sm:grid-cols-3 sm:divide-x">
               <div className="px-5 py-4">
                 <dt className="text-xs font-medium text-ink-soft">Team progress</dt>
-                <dd className="mt-1 text-[15px] font-semibold">{label(TASK_LABEL, task?.status || "SETUP")}</dd>
+                <dd className="mt-1 text-body font-semibold">{label(TASK_LABEL, task?.status || "SETUP")}</dd>
                 {task?.assignee ? <dd className="mt-0.5 text-sm text-ink-soft">with {assigneeLabel(task.assignee)}</dd> : null}
               </div>
               <div className="border-t border-line px-5 py-4 sm:border-t-0">
                 <dt className="text-xs font-medium text-ink-soft">Plan</dt>
-                <dd className="mt-1 text-[15px] font-semibold">{sub!.billing === "YEARLY" ? "Yearly" : "Monthly"}</dd>
+                <dd className="mt-1 text-body font-semibold">{sub!.billing === "YEARLY" ? "Yearly" : "Monthly"}</dd>
                 <dd className="mt-0.5 text-sm text-ink-soft tabular-nums">{grace && sub!.graceUntil ? `period ended ${fmtDate(sub!.currentPeriodEnd)} · stays on until ${fmtDate(sub!.graceUntil)}` : `active until ${fmtDate(sub!.currentPeriodEnd)}${sub!.cancelAtPeriodEnd ? " · cancelled — will not renew" : ""}`}</dd>
               </div>
               <div className="border-t border-line px-5 py-4 sm:border-t-0">
@@ -152,8 +152,8 @@ export default async function Page({
                 // "Cancel plan" never cancels — the confirm step names
                 // the plan and the consequence first.
                 <details className="group">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-medium text-ink-soft hover:text-brick [&::-webkit-details-marker]:hidden">Cancel plan <span aria-hidden className="ml-1 text-ink-faint">▾</span></summary>
-                  <form action={cancelSubscriptionAction} className="mt-2 max-w-sm rounded-xl border border-brick/30 bg-brick-soft/40 p-3">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-medium text-ink-soft hover:text-danger [&::-webkit-details-marker]:hidden">Cancel plan <span aria-hidden className="ml-1 text-ink-faint">▾</span></summary>
+                  <form action={cancelSubscriptionAction} className="mt-2 max-w-sm rounded-xl border border-danger/30 bg-danger-soft/40 p-3">
                     <input type="hidden" name="plan" value={plan!.slug} />
                     <p className="mb-2 text-xs leading-relaxed text-ink-soft">
                       <strong className="font-semibold text-ink">Cancel {plan!.name}?</strong>{" "}
@@ -161,7 +161,7 @@ export default async function Page({
                         ? `Cancelling stops renewal and ends the grace period — ${plan!.name} stops now instead of staying on until ${fmtDate(sub!.graceUntil)}. Refunds follow the refund policy.`
                         : `Cancelling stops renewal; ${plan!.name} stays active until ${fmtDate(sub!.currentPeriodEnd)}, then stops. Nothing is charged automatically. Refunds follow the refund policy.`}
                     </p>
-                    <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-brick hover:text-brick" pendingLabel="Cancelling…">Confirm cancellation</SubmitButton>
+                    <SubmitButton className="rounded-full border border-line-strong bg-surface text-ink hover:border-danger hover:text-danger" pendingLabel="Cancelling…">Confirm cancellation</SubmitButton>
                     <span className="ml-2 text-xs text-ink-soft">Changed your mind? Close this panel — nothing changes until you confirm. You can also resume later from Orders &amp; invoices.</span>
                   </form>
                 </details>
@@ -174,14 +174,14 @@ export default async function Page({
           <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
             {inputConfig && (
               <section className="panel p-5">
-                <h2 className="text-[15px] font-semibold tracking-tight">Share your details</h2>
+                <h2 className="text-body font-semibold tracking-tight">Share your details</h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{inputConfig.intro}</p>
                 <form action={submitServiceDetailsAction} className="mt-4 space-y-4">
                   <IdemField />
                   <input type="hidden" name="service" value={slug} />
                   {inputConfig.fields.map((field) => (
                     <div key={field.name}>
-                      <label htmlFor={`svc-${field.name}`} className="block text-[13px] font-semibold">
+                      <label htmlFor={`svc-${field.name}`} className="block text-note font-semibold">
                         {field.label}{field.required ? " *" : ""}
                       </label>
                       {field.type === "textarea" ? (
@@ -209,7 +209,7 @@ export default async function Page({
                     </div>
                   ))}
                   <div>
-                    <label htmlFor="svc-note" className="block text-[13px] font-semibold">
+                    <label htmlFor="svc-note" className="block text-note font-semibold">
                       Anything else for our team
                     </label>
                     <textarea id="svc-note" name="note" rows={2} maxLength={1000}
@@ -227,7 +227,7 @@ export default async function Page({
             )}
 
             <section className="panel overflow-hidden">
-              <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">
+              <h2 className="border-b border-line px-5 py-3.5 text-body font-semibold tracking-tight">
                 Status timeline
               </h2>
               {timeline.length ? (
@@ -260,12 +260,12 @@ export default async function Page({
 
           <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <section className="panel p-5">
-              <h2 className="text-[15px] font-semibold tracking-tight">What is included</h2>
+              <h2 className="text-body font-semibold tracking-tight">What is included</h2>
               <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-soft">
                 {plan!.deliverables.split("\n").filter(Boolean).map((x) => (
                   <li key={x} className={`flex gap-2.5 ${x.startsWith("Not included:") ? "text-ink-faint" : ""}`}>
                   {x.startsWith("Not included:")
-                    ? <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-brick-soft"><X size={11} className="text-brick" aria-hidden /></span>
+                    ? <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-danger-soft"><X size={11} className="text-danger" aria-hidden /></span>
                     : <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-accent-soft"><Check size={11} className="text-accent-deep" aria-hidden /></span>}
                   {x}
                 </li>
@@ -275,7 +275,7 @@ export default async function Page({
 
             <section className="panel overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
-                <h2 className="text-[15px] font-semibold tracking-tight">Deliverables</h2>
+                <h2 className="text-body font-semibold tracking-tight">Deliverables</h2>
                 {waiting.length > 0 && <Badge tone="pending">{waiting.length} waiting for your approval</Badge>}
               </div>
               {deliverables.length ? (
@@ -353,7 +353,7 @@ export default async function Page({
               {plan!.deliverables.split("\n").filter(Boolean).map((x) => (
                 <li key={x} className={`flex gap-2.5 ${x.startsWith("Not included:") ? "text-ink-faint" : ""}`}>
                   {x.startsWith("Not included:")
-                    ? <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-brick-soft"><X size={11} className="text-brick" aria-hidden /></span>
+                    ? <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-danger-soft"><X size={11} className="text-danger" aria-hidden /></span>
                     : <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-accent-soft"><Check size={11} className="text-accent-deep" aria-hidden /></span>}
                   {x}
                 </li>
@@ -361,9 +361,9 @@ export default async function Page({
             </ul>
           </div>
           <div className="band-ink flex flex-col justify-center p-5 sm:p-6">
-            <MetaLabel as="p" className="text-[#bfdbfe]">{plan!.name}</MetaLabel>
+            <MetaLabel as="p" className="text-accent-border">{plan!.name}</MetaLabel>
             <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
-              {sub?.billing === "YEARLY" ? <>{rupees(plan!.yearlyPaise)}<span className="text-base font-normal text-[#cbd5e1]">/year</span></> : <>{rupees(plan!.monthlyPaise)}<span className="text-base font-normal text-[#cbd5e1]">/month</span></>}
+              {sub?.billing === "YEARLY" ? <>{rupees(plan!.yearlyPaise)}<span className="text-base font-normal text-line-strong">/year</span></> : <>{rupees(plan!.monthlyPaise)}<span className="text-base font-normal text-line-strong">/month</span></>}
             </p>
             {plan!.active ? (
               <Link href={`/checkout?plan=${plan!.slug}&billing=${sub?.billing ?? "MONTHLY"}`} className={`${buttonVariants({ size: "md" })} mt-5 w-full tabular-nums`}>

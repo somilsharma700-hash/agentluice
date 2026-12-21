@@ -61,8 +61,8 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         <Eyebrow>Admin · Users</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Users &amp; Roles</h1>
-          <p className="min-w-0 text-[13px] text-ink-soft">Client and team accounts{can(admin.role, "team:view") && <> · team roles are managed in <Link href="/admin/settings#team" className="font-semibold text-accent-deep hover:underline">Settings → Team &amp; roles</Link></>}.</p>
-          <details className="text-[13px] text-ink-soft">
+          <p className="min-w-0 text-note text-ink-soft">Client and team accounts{can(admin.role, "team:view") && <> · team roles are managed in <Link href="/admin/settings#team" className="font-semibold text-accent-deep hover:underline">Settings → Team &amp; roles</Link></>}.</p>
+          <details className="text-note text-ink-soft">
             <summary className="inline-flex min-h-10 cursor-pointer items-center font-medium text-accent-deep">Locked-out client?</summary>
             <p className="max-w-2xl pb-1">Email them a reset link — nobody on the team should know a client&apos;s password. Only the Owner/Admin can set a temporary password directly.</p>
           </details>
@@ -73,7 +73,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         <AdminSearch action="/admin/users" q={q} placeholder="Name or email…" />
       </div>
       <section className="panel mt-2.5 min-w-0 overflow-hidden px-3 py-1">
-        <Table className="text-[13px] [&_td]:py-1 [&_td]:pr-2.5 [&_th]:py-1 [&_th]:pr-2.5 lg:table-fixed">
+        <Table className="text-note [&_td]:py-1 [&_td]:pr-2.5 [&_th]:py-1 [&_th]:pr-2.5 lg:table-fixed">
           <thead>
             <tr>
               <Th className="lg:w-[20%]">User</Th><Th className="lg:w-[8%]">Role</Th><Th className="lg:w-[11%]">Active services</Th><Th className="hidden pr-2 md:table-cell lg:w-[5%]">Orders</Th>
@@ -89,7 +89,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                 </Td>
                 <Td>
                   <span className="flex flex-wrap gap-1.5">
-                    <Badge tone={["ADMIN","OWNER"].includes(u.role) ? "ink" : "neutral"}>{u.role}</Badge>
+                    <Badge tone="neutral">{u.role}</Badge>
                     {u.disabled && <Badge tone="expired">Disabled</Badge>}
                   </span>
                 </Td>
@@ -128,7 +128,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                           <input
                             name="password" type="password" required minLength={8} autoComplete="new-password"
                             placeholder="New password" aria-label={`New password for ${u.email}`}
-                            className={`${inputCls} min-h-10 w-32 max-w-full px-2.5 py-1 text-[13px]`}
+                            className={`${inputCls} min-h-10 w-32 max-w-full px-2.5 py-1 text-note`}
                           />
                           <StepUpField id={`stepup-reset-${u.id}`} />
                           <ConfirmButton className={actBtn} message={`Set a new password for ${u.name} (${u.email})? Their current password stops working.`}>Set password</ConfirmButton>

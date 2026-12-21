@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: "Contact — AgentLuice",
-  description: "Send an enquiry about AgentLuice Website, WhatsApp, Social Media, Ads or GEO / AI plans for your local business.",
+  description: "Send an enquiry about AgentLuice Website, WhatsApp, Social Media, Ads or Google & AI listing (GEO) plans for your local business.",
   path: "/contact",
 });
 
@@ -17,7 +17,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const [sp, settings] = await Promise.all([searchParams, loadPublicSettings()]);
   // Direct contact from Admin -> Settings; empty values are hidden,
   // never replaced with a placeholder number.
-  const direct: [string, string, string][] = [
+  // B-01: placeholder/demo contact is never shown as a real direct door.
+  const direct: [string, string, string][] = settings.contactIsDemo ? [] : [
     ...(settings.whatsapp ? [["WhatsApp", settings.whatsapp, `https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`] as [string, string, string]] : []),
     ...(settings.phone ? [["Call", settings.phone, `tel:${settings.phone.replace(/[\s()-]/g, "")}`] as [string, string, string]] : []),
     ...(settings.email ? [["Email", settings.email, `mailto:${settings.email}`] as [string, string, string]] : []),
@@ -39,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 "We usually reply within one business day, on the phone or WhatsApp number you share, with the right plan and the full price.",
                 "You approve before anything starts. Nothing is charged without your confirmation.",
               ].map((x, i) => (
-                <li key={x} className="flex items-baseline gap-4 border-t border-line py-4 text-[15px] text-ink-soft">
+                <li key={x} className="flex items-baseline gap-4 border-t border-line py-4 text-body text-ink-soft">
                   <span className="text-sm font-bold text-accent-deep">{String(i + 1).padStart(2, "0")}</span>
                   {x}
                 </li>
@@ -52,14 +53,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   {direct.map(([label, value, href]) => (
                     <li key={label} className="border-t border-line">
                       <a href={href} {...(label === "WhatsApp" ? { target: "_blank", rel: "noreferrer" } : {})}
-                        className="flex min-h-11 items-center justify-between gap-4 py-2 text-[15px] font-medium text-ink hover:text-accent-deep">
+                        className="flex min-h-11 items-center justify-between gap-4 py-2 text-body font-medium text-ink hover:text-accent-deep">
                         <span>{label}</span>
                         <span className="tabular-nums">{value}</span>
                       </a>
                     </li>
                   ))}
                 </ul>
-                {settings.supportHours && (
+                {!settings.contactIsDemo && settings.supportHours && (
                   <p className="mt-2 text-sm text-ink-soft">Support hours: {settings.supportHours}</p>
                 )}
               </div>

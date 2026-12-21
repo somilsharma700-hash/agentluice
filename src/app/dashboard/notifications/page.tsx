@@ -10,9 +10,12 @@ export const dynamic = "force-dynamic";
 // the durable record even when email is not connected yet.
 export default async function Page() {
   const user = await requireUser();
-  const items = await db.notification.findMany({
-    where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 100,
-  });
+  const [items, total] = await Promise.all([
+    db.notification.findMany({
+      where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 100,
+    }),
+    db.notification.count({ where: { userId: user.id } }),
+  ]);
   const unread = items.filter((n) => !n.readAt).length;
   return (
     <div>
@@ -22,8 +25,11 @@ export default async function Page() {
           <h1 className="display-md mt-2">Notifications</h1>
           <p className="mt-2 text-sm text-ink-soft">
             Order, service and approval updates for your account.
-            {unread > 0 ? ` ${unread} unread.` : ""}
+            {unread > 0 ? ` ${unread} unread${total > items.length ? " in the list below" : ""}.` : ""}
           </p>
+          {total > items.length && (
+            <p className="mt-1 text-sm text-ink-soft">Showing latest {items.length} of {total} notifications.</p>
+          )}
         </div>
         {unread > 0 && <MarkAllRead />}
       </div>

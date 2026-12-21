@@ -24,7 +24,7 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 const labelCls = "text-sm font-semibold text-ink";
-const errCls = "mt-1.5 text-sm font-medium text-brick";
+const errCls = "mt-1.5 text-sm font-medium text-danger";
 
 export function ContactForm({ action }: { action: (formData: FormData) => Promise<void> }) {
   const { register, trigger, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) });
@@ -36,7 +36,7 @@ export function ContactForm({ action }: { action: (formData: FormData) => Promis
         <input id="c-name" autoComplete="name" required maxLength={80}
           aria-invalid={errors.name ? true : undefined}
           aria-describedby={errors.name ? "c-name-error" : undefined}
-          className={`${inputCls} mt-2 ${errors.name ? "border-brick" : ""}`} {...register("name")} />
+          className={`${inputCls} mt-2 ${errors.name ? "border-danger" : ""}`} {...register("name")} />
         {errors.name && <p id="c-name-error" className={errCls} role="alert">{errors.name.message}</p>}
       </div>
       <div className="grid gap-6 sm:grid-cols-2">
@@ -45,7 +45,7 @@ export function ContactForm({ action }: { action: (formData: FormData) => Promis
           <input id="c-email" type="email" autoComplete="email" required maxLength={160}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={errors.email ? "c-email-error" : undefined}
-            className={`${inputCls} mt-2 ${errors.email ? "border-brick" : ""}`} {...register("email")} />
+            className={`${inputCls} mt-2 ${errors.email ? "border-danger" : ""}`} {...register("email")} />
           {errors.email && <p id="c-email-error" className={errCls} role="alert">{errors.email.message}</p>}
         </div>
         <div>
@@ -53,7 +53,7 @@ export function ContactForm({ action }: { action: (formData: FormData) => Promis
           <input id="c-phone" type="tel" autoComplete="tel" maxLength={20} placeholder="+91 …"
             aria-invalid={errors.phone ? true : undefined}
             aria-describedby={errors.phone ? "c-phone-error" : undefined}
-            className={`${inputCls} mt-2 ${errors.phone ? "border-brick" : ""}`} {...register("phone")} />
+            className={`${inputCls} mt-2 ${errors.phone ? "border-danger" : ""}`} {...register("phone")} />
           {errors.phone && <p id="c-phone-error" className={errCls} role="alert">{errors.phone.message}</p>}
         </div>
       </div>
@@ -66,7 +66,7 @@ export function ContactForm({ action }: { action: (formData: FormData) => Promis
           <label htmlFor="c-interest" className={labelCls}>I am interested in</label>
           <select id="c-interest" className={`${inputCls} mt-2`} {...register("interest")}>
             <option>Website</option><option>WhatsApp</option><option>Social Media</option>
-            <option>Ads</option><option>GEO / AI</option><option>General</option>
+            <option>Ads</option><option value="GEO / AI">Google & AI listing (GEO)</option><option>General</option>
           </select>
         </div>
       </div>
@@ -80,7 +80,7 @@ export function ContactForm({ action }: { action: (formData: FormData) => Promis
           <input type="checkbox" required
             aria-invalid={errors.consent ? true : undefined}
             aria-describedby={errors.consent ? "c-consent-error" : undefined}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-[#2563eb]" {...register("consent")} />
+            className="mt-0.5 h-4 w-4 shrink-0 accent-accent" {...register("consent")} />
           <span>You may contact me about this enquiry by phone, WhatsApp or email.</span>
         </label>
         {errors.consent && <p id="c-consent-error" className={errCls} role="alert">{errors.consent.message}</p>}

@@ -22,6 +22,22 @@ export function revealField(el: HTMLElement | null) {
   }, panel ? 80 : 0);
 }
 
+// A real door from elsewhere on the page (e.g. the live-view
+// placeholder note) into one editor tab. Panels stay mounted, so this
+// only switches the visible tab and scrolls the editor into view.
+export function OpenEditorTabButton({ tab, label }: { tab: string; label: string }) {
+  return (
+    <button type="button"
+      onClick={() => {
+        window.dispatchEvent(new CustomEvent("builder-tab", { detail: tab }));
+        document.querySelector<HTMLElement>("[data-builder-tablist]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }}
+      className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-accent bg-accent-soft px-4 py-2 text-sm font-semibold text-accent-deep transition-colors hover:bg-accent hover:text-white">
+      {label}
+    </button>
+  );
+}
+
 export function EditorTabs({ siteId, initialTab, panels }: {
   siteId: string;
   // Set only when the server knows where the owner must land (field
@@ -31,7 +47,9 @@ export function EditorTabs({ siteId, initialTab, panels }: {
   panels: { id: string; label: string; node: React.ReactNode }[];
 }) {
   const [active, setActive] = useState(initialTab ?? panels[0]?.id ?? "");
+  const [canScroll, setCanScroll] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const tablistRef = useRef<HTMLDivElement>(null);
   const select = (id: string) => {
     setActive(id);
     try { sessionStorage.setItem(`builder-tab:${siteId}`, id); } catch { /* private mode */ }
@@ -52,13 +70,34 @@ export function EditorTabs({ siteId, initialTab, panels }: {
     // panels/siteId are stable for this mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Tab labels must never truncate: the row stays horizontally
+  // scrollable at every width (flex-1 only shares spare space, labels
+  // keep their full width), a hint appears only when it actually
+  // overflows, and the active tab is scrolled fully into view.
+  useEffect(() => {
+    const el = tablistRef.current;
+    if (!el) return;
+    const measure = () => setCanScroll(el.scrollWidth > el.clientWidth + 1);
+    measure();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    window.addEventListener("resize", measure);
+    return () => { ro?.disconnect(); window.removeEventListener("resize", measure); };
+  }, [panels.map((p) => p.label).join("|")]);
+  useEffect(() => {
+    const el = tablistRef.current;
+    const btn = el?.querySelector<HTMLButtonElement>(`[data-builder-tab="${active}"]`);
+    if (!el || !btn) return;
+    const left = el.scrollLeft + (btn.getBoundingClientRect().left - el.getBoundingClientRect().left) - el.clientWidth / 2 + btn.clientWidth / 2;
+    el.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+  }, [active]);
   return (
-    <div ref={rootRef} className="min-w-0 scroll-mt-40 lg:scroll-mt-[9.5rem]">
-      {/* Sticky only at xl, where the publish bar above is one row tall
-          (top 4.75rem + ~4.4rem); below that it wraps and a fixed offset
-          would slide the tabs underneath it. */}
-      <div role="tablist" aria-label="Website editor sections"
-        className="panel flex gap-1.5 overflow-x-auto p-1.5 xl:sticky xl:top-[9.25rem] xl:z-30"
+    <div ref={rootRef} className="min-w-0 scroll-mt-40 lg:scroll-mt-[9.5rem] xl:scroll-mt-[10rem]">
+      {/* Sticky only at xl, below the sticky publish bar (top 4.75rem +
+          its height); below that the bar wraps and a fixed offset would
+          slide the tabs underneath it. */}
+      <div ref={tablistRef} data-builder-tablist role="tablist" aria-label="Website editor sections"
+        className="panel flex scroll-mt-64 gap-1.5 overflow-x-auto p-1.5 [scrollbar-width:thin] xl:sticky xl:top-[9.5rem] xl:z-30 xl:scroll-mt-[10rem]"
         onKeyDown={(e) => {
           if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
           const i = panels.findIndex((p) => p.id === active);
@@ -73,13 +112,16 @@ export function EditorTabs({ siteId, initialTab, panels }: {
               select(p.id);
               rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
-            className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors ${
+            className={`min-h-11 shrink-0 rounded-full xl:flex-1 px-3.5 py-2 text-note font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-4 sm:text-sm xl:px-2.5 xl:text-note ${
               active === p.id ? "bg-accent text-white" : "text-ink-soft hover:bg-accent-soft hover:text-accent-deep"
             }`}>
             {p.label}
           </button>
         ))}
       </div>
+      {canScroll && (
+        <p className="mt-1.5 text-xs text-ink-soft" aria-hidden>Scroll the tabs sideways to see all sections, including Publish.</p>
+      )}
       {panels.map((p) => (
         <div key={p.id} id={`builder-panel-${p.id}`} role="tabpanel" aria-label={p.label}
           data-builder-panel={p.id} hidden={active !== p.id} className="mt-6 space-y-6">
@@ -276,7 +318,7 @@ export function AutosaveWatcher({ siteId, initialUpdatedAt }: { siteId: string; 
     };
   }, [siteId]);
   return (
-    <p className="text-sm text-ink-soft" role="status" aria-live="polite">
+    <p className={`text-sm ${state === "error" || state === "conflict" || state === "blank" ? "font-medium text-danger" : state === "basics" ? "font-medium text-warn" : "text-ink-soft"}`} role="status" aria-live="polite">
       {state === "saving" && "Autosaving draft…"}
       {state === "saved" && `Draft autosaved${savedInfo}. Version history keeps earlier drafts.`}
       {state === "error" && <>Autosave could not save.{" "}
@@ -344,7 +386,7 @@ export function MediaUpload({ siteId }: { siteId: string }) {
       className="flex flex-wrap items-center gap-3"
     >
       <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required multiple
-        aria-label="Upload images (JPG, PNG or WebP, up to 10 at a time; large phone photos are shrunk automatically)" className="text-sm" />
+        aria-label="Upload images (JPG, PNG or WebP, up to 10 at a time; large phone photos are shrunk automatically)" className="max-w-full text-sm" />
       <button type="submit" disabled={busy}
         className="min-h-11 rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold disabled:opacity-60">
         {busy ? "Uploading…" : "Upload photos"}
@@ -395,7 +437,7 @@ function MediaAction({ id, method, label, busyLabel, doneLabel, body, disabled }
         }}>
         {busy ? busyLabel : failed ? `Retry: ${label}` : label}
       </button>
-      {msg && <span role="status" className={`text-[13px] ${failed ? "text-brick" : "text-accent-deep"}`}>{msg}</span>}
+      {msg && <span role="status" className={`text-note font-medium ${failed ? "text-danger" : "text-success"}`}>{msg}</span>}
     </span>
   );
 }
@@ -442,14 +484,14 @@ export function MediaRename({ id, filename }: { id: string; filename: string }) 
     }}>
       <label className="sr-only" htmlFor={`rename-${id}`}>Photo name</label>
       <input id={`rename-${id}`} value={name} onChange={(e) => setName(e.target.value)}
-        maxLength={80} required className="min-h-11 rounded-lg border border-line-strong px-3 text-sm" />
+        maxLength={80} required className="min-h-11 max-w-full rounded-lg border border-line-strong bg-surface px-3 text-sm outline-none focus:border-accent" />
       <button type="submit" disabled={busy}
         className="min-h-11 font-semibold text-accent-deep underline underline-offset-4 disabled:opacity-60">
         {busy ? "Saving…" : "Save name"}
       </button>
       <button type="button" onClick={() => setOpen(false)}
         className="min-h-11 font-semibold text-ink-soft underline underline-offset-4">Cancel</button>
-      {msg && <span role="status" className="text-[13px] text-brick">{msg}</span>}
+      {msg && <span role="status" className="text-note text-danger">{msg}</span>}
     </form>
   );
 }
@@ -476,7 +518,7 @@ export function ClickToEdit({ children }: { children: React.ReactNode }) {
   return (
     <div>
       <p className="mb-2 text-sm text-ink-soft" role="status" aria-live="polite">
-        {selected ? `Editing: ${selected}` : "Tip: click or tab to any section in the live view to edit it."}
+        {selected ? `Editing: ${selected}` : "Tip: click or tab to any section in the draft preview to edit it."}
       </p>
       <div ref={rootRef} onClick={(e) => {
         const el = (e.target as HTMLElement).closest<HTMLElement>("[data-edit-section]");
@@ -524,7 +566,7 @@ export function SeoScore() {
   return (
     <section aria-label="SEO readiness" className="panel mt-4 p-5">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-semibold tracking-tight">Google readiness score</h2>
+        <h2 className="text-body font-semibold tracking-tight">Google readiness score</h2>
         <p className="text-sm font-semibold text-accent-deep tabular-nums">{pct}/100</p>
       </div>
       <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-paper-deep" role="progressbar"
@@ -534,12 +576,12 @@ export function SeoScore() {
       <ul className="mt-3 space-y-2">
         {checks.map((c) => (
           <li key={c.label} className="flex items-start gap-2.5 text-sm">
-            <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${c.ok ? "bg-accent-soft text-accent-deep" : "border border-line-strong text-ink-faint"}`}>
+            <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-micro font-bold ${c.ok ? "bg-accent-soft text-accent-deep" : "border border-line-strong text-ink-faint"}`}>
               {c.ok ? "✓" : "!"}
             </span>
             <span>
               <span className={c.ok ? "font-medium" : "font-semibold"}>{c.label}</span>
-              {!c.ok && <span className="block text-[13px] text-ink-soft">{c.tip}</span>}
+              {!c.ok && <span className="block text-note text-ink-soft">{c.tip}</span>}
             </span>
           </li>
         ))}

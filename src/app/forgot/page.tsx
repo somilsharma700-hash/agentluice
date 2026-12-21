@@ -5,7 +5,7 @@ import { emailConfigured } from "@/lib/integrations";
 import { Notice, buttonVariants } from "@/components/ui";
 import { SubmitButton } from "@/components/client-bits";
 export const metadata = { title: "Forgot password — AgentLuice", robots: { index: false, follow: false } };
-const pillCls = "w-full rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-base text-ink shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-ink-faint";
+const pillCls = "w-full rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-base text-ink shadow-field transition placeholder:text-ink-faint";
 
 export default async function Forgot({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
@@ -19,8 +19,8 @@ export default async function Forgot({ searchParams }: { searchParams: Promise<R
   return (
     <div className="mx-auto grid max-w-4xl gap-5 py-5 lg:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
       <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-6 lg:flex lg:flex-col">
-        <p className="font-display text-[22px] font-semibold tracking-tight">
-          Agent<span className="text-mint">Luice</span>
+        <p className="font-display text-2xl font-semibold tracking-tight">
+          Agent<span className="text-accent-border">Luice</span>
         </p>
         <div className="mt-auto">
           <p className="display-md max-w-sm text-paper-band">
@@ -33,12 +33,12 @@ export default async function Forgot({ searchParams }: { searchParams: Promise<R
               "Orders, invoices and support in one place",
             ].map((x) => (
               <li key={x} className="flex items-center gap-2.5 text-paper-soft">
-                <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-mint" />{x}
+                <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-accent-border" />{x}
               </li>
             ))}
           </ul>
         </div>
-        <p className="mt-6 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
+        <p className="mt-6 font-mono text-micro tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
         <p className="eyebrow">Password</p>
@@ -68,7 +68,7 @@ export default async function Forgot({ searchParams }: { searchParams: Promise<R
         <section className="panel mt-4">
           <form action={forgotAction} className="space-y-3.5 p-5">
             <div>
-              <label htmlFor="forgot-email" className="block text-[13px] font-semibold">Email</label>
+              <label htmlFor="forgot-email" className="block text-note font-semibold">Email</label>
               <input id="forgot-email" name="email" type="email" required autoComplete="email" className={`${pillCls} mt-1.5`} placeholder="you@example.com" />
             </div>
             <SubmitButton className="w-full py-2.5" pendingLabel="Sending…">Send reset link</SubmitButton>
@@ -79,7 +79,7 @@ export default async function Forgot({ searchParams }: { searchParams: Promise<R
           <section className="panel p-5">
             <form action={forgotAction} className="space-y-4">
               <div>
-                <label htmlFor="forgot-email" className="block text-[13px] font-semibold">Your account email</label>
+                <label htmlFor="forgot-email" className="block text-note font-semibold">Your account email</label>
                 <input id="forgot-email" name="email" type="email" required autoComplete="email" className={`${pillCls} mt-1.5`} placeholder="you@example.com" />
               </div>
               <SubmitButton className="w-full py-2.5" pendingLabel="Sending…">Request help regaining access</SubmitButton>

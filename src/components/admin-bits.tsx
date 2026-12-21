@@ -8,8 +8,9 @@ import {
   useTable, tableFeatures, rowSortingFeature, columnVisibilityFeature, createSortedRowModel, flexRender,
   type ColumnDef, type SortingState,
 } from "@tanstack/react-table";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { ArrowUpDown } from "lucide-react";
+import { TOKEN } from "@/components/tokens";
 
 export type ClientRow = { id?: string; name: string; email: string; services: string; orders: number; sites: number; joined: string };
 export function ClientsTable({ rows }: { rows: ClientRow[] }) {
@@ -27,8 +28,8 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
       <table className="crm-cards w-full text-left text-sm">
         <thead>{table.getHeaderGroups().map((hg) => (
           <tr key={hg.id}>{hg.headers.map((h) => (
-            <th key={h.id} scope="col" className="border-b border-line-strong py-2.5 pr-4 text-[11px] font-semibold tracking-[0.08em] text-ink-faint uppercase">
-              <button type="button" onClick={h.column.getToggleSortingHandler()} className="inline-flex min-h-11 items-center gap-1 hover:text-ink">
+            <th key={h.id} scope="col" aria-sort={h.column.getIsSorted() === "asc" ? "ascending" : h.column.getIsSorted() === "desc" ? "descending" : undefined} className="border-b border-line-strong py-2.5 pr-4 text-micro font-semibold tracking-[0.08em] text-ink-faint uppercase">
+              <button type="button" onClick={h.column.getToggleSortingHandler()} aria-label={`Sort by ${typeof h.column.columnDef.header === "string" ? h.column.columnDef.header : h.column.id}`} className="inline-flex min-h-11 items-center gap-1 hover:text-ink">
                 {flexRender(h.column.columnDef.header, h.getContext())}<ArrowUpDown size={11} aria-hidden />
               </button>
             </th>))}
@@ -47,8 +48,10 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
 }
 
 export function AdminCharts({ plans, events }: { plans: { name: string; value: number }[]; events: { name: string; value: number }[] }) {
-  // One series = one colour (teal). Brass marks only the highest bar, and
-  // the legend below the chart says so — colour carries meaning, not variety.
+  // §I chart rules: series = accent-border, highest bar = accent,
+  // axis = ink-faint, horizontal grid = line. Legend below says so —
+  // colour carries meaning, not variety. TOKEN constants because
+  // recharts fill attributes cannot read CSS variables.
   const chart = (label: string, data: { name: string; value: number }[], empty: string) => {
     const max = Math.max(...data.map((d) => d.value), 0);
     const maxIdx = data.findIndex((d) => d.value === max && max > 0);
@@ -58,11 +61,12 @@ export function AdminCharts({ plans, events }: { plans: { name: string; value: n
       <figure role="img" aria-label={summary} className="m-0">
       <ResponsiveContainer width="100%" height={220}>
         <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#5d6f63" }} axisLine={{ stroke: "#e6e1d0" }} tickLine={false} />
-          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#5d6f63" }} axisLine={false} tickLine={false} />
-          <Tooltip cursor={{ fill: "rgba(11,107,67,.07)" }} contentStyle={{ borderRadius: 10, border: "1px solid #e6e1d0", fontSize: 13 }} />
+          <CartesianGrid vertical={false} stroke={TOKEN.line} />
+          <XAxis dataKey="name" tick={{ fontSize: 11, fill: TOKEN.inkFaint }} axisLine={{ stroke: TOKEN.line }} tickLine={false} />
+          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: TOKEN.inkFaint }} axisLine={false} tickLine={false} />
+          <Tooltip cursor={{ fill: TOKEN.accentSoft }} contentStyle={{ borderRadius: 12, border: `1px solid ${TOKEN.line}`, background: TOKEN.surface, color: TOKEN.ink, fontSize: 13 }} />
           <Bar dataKey="value" name="Count" radius={[6, 6, 0, 0]} maxBarSize={44}>
-            {data.map((d, i) => <Cell key={i} fill={i === maxIdx ? "#1d4ed8" : "#60a5fa"} />)}
+            {data.map((d, i) => <Cell key={i} fill={i === maxIdx ? TOKEN.accent : TOKEN.accentBorder} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -76,20 +80,20 @@ export function AdminCharts({ plans, events }: { plans: { name: string; value: n
   const legend = (
     <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-accent" /> Count
+        <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-accent-border" /> Count
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-brass" /> Highest value
+        <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-accent" /> Highest value
       </span>
     </p>
   );
   return (
     <Tabs.Root defaultValue="plans" className="panel mt-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold tracking-tight">Activity</h2>
+        <h2 className="text-body font-semibold tracking-tight">Activity</h2>
         <Tabs.List aria-label="Chart" className="inline-flex rounded-full border border-line-strong bg-surface-2 p-1">
           {[["plans", "Active plans"], ["events", "Events (30 days)"]].map(([v, l]) => (
-            <Tabs.Tab key={v} value={v} className="inline-flex min-h-11 items-center rounded-full px-4 py-1.5 text-[13px] font-semibold text-ink-soft data-[active]:bg-ink data-[active]:text-paper">{l}</Tabs.Tab>
+            <Tabs.Tab key={v} value={v} className="inline-flex min-h-11 items-center rounded-full px-4 py-1.5 text-note font-semibold text-ink-soft data-[active]:bg-ink data-[active]:text-paper">{l}</Tabs.Tab>
           ))}
         </Tabs.List>
       </div>

@@ -6,8 +6,8 @@ import { inputCls } from "@/components/ui";
 export function StepUpField({ id }: { id: string }) {
   return (
     <details className="inline-block">
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[13px] font-medium whitespace-nowrap text-accent-deep" title="Confirm it is you: enter your password">
-        Confirm it&apos;s you
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-note font-medium whitespace-nowrap text-accent-deep" title="Confirm it is you: enter your password">
+        Confirm with password
       </summary>
       <span className="mt-1.5 flex min-w-44 items-center gap-1.5 sm:max-w-56">
         <label htmlFor={id} className="sr-only">Confirm it is you: enter your password</label>
@@ -15,7 +15,7 @@ export function StepUpField({ id }: { id: string }) {
           id={id} name="stepUp" type="password" autoComplete="current-password"
           placeholder="Your password"
           title={`Password confirmation for this sensitive action. Lasts ${STEP_UP_MINUTES} minutes.`}
-          className={`${inputCls} min-w-0 px-3 py-1.5 text-[13px]`}
+          className={`${inputCls} min-w-0 px-3 py-1.5 text-note`}
         />
       </span>
     </details>

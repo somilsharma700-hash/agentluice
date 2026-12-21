@@ -43,7 +43,7 @@ export function FaqAccordion({ faqs }: { faqs: [string, string][] }) {
           {/* h2: questions sit directly under the page h1 (axe heading-order). */}
           <Accordion.Header render={<h2 />}>
             <Accordion.Trigger className="flex min-h-11 w-full items-baseline gap-4 py-5 text-left">
-              <span className="font-mono text-xs font-semibold tracking-[0.2em] text-brass">{String(i + 1).padStart(2, "0")}</span>
+              <span className="font-mono text-xs font-semibold tracking-[0.2em] text-accent">{String(i + 1).padStart(2, "0")}</span>
               <span className="flex-1 font-display text-xl font-semibold tracking-tight sm:text-2xl">{q}</span>
               <Plus size={19} aria-hidden className="shrink-0 translate-y-0.5 text-accent transition-transform duration-300 group-data-[panel-open]:rotate-45" />
             </Accordion.Trigger>

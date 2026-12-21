@@ -40,7 +40,7 @@ export default function Page() {
       <div className="mt-12 grid gap-4">
         {rows.map(([t, b], i) => (
           <section key={t} className="pub-card pub-card-hover grid gap-3 p-6 sm:grid-cols-12 sm:gap-6 sm:p-7">
-            <span className="font-mono text-xs font-semibold tracking-[0.2em] text-brass sm:col-span-1 sm:pt-1.5">
+            <span className="font-mono text-xs font-semibold tracking-[0.2em] text-accent sm:col-span-1 sm:pt-1.5">
               {String(i + 1).padStart(2, "0")}
             </span>
             <h2 className="font-display text-2xl font-semibold tracking-tight sm:col-span-4">{t}</h2>
@@ -54,9 +54,9 @@ export default function Page() {
       </div>
 
       {/* Closing band */}
-      <section className="band-ink mt-10 rounded-3xl px-6 py-10 sm:px-10 lg:flex lg:items-center lg:justify-between lg:gap-10 lg:px-14 lg:py-12">
+      <section className="band-ink mt-10 rounded-2xl px-6 py-10 sm:px-10 lg:flex lg:items-center lg:justify-between lg:gap-10 lg:px-14 lg:py-12">
         <h2 className="display-md max-w-xl">Questions about any of this? Ask before you choose a plan.</h2>
-        <Link href="/contact" className="mt-6 inline-flex shrink-0 items-center gap-2 rounded-md bg-paper px-6 py-3 text-base font-semibold text-ink transition-colors hover:bg-brass-soft lg:mt-0">
+        <Link href="/contact" className="mt-6 inline-flex shrink-0 items-center gap-2 rounded-lg bg-paper px-6 py-3 text-base font-semibold text-ink transition-colors hover:bg-accent-soft lg:mt-0">
           Talk to us <ArrowRight size={16} aria-hidden />
         </Link>
       </section>

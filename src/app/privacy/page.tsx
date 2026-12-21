@@ -49,7 +49,7 @@ export default function Page() {
         <div className="lg:col-span-8">
           {rows.map(([t, b], i) => (
             <section key={t} id={`privacy-${i + 1}`} className="scroll-mt-28 border-t border-line py-8 first:border-line-strong">
-              <p className="font-mono text-xs font-semibold tracking-[0.2em] text-brass">{String(i + 1).padStart(2, "0")}</p>
+              <p className="font-mono text-xs font-semibold tracking-[0.2em] text-accent">{String(i + 1).padStart(2, "0")}</p>
               <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">{t}</h2>
               <p className="mt-3 max-w-2xl leading-relaxed text-ink-soft">{b}</p>
             </section>

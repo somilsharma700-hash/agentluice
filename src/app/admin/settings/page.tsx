@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { can, STAFF_ROLES, permissionsFor } from "@/lib/rbac";
@@ -17,9 +18,27 @@ import { ConfirmButton } from "@/components/admin-confirm";
 import { fmtIstDate, fmtIstDateTime } from "@/lib/report-period";
 export const dynamic = "force-dynamic";
 
-const sel = "min-h-10 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
-const h2 = "flex flex-wrap items-baseline gap-2 border-b border-line pb-2 text-[15px] font-semibold tracking-tight";
+const sel = "min-h-10 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-note font-medium";
+const h2 = "flex flex-wrap items-baseline gap-2 border-b border-line pb-2 text-body font-semibold tracking-tight";
 const ASSIGNABLE = ["MANAGER", "DELIVERY", "SUPPORT", "SALES", "FINANCE"];
+// Plain module names for the Your-access list (never raw permission keys).
+const MODULE_LABEL: Record<string, string> = {
+  leads: "Leads", clients: "Clients", orders: "Orders", invoices: "Invoices",
+  refunds: "Refunds", catalog: "Catalogue", delivery: "Delivery", support: "Support",
+  domains: "Domains", aiCost: "AI cost", audit: "Audit log", settings: "Settings",
+  team: "Team & roles", export: "Export", analytics: "Analytics",
+};
+const ACTION_LABEL: Record<string, string> = {
+  view: "view", create: "add", edit: "change", delete: "delete", approve: "approve",
+};
+function plainAccess(role: string): [string, string][] {
+  const byModule = new Map<string, string[]>();
+  for (const perm of permissionsFor(role)) {
+    const [mod, act] = perm.split(":");
+    byModule.set(mod, [...(byModule.get(mod) ?? []), ACTION_LABEL[act] ?? act]);
+  }
+  return [...byModule.entries()].map(([mod, acts]) => [MODULE_LABEL[mod] ?? mod, acts.join(", ")]);
+}
 
 /* Settings shows only real, backed controls: team roles (RBAC), business
    and contact details, and connection status read from the server
@@ -62,7 +81,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         <Eyebrow>Admin · Settings</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Settings</h1>
-          <p className="min-w-0 truncate text-[13px] text-ink-soft">Signed in as {admin.name} ({role})</p>
+          <p className="min-w-0 truncate text-note text-ink-soft">Signed in as {admin.name} ({role})</p>
         </div>
       </div>
       {sp.error && <div className="mt-3"><Notice tone="err">{sp.error}</Notice></div>}
@@ -73,9 +92,10 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           ...(canSettings && biz ? [["#business", "Business & tax"]] : []),
           ...(canSettings ? [["#connections", "Connections"]] : []),
           ["#access", "Your access"],
+          ["#account", "Your account"],
         ] as [string, string][]).map(([href, text]) => (
           <a key={href} href={href}
-            className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-3 py-1 text-[13px] font-medium text-ink-soft hover:border-accent hover:text-accent-deep">
+            className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-3 py-1 text-note font-medium text-ink-soft hover:border-accent hover:text-accent-deep">
             {text}
           </a>
         ))}
@@ -93,7 +113,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                 <li key={u.id} className="py-2">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-medium">{u.id===admin.id ? `${u.name} (you)` : u.role==="ADMIN" ? "System admin" : u.name}</span>
-                    <Badge tone={["OWNER", "ADMIN"].includes(u.role) ? "ink" : "neutral"}>{u.role}</Badge>
+                    <Badge tone="neutral">{u.role}</Badge>
                     <span className="text-xs text-ink-soft">
                       {["OWNER", "ADMIN"].includes(u.role) ? "Full access" : `${modules} modules`}
                     </span>
@@ -111,7 +131,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                     : "No login recorded (signing out clears it)"}</p>
                   {!locked && (can(role, "team:edit") ? (
                     <details className="mt-1">
-                      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center text-[13px] font-medium text-accent-deep">Manage</summary>
+                      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center text-note font-medium text-accent-deep">Manage</summary>
                     <div className="flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
                       <form action={adminSetRoleAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                         <input type="hidden" name="id" value={u.id} />
@@ -144,11 +164,11 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
               <form action={adminCreateStaffAction} className="flex flex-wrap items-end gap-2 pb-2">
                 <div className="w-full sm:w-44">
                   <MetaLabel as="label" htmlFor="staff-name" className="block text-ink-soft">Name</MetaLabel>
-                  <input id="staff-name" name="name" required className={`${inputCls} mt-1 min-h-10 px-2.5 py-1 text-[13px]`} />
+                  <input id="staff-name" name="name" required className={`${inputCls} mt-1 min-h-10 px-2.5 py-1 text-note`} />
                 </div>
                 <div className="w-full sm:w-56">
                   <MetaLabel as="label" htmlFor="staff-email" className="block text-ink-soft">Email</MetaLabel>
-                  <input id="staff-email" name="email" type="email" required className={`${inputCls} mt-1 min-h-10 px-2.5 py-1 text-[13px]`} />
+                  <input id="staff-email" name="email" type="email" required className={`${inputCls} mt-1 min-h-10 px-2.5 py-1 text-note`} />
                 </div>
                 <div>
                   <MetaLabel as="label" htmlFor="staff-role" className="block text-ink-soft">Role</MetaLabel>
@@ -159,7 +179,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                 <div className="w-full sm:w-52">
                   <MetaLabel as="label" htmlFor="staff-password" className="block text-ink-soft">Temporary password</MetaLabel>
                   <input id="staff-password" name="password" type="password" required minLength={10} autoComplete="new-password"
-                    className={`${inputCls} mt-1 min-h-10 px-2.5 py-1 text-[13px]`} />
+                    className={`${inputCls} mt-1 min-h-10 px-2.5 py-1 text-note`} />
                 </div>
                 <StepUpField id="stepup-create-staff" />
                 <button className={`${btnGhost} shrink-0 whitespace-nowrap`}>Add member</button>
@@ -174,7 +194,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
 
       {canSettings && biz && (
         <details className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28" id="business">
-          <summary className="flex min-h-10 cursor-pointer flex-wrap items-center text-[15px] font-semibold tracking-tight">
+          <summary className="flex min-h-10 cursor-pointer flex-wrap items-center text-body font-semibold tracking-tight">
             Business, tax &amp; contact
             <span className="ml-2 text-xs font-normal text-ink-soft">invoice identity, GST, public contact — tap to open</span>
           </summary>
@@ -213,7 +233,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                         <MetaLabel as="label" htmlFor={`biz-${key}`} className="block text-ink-soft">{labelText}</MetaLabel>
                         <input id={`biz-${key}`} name={key} type={type}
                           defaultValue={biz[key as keyof typeof biz]}
-                          className={`${inputCls} mt-1 min-h-10 px-2.5 py-1 text-[13px]`} />
+                          className={`${inputCls} mt-1 min-h-10 px-2.5 py-1 text-note`} />
                       </div>
                     ))}
                     {group.startsWith("Tax") && (
@@ -247,20 +267,20 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
 
       {canSettings && (
       <details className="panel min-w-0 scroll-mt-40 overflow-hidden lg:scroll-mt-28" id="connections">
-        <summary className="flex min-h-10 cursor-pointer flex-wrap items-center px-3 py-2 text-[15px] font-semibold tracking-tight">
+        <summary className="flex min-h-10 cursor-pointer flex-wrap items-center px-3 py-2 text-body font-semibold tracking-tight">
           Connections &amp; database
           <span className="ml-2 text-xs font-normal text-ink-soft">{connections.filter(([, on]) => on).length} of {connections.length} connected — tap to open</span>
         </summary>
         <ul className="divide-y divide-line px-3">
           {connections.map(([name, on, noteText]) => (
-            <li key={name} className="flex items-start gap-2.5 py-2.5 text-[13px]">
+            <li key={name} className="flex items-start gap-2.5 py-2.5 text-note">
               <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${on ? "bg-accent" : "bg-line-strong"}`} />
               <span className="flex-1"><strong className="font-semibold">{name}.</strong>{" "}
                 <span className="text-ink-soft">{on ? "Live." : noteText}</span></span>
               <Badge tone={on ? "active" : "pending"}>{on ? "Connected" : "Not connected"}</Badge>
             </li>
           ))}
-          <li className="flex items-start gap-2.5 py-2.5 text-[13px]">
+          <li className="flex items-start gap-2.5 py-2.5 text-note">
             <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
             <span className="flex-1"><strong className="font-semibold">Database.</strong>{" "}
               <span className="text-ink-soft">{dbMode}. Keys and database are changed in hosting settings, not here.</span></span>
@@ -268,22 +288,40 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         </ul>
       </details>)}
       <details className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28" id="access">
-        <summary className="flex min-h-10 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold tracking-tight">
+        <summary className="flex min-h-10 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-body font-semibold tracking-tight">
           Your access
-          <Badge tone={["OWNER", "ADMIN"].includes(role) ? "ink" : "neutral"}>
+          <Badge tone="neutral">
             {["OWNER", "ADMIN"].includes(role) ? `${role} · Full access` : role}
           </Badge>
           <span className="text-xs font-normal text-ink-soft tabular-nums">
-            {permissionsFor(role).length} permissions · tap to see details
+            {plainAccess(role).length} modules · tap to see details
           </span>
         </summary>
-        <p className="mt-2 text-[13px] text-ink-soft">
-          Modules: {[...new Set(permissionsFor(role).map((x) => x.split(":")[0].replace("aiCost", "AI cost")))].join(", ") || "none"}.
-        </p>
-        <p className="mt-2 font-mono text-[11px] leading-relaxed break-words text-ink-faint">
-          {permissionsFor(role).join(" · ") || "No staff modules for this role."}
-        </p>
+        {plainAccess(role).length ? (
+          <ul className="mt-2 divide-y divide-line text-note">
+            {plainAccess(role).map(([mod, acts]) => (
+              <li key={mod} className="flex flex-wrap items-baseline gap-x-2 py-1.5">
+                <span className="font-medium">{mod}</span>
+                <span className="text-ink-soft">can {acts}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-2 text-note text-ink-soft">No staff modules for this role.</p>}
       </details>
+      <section id="account" className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28">
+        <h2 className={h2}>Your account</h2>
+        <p className="mt-2 text-note text-ink-soft">
+          Signed in as {admin.name} ({admin.email}) · {role}.
+        </p>
+        <p className="mt-2 text-note text-ink-soft">
+          Change your own password on your account password page — your current
+          password is required, and other signed-in sessions are signed out.
+        </p>
+        <Link href="/dashboard/settings?tab=password"
+          className="mt-2 inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-3 py-1 text-note font-semibold hover:border-accent hover:text-accent-deep">
+          Change your password
+        </Link>
+      </section>
       </div>
     </div>
   );

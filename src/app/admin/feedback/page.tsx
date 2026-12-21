@@ -1,3 +1,3 @@
-import { notFound } from "next/navigation";
-// Retired route. Kept as a 404 stub because snapshot pushes cannot delete remote files.
-export default function Page() { notFound(); }
+import { redirect } from "next/navigation";
+// Retired route (C-23): no separate feedback inbox — client messages live in Support.
+export default function Page() { redirect("/admin/support"); }

@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const user = await requireUser();
   const rangeParam = new URL(req.url).searchParams.get("range");
   const range: ReportRange =
-    rangeParam === "weekly" ? "weekly" : rangeParam === "monthly" ? "monthly" : "daily";
+    rangeParam === "daily" ? "daily" : rangeParam === "weekly" ? "weekly" : "monthly";
   const r = await getClientReport(user.id, range);
 
   const rows: string[][] = [["Type", "Date (IST)", "Name / item", "Detail", "Status", "Amount (INR)"]];

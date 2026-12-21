@@ -213,7 +213,7 @@ export const monthlyEquivalent = (yearlyPaise: number) =>
 export const SERVICE_SIDEBAR = [
   { slug: "website", label: "Website Builder" },
   { slug: "whatsapp", label: "WhatsApp" },
-  { slug: "geo", label: "GEO / AI" },
+  { slug: "geo", label: "Google & AI (GEO)" },
   { slug: "ads", label: "Ads" },
   { slug: "social", label: "Social Media" },
 ];

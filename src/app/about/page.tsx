@@ -36,7 +36,7 @@ export default function Page() {
       <div className="mt-12 grid gap-4">
         {rows.map(([t, b], i) => (
           <section key={t} className="pub-card pub-card-hover grid gap-3 p-6 sm:grid-cols-12 sm:gap-6 sm:p-7">
-            <span className="font-mono text-xs font-semibold tracking-[0.2em] text-brass sm:col-span-1 sm:pt-1.5">
+            <span className="font-mono text-xs font-semibold tracking-[0.2em] text-accent sm:col-span-1 sm:pt-1.5">
               {String(i + 1).padStart(2, "0")}
             </span>
             <h2 className="font-display text-2xl font-semibold tracking-tight sm:col-span-4">{t}</h2>
@@ -46,13 +46,13 @@ export default function Page() {
       </div>
 
       <div className="mt-10 flex flex-wrap gap-3">
-        <Link href="/site/demo" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-ink px-6 py-3 font-semibold text-paper">
+        <Link href="/site/demo" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink px-6 py-3 font-semibold text-paper">
           See the demo website <ArrowRight size={16} aria-hidden />
         </Link>
-        <Link href="/plans" className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line-strong px-6 py-3 font-semibold">
+        <Link href="/plans" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line-strong px-6 py-3 font-semibold">
           See plans and prices
         </Link>
-        <Link href="/contact" className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line-strong px-6 py-3 font-semibold">
+        <Link href="/contact" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line-strong px-6 py-3 font-semibold">
           Talk to us
         </Link>
       </div>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, Plus, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui-primitives";
-import { choosePlanLabel, planCtaHref, useSignedIn } from "@/components/plan-cta";
+import { choosePlanLabel, displayPlanName, planCtaHref, useSignedIn } from "@/components/plan-cta";
 
 // Exact paise (mirrors lib/catalog rupees): never round away paise.
 const rupees = (paise: number) =>
@@ -49,12 +49,15 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
   // (?queue=slug,slug) and each gets its own checkout + invoice.
   const [selected, setSelected] = useState<string[]>([]); // nothing pre-selected: visitor chooses
   const [goal, setGoal] = useState("");
+  // Short labels + wrap (X-11): all five goals visible on a 390px
+  // phone in two chip rows, no sideways scroll and no mid-word clip.
+  // Order packs row 1 (website/social/enquiries) then the two combos.
   const GOALS: [string, string[]][] = [
     ["Get a website", ["website"]],
-    ["Website + WhatsApp bookings", ["website", "whatsapp"]],
-    ["Regular social posts", ["social"]],
-    ["More local enquiries", ["website", "ads"]],
-    ["Be found correctly by search & AI", ["website", "geo"]],
+    ["Social posts", ["social"]],
+    ["More enquiries", ["website", "ads"]],
+    ["Website + WhatsApp", ["website", "whatsapp"]],
+    ["Found on Google & AI", ["website", "geo"]],
   ];
   const toggle = (slug: string) =>
     setSelected((cur) => (cur.includes(slug) ? cur.filter((x) => x !== slug) : [...cur, slug]));
@@ -67,98 +70,106 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
     url.searchParams.set("billing", y ? "YEARLY" : "MONTHLY");
     window.history.replaceState(null, "", url);
   };
+  const fromPaise = plans.length ? Math.min(...plans.map((p) => (yearly ? p.yearlyPaise : p.monthlyPaise))) : 0;
   return (
     <>
-      <div className="mt-6 flex justify-start lg:justify-end"><div className="pub-toggle inline-flex rounded-full border border-line-strong bg-surface p-1" role="group" aria-label="Billing period">
+      {/* Single starting-price anchor beside the toggle, so a price is
+          visible in the first phone viewport. Derived from the cheapest
+          plan — not a second price block; each plan's one price + buy
+          stays in its row below. */}
+      <div className="mt-2.5 flex flex-nowrap items-center justify-between gap-x-3 gap-y-2 sm:mt-6 sm:flex-wrap sm:justify-normal sm:gap-x-4 lg:justify-end">
+        {fromPaise > 0 && (
+          <p className="text-sm font-semibold whitespace-nowrap text-ink sm:text-body lg:mr-auto">
+            Plans from <span className="text-accent-deep tabular-nums">{rupees(fromPaise)}</span>
+            <span className="font-medium text-ink-soft"> / {yearly ? "year" : "month"}</span>
+          </p>
+        )}
+        <div className="pub-toggle inline-flex rounded-full border border-line-strong bg-surface p-1" role="group" aria-label="Billing period">
         <button type="button" aria-pressed={!yearly} onClick={() => choose(false)}
-          className={`min-h-11 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${!yearly ? "bg-accent text-white" : "text-ink-soft hover:text-ink"}`}>Monthly</button>
+          className={`min-h-11 rounded-full px-3.5 py-2 text-note font-semibold transition-colors sm:px-5 sm:text-sm ${!yearly ? "bg-accent text-white" : "text-ink-soft hover:text-ink"}`}>Monthly</button>
         <button type="button" aria-pressed={yearly} onClick={() => choose(true)}
-          className={`min-h-11 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${yearly ? "bg-accent text-white" : "text-ink-soft hover:text-ink"}`}>Yearly</button>
+          className={`min-h-11 rounded-full px-3.5 py-2 text-note font-semibold transition-colors sm:px-5 sm:text-sm ${yearly ? "bg-accent text-white" : "text-ink-soft hover:text-ink"}`}>Yearly</button>
       </div></div>
 
-      {/* Price summary cards sit under the toggle and follow it, so
-          the first prices a visitor reads match the billing period. */}
-      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="All services and monthly prices">
+      {/* Jump chips only — no prices here. Each plan's one price block
+          is in its row below (price repetition cut, M3). */}
+      <ul className="mt-3 hidden gap-1.5 overflow-x-auto pb-1 sm:mt-4 sm:flex sm:flex-wrap sm:overflow-visible sm:pb-0" aria-label="Jump to a service">
         {plans.map((p) => (
           <li key={p.id}>
-            <Link href={`#plan-${p.slug}`} className="pub-card pub-card-hover block h-full min-h-11 px-4 py-4">
-              <span className="block text-sm font-semibold">{p.name}</span>
-              <span className="mt-0.5 block text-lg leading-tight font-bold tracking-tight text-accent-deep tabular-nums">
-                {rupees(yearly ? p.yearlyPaise : p.monthlyPaise)}
-                <span className="text-[13px] font-medium text-ink-soft"> /{yearly ? "year" : "month"}</span>
-              </span>
-              <span className="block text-[13px] text-ink-soft tabular-nums">
-                {yearly ? `≈ ${monthlyEquivalent(p.yearlyPaise)} /month billed yearly` : `or ${rupees(p.yearlyPaise)} /year`}
-              </span>
+            <Link href={`#plan-${p.slug}`} className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink-soft hover:border-accent hover:text-accent-deep">
+              {displayPlanName(p.name)}
             </Link>
           </li>
         ))}
       </ul>
 
       {/* ---------- Plan builder rows ---------- */}
-      <div className="mt-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 sm:mt-8">
         <h2 className="display-md">Choose your services</h2>
-        <p className="text-sm text-ink-soft">Add the services you want — the total updates as you go, and checkout takes you through them one by one.</p>
+        <p className="hidden text-sm text-ink-soft sm:block">Buy one service with its button, or add several below and check out one by one — the price is the same either way.</p>
       </div>
-      <div className="pub-card mt-5 p-4 sm:p-5">
-        <p className="text-sm font-semibold">Start from your goal</p>
-        <p className="mt-1 text-[13px] text-ink-soft">Pick one — we select the matching services below. You can add or remove any of them.</p>
-        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Choose your goal">
+      <div className="pub-card mt-2.5 p-3 sm:mt-5 sm:p-5">
+        <p className="text-sm font-semibold">Start from your goal <span className="hidden font-normal text-ink-soft sm:inline">— we select the matching services; change any of them.</span></p>
+        {/* Wrapped rows, every goal visible — nothing hidden behind a
+            scroll, so no chevron/fade hint is needed (X-11). Two rows
+            at 390px; the compact card padding above keeps the first
+            plan's price + buy button in the first viewport. */}
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Choose your goal">
           {GOALS.map(([label, slugs]) => (
             <button key={label} type="button" aria-pressed={goal === label}
               onClick={() => { setGoal(label); setSelected(slugs.filter((x) => plans.some((p) => p.slug === x))); }}
-              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-semibold ${goal === label ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-2 text-note font-semibold sm:px-3.5 ${goal === label ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
               {label}
             </button>
           ))}
         </div>
       </div>
-      <div className="mt-6">
+      <div className="mt-4 sm:mt-6">
         {plans.map((p, i) => {
           const recommended = p.slug === "website";
           return (
             <article key={p.id} id={`plan-${p.slug}`} className={`scroll-mt-24 ${recommended
-              ? "pub-band relative my-4 grid gap-6 px-5 py-9 sm:px-7 md:grid-cols-12 md:gap-6 lg:gap-8"
-              : "pub-card pub-card-hover my-4 grid gap-6 px-5 py-9 sm:px-7 md:grid-cols-12 md:gap-6 lg:gap-8"}`}>
-              <div className="md:col-span-4">
+              ? "pub-band relative my-3 grid gap-3 px-4 py-4 sm:my-4 sm:gap-4 sm:px-7 sm:py-9 md:grid-cols-12 md:gap-6 lg:gap-8"
+              : "pub-card pub-card-hover my-3 grid gap-3 px-4 py-4 sm:my-4 sm:gap-4 sm:px-7 sm:py-9 md:grid-cols-12 md:gap-6 lg:gap-8"}`}>
+              <div className="max-md:order-1 md:col-span-4">
                 <p className="flex flex-wrap items-center gap-3">
-                  <span className="numeral text-5xl text-brass">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="numeral text-2xl text-accent sm:text-5xl">{String(i + 1).padStart(2, "0")}</span>
                   {recommended && <span className="stamp text-accent-deep">Recommended start</span>}
                 </p>
-                <h2 className="display-md mt-3">{p.name}</h2>
-                <p className="mt-2 font-medium text-accent-deep">{p.tagline}</p>
-                <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">{p.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
+                <h2 className="display-md mt-2 sm:mt-3">{displayPlanName(p.name)}</h2>
+                <p className="mt-1 font-medium text-accent-deep sm:mt-2">{p.tagline}</p>
+                <p className="mt-2 max-w-sm text-sm leading-relaxed text-ink-soft sm:mt-3">{p.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
               </div>
-              <ul className="grid content-start gap-x-6 gap-y-2.5 text-sm leading-relaxed text-ink-soft sm:grid-cols-2 md:col-span-5 md:grid-cols-1 md:pt-9 lg:grid-cols-2">
+              <ul className="grid content-start gap-x-6 gap-y-2.5 text-sm leading-relaxed text-ink-soft max-md:order-3 sm:grid-cols-2 md:col-span-5 md:grid-cols-1 md:pt-9 lg:grid-cols-2">
                 {p.deliverables.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice").split("\n").filter(Boolean).map((x) => {
                   const excluded = x.startsWith("Not included:");
                   return (
                     <li key={x} className={`flex gap-2 ${excluded ? "text-ink-faint" : ""}`}>
                       {excluded
-                        ? <X size={15} className="mt-0.5 shrink-0 text-brick" aria-hidden />
+                        ? <X size={15} className="mt-0.5 shrink-0 text-danger" aria-hidden />
                         : <Check size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />}
                       {x}
                     </li>
                   );
                 })}
               </ul>
-              <div className="min-w-0 md:col-span-3 md:pt-7 md:text-right">
+              <div className="min-w-0 max-md:order-2 md:col-span-3 md:pt-7 md:text-right">
                 <p>
-                  <span className="text-[28px] leading-none font-bold tracking-tight tabular-nums">{rupees(yearly ? p.yearlyPaise : p.monthlyPaise)}</span>{" "}
+                  <span className="text-display-sm leading-none font-bold tracking-tight tabular-nums">{rupees(yearly ? p.yearlyPaise : p.monthlyPaise)}</span>{" "}
                   <span className="text-sm text-ink-soft">/ {yearly ? "year" : "month"}</span>
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-ink-faint tabular-nums">
                   {yearly
                     ? `≈ ${monthlyEquivalent(p.yearlyPaise)} / month, billed yearly${p.yearlyPaise < p.monthlyPaise * 12 ? ` · you save ${rupees(p.monthlyPaise * 12 - p.yearlyPaise)} a year` : ""}`
-                    : `${rupees(p.yearlyPaise)} / year if you switch`}
+                    : "or yearly — switch above"}
                 </p>
-                <Link href={planCtaHref(`/checkout?plan=${p.slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}`, signedIn)} className={`${buttonVariants({ size: "md", variant: recommended ? "primary" : "outline" })} mt-5 w-full justify-center`}>
+                <Link href={planCtaHref(`/checkout?plan=${p.slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}`, signedIn)} className={`${buttonVariants({ size: "md", variant: recommended ? "primary" : "outline" })} mt-3 w-full justify-center sm:mt-5`}>
                   {choosePlanLabel(p.name, signedIn)} <ArrowRight size={15} aria-hidden />
                 </Link>
                 <button type="button" aria-pressed={selected.includes(p.slug)} onClick={() => toggle(p.slug)}
-                  className={`mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors ${selected.includes(p.slug) ? "border-accent bg-accent-soft text-accent-deep" : "border-line-strong bg-surface text-ink-soft hover:border-ink hover:text-ink"}`}>
-                  {selected.includes(p.slug) ? <Check size={15} aria-hidden /> : <Plus size={15} aria-hidden />}
-                  {selected.includes(p.slug) ? "Selected" : "Add service"}
+                  className={`mt-1 inline-flex min-h-11 w-full items-center justify-center gap-1.5 px-2 text-note font-semibold underline-offset-2 hover:underline ${selected.includes(p.slug) ? "text-accent-deep" : "text-ink-soft hover:text-ink"}`}>
+                  {selected.includes(p.slug) ? <Check size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
+                  {selected.includes(p.slug) ? "Added to your selection — tap to remove" : "Buying several? Add to selection"}
                 </button>
               </div>
             </article>
@@ -167,37 +178,40 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
       </div>
 
       {/* ---------- Counter total (sticky) ---------- */}
-      <div className={`band-ink mt-8 ${picked.length ? "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20" : ""} flex min-h-24 items-center rounded-2xl px-5 py-4 shadow-[0_20px_44px_-16px_rgba(15,23,42,.45)] sm:px-6`} aria-live="polite">
+      <div className={`band-ink mt-8 ${picked.length ? "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 min-h-24 py-4" : "min-h-24 py-3"} flex items-center rounded-2xl px-5 shadow-[0_20px_44px_-16px_rgba(15,23,42,.45)] sm:px-6`} aria-live="polite">
         {picked.length ? (
           <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-3">
             <div className="min-w-0">
-              <p className="meta-label" style={{ color: "var(--color-brass-soft)" }}>
+              <p className="meta-label" style={{ color: "var(--color-accent-soft)" }}>
                 Your selection · {picked.map((p) => p.name).join(" + ")}
               </p>
               <p className="mt-1 text-2xl leading-none font-bold tracking-tight tabular-nums">
                 {rupees(total)} <span className="text-sm font-medium text-paper-soft">/ {yearly ? "year" : "month"} total</span>
                 {yearly && yearlySaving > 0 && (
-                  <span className="ml-2 align-middle text-[13px] font-semibold text-mint">saves {rupees(yearlySaving)} a year</span>
+                  <span className="ml-2 align-middle text-note font-semibold text-accent-border">saves {rupees(yearlySaving)} a year</span>
                 )}
               </p>
-              <p className="mt-1.5 hidden max-w-md text-[13px] leading-relaxed text-paper-soft lg:block">
+              <p className="mt-1.5 hidden max-w-md text-note leading-relaxed text-paper-soft lg:block">
                 A premium template, if you pick one, is one-time at publish and is not in this total.
               </p>
             </div>
-            <p className="hidden max-w-xs text-[13px] leading-relaxed text-paper-soft lg:block">
+            <p className="hidden max-w-xs text-note leading-relaxed text-paper-soft lg:block">
               {!signedIn && "Create your account first — your selection stays saved, and you review checkout before paying. "}
               {picked.length > 1
                 ? `Checkout goes one service at a time, in this order: ${picked.map((p) => p.name).join(" → ")}. Each gets its own invoice and shows as Active once bought.`
-                : `${picked[0].name} shows as Active in your dashboard once bought.`}
+                : `${displayPlanName(picked[0].name)} shows as Active in your dashboard once bought.`}
             </p>
             <Link href={planCtaHref(`/checkout?plan=${picked[0].slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}${picked.length > 1 ? `&queue=${picked.slice(1).map((p) => p.slug).join(",")}` : ""}`, signedIn)}
-              className="ml-auto inline-flex min-h-12 items-center gap-2 rounded-xl bg-paper px-6 py-3 text-[15px] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-brass-soft">
+              className="ml-auto inline-flex min-h-12 items-center gap-2 rounded-xl bg-paper px-6 py-3 text-body font-semibold whitespace-nowrap text-ink transition-colors hover:bg-accent-soft">
               <span className="sm:hidden">{signedIn ? "Start checkout" : "Create account"}{picked.length > 1 ? ` (1 of ${picked.length})` : ""}</span>
-              <span className="hidden sm:inline">{signedIn ? `Start checkout — ${picked[0].name}` : `Create account — start with ${picked[0].name}`}{picked.length > 1 ? ` (1 of ${picked.length})` : ""}</span> <ArrowRight size={16} aria-hidden />
+              <span className="hidden sm:inline">{signedIn ? `Start checkout — ${displayPlanName(picked[0].name)}` : `Create account — start with ${displayPlanName(picked[0].name)}`}{picked.length > 1 ? ` (1 of ${picked.length})` : ""}</span> <ArrowRight size={16} aria-hidden />
             </Link>
           </div>
         ) : (
-          <p className="text-[15px] font-medium">No service selected yet — add one above to see your total.</p>
+          <div className="min-w-0">
+            <p className="text-sm font-medium sm:text-body">No service selected yet — add one above to see your total.</p>
+            <p className="mt-1 text-note leading-relaxed text-paper-soft">Not sure where to start? Pick a goal at the top and we select the matching services — you can change any of them before checkout. Nothing is charged until you review checkout.</p>
+          </div>
         )}
       </div>
 
@@ -206,33 +220,23 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
         <div className="flex items-baseline gap-4 border-t border-line-strong pt-5">
           <h2 className="display-md">Compare at a glance</h2>
         </div>
-        <p className="mt-3 text-sm text-ink-soft sm:hidden">Swipe sideways to compare all five plans.</p>
-        <div className="mt-3 max-w-full pub-card overflow-x-auto sm:mt-6" tabIndex={0} role="region" aria-label="Compare plans table, scroll sideways to see all plans">
-          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+        <div className="mt-3 grid gap-2 sm:hidden">{plans.map((p)=>(<div key={p.id} className="pub-card px-4 py-3"><p className="text-body font-semibold">{displayPlanName(p.name)}</p><dl className="mt-1.5 grid gap-1 text-note">{MATRIX.map((row)=>(<div key={row.label} className="flex gap-2"><dt className="shrink-0 font-medium text-ink-soft">{row.label}:</dt><dd className="text-ink-soft">{matrixCell(p,row)}</dd></div>))}</dl></div>))}</div>
+        <div className="mt-3 hidden max-w-full pub-card overflow-x-auto sm:mt-6 sm:block" tabIndex={0} role="region" aria-label="Compare plans table, scroll sideways to see all plans">
+          <table className="w-full min-w-[620px] border-collapse text-left text-note">
             <thead>
               <tr className="border-b border-line">
-                <th scope="col" className="meta-label px-5 py-4">Plan</th>
+                <th scope="col" className="meta-label sticky left-0 z-10 bg-surface px-5 py-4">Plan</th>
                 {plans.map((p) => (
                   <th key={p.id} scope="col" className={`px-4 py-4 align-top ${p.slug === "website" ? "bg-accent-soft/50" : ""}`}>
-                    <span className="font-display text-base font-semibold tracking-tight">{p.name}</span>
-                    {p.slug === "website" && <span className="mt-0.5 block text-[11px] font-semibold text-accent-deep">Recommended start</span>}
+                    <span className="font-display text-base font-semibold tracking-tight">{displayPlanName(p.name)}</span>
+                    {p.slug === "website" && <span className="mt-0.5 block text-micro font-semibold text-accent-deep">Recommended start</span>}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {([
-                ["Monthly", (p: PlanData) => `${rupees(p.monthlyPaise)} / month`],
-                ["Yearly", (p: PlanData) => `${rupees(p.yearlyPaise)} / year`],
-                ["Yearly saving", (p: PlanData) => p.yearlyPaise < p.monthlyPaise * 12 ? rupees(p.monthlyPaise * 12 - p.yearlyPaise) : "—"],
-              ] as [string, (p: PlanData) => string][]).map(([label, cell]) => (
-                <tr key={label} className="border-b border-line">
-                  <th scope="row" className="px-5 py-3.5 font-medium whitespace-nowrap text-ink-soft">{label}</th>
-                  {plans.map((p) => (
-                    <td key={p.id} className={`px-4 py-3.5 font-semibold tabular-nums ${p.slug === "website" ? "bg-accent-soft/50 text-accent-deep" : ""}`}>{cell(p)}</td>
-                  ))}
-                </tr>
-              ))}
+              {/* No price rows: each plan's one price block is in its
+                  row above; this table compares inclusions only. */}
               {MATRIX.map((row) => (
                 <tr key={row.label} className="border-b border-line last:border-0">
                   <th scope="row" className="px-5 py-3.5 align-top font-medium whitespace-nowrap text-ink-soft">{row.label}</th>
@@ -247,7 +251,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
           </table>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-ink-faint">
-          Prices from the plans above. Ad spend and message charges, where they apply, are separate and shown before you confirm.
+          Each plan's price is in its row above. Ad spend and message charges, where they apply, are separate and shown before you confirm.
         </p>
       </section>
     </>

@@ -31,7 +31,7 @@ export function OpenNowBadge({ lines, palette }: { lines: string[]; palette: str
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1 text-xs font-semibold text-ink"
       style={{ borderColor: `color-mix(in srgb, ${palette} 30%, white)` }} role="status" suppressHydrationWarning>
-      <span aria-hidden className={`h-2 w-2 rounded-full ${open ? "bg-emerald-500" : "bg-red-400"}`} />
+      <span aria-hidden className={`h-2 w-2 rounded-full ${open ? "bg-success" : "bg-danger"}`} />
       {label}
     </span>
   );
@@ -65,7 +65,7 @@ export function GalleryLightbox({ photos, name, palette }: { photos: string[]; n
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt={`${name} — photo ${i + 1}`} loading="lazy"
               className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${photos.length === 1 ? "aspect-[16/10] @lg:aspect-[21/8]" : i % 2 ? "aspect-[4/5]" : "aspect-[4/4.4]"}`} />
-            <span aria-hidden className="absolute right-2 bottom-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white">
+            <span aria-hidden className="absolute right-2 bottom-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-micro text-white">
               {String(i + 1).padStart(2, "0")}
             </span>
           </button>
@@ -124,7 +124,7 @@ export function EnquiryForm({ action, subdomain, businessName, services, palette
       <input type="hidden" name="subdomain" value={subdomain} />
       {/* Honeypot: humans never see or fill this. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm font-medium text-danger">{error}</p>}
       <div className="grid gap-4 @md:grid-cols-2">
         <div>
           <label htmlFor="enq-name" className={labelCls}>Your name</label>
@@ -190,13 +190,13 @@ export function StickyVisitBar({ phone, waHref, directionsHref, palette, showEnq
   ].filter(Boolean) as { href: string; label: string; Icon: typeof Phone; primary: boolean }[];
   return (
     <nav aria-label="Quick actions"
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(15,23,42,.10)] backdrop-blur transition-transform duration-300 @lg:hidden ${pastHero ? "translate-y-0" : "pointer-events-none translate-y-full"}`}>
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-lift backdrop-blur transition-transform duration-300 @lg:hidden ${pastHero ? "translate-y-0" : "pointer-events-none translate-y-full"}`}>
       <div className="mx-auto grid max-w-xl" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
         {items.map(({ href, label, Icon, primary }) => (
           <a key={label} href={href} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 text-xs font-semibold text-ink">
             <span className="flex h-7 w-12 items-center justify-center rounded-full"
-              style={primary ? { background: palette, color: "#fff" } : { color: palette }}>
+              style={primary ? { background: palette, color: "white" } : { color: palette }}>
               <Icon size={17} aria-hidden />
             </span>
             {label}

@@ -27,13 +27,13 @@ export function PasswordField({
     .filter(Boolean).join(" ") || undefined;
   return (
     <div>
-      <label htmlFor={id} className="block text-[13px] font-semibold">{label}</label>
+      <label htmlFor={id} className="block text-note font-semibold">{label}</label>
       <div className="relative mt-1.5">
         <input
           id={id} name={name} type={show ? "text" : "password"} required
           minLength={minLength} autoComplete={autoComplete}
           aria-describedby={describedBy} aria-invalid={error ? true : undefined}
-          className={cn(inputCls, "pr-12", error && "border-brick")}
+          className={cn(inputCls, "pr-12", error && "border-danger")}
         />
         <button
           type="button" onClick={() => setShow((v) => !v)}
@@ -44,7 +44,7 @@ export function PasswordField({
         </button>
       </div>
       {hint && <p id={`${id}-hint`} className="mt-1.5 text-xs text-ink-soft">{hint}</p>}
-      {error && <p id={`${id}-error`} role="alert" className="mt-1.5 text-[13px] font-medium text-brick">{error}</p>}
+      {error && <p id={`${id}-error`} role="alert" className="mt-1.5 text-note font-medium text-danger">{error}</p>}
     </div>
   );
 }

@@ -18,7 +18,7 @@ const faqs: [string, string][] = [
   ["Are prices final?", "Yes — each plan has a fixed monthly price, and the price shown is the price you pay for that plan. Anything extra, like ad spend or WhatsApp message charges, is shown separately before payment, and nothing is charged without your confirmation."],
   ["How do renewal and cancellation work?", "Your plan stays active until the end of the paid period. Renew from your dashboard at the price shown there; nothing is charged automatically. Cancel any time from your dashboard and the plan ends when the paid period ends."],
   ["What is your refund rule?", "If we cannot deliver a service you paid for, we refund it in full. Contact support to ask."],
-  ["Can I start with one service?", "Yes. Buy one plan, see it marked Active in your dashboard, and upgrade WhatsApp, Social Media, Ads or GEO / AI whenever you are ready."],
+  ["Can I start with one service?", "Yes. Buy one plan, see it marked Active in your dashboard, and upgrade WhatsApp, Social Media, Ads or Google & AI listing (GEO) whenever you are ready."],
 ];
 
 export default function Page() {

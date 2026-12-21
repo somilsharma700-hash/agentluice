@@ -32,9 +32,9 @@ function PaletteHint() {
   return (
     <button type="button"
       onClick={() => window.dispatchEvent(new Event("agentluice:open-palette"))}
-      className="hidden min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-3.5 text-[13px] font-medium text-ink-soft transition-colors hover:border-ink hover:text-ink xl:inline-flex">
+      className="hidden min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-3.5 text-note font-medium text-ink-soft transition-colors hover:border-ink hover:text-ink xl:inline-flex">
       <Search size={14} aria-hidden /> Search
-      <kbd aria-hidden="true" className="rounded-full border border-line bg-paper px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-faint">⌘K</kbd>
+      <kbd aria-hidden="true" className="rounded-full border border-line bg-paper px-1.5 py-0.5 font-mono text-micro font-semibold text-ink-faint">⌘K</kbd>
     </button>
   );
 }
@@ -64,8 +64,8 @@ function AppTopbar({ pathname }: { pathname: string }) {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2.5 sm:px-6 lg:px-8">
         <Link href={home} className="flex min-h-11 shrink-0 items-center gap-2">
           <LogoMark className="h-8 w-8 shrink-0" />
-          <LogoWordmark className="text-[17px] sm:text-lg" />
-          <span className="hidden rounded-full bg-paper-deep px-2.5 py-1 sm:inline-block font-mono text-[11px] font-semibold tracking-wide text-ink-soft uppercase">{label}</span>
+          <LogoWordmark className="text-lg" />
+          <span className="hidden rounded-full bg-paper-deep px-2.5 py-1 sm:inline-block font-mono text-micro font-semibold tracking-wide text-ink-soft uppercase">{label}</span>
         </Link>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <PaletteHint />
@@ -90,8 +90,8 @@ export function Shell({ children, footer }: { children: React.ReactNode; footer?
   }
   return (
     <>
-      {kind === "app" ? (under(pathname ?? "", ["/admin", "/dashboard"]) ? <a href="#main" className="skip-link">Skip to content</a> : <AppTopbar pathname={pathname ?? ""} />) : <Header />}
-      <main id="main" tabIndex={-1} className={pathname === "/" ? "w-full flex-1 bg-white" : under(pathname ?? "", ["/admin", "/dashboard"]) ? "mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-6 lg:px-6" : "mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8"}>{children}</main>
+      {kind === "app" ? (under(pathname ?? "", ["/admin", "/dashboard"]) ? <a href="#content" className="skip-link">Skip to content</a> : <AppTopbar pathname={pathname ?? ""} />) : <Header />}
+      <main id="main" tabIndex={-1} className={pathname === "/" ? "w-full flex-1 bg-surface" : under(pathname ?? "", ["/admin", "/dashboard"]) ? "mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-6 lg:px-6" : "mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8"}>{children}</main>
       {kind === "marketing" && footer}
       <CommandPalette />
       <FunnelBeacon />
@@ -107,7 +107,7 @@ const NAV = [
   ["/whatsapp", "WhatsApp"],
   ["/social-media", "Social Media"],
   ["/ads", "Ads"],
-  ["/geo", "GEO / AI"],
+  ["/geo", "Google & AI listing (GEO)"],
   ["/how-it-works", "How it works"],
   ["/faq", "FAQ"],
   ["/contact", "Contact"],
@@ -116,7 +116,7 @@ const NAV = [
 
 const SERVICES = [
   ["/builder", "Website Builder"], ["/whatsapp", "WhatsApp"],
-  ["/social-media", "Social Media"], ["/ads", "Ads"], ["/geo", "GEO / AI"],
+  ["/social-media", "Social Media"], ["/ads", "Ads"], ["/geo", "Google & AI listing (GEO)"],
 ] as const;
 const TOP = [["/templates", "Templates"], ["/plans", "Plans"]] as const;
 const TAIL = [["/how-it-works", "How it works"], ["/faq", "FAQ"], ["/contact", "Contact"]] as const;
@@ -133,7 +133,7 @@ export function DesktopNav() {
   );
   const servicesActive = SERVICES.some(([h]) => pathname === h);
   return (
-    <nav aria-label="Main" className="hidden items-center gap-1 text-[13.5px] font-medium text-ink-soft xl:flex">
+    <nav aria-label="Main" className="hidden items-center gap-1 text-note font-medium text-ink-soft xl:flex">
       {TOP.map(([h, l]) => link(h, l))}
       <details ref={ref} className="group relative"
         onKeyDown={(e) => {
@@ -257,7 +257,7 @@ export function SubmitButton({
       aria-disabled={pending || disabled}
       aria-busy={pending}
       className={cn(
-        "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 whitespace-nowrap py-2.5 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,.55)] transition-all duration-200 hover:-translate-y-px hover:bg-accent-deep active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 whitespace-nowrap py-2.5 text-sm font-semibold tracking-[-0.01em] text-white shadow-accent transition-all duration-200 hover:-translate-y-px hover:bg-accent-deep active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
         className
       )}
     >
@@ -336,11 +336,10 @@ export function Header() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-1.5 px-2 py-2 min-[400px]:px-3 sm:gap-3 sm:px-6 sm:py-2.5 lg:px-8">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5">
           <LogoMark className="h-7 w-7 shrink-0 min-[400px]:h-8 min-[400px]:w-8 sm:h-8 sm:w-8" />
-          <LogoWordmark className="text-[15px] min-[400px]:text-[19px] sm:text-[19px]" />
+          <LogoWordmark className="text-body min-[400px]:text-xl" />
         </Link>
         <DesktopNav />
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <PaletteHint />
           <MobileNav />
           <AuthButtons compactMobile />
         </div>

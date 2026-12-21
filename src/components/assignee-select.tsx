@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { can, STAFF_ROLES, type Permission } from "@/lib/rbac";
+import { assigneeLabel } from "@/lib/revenue";
 
 /* Assignee picker shared by Delivery and the client profile, copying the
    Support triage pattern: the stored value is a staff email (or "" for
@@ -34,7 +35,7 @@ export function AssigneeSelect({
     <select id={id} name="assignee" defaultValue={value} aria-label={ariaLabel} className={className}>
       <option value="">Unassigned</option>
       {value && !staff.some((u) => u.email === value) && (
-        <option value={value}>{value} (current — not in staff list)</option>
+        <option value={value}>{assigneeLabel(value)} (current)</option>
       )}
       {staff.map((u) => (
         <option key={u.email} value={u.email}>{u.name} ({u.role})</option>

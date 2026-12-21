@@ -29,7 +29,7 @@ export function EasyLogin({ google, next }: { google: boolean; next: string }) {
       <button type="button" className={btn} disabled={!!busy} onClick={passkey}>
         {busy ? "Waiting for Face ID / fingerprint…" : "Log in with Face ID / passkey"}
       </button>
-      {error && <p className="text-sm text-brick" role="alert">{error}</p>}
+      {error && <p className="text-sm text-danger" role="alert">{error}</p>}
     </div>
   );
   return (
@@ -43,7 +43,7 @@ export function EasyLogin({ google, next }: { google: boolean; next: string }) {
       <button type="button" className={btn} disabled={!!busy} onClick={passkey}>
         {busy ? "Waiting for Face ID / fingerprint…" : "Log in with Face ID / passkey"}
       </button>
-      {error && <p className="text-sm text-brick" role="alert">{error}</p>}
+      {error && <p className="text-sm text-danger" role="alert">{error}</p>}
     </div>
   );
 }
@@ -89,7 +89,7 @@ export function RevokePasskey({ id }: { id: string }) {
     const data = await res.json();
     if (res.ok && data.ok) window.location.reload(); else setMsg(data.error || "Could not remove.");
   }
-  return <span><button type="button" onClick={revoke} className="font-semibold text-brick tap-inline underline-offset-2 hover:underline">Remove</button>{msg && <span className="ml-2 text-brick">{msg}</span>}</span>;
+  return <span><button type="button" onClick={revoke} className="font-semibold text-danger tap-inline underline-offset-2 hover:underline">Remove</button>{msg && <span role="alert" className="ml-2 text-danger">{msg}</span>}</span>;
 }
 export function UnlinkGoogle() {
   const [msg, setMsg] = useState("");
@@ -99,5 +99,5 @@ export function UnlinkGoogle() {
     const data = await res.json();
     if (res.ok) window.location.reload(); else setMsg(data.error || "Could not unlink.");
   }
-  return <span><button type="button" onClick={unlink} className="font-semibold text-brick tap-inline underline-offset-2 hover:underline">Unlink Google</button>{msg && <span className="ml-2 text-brick">{msg}</span>}</span>;
+  return <span><button type="button" onClick={unlink} className="font-semibold text-danger tap-inline underline-offset-2 hover:underline">Unlink Google</button>{msg && <span role="alert" className="ml-2 text-danger">{msg}</span>}</span>;
 }

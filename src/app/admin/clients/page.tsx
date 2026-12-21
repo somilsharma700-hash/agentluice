@@ -52,16 +52,21 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
   ]);
   // List minimisation: paid totals need invoices:view, phone needs a
   // contact reason, ticket/domain counts need their module permission.
+  const canPaid = can(admin.role, "invoices:view");
+  const canDomains = can(admin.role, "domains:view");
+  const canTickets = can(admin.role, "support:view");
   const scrubbed = clients.map((c) => ({
     ...c,
     phone: can(admin.role, "clients:edit") || can(admin.role, "support:edit") ? c.phone : null,
-    orders: can(admin.role, "invoices:view") ? c.orders : [],
+    orders: canPaid ? c.orders : [],
     _count: {
       ...c._count,
-      tickets: can(admin.role, "support:view") ? c._count.tickets : 0,
-      domains: can(admin.role, "domains:view") ? c._count.domains : 0,
+      // No permission = no column at all (below), never a fake 0.
+      tickets: canTickets ? c._count.tickets : null,
+      domains: canDomains ? c._count.domains : null,
     },
   }));
+  const colCount = 5 + (canPaid ? 1 : 0) + (canDomains ? 1 : 0) + (canTickets ? 1 : 0);
   const rows = scrubbed;
   const chips: [string, string][] = [["", `All clients (${allCount})`], ["active", `Active plan (${activeCount})`], ["no-plan", `No active plan (${noPlanCount})`], ["expiring", `Expiring soon (${expiringCount})`], ["disabled", `Disabled (${disabledCount})`]];
   return (
@@ -70,42 +75,43 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
         <Eyebrow>Admin · Clients</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Clients</h1>
-          <p className="min-w-0 truncate text-[13px] text-ink-soft">Open a client for services, orders and invoices.</p>
+          <p className="min-w-0 truncate text-note text-ink-soft">Open a client for services, orders and invoices.</p>
         </div>
       </div>
       {sp.error && <div className="mt-3"><Notice tone="err">{sp.error}</Notice></div>}
       <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-2">
-        {can(admin.role, "export:view") && <a href="/admin/export?type=clients" className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export CSV</a>}
+        {can(admin.role, "export:view") && <a href="/admin/export?type=clients" className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-note font-semibold hover:border-accent hover:text-accent-deep">Export CSV</a>}
         <AdminSearch action="/admin/clients" q={q} placeholder="Name, email or phone…"
           hidden={{ ...(filter ? { f: filter } : {}), ...(sort !== "newest" ? { sort } : {}) }} />
         <form method="get" action="/admin/clients" className="flex items-end gap-2">
           {q && <input type="hidden" name="q" value={q} />}
           {filter && <input type="hidden" name="f" value={filter} />}
-          <label className="flex items-center gap-1.5 text-[13px] font-medium text-ink-soft">Sort
+          <label className="flex items-center gap-1.5 text-note font-medium text-ink-soft">Sort
             <select name="sort" defaultValue={sort} aria-label="Sort clients"
-              className="block min-h-10 rounded-lg border border-line-strong bg-surface px-2 py-1 text-[13px] font-medium text-ink">
+              className="block min-h-10 rounded-lg border border-line-strong bg-surface px-2 py-1 text-note font-medium text-ink">
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
               <option value="name">Name A–Z</option>
             </select>
           </label>
-          <button className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[13px] font-semibold">Apply</button>
+          <button className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-note font-semibold">Apply</button>
         </form>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter clients">
           {chips.map(([v, l]) => (
             <Link key={v || "all"} href={`/admin/clients${v || q || sort !== "newest" ? `?${new URLSearchParams({ ...(v ? { f: v } : {}), ...(q ? { q } : {}), ...(sort !== "newest" ? { sort } : {}) })}` : ""}`}
               aria-current={filter === v ? "true" : undefined}
-              className={`inline-flex min-h-10 items-center rounded-full border px-2.5 py-1 text-[13px] font-medium ${filter === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
+              className={`inline-flex min-h-10 items-center rounded-full border px-2.5 py-1 text-note font-medium ${filter === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
               {l}
             </Link>
           ))}
         </div>
       </div>
+      <p className="mt-2 text-xs text-ink-faint">Counts cover all client records{q ? " in the current search" : ""}, including demo/test accounts (Overview and Analytics headlines are real only).</p>
       <section className="panel mt-2.5 overflow-hidden px-3 py-1">
-        <Table className="text-[13px] [&_td]:py-1 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3">
+        <Table className="text-note [&_td]:py-1 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3">
           <thead><tr>
-            <Th>Client</Th><Th>Active services</Th><Th className="text-right">Paid total (real)</Th>
-            <Th className="hidden md:table-cell">Websites</Th><Th className="hidden md:table-cell">Domains</Th><Th className="hidden md:table-cell">Tickets</Th><Th className="hidden md:table-cell">Joined</Th><Th>Profile</Th>
+            <Th>Client</Th><Th>Active services</Th>{canPaid && <Th className="text-right">Paid total (real)</Th>}
+            <Th className="hidden md:table-cell">Websites</Th>{canDomains && <Th className="hidden md:table-cell">Domains</Th>}{canTickets && <Th className="hidden md:table-cell">Tickets</Th>}<Th className="hidden md:table-cell">Joined</Th><Th>Profile</Th>
           </tr></thead>
           <tbody>
             {rows.map((c) => {
@@ -122,17 +128,17 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
                     <span className="block max-w-64 truncate text-xs text-ink-soft" title={`${c.email}${c.phone ? ` · ${c.phone}` : ""}`}>{c.email}{c.phone ? ` · ${c.phone}` : ""}{c.emailVerifiedAt ? " · verified" : " · not verified"}</span>
                   </Td>
                   <Td className="max-w-56"><span className="block truncate" title={services}>{services}</span></Td>
-                  <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}{demoPaid > 0 && <span className="block text-[11px] font-medium text-ink-soft">{rupees(demoPaid)} demo excluded</span>}</Td>
+                  {canPaid && <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}{demoPaid > 0 && <span className="block text-micro font-medium text-ink-soft">{rupees(demoPaid)} demo excluded</span>}</Td>}
                   <Td className="hidden tabular-nums md:table-cell">{c._count.sites}</Td>
-                  <Td className="hidden tabular-nums md:table-cell">{c._count.domains}</Td>
-                  <Td className="hidden tabular-nums md:table-cell">{c._count.tickets}</Td>
+                  {canDomains && <Td className="hidden tabular-nums md:table-cell">{c._count.domains ?? "—"}</Td>}
+                  {canTickets && <Td className="hidden tabular-nums md:table-cell">{c._count.tickets ?? "—"}</Td>}
                   <Td className="hidden whitespace-nowrap text-ink-soft tabular-nums md:table-cell">{fmtDate(c.createdAt)}</Td>
                   <Td><Link href={`/admin/clients/${c.id}`} aria-label={`Open profile for ${c.name}`} className="inline-flex min-h-10 items-center font-semibold whitespace-nowrap text-accent-deep hover:underline">Open →</Link></Td>
                 </tr>
               );
             })}
             {rows.length === 0 && (
-              <tr><Td colSpan={8} className="py-6 text-center">
+              <tr><Td colSpan={colCount} className="py-6 text-center">
                 <span className="block font-medium text-ink">No clients match this filter.</span>
                 {(q || filter) && <Link href="/admin/clients" className="mt-1 inline-flex min-h-10 items-center font-semibold text-accent-deep hover:underline">Clear search and filter</Link>}
               </Td></tr>
