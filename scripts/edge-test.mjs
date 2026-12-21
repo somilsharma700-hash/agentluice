@@ -1,6 +1,6 @@
 // Edge cases: auth guards, return-to allowlist, reserved names, placeholder
 // publish block, inactive plan, validation, copy gates, security headers.
-import { ok, summary, jar, req, formId, act, loc, dec, signup, BASE } from "./test-helpers.mjs";
+import { ok, summary, jar, req, formId, act, loc, dec, signup, BASE, QA_TEST_PASSWORD, QA_WRONG_PASSWORD } from "./test-helpers.mjs";
 const stamp = Date.now();
 const idem = () => `edge-${stamp}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -40,7 +40,7 @@ async function main() {
   ok("duplicate signup generic error", dec(r).includes("could not create"), loc(r));
   const wrong = jar();
   html = await (await req(wrong, "/login")).text();
-  r = await act(wrong, "/login", formId(html, 'name="password"'), { email, password: "WrongPass@123" });
+  r = await act(wrong, "/login", formId(html, 'name="password"'), { email, password: QA_WRONG_PASSWORD });
   ok("wrong password rejected", dec(r).includes("incorrect"), loc(r));
 
   // Reserved subdomain + platform-domain squatting blocked
@@ -132,7 +132,7 @@ async function main() {
   html = await (await req(A, "/dashboard/service/whatsapp")).text();
   ok("active service page: status+deliverables+approvals area",
     html.includes("Service status") && html.includes("Deliverables") && html.includes("Cancel plan"));
-  r = await act(A, "/dashboard/service/whatsapp", formId(html, "Cancel plan"), { plan: "whatsapp" });
+  r = await act(A, "/dashboard/service/whatsapp", formId(html, "Confirm cancellation"), { plan: "whatsapp" });
   ok("cancel schedules end-of-period", dec(r).includes("will stay active until"), loc(r));
   html = await (await req(A, "/dashboard/service/whatsapp")).text();
   ok("cancelled state visible + resume offered", html.includes("will not renew") && html.includes("Keep my plan"));

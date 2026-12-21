@@ -1,4 +1,9 @@
 import { readFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+// Synthetic QA account password: created by the tests themselves, generated
+// per run (or supplied via QA_TEST_PASSWORD). Never a real credential.
+export const QA_TEST_PASSWORD = process.env.QA_TEST_PASSWORD || `Qa-${randomBytes(9).toString("base64url")}!1`;
+export const QA_WRONG_PASSWORD = process.env.QA_WRONG_PASSWORD || `Wrong-${randomBytes(9).toString("base64url")}!1`;
 export const BASE = (process.env.BASE_URL || "http://localhost:3100").replace(/\/+$/, "");
 export let passed = 0, failed = 0;
 export const ok = (n, c, e = "") => { c ? (passed++, console.log("PASS", n)) : (failed++, console.log("FAIL", n, e)); };
@@ -51,6 +56,6 @@ export function adminCreds() {
 export async function signup(j, email, next = "") {
   const html = await (await req(j, `/signup${next ? `?next=${encodeURIComponent(next)}` : ""}`)).text();
   return act(j, "/signup", formId(html, 'name="password"'), {
-    name: "Flow Owner", email, password: "FlowTest@123", next,
+    name: "Flow Owner", email, password: QA_TEST_PASSWORD, next,
   });
 }
