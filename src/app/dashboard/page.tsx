@@ -129,7 +129,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
       {sp.error && <div className="mt-3"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-3"><Notice>{sp.notice}</Notice></div>}
-      <section aria-label="Your next step" className="dash-next mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+      <section aria-label="Your next step" className="dash-next mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-3.5 py-2">
         <div className="min-w-0">
           <MetaLabel className="text-brass">Your next step</MetaLabel>
           <p className="mt-0.5 text-sm font-semibold tracking-tight">{nextEntry.text}</p>
@@ -140,9 +140,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </section>
 
       {/* 2) Business profile card row. */}
-      <section aria-label="Business profile" className="dash-card mt-3 flex flex-col gap-x-5 gap-y-3 p-4 sm:flex-row sm:flex-wrap sm:items-center">
+      <section aria-label="Business profile" className="dash-card mt-2 flex flex-col gap-x-5 gap-y-2 p-3.5 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="flex min-w-0 items-center gap-3">
-          <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(150deg,#1d4ed8,#0a2a52)] font-mono text-sm font-semibold text-white">{initials}</span>
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(150deg,#1d4ed8,#0a2a52)] font-mono text-sm font-semibold text-white">{initials}</span>
           <span className="min-w-0">
             <span className="block truncate text-[15px] font-semibold tracking-tight">{user.name}</span>
             <span className="block truncate text-xs text-ink-soft">{user.email}</span>
@@ -175,7 +175,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {/* 3) Five service status cards in one row (desktop);
           list rows on phone (reference mobile). */}
-      <div id="services" className="mt-5 flex scroll-mt-24 items-baseline justify-between gap-3 px-1">
+      <div id="services" className="mt-3 flex scroll-mt-24 items-baseline justify-between gap-3 px-1">
         <h2 className="text-[17px] font-semibold tracking-tight">Your Services</h2>
         <MetaLabel as="p" className="text-ink-faint">{activeCount} of {SERVICE_SIDEBAR.length} active</MetaLabel>
       </div>
@@ -206,15 +206,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     : "Not purchased yet.";
           return (
             <section key={s.slug} aria-label={s.label}
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 lg:flex-col lg:flex-nowrap lg:items-center lg:rounded-[18px] lg:border lg:border-line lg:bg-surface lg:px-3 lg:py-4 lg:text-center lg:shadow-[0_1px_2px_rgba(11,18,32,.05),0_12px_32px_-18px_rgba(11,18,32,.18)]">
+              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 lg:flex-col lg:flex-nowrap lg:items-center lg:rounded-[18px] lg:border lg:border-line lg:bg-surface lg:px-3 lg:py-3 lg:text-center lg:shadow-[0_1px_2px_rgba(11,18,32,.05),0_12px_32px_-18px_rgba(11,18,32,.18)]">
               <span aria-hidden className={`dash-icon ${active || grace ? "" : "dash-icon-muted"}`}><ServiceIcon size={19} /></span>
               <div className="min-w-0 flex-1 lg:flex lg:w-full lg:flex-col lg:items-center">
                 <h3 className="text-sm font-semibold tracking-tight">{s.slug === "website" ? "Website" : s.label}</h3>
-                <p className="mt-1">{badge}</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-ink-soft tabular-nums">{detail}</p>
+                <p className="mt-0.5">{badge}</p>
+                <p className="mt-1 text-xs leading-snug text-ink-soft tabular-nums">{detail}</p>
                 {!active && !grace && state !== "pending-payment" && (
                   <details className="mt-1 text-left text-xs lg:text-center">
-                    <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-accent-deep lg:justify-center">What it does &amp; after buying</summary>
+                    <summary className="flex min-h-8 cursor-pointer items-center py-1 font-semibold text-accent-deep lg:justify-center">What it does &amp; after buying</summary>
                     <p className="leading-relaxed text-ink-soft">{SERVICE_EXPLAIN[s.slug]?.does} {SERVICE_EXPLAIN[s.slug]?.after} Nothing is charged until you confirm at checkout, and the invoice appears in Orders &amp; invoices.</p>
                   </details>
                 )}
@@ -241,14 +241,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
 
       {/* 4) Setup Progress | Website Overview | Quick Actions. */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_1.35fr_0.85fr]">
-        <section id="setup" aria-label="Setup progress" className="dash-card scroll-mt-24 p-4">
+      <div className="mt-2 grid gap-2 lg:grid-cols-[1fr_1.35fr_0.85fr]">
+        <section id="setup" aria-label="Setup progress" className="dash-card scroll-mt-24 p-3.5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-[15px] font-semibold tracking-tight">Setup Progress</h2>
               <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">Complete the remaining steps to get maximum value.</p>
             </div>
-            <div className="relative h-[72px] w-[72px] shrink-0" role="progressbar" aria-valuenow={setupPct} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
+            <div className="relative h-16 w-16 shrink-0" role="progressbar" aria-valuenow={setupPct} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
               <svg viewBox="0 0 72 72" className="h-full w-full -rotate-90" aria-hidden>
                 <circle cx="36" cy="36" r="30" fill="none" stroke="#e2e8f0" strokeWidth="7" />
                 <circle cx="36" cy="36" r="30" fill="none" stroke="#2563eb" strokeWidth="7" strokeLinecap="round"
@@ -256,14 +256,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </svg>
               <span className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-sm leading-none font-bold tabular-nums">{setupPct}%</span>
-                <span className="mt-0.5 text-[9px] font-medium text-ink-soft">{stepsDone} of {steps.length} steps</span>
+                <span className="mt-0.5 text-[8px] font-medium whitespace-nowrap text-ink-soft">{stepsDone} of {steps.length} steps</span>
               </span>
             </div>
           </div>
           <ol className="mt-2 space-y-0.5">
             {steps.map((step, i) => (
               <li key={step.label}>
-                <Link href={step.href} className="group flex min-h-11 items-center gap-2.5 rounded-lg px-1 text-[13px] hover:bg-accent-soft">
+                <Link href={step.href} className="group flex min-h-9 items-center gap-2.5 rounded-lg px-1 py-1 text-[13px] hover:bg-accent-soft">
                   {step.done
                     ? <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent"><Check size={12} className="text-white" aria-label="Done" /></span>
                     : <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line-strong font-mono text-[11px] text-ink-soft">{i + 1}</span>}
@@ -277,7 +277,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             : <p className="mt-2 rounded-xl bg-accent-soft px-3 py-2.5 text-center text-[13px] font-semibold text-accent-deep">Setup complete. Your website is live.</p>}
         </section>
 
-        <section aria-label="Website overview" className="dash-card p-4">
+        <section aria-label="Website overview" className="dash-card p-3.5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold tracking-tight">Website Overview</h2>
             <Link href="/dashboard/builder" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
@@ -291,7 +291,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <span className="browser-dot" /><span className="browser-dot" /><span className="browser-dot" />
                   <span className="browser-url">{sites[0].status === "PUBLISHED" && sites[0].subdomain ? `/site/${sites[0].subdomain}` : sites[0].name}</span>
                 </div>
-                <div className="dash-preview-body px-4 py-5">
+                <div className="dash-preview-body px-3.5 py-3">
                   <p className="text-[15px] font-semibold tracking-tight">{sites[0].name}</p>
                   <p className="mt-0.5 text-xs text-ink-soft">{sites[0].template.name} template</p>
                   <p className="mt-2.5"><Badge tone={sites[0].status === "PUBLISHED" ? "active" : "neutral"}>{sites[0].status === "PUBLISHED" ? "Published" : "Draft"}</Badge></p>
@@ -344,7 +344,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
         </section>
 
-        <section aria-label="Quick actions" className="dash-card p-4">
+        <section aria-label="Quick actions" className="dash-card p-3.5">
           <h2 className="text-[15px] font-semibold tracking-tight">Quick Actions</h2>
           <ul className="mt-2 divide-y divide-line">
             {[
@@ -355,7 +355,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               { href: "/dashboard/reports", label: "View report", Icon: CalendarDays },
             ].map(({ href, label: qaLabel, Icon }) => (
               <li key={href}>
-                <Link href={href} className="group flex min-h-11 items-center gap-2.5 text-[13px] font-medium hover:text-accent-deep">
+                <Link href={href} className="group flex min-h-9 items-center gap-2.5 py-1 text-[13px] font-medium hover:text-accent-deep">
                   <Icon size={16} aria-hidden className="shrink-0 text-accent-deep" />
                   <span className="min-w-0 flex-1">{qaLabel}</span>
                   <ChevronRight size={15} aria-hidden className="shrink-0 text-ink-faint group-hover:text-accent" />
@@ -367,8 +367,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
 
       {/* 5) Current Deliveries | Pending Approvals. */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <section aria-label="Current deliveries" className="dash-card p-4">
+      <div className="mt-2 grid gap-2 lg:grid-cols-2">
+        <section aria-label="Current deliveries" className="dash-card p-3.5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold tracking-tight">Current Deliveries</h2>
             <Link href="/dashboard/progress" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
@@ -411,7 +411,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           )}
         </section>
 
-        <section aria-label="Pending approvals" className="dash-card p-4">
+        <section aria-label="Pending approvals" className="dash-card p-3.5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold tracking-tight">Pending Approvals{waitingApproval > 0 ? ` (${waitingApproval})` : ""}</h2>
             <Link href="/dashboard/progress" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
@@ -445,7 +445,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {/* 6) Recent Orders & Invoices | Support Tickets | Grow. */}
       <div className="mt-3 grid gap-3 lg:grid-cols-[1.4fr_1fr_0.9fr]">
-        <section aria-label="Recent orders and invoices" className="dash-card p-4">
+        <section aria-label="Recent orders and invoices" className="dash-card p-3.5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold tracking-tight">Recent Orders &amp; Invoices</h2>
             <Link href="/dashboard/orders" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
