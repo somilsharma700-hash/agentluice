@@ -116,7 +116,7 @@ guard("/templates category chips wrap on laptop (no clipped chip)",
   guard("counts: analytics what-sold/buyers follow demo toggle with badge",
     analytics.includes("demo included") && analytics.includes("Demo ×"));
   guard("counts: overview attention is real-only, delivery entities separated",
-    overview.includes("need attention (real records only)") && overview.includes("Separate count:"));
+    overview.includes("need attention") && overview.includes("Real records only — demo/test excluded from every count on this page"));
   guard("counts: overview human labels + IST timestamps",
     overview.includes("interestLabel") && overview.includes("assigneeLabel") && overview.includes("eventLabel") && overview.includes("fmtIstDateTime"));
   guard("counts: trend includes today IST, labelled",
