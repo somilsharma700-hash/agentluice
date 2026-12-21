@@ -11,7 +11,7 @@ import { partitionByClass, classifyTask, classifyDeliverable, classNote } from "
 export const metadata = { title: "Delivery — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 
-const sel = "max-w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
+const sel = "max-w-full min-w-0 min-h-10 rounded-lg border border-line-strong bg-surface px-2 py-2 text-[13px] font-medium";
 const TASK_COLS = ["SETUP", "IN_PROGRESS", "WAITING_CLIENT", "LIVE"] as const;
 const DEL_COLS = ["QUEUED", "IN_PROGRESS", "WAITING_APPROVAL", "CHANGES_REQUESTED", "APPROVED", "DELIVERED"] as const;
 // Only transitions the backend state machine accepts (adminDeliverableAction):
@@ -89,10 +89,10 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         <span><strong className="font-semibold text-ink">{openDeliverables}</strong> open real deliverables</span>
         <span><strong className="font-semibold text-ink">{delTotal}</strong> deliverables total (all records)</span>
       </p>
-      <p className="mt-1 text-xs leading-relaxed text-ink-soft tabular-nums">
-        Summary counts are real records only, matching Overview{(taskParts.demo.length + taskParts.test.length + delParts.demo.length + delParts.test.length) > 0 ? ` — tasks${classNote(taskParts.demo.length, taskParts.test.length, "excluded") || " · none excluded"}, deliverables${classNote(delParts.demo.length, delParts.test.length, "excluded") || " · none excluded"}` : ""}.
-        {(openTaskExcl > 0 || openDelExcl > 0) ? ` ${openTaskExcl} demo/test open tasks + ${openDelExcl} demo/test open deliverables are excluded above.` : ""}
-        {" "}The boards below show all records, demo/test included, so nothing is hidden from the team.
+      <p className="mt-1 text-xs leading-5 text-ink-soft tabular-nums"
+        title={`Summary counts are real records only, matching Overview${(taskParts.demo.length + taskParts.test.length + delParts.demo.length + delParts.test.length) > 0 ? ` — tasks${classNote(taskParts.demo.length, taskParts.test.length, "excluded") || " · none excluded"}, deliverables${classNote(delParts.demo.length, delParts.test.length, "excluded") || " · none excluded"}` : ""}. The boards below show all records, demo/test included, so nothing is hidden from the team.`}>
+        Real counts only (matching Overview); boards show all records, demo/test included.
+        {(openTaskExcl > 0 || openDelExcl > 0) ? ` Excluded above: ${openTaskExcl} demo/test open tasks, ${openDelExcl} demo/test open deliverables.` : ""}
       </p>
 
       <div className="mt-3">
@@ -104,35 +104,32 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         Service tasks <span className="text-ink-soft tabular-nums">(showing {shownTasks.length} of {taskTotal} all records)</span>
       </h2>
       {tasks.length < taskTotal && (
-        <p className="mt-1 text-[13px] text-ink-soft">Board loads the {tasks.length} most recently updated of {taskTotal} tasks (all records, demo/test included; column counts are shown records); search covers those {tasks.length}.</p>
+        <p className="mt-0.5 text-xs text-ink-soft">Loaded: latest {tasks.length} of {taskTotal} tasks (all records; column counts = shown); search covers loaded.</p>
       )}
-      <div className="mt-2.5 grid items-start gap-2.5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-2 grid items-start gap-2.5 md:grid-cols-2 xl:grid-cols-4">
         {TASK_COLS.map((col) => {
           const colTasks = shownTasks.filter((t) => t.status === col);
           return (
             <section key={col} aria-label={label(TASK_LABEL, col)} className={`panel min-w-0 overflow-hidden ${colTasks.length === 0 ? "max-md:opacity-70" : ""}`}>
-              <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">
+              <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3 py-2">
                 {label(TASK_LABEL, col)}
                 <span className="shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colTasks.length}</span>
               </MetaLabel>
-              <div className="space-y-2 p-2">
+              <div className="max-h-[68dvh] space-y-1.5 overflow-y-auto overscroll-contain p-1.5 md:max-h-[max(16rem,calc(100dvh-20rem))]">
                 {colTasks.map((t) => (
-                  <article key={t.id} className="min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5">
+                  <article key={t.id} className="min-w-0 rounded-xl border border-line bg-surface px-2.5 py-2">
                     <p className="truncate text-sm font-semibold capitalize" title={t.service}>{t.service}</p>
-                    <p className="mt-0.5 truncate text-[13px] text-ink-soft">
+                    <p className="mt-0.5 truncate text-[13px] text-ink-soft" title={t.user.email}>
                       <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
-                    </p>
-                    <p className="truncate text-[13px] text-ink-soft" title={t.user.email}>{t.user.email}</p>
-                    <p className="mt-1 flex min-h-8 flex-wrap content-start gap-x-2 text-xs leading-4 text-ink-soft">
-                      <span>{t.assignee ? `Owner: ${t.assignee}` : "Unassigned"}</span>
-                      <span>{t.deliveryMode.replaceAll("_", " ").toLowerCase()}</span>
                       {t.dueAt && <span className={overdue(t.dueAt, col === "LIVE") ? "font-semibold text-brick" : ""}>
-                        Due {fmtDate(t.dueAt)}{overdue(t.dueAt, col === "LIVE") ? " · overdue" : ""}</span>}
+                        {" · Due "}{fmtDate(t.dueAt)}{overdue(t.dueAt, col === "LIVE") ? " · overdue" : ""}</span>}
+                      <span>{" · "}{t.assignee ? `Owner: ${t.assignee}` : "Unassigned"}{" · "}{t.deliveryMode.replaceAll("_", " ").toLowerCase()}</span>
                     </p>
                     {editable && (
-                      <details className="mt-2 border-t border-line pt-2">
-                        <summary className="cursor-pointer text-[13px] font-medium text-accent-deep">Update task</summary>
-                      <form action={adminTaskAction} className="mt-2.5 space-y-2">
+                      <details className="mt-1 border-t border-line">
+                        <summary className="flex min-h-10 cursor-pointer items-center text-[13px] font-medium text-accent-deep">Update task</summary>
+                        <p className="truncate text-xs text-ink-faint" title={t.user.email}>{t.user.email}</p>
+                      <form action={adminTaskAction} className="mt-2 space-y-2">
                         <input type="hidden" name="id" value={t.id} />
                         <input type="hidden" name="returnTo" value="/admin/delivery" />
                         <div className="flex flex-wrap gap-1.5">
@@ -140,17 +137,17 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                             {TASK_COLS.map((s) => <option key={s} value={s}>{label(TASK_LABEL, s)}</option>)}
                           </select>
                           <input name="assignee" defaultValue={t.assignee} placeholder="Assignee"
-                            className={`${inputCls} max-w-full w-28 py-1.5 text-[13px]`} aria-label="Assignee" />
+                            className={`${inputCls} max-w-full w-28 min-h-10 py-2 text-[13px]`} aria-label="Assignee" />
                           <input name="dueAt" type="date" defaultValue={t.dueAt ? t.dueAt.toISOString().slice(0, 10) : ""}
-                            className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`} aria-label="Due date" />
+                            className={`${inputCls} max-w-full w-36 min-h-10 py-2 text-[13px]`} aria-label="Due date" />
                         </div>
                         <select name="deliveryMode" defaultValue={t.deliveryMode} className={sel} aria-label="Who delivers this service">
                           <option value="TEAM">Our team delivers</option><option value="OWNER">Owner delivers</option>
                           <option value="PARTNER">Partner delivers</option><option value="SELF_SERVE">Client self-serve</option>
                         </select>
-                        <input name="note" defaultValue={t.note} className={`${inputCls} py-1.5 text-[13px]`}
+                        <input name="note" defaultValue={t.note} className={`${inputCls} min-h-10 py-2 text-[13px]`}
                           aria-label="Note the client sees" />
-                        <button className={`${btnGhost} whitespace-nowrap`}>Save & move</button>
+                        <button className={`${btnGhost} min-h-10 whitespace-nowrap`}>Save & move</button>
                       </form>
                       </details>
                     )}
@@ -163,26 +160,28 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         })}
       </div>
 
-      <h2 className="mt-5 text-[15px] font-semibold tracking-tight">
+      <h2 className="mt-4 text-[15px] font-semibold tracking-tight">
         Deliverables for client approval <span className="text-ink-soft tabular-nums">(showing {shownDeliverables.length} of {delTotal} all records)</span>
       </h2>
       {deliverables.length < delTotal && (
-        <p className="mt-1 text-[13px] text-ink-soft">Board loads the {deliverables.length} most recently updated of {delTotal} deliverables (all records, demo/test included; column counts are shown records); search covers those {deliverables.length}.</p>
+        <p className="mt-0.5 text-xs text-ink-soft">Loaded: latest {deliverables.length} of {delTotal} deliverables (all records; column counts = shown); search covers loaded.</p>
       )}
       {editable && (
-        <form method="get" action="/admin/delivery" className="mt-3 flex min-w-0 max-w-lg items-end gap-2" role="search">
+        <form method="get" action="/admin/delivery" className="mt-2 flex min-w-0 max-w-lg items-end gap-2" role="search">
           {q && <input type="hidden" name="q" value={q} />}
           <div className="min-w-0 flex-1">
             <MetaLabel as="label" htmlFor="del-client-search" className="block text-ink-soft">Find client for a new deliverable</MetaLabel>
             <input id="del-client-search" name="cq" defaultValue={cq} maxLength={120} autoComplete="off"
-              placeholder="Client name or email…" className={`${inputCls} mt-1.5 py-2`} />
+              placeholder="Client name or email…" className={`${inputCls} mt-1 min-h-10 py-2`} />
           </div>
-          <button className={`${btnGhost} shrink-0 py-2`}>Search clients</button>
-          {cq && <Link href={`/admin/delivery${q ? `?q=${encodeURIComponent(q)}` : ""}`} className={`${btnGhost} shrink-0 py-2`}>Clear</Link>}
+          <button className={`${btnGhost} min-h-10 shrink-0 py-2`}>Search clients</button>
+          {cq && <Link href={`/admin/delivery${q ? `?q=${encodeURIComponent(q)}` : ""}`} className={`${btnGhost} inline-flex min-h-10 shrink-0 items-center py-2`}>Clear</Link>}
         </form>
       )}
       {editable && (
-        <form action={adminDeliverableWrapAction} className="panel mt-3 flex min-w-0 flex-wrap items-end gap-2 p-4">
+        <details open={!!cq} className="panel mt-2 min-w-0">
+          <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-semibold text-accent-deep">New deliverable</summary>
+        <form action={adminDeliverableWrapAction} className="flex min-w-0 flex-wrap items-end gap-2 px-3 pb-3 pt-1">
           <input type="hidden" name="returnTo" value="/admin/delivery" />
           <div className="min-w-0 flex-1 basis-64">
             <MetaLabel as="label" htmlFor="del-client" className="block text-ink-soft">Client</MetaLabel>
@@ -207,15 +206,15 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
           </div>
           <div className="min-w-0 flex-1 basis-56">
             <MetaLabel as="label" htmlFor="del-title" className="block text-ink-soft">Title</MetaLabel>
-            <input id="del-title" name="title" required placeholder="For example: 12 social posts for January" className={`${inputCls} mt-1.5 py-1.5 text-[13px]`} />
+            <input id="del-title" name="title" required placeholder="For example: 12 social posts for January" className={`${inputCls} mt-1 min-h-10 py-2 text-[13px]`} />
           </div>
           <div>
             <MetaLabel as="label" htmlFor="del-assignee" className="block text-ink-soft">Assignee</MetaLabel>
-            <input id="del-assignee" name="assignee" placeholder="Owner" className={`${inputCls} mt-1.5 w-28 py-1.5 text-[13px]`} />
+            <input id="del-assignee" name="assignee" placeholder="Owner" className={`${inputCls} mt-1.5 w-28 min-h-10 py-2 text-[13px]`} />
           </div>
           <div>
             <MetaLabel as="label" htmlFor="del-due" className="block text-ink-soft">Due</MetaLabel>
-            <input id="del-due" name="dueAt" type="date" className={`${inputCls} mt-1.5 w-36 py-1.5 text-[13px]`} />
+            <input id="del-due" name="dueAt" type="date" className={`${inputCls} mt-1.5 w-36 min-h-10 py-2 text-[13px]`} />
           </div>
           <div>
             <MetaLabel as="label" htmlFor="del-status" className="block text-ink-soft">Status</MetaLabel>
@@ -226,40 +225,40 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
           </div>
           <div className="min-w-0 flex-1 basis-56">
             <MetaLabel as="label" htmlFor="del-preview" className="block text-ink-soft">Preview link (client opens before approving)</MetaLabel>
-            <input id="del-preview" name="previewUrl" type="url" placeholder="https://…" className={`${inputCls} mt-1.5 py-1.5 text-[13px]`} />
+            <input id="del-preview" name="previewUrl" type="url" placeholder="https://…" className={`${inputCls} mt-1 min-h-10 py-2 text-[13px]`} />
           </div>
-          <button className={btnGhost}>Add deliverable</button>
+          <button className={`${btnGhost} min-h-10`}>Add deliverable</button>
         </form>
+        </details>
       )}
-      <div className="mt-3 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-2.5 grid items-start gap-2.5 md:grid-cols-2 xl:grid-cols-3">
         {DEL_COLS.map((col) => {
           const colItems = shownDeliverables.filter((d) => d.status === col);
           return (
             <section key={col} aria-label={label(DELIVERABLE_LABEL, col)} className="panel min-w-0 overflow-hidden">
-              <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3.5 py-2.5">
+              <MetaLabel as="h3" className="flex items-center justify-between text-ink border-b border-line bg-surface-2/60 px-3 py-2">
                 {label(DELIVERABLE_LABEL, col)}
                 <span className="shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep tabular-nums">{colItems.length}</span>
               </MetaLabel>
-              <div className="space-y-2 p-2">
+              <div className="max-h-[68dvh] space-y-1.5 overflow-y-auto overscroll-contain p-1.5 xl:max-h-[max(16rem,calc(100dvh-14rem))]">
                 {colItems.map((d) => (
-                  <article key={d.id} className="min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5">
+                  <article key={d.id} className="min-w-0 rounded-xl border border-line bg-surface px-2.5 py-2">
                     <p className="truncate text-sm font-semibold" title={d.title}>{d.title}</p>
-                    <p className="mt-0.5 truncate text-[13px] text-ink-soft">
+                    <p className="mt-0.5 truncate text-[13px] text-ink-soft" title={d.user.email}>
                       <Link href={`/admin/clients/${d.user.id}`} className="font-medium text-accent-deep hover:underline">{d.user.name}</Link>
                       {" · "}{d.service} · {fmtDate(d.createdAt)}
-                    </p>
-                    <p className="mt-1 flex min-h-8 flex-wrap content-start gap-x-2 text-xs leading-4 text-ink-soft">
-                      <span>{d.assignee ? `Owner: ${d.assignee}` : "Unassigned"}</span>
                       {d.dueAt && <span className={overdue(d.dueAt, col === "DELIVERED") ? "font-semibold text-brick" : ""}>
-                        Due {fmtDate(d.dueAt)}{overdue(d.dueAt, col === "DELIVERED") ? " · overdue" : ""}</span>}
+                        {" · Due "}{fmtDate(d.dueAt)}{overdue(d.dueAt, col === "DELIVERED") ? " · overdue" : ""}</span>}
+                      <span>{" · "}{d.assignee ? `Owner: ${d.assignee}` : "Unassigned"}</span>
                     </p>
-                    {d.note && <p className="mt-1.5 text-[13px] text-ink-soft">{d.note}</p>}
-                    {d.previewUrl && <p className="mt-1"><a href={d.previewUrl} target="_blank" rel="noreferrer" className="text-[13px] font-semibold text-accent-deep underline underline-offset-2">Preview link</a></p>}
-                    {d.clientNote && <p className="mt-1.5 rounded-lg bg-surface-2 px-2.5 py-1.5 text-[13px]">Client: “{d.clientNote}”</p>}
+                    {d.note && <p className="mt-1 line-clamp-2 text-[13px] text-ink-soft" title={d.note}>{d.note}</p>}
+                    {d.previewUrl && <p><a href={d.previewUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center text-[13px] font-semibold text-accent-deep underline underline-offset-2">Preview link</a></p>}
+                    {d.clientNote && <p className="mt-1 line-clamp-2 rounded-lg bg-surface-2 px-2.5 py-1.5 text-[13px]" title={d.clientNote}>Client: “{d.clientNote}”</p>}
                     {editable && DEL_MOVES[col].length > 0 && (
-                      <details className="mt-2 border-t border-line pt-2">
-                        <summary className="cursor-pointer text-[13px] font-medium text-accent-deep">Update deliverable</summary>
-                      <form action={adminDeliverableWrapAction} className="mt-2.5 space-y-2">
+                      <details className="mt-1 border-t border-line">
+                        <summary className="flex min-h-10 cursor-pointer items-center text-[13px] font-medium text-accent-deep">Update deliverable</summary>
+                        <p className="truncate text-xs text-ink-faint" title={d.user.email}>{d.user.email}</p>
+                      <form action={adminDeliverableWrapAction} className="mt-2 space-y-2">
                         <input type="hidden" name="id" value={d.id} />
                         <input type="hidden" name="returnTo" value="/admin/delivery" />
                         <div className="flex flex-wrap gap-1.5">
@@ -267,23 +266,23 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                             {DEL_MOVES[col].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                           </select>
                           <input name="assignee" defaultValue={d.assignee} placeholder="Assignee"
-                            className={`${inputCls} max-w-full w-28 py-1.5 text-[13px]`} aria-label="Assignee" />
+                            className={`${inputCls} max-w-full w-28 min-h-10 py-2 text-[13px]`} aria-label="Assignee" />
                           <input name="dueAt" type="date" defaultValue={d.dueAt ? d.dueAt.toISOString().slice(0, 10) : ""}
-                            className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`} aria-label="Due date" />
+                            className={`${inputCls} max-w-full w-36 min-h-10 py-2 text-[13px]`} aria-label="Due date" />
                         </div>
-                        <input name="title" defaultValue={d.title} className={`${inputCls} py-1.5 text-[13px]`} aria-label="Deliverable title" />
+                        <input name="title" defaultValue={d.title} className={`${inputCls} min-h-10 py-2 text-[13px]`} aria-label="Deliverable title" />
                         <input name="note" defaultValue={d.note} placeholder="Note the client sees"
-                          className={`${inputCls} py-1.5 text-[13px]`} aria-label="Note the client sees" />
+                          className={`${inputCls} min-h-10 py-2 text-[13px]`} aria-label="Note the client sees" />
                         <input name="previewUrl" type="url" defaultValue={d.previewUrl} placeholder="Preview link https://… (client opens before approving)"
-                          className={`${inputCls} py-1.5 text-[13px]`} aria-label="Preview link the client opens before approving" />
-                        <button className={`${btnGhost} whitespace-nowrap`}>Save & move</button>
+                          className={`${inputCls} min-h-10 py-2 text-[13px]`} aria-label="Preview link the client opens before approving" />
+                        <button className={`${btnGhost} min-h-10 whitespace-nowrap`}>Save & move</button>
                       </form>
                       </details>
                     )}
-                    {col === "WAITING_APPROVAL" && <p className="mt-2"><Badge tone="pending">Waiting on the client</Badge></p>}
+                    {col === "WAITING_APPROVAL" && <p className="mt-1"><Badge tone="pending">Waiting on the client</Badge></p>}
                   </article>
                 ))}
-                {colItems.length === 0 && <p className="px-1 py-3 text-center text-[13px] text-ink-faint">Nothing here.</p>}
+                {colItems.length === 0 && <p className="px-1 py-1.5 text-center text-[13px] text-ink-faint">Nothing here.</p>}
               </div>
             </section>
           );

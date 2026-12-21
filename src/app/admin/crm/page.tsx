@@ -27,8 +27,8 @@ import {
 } from "@/lib/revenue";
 export const metadata = { title: "CRM — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
-const sel = "max-w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
-const dense = "crm-cards mt-2 text-[13px] [&_td]:py-1.5 [&_th]:py-1.5";
+const sel = "max-w-full min-w-0 min-h-10 rounded-lg border border-line-strong bg-surface px-2 py-1 text-[13px] font-medium";
+const dense = "crm-cards mt-1.5 text-[13px] leading-snug [&_td]:py-1 [&_th]:py-1";
 // 10/section: six sections render on one page, 20 each made ~587KB HTML (doc 115).
 const PAGE = 10;
 
@@ -61,10 +61,10 @@ function Pager({ param, page, total, params, anchor }: {
   const from = total === 0 ? 0 : (current - 1) * PAGE + 1;
   const to = Math.min(current * PAGE, total);
   const range = `Showing ${from}–${to} of ${total} all records`;
-  if (pages <= 1) return <p className="mt-3 border-t border-line pt-3 font-mono text-xs text-ink-soft tabular-nums">{range}</p>;
+  if (pages <= 1) return <p className="mt-2 border-t border-line pt-2 font-mono text-xs text-ink-soft tabular-nums">{range}</p>;
   const href = (p: number) => `/admin/crm?${new URLSearchParams({ ...params, [param]: String(p) })}#${anchor}`;
   return (
-    <nav aria-label="Pagination" className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm">
+    <nav aria-label="Pagination" className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2 text-sm">
       {current > 1 && <Link href={href(current - 1)} className={btnGhost}>Previous</Link>}
       <span className="font-mono text-xs text-ink-soft tabular-nums">Page {current} of {pages} · {range}</span>
       {current < pages && <Link href={href(current + 1)} className={btnGhost}>Next</Link>}
@@ -88,12 +88,12 @@ function FilterChips({ param, current, options, params, anchor }: {
     return `/admin/crm${qs ? `?${qs}` : ""}#${anchor}`;
   };
   return (
-    <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+    <div className="mt-1.5 flex flex-wrap gap-1" role="group" aria-label="Filter by status">
       {options.map(([value, labelText, count]) => {
         const active = current === value;
         return (
           <Link key={value || "all"} href={href(value)} aria-current={active ? "true" : undefined}
-            className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${active
+            className={`inline-flex min-h-10 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${active
               ? "border-accent bg-accent text-white"
               : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
             {labelText}
@@ -175,7 +175,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sectionLabel = (total: number, parts: Record<RecordClass, unknown[]>) =>
     `${total} all records · ${parts.real.length} real${classNote(parts.demo.length, parts.test.length, "included")}`;
   const chipNote = (
-    <p className="mt-1.5 text-xs text-ink-soft">Chip counts are all records within the current search (demo/test included). Overview and Analytics headline counts are real only, so they can be lower.</p>
+    <p className="mt-1 truncate text-[11px] text-ink-soft" title="Chip counts are all records within the current search (demo/test included). Overview and Analytics headline counts are real only, so they can be lower.">Chips: all records in current search (demo/test included); Overview/Analytics headlines are real only.</p>
   );
   // RBAC read gate (docs/48): sections a role cannot view are scrubbed
   // server-side — no PII, counts or rows reach the HTML (direct URL safe).
@@ -232,25 +232,25 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <div className="rise min-w-0 max-w-full">
       <HashScroll tabs={["leads", "orders", "delivery", "deliverables", "domains", "clients"]} />
-      <div className="mt-2 border-b border-line pb-3">
+      <div className="mt-1 border-b border-line pb-2">
         <Eyebrow>Admin · CRM</Eyebrow>
         <h1 className="display-md mt-0.5">CRM</h1>
-<p className="mt-1 text-sm text-ink-soft">Leads, orders, delivery and domains — one queue. Counts here are <strong className="font-semibold text-ink">all records</strong> (real + demo + test/QA, so the team can reach every record); Overview and Analytics headline counts are real only.</p>
+<p className="mt-0.5 truncate text-[13px] text-ink-soft" title="Counts here are all records (real + demo + test/QA, so the team can reach every record); Overview and Analytics headline counts are real only.">Leads, orders, delivery and domains — one queue. Counts: <strong className="font-semibold text-ink">all records</strong> (real + demo + test/QA); Overview/Analytics: real only.</p>
       </div>
-      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
-      {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
-      <div className="mt-3 flex flex-wrap items-end gap-2">
+      {sp.error && <div className="mt-2"><Notice tone="err">{sp.error}</Notice></div>}
+      {sp.notice && <div className="mt-2"><Notice>{sp.notice}</Notice></div>}
+      <div className="mt-2 flex flex-wrap items-end gap-1.5">
         <AdminSearch action="/admin/crm" q={q} placeholder="Search name, email, domain"
           hidden={{ tab, ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}) }} />
         {can(admin.role, "export:view") && (
         <span className="flex flex-wrap gap-2">
-          {can(admin.role, "leads:view") && <a href="/admin/export?type=leads" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export leads CSV</a>}
-          {can(admin.role, "orders:view") && <a href="/admin/export?type=orders" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export orders CSV</a>}
+          {can(admin.role, "leads:view") && <a href="/admin/export?type=leads" className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export leads CSV</a>}
+          {can(admin.role, "orders:view") && <a href="/admin/export?type=orders" className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export orders CSV</a>}
         </span>)}
       </div>
 
       <nav aria-label="CRM sections"
-        className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
+        className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6">
         {([
           ["leads", "Leads", leadTotal, "leads:view"], ["orders", "Orders", orderTotal, "orders:view"],
           ["delivery", "Delivery", taskTotal, "delivery:view"], ["deliverables", "Deliverables", deliverableTotal, "delivery:view"],
@@ -260,15 +260,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           .map(([id, labelText, count]) => (
           <a key={id} href={`/admin/crm?${new URLSearchParams({ tab: String(id), ...(q ? { q } : {}) })}`}
             aria-current={tab === id ? "page" : undefined}
-            className={`panel flex min-h-11 items-baseline gap-2 px-3 py-2 transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
-            <span className="text-lg leading-none font-semibold tabular-nums">{count}</span>
-            <span className="text-xs font-medium text-ink-soft">{labelText}<span className="block text-[10px] font-normal text-ink-faint">all records</span></span>
+            className={`panel flex min-h-10 items-center gap-1.5 px-2.5 py-1 transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
+            <span className="text-base leading-none font-semibold tabular-nums">{count}</span>
+            <span className="truncate text-xs font-medium text-ink-soft">{labelText} <span className="text-[10px] font-normal text-ink-faint">· all</span></span>
           </a>
         ))}
       </nav>
 
-      {tab === "leads" && (<section id="leads" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Leads & enquiries <span className="text-ink-soft tabular-nums">({sectionLabel(leadTotal, shownClassRows)})</span></h2>
+      {tab === "leads" && (<section id="leads" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-[15px] font-semibold tracking-tight">Leads & enquiries <span className="text-ink-soft tabular-nums">({sectionLabel(leadTotal, shownClassRows)})</span></h2>
         <FilterChips param="ls" current={ls} params={params} anchor="leads" options={[
           ["", "All records", totalOf(leadByStatus)],
           ["NEW", "New", countOf(leadByStatus, "NEW")],
@@ -279,18 +279,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           ["LOST", "Lost", countOf(leadByStatus, "LOST")],
         ]} />
         {chipNote}
-        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
+        <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[13px]">
           <span className="font-semibold text-ink-soft">Saved views:</span>
           {[["", "All leads"], ["new", "New"], ["overdue", "Follow-up overdue"], ["unassigned", "Unassigned"]].map(([v, label]) => (
             <a key={v || "all"} href={`/admin/crm?${new URLSearchParams({ tab: "leads", ...(q ? { q } : {}), ...(v ? { view: v } : {}) })}#leads`}
               aria-current={view === v ? "page" : undefined}
-              className={`inline-flex min-h-9 items-center rounded-full border px-3 py-1 font-semibold ${view === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface hover:border-accent"}`}>{label}</a>
+              className={`inline-flex min-h-10 items-center rounded-full border px-2.5 py-0.5 font-semibold ${view === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface hover:border-accent"}`}>{label}</a>
           ))}
         </p>
         {can(admin.role, "leads:create") && (
-          <details className="mt-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2">
-            <summary className="cursor-pointer text-[13px] font-semibold text-accent-deep">Add a lead manually (phone / walk-in)</summary>
-            <form action={adminCreateLeadAction} className="mt-3 flex flex-wrap items-end gap-2">
+          <details className="mt-1.5 rounded-xl border border-line bg-surface-2/60 px-2.5 py-1">
+            <summary className="flex min-h-10 cursor-pointer items-center text-[13px] font-semibold text-accent-deep">Add a lead manually (phone / walk-in)</summary>
+            <form action={adminCreateLeadAction} className="mt-1.5 flex flex-wrap items-end gap-1.5 pb-1.5">
               <input name="name" required placeholder="Name" aria-label="Lead name" className={`${inputCls} max-w-full w-40 py-1.5 text-[13px]`} />
               <input name="email" type="email" required placeholder="Email" aria-label="Lead email" className={`${inputCls} max-w-full w-52 py-1.5 text-[13px]`} />
               <input name="phone" placeholder="Phone" aria-label="Lead phone" className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`} />
@@ -314,38 +314,37 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     {l.status === "NEW" ? (
                       <input type="checkbox" data-bulk-lead value={l.id}
                         aria-label={`Select lead ${l.name}`}
-                        className="mt-0.5 h-4 w-4 accent-[#2563eb]" />
+                        className="mt-1 h-5 w-5 accent-[#2563eb]" />
                     ) : <span aria-hidden className="text-ink-faint">—</span>}
                   </Td>
                   <Td>
-                    <span className="flex items-start gap-2.5">
-                      <span aria-hidden className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${avatarTone(l.name)}`}>{initialsOf(l.name)}</span>
+                    <span className="flex items-start gap-2">
+                      <span aria-hidden className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${avatarTone(l.name)}`}>{initialsOf(l.name)}</span>
                       <span className="min-w-0">
                         {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <span className="font-semibold">{l.name}</span>}
-                        {l.business && <span className="block truncate text-ink-soft">{l.business}</span>}
-                        <a className="block truncate text-xs text-ink-faint hover:text-accent-deep hover:underline" href={`mailto:${l.email}`}>{l.email}</a>
-                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {l.business && <span className="text-ink-soft"> · {l.business}</span>}
+                        <span className="block truncate text-xs text-ink-faint"><a className="hover:text-accent-deep hover:underline" href={`mailto:${l.email}`}>{l.email}</a> · {fmtDate(l.createdAt)} · {l.source}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1">
                           {l.phone && <>
                             <a href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer"
-                              className="inline-flex min-h-8 items-center rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700">WhatsApp</a>
+                              className="inline-flex min-h-10 items-center rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700">WhatsApp</a>
                             <a href={`tel:${l.phone}`}
-                              className="inline-flex min-h-8 items-center rounded-full border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold hover:border-accent hover:text-accent-deep">Call</a>
+                              className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold hover:border-accent hover:text-accent-deep">Call</a>
                           </>}
-                          <span className="text-xs text-ink-faint">{fmtDate(l.createdAt)} · {l.source}</span>
                           {l.followUpAt && (l.followUpAt < new Date() && !["CONVERTED", "LOST"].includes(l.status)
                             ? <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">Follow-up overdue · {fmtDate(l.followUpAt)}</span>
                             : <span className="text-xs text-ink-faint">Follow up {fmtDate(l.followUpAt)}</span>)}
-                        </span>
-                        <details className="mt-1.5">
-                          <summary className="cursor-pointer text-[13px] font-medium text-accent-deep">Timeline</summary>
-                          <ol className="mt-1.5 space-y-1 border-l border-line pl-3 text-xs text-ink-soft">
+                          <details className="min-w-0">
+                            <summary className="inline-flex min-h-10 cursor-pointer items-center text-[13px] font-medium text-accent-deep">Timeline</summary>
+                            <ol className="mt-1 space-y-0.5 border-l border-line pl-3 text-xs text-ink-soft">
                             <li>{fmtDate(l.createdAt)} · Lead created ({l.source})</li>
                             {eventsOf(l.id).map((e, i) => (
                               <li key={i}>{fmtDate(e.createdAt)} · {e.action.replaceAll("-", " ")} · {e.actor}</li>
                             ))}
-                            {l.followUpAt && <li>Follow-up due {fmtDate(l.followUpAt)}</li>}
-                          </ol>
-                        </details>
+                              {l.followUpAt && <li>Follow-up due {fmtDate(l.followUpAt)}</li>}
+                            </ol>
+                          </details>
+                        </span>
                       </span>
                     </span>
                   </Td>
@@ -357,43 +356,45 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </Td>
                   <Td className="max-w-xs"><span className="line-clamp-2 text-[13px] text-ink-soft">{l.message}</span></Td>
                   <Td>
-                    <form action={adminLeadStatusAction} className="flex flex-wrap items-center gap-1.5">
+                    <form id={`lead-status-${l.id}`} action={adminLeadStatusAction} className="flex flex-wrap items-center gap-1">
                       <input type="hidden" name="id" value={l.id} />
-                      <select name="status" defaultValue={l.status} className={`${sel} min-h-9 flex-1 basis-32`} aria-label="Lead status">
+                      <select name="status" defaultValue={l.status} className={`${sel} flex-1 basis-32`} aria-label="Lead status">
                         <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="QUALIFIED">Qualified</option><option value="PROPOSAL">Proposal sent</option>
                         <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
                       </select>
                       <button className={`${btnGhost} whitespace-nowrap`}>Save</button>
-                      <details className="w-full">
-                        <summary className="cursor-pointer text-[13px] font-medium text-accent-deep">Assignee, follow-up, notes</summary>
-                        <span className="mt-2 flex flex-wrap gap-2">
-                          <input name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} max-w-full w-28 py-1.5 text-[13px]`} />
-                          <input name="source" defaultValue={l.source} placeholder="Source" aria-label="Lead source" className={`${inputCls} max-w-full w-28 py-1.5 text-[13px]`} />
-                          <input name="followUpAt" type="date" defaultValue={l.followUpAt ? l.followUpAt.toISOString().slice(0,10) : ""} aria-label="Follow-up date" className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`} />
-                          <input name="notes" defaultValue={l.notes} placeholder="Notes" className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`} />
+                    </form>
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <details className="min-w-0 flex-1 basis-40">
+                        <summary className="inline-flex min-h-10 cursor-pointer items-center text-[13px] font-medium text-accent-deep">Assignee, follow-up, notes</summary>
+                        <span className="mt-1 flex flex-wrap gap-1.5 pb-1">
+                          <input form={`lead-status-${l.id}`} name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} max-w-full w-28 py-1.5 text-[13px]`} />
+                          <input form={`lead-status-${l.id}`} name="source" defaultValue={l.source} placeholder="Source" aria-label="Lead source" className={`${inputCls} max-w-full w-28 py-1.5 text-[13px]`} />
+                          <input form={`lead-status-${l.id}`} name="followUpAt" type="date" defaultValue={l.followUpAt ? l.followUpAt.toISOString().slice(0,10) : ""} aria-label="Follow-up date" className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`} />
+                          <input form={`lead-status-${l.id}`} name="notes" defaultValue={l.notes} placeholder="Notes" className={`${inputCls} max-w-full w-36 py-1.5 text-[13px]`} />
                         </span>
                       </details>
-                    </form>
                     {can(admin.role, "leads:delete") && (
                       <form action={adminDeleteLeadAction} className="mt-1">
                         <input type="hidden" name="id" value={l.id} />
-                        <ConfirmButton className="inline-flex min-h-9 items-center text-[13px] font-semibold text-red-700 underline-offset-4 hover:underline"
+                        <ConfirmButton className="inline-flex min-h-10 items-center text-[13px] font-semibold text-red-700 underline-offset-4 hover:underline"
                           message={`Delete the enquiry from ${l.name}${l.business ? ` (${l.business})` : ""}? The lead, its message and follow-up will be permanently removed. This cannot be undone.`}>
                           Delete enquiry
                         </ConfirmButton>
                       </form>
                     )}
+                    </div>
                   </Td>
                 </tr>
               ))}
             </tbody>
           </Table>
-        </>) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No leads{q || ls ? " match this filter" : " yet"}.</p>}
+        </>) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-sm text-ink-soft">No leads{q || ls ? " match this filter" : " yet"}.</p>}
         <Pager param="lp" page={lp} total={leadTotal} params={params} anchor="leads" />
       </section>)}
 
-      {tab === "orders" && (<section id="orders" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({sectionLabel(orderTotal, shownClassRows)})</span></h2>
+      {tab === "orders" && (<section id="orders" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-[15px] font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({sectionLabel(orderTotal, shownClassRows)})</span></h2>
         <FilterChips param="os" current={os} params={params} anchor="orders" options={[
           ["", "All records", totalOf(orderByStatus)],
           ["PENDING_PAYMENT", "Pending payment", countOf(orderByStatus, "PENDING_PAYMENT")],
@@ -408,18 +409,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id} className="transition-colors hover:bg-surface-2">
-                  <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><br /><span className="break-all text-ink-soft">{o.user.email}</span><br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · test payment" : ""}</span></Td>
+                  <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><span className="block break-all text-xs text-ink-soft">{o.user.email} · {fmtDate(o.createdAt)}{o.testMode ? " · test payment" : ""}</span></Td>
                   <Td>{o.itemName} · {o.billing === "ONE_TIME" ? "One-time" : o.billing.toLowerCase()}</Td>
                   <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
                   <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
                   <Td>
                     {!canInvoices ? <span className="text-ink-faint">—</span> : o.invoice ? (
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                         <span className="font-mono text-xs whitespace-nowrap">{o.invoice.number}</span>
                         <span className="text-ink-soft">{label(INVOICE_LABEL, o.invoice.status)}</span>
-                        <a href={`/admin/invoices/${o.invoice.id}`} className="font-semibold whitespace-nowrap text-accent-deep hover:underline">Invoice PDF</a>
+                        <a href={`/admin/invoices/${o.invoice.id}`} className="inline-flex min-h-10 items-center font-semibold whitespace-nowrap text-accent-deep hover:underline">Invoice PDF</a>
                         {canInvoiceEdit && (
-                          <form action={adminInvoiceAction} className="flex flex-wrap items-center gap-2">
+                          <form action={adminInvoiceAction} className="flex flex-wrap items-center gap-1">
                             <input type="hidden" name="orderId" value={o.id} />
                             <select name="status" defaultValue={o.invoice.status} className={sel} aria-label="Invoice status">
                               <option value="ISSUED">Issued</option><option value="PAID">Paid</option><option value="VOID">Void invoice</option>
@@ -434,16 +435,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     ) : <span className="text-ink-faint">—</span>}
                   </Td>
                   <Td>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1">
                       {o.status === "PENDING_PAYMENT" && can(admin.role, "refunds:approve") && (
-                        <form action={adminOrderAction} className="flex flex-wrap items-center gap-1.5">
+                        <form action={adminOrderAction} className="flex flex-wrap items-center gap-1">
                           <input type="hidden" name="orderId" value={o.id} />
                           <StepUpField id={`stepup-markpaid-${o.id}`} />
                           <button name="action" value="MARK_PAID" className={btnGhost}>Mark paid & activate</button>
                         </form>
                       )}
                       {o.status === "PAID" && can(admin.role, "refunds:approve") && (
-                        <form action={adminOrderAction} className="flex flex-wrap items-center gap-1.5">
+                        <form action={adminOrderAction} className="flex flex-wrap items-center gap-1">
                           <input type="hidden" name="orderId" value={o.id} />
                           <StepUpField id={`stepup-refund-${o.id}`} />
                           <ConfirmButton name="action" value="REFUND" className={btnGhost}
@@ -463,12 +464,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </tbody>
           </Table>
-        ) : <p className="mt-3 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No orders{q || os ? " match this filter" : " yet"}.</p>}
+        ) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-sm text-ink-soft">No orders{q || os ? " match this filter" : " yet"}.</p>}
         <Pager param="op" page={op} total={orderTotal} params={params} anchor="orders" />
       </section>)}
 
-      {tab === "delivery" && (<section id="delivery" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Service delivery queue <span className="text-ink-soft tabular-nums">({sectionLabel(taskTotal, shownClassRows)})</span></h2>
+      {tab === "delivery" && (<section id="delivery" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-[15px] font-semibold tracking-tight">Service delivery queue <span className="text-ink-soft tabular-nums">({sectionLabel(taskTotal, shownClassRows)})</span></h2>
         <FilterChips param="ts" current={ts} params={params} anchor="delivery" options={[
           ["", "All records", totalOf(taskByStatus)],
           ["SETUP", "Setting up", countOf(taskByStatus, "SETUP")],
@@ -486,7 +487,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td><Link href={`/admin/clients/${t.user.id}`} className="font-semibold text-accent-deep hover:underline">{t.user.name}</Link><br /><span className="break-all text-ink-soft">{t.user.email}</span></Td>
                   <Td className="break-words">{t.service}</Td>
                   <Td>
-                    <form action={adminTaskStatusAction} className="flex flex-wrap items-center gap-2">
+                    <form action={adminTaskStatusAction} className="flex flex-wrap items-center gap-1">
                       <input type="hidden" name="id" value={t.id} />
                       <select name="status" defaultValue={t.status} className={sel} aria-label="Delivery status">
                         <option value="SETUP">Setting up</option><option value="IN_PROGRESS">In progress</option>
@@ -505,14 +506,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </tbody>
           </Table>
-        ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No service tasks{ts ? " match this filter" : " yet"}.</p>}
+        ) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-sm text-ink-soft">No service tasks{ts ? " match this filter" : " yet"}.</p>}
         <Pager param="tp" page={tp} total={taskTotal} params={params} anchor="delivery" />
       </section>)}
 
-      {tab === "deliverables" && (<section id="deliverables" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Deliverables for client approval <span className="text-ink-soft tabular-nums">({sectionLabel(deliverableTotal, shownClassRows)})</span></h2>
+      {tab === "deliverables" && (<section id="deliverables" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-[15px] font-semibold tracking-tight">Deliverables for client approval <span className="text-ink-soft tabular-nums">({sectionLabel(deliverableTotal, shownClassRows)})</span></h2>
         {can(admin.role, "delivery:edit") && (
-        <form action={adminDeliverableAction} className="mt-3 flex min-w-0 flex-wrap items-end gap-2">
+        <form action={adminDeliverableAction} className="mt-2 flex min-w-0 flex-wrap items-end gap-1.5">
           <div className="min-w-0 flex-1 basis-64">
             <MetaLabel as="label" htmlFor="del-client" className="block text-ink-soft">Client</MetaLabel>
             <select id="del-client" name="userId" className={`${sel} mt-1 w-full`} required>
@@ -551,10 +552,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <tbody>
               {deliverables.map((d) => (
                 <tr key={d.id} className="transition-colors hover:bg-surface-2">
-                  <Td><Link href={`/admin/clients/${d.user.id}`} className="font-semibold text-accent-deep hover:underline">{d.user.name}</Link><br /><span className="break-all text-ink-soft">{d.user.email}</span></Td>
+                  <Td><Link href={`/admin/clients/${d.user.id}`} className="font-semibold text-accent-deep hover:underline">{d.user.name}</Link><span className="block break-all text-xs text-ink-soft">{d.user.email}</span></Td>
                   <Td className="break-words">{d.title}<br /><span className="text-ink-soft">{d.service} · {fmtDate(d.createdAt)}{d.note ? ` · ${d.note}` : ""}</span>{d.previewUrl && <><br /><a href={d.previewUrl} target="_blank" rel="noreferrer" className="font-semibold text-accent-deep underline underline-offset-2">Preview link</a></>}</Td>
                   <Td>
-                    <form action={adminDeliverableAction} className="flex items-center gap-2">
+                    <form action={adminDeliverableAction} className="flex items-center gap-1">
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="title" value={d.title} /><input type="hidden" name="note" value={d.note} /><input type="hidden" name="assignee" value={d.assignee} /><input type="hidden" name="previewUrl" value={d.previewUrl} />
                       {can(admin.role, "delivery:edit") ? (<>
@@ -574,24 +575,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </tbody>
           </Table>
-        ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No deliverables yet.</p>}
+        ) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-sm text-ink-soft">No deliverables yet.</p>}
         <Pager param="delp" page={delp} total={deliverableTotal} params={params} anchor="deliverables" />
       </section>)}
 
-      {tab === "domains" && (<section id="domains" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Domains <span className="text-ink-soft tabular-nums">({sectionLabel(domainTotal, shownClassRows)})</span></h2>
+      {tab === "domains" && (<section id="domains" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-[15px] font-semibold tracking-tight">Domains <span className="text-ink-soft tabular-nums">({sectionLabel(domainTotal, shownClassRows)})</span></h2>
         {domains.length ? (
           <Table className={dense}>
             <thead><tr><Th>Domain</Th><Th>Client</Th><Th>Status</Th><Th>Manage</Th></tr></thead>
             <tbody>
               {domains.map((d) => (
                 <tr key={d.id} className="transition-colors hover:bg-surface-2">
-                  <Td><span className="font-mono text-[13px] font-medium break-all">{d.host}</span><br /><span className="text-ink-soft">{d.kind}{d.provider ? ` · ${d.provider}` : ""}{d.checkNote ? ` · ${d.checkNote}` : ""}</span></Td>
-                  <Td><Link href={`/admin/clients/${d.user.id}`} className="font-semibold text-accent-deep hover:underline">{d.user.name}</Link><br /><span className="break-all text-ink-soft">{d.user.email}</span></Td>
+                  <Td><span className="font-mono text-[13px] font-medium break-all">{d.host}</span> <span className="text-xs text-ink-soft">{d.kind}{d.provider ? ` · ${d.provider}` : ""}{d.checkNote ? ` · ${d.checkNote}` : ""}</span></Td>
+                  <Td><Link href={`/admin/clients/${d.user.id}`} className="font-semibold text-accent-deep hover:underline">{d.user.name}</Link><span className="block break-all text-xs text-ink-soft">{d.user.email}</span></Td>
                   <Td><Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge></Td>
                   <Td>
                     {can(admin.role, "domains:edit") ? (
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1">
                       {d.status !== "ACTIVE" && (
                         <form action={adminDomainAction}>
                           <input type="hidden" name="id" value={d.id} />
@@ -617,17 +618,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </tbody>
           </Table>
-        ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No domains{q ? " match that search" : " yet"}.</p>}
+        ) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-sm text-ink-soft">No domains{q ? " match that search" : " yet"}.</p>}
         <Pager param="dp" page={dp} total={domainTotal} params={params} anchor="domains" />
       </section>)}
 
-      {tab === "clients" && (<section id="clients" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3">
-        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">Clients <span className="text-ink-soft tabular-nums">({sectionLabel(clientTotal, shownClassRows)})</span></h2>
+      {tab === "clients" && (<section id="clients" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+        <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-[15px] font-semibold tracking-tight">Clients <span className="text-ink-soft tabular-nums">({sectionLabel(clientTotal, shownClassRows)})</span></h2>
         {clients.length ? (
-          <div className="mt-2 min-w-0 max-w-full text-[13px] [&_td]:py-1.5 [&_th]:py-1.5">
+          <div className="mt-1.5 min-w-0 max-w-full text-[13px] leading-snug [&_td]:py-1 [&_th]:py-1">
             <ClientsTable rows={clients.map((c) => ({ id: c.id, name: c.name + (c.disabled ? " (disabled)" : ""), email: c.email + (c.phone ? ` · ${c.phone}` : ""), services: c.subscriptions.filter((x) => isActive(x)).map((x) => x.currentPeriodEnd <= new Date() ? `${x.plan.name} (grace, renew soon)` : x.plan.name).join(", ") || "—", orders: c._count.orders, sites: c._count.sites, joined: fmtDate(c.createdAt) }))} />
           </div>
-        ) : <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-soft">No clients{q ? " match that search" : " yet"}.</p>}
+        ) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-sm text-ink-soft">No clients{q ? " match that search" : " yet"}.</p>}
         <Pager param="cp" page={cp} total={clientTotal} params={params} anchor="clients" />
       </section>)}
     </div>

@@ -192,10 +192,6 @@ export function AdminNav({ counts, allowed, userName, role }: {
           </div>
         ))}
       </nav>
-      <div className="mx-3 mb-3 hidden rounded-2xl border border-white/10 bg-white/10 p-3.5 lg:block">
-        <p className="text-[13px] leading-snug font-semibold text-white">Grow client businesses with digital services</p>
-        <p className="side-label mt-1 text-xs">Website · WhatsApp · Social · Ads</p>
-      </div>
       <div className="side-foot px-3.5 py-2.5">
         <p className="text-[13px] leading-snug font-semibold break-words text-white" title={userName || undefined}>{userName || "Admin"}<span className="side-label block text-[11px] font-medium">{role === "OWNER" || role === "ADMIN" ? "Owner" : role ?? "Admin"}</span></p>
         <div className="mt-1 flex items-center gap-1">

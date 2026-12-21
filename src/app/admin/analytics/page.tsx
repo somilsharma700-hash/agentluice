@@ -138,62 +138,60 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   ];
   return (
     <div className="rise">
-      <div className="mt-2 border-b border-line pb-3">
+      <div className="mt-1 border-b border-line pb-2">
         <Eyebrow>Admin · Analytics</Eyebrow>
         <h1 className="display-md mt-0.5">Analytics</h1>
-        <p className="mt-0.5 text-sm text-ink-soft">Buyers, revenue and renewals — revenue counts real payments only; demo and test/QA payments are excluded and labelled. Times are India time (IST).</p>
-        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Analytics range">
+        <p className="mt-0.5 truncate text-[13px] text-ink-soft" title="Revenue counts real payments only; demo and test/QA payments are excluded and labelled. Times are India time (IST).">Buyers, revenue and renewals — revenue is real payments only; demo/test excluded and labelled. IST.</p>
+        <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Analytics range and data">
           {[7, 30, 90].map((d) => (
-            <Link key={d} href={`/admin/analytics?days=${d}${includeDemo ? "&demo=include" : ""}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
+            <Link key={d} href={`/admin/analytics?days=${d}${includeDemo ? "&demo=include" : ""}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-[13px] font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
           ))}
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Demo data">
-          <span className="text-[13px] font-medium text-ink-soft">Data:</span>
+          <span className="ml-2 text-[13px] font-medium text-ink-soft">Data:</span>
           {([["exclude", "Real only"], ["include", "Include demo data"]] as const).map(([v, labelText]) => (
-            <Link key={v} href={`/admin/analytics?days=${days}${v === "include" ? "&demo=include" : ""}`} aria-current={(v === "include") === includeDemo ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-[13px] font-semibold ${(v === "include") === includeDemo ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>{labelText}</Link>
+            <Link key={v} href={`/admin/analytics?days=${days}${v === "include" ? "&demo=include" : ""}`} aria-current={(v === "include") === includeDemo ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-[13px] font-semibold ${(v === "include") === includeDemo ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>{labelText}</Link>
           ))}
-          <span className="text-xs text-ink-faint">{includeDemo ? "Seeded demo records are included in counts and badged; test/QA records stay excluded. Revenue is still real-only." : "Seeded demo and test/QA records are excluded from every count on this page and labelled on each card."}</span>
+          <span className="min-w-0 flex-1 basis-48 text-[11px] leading-snug text-ink-faint">{includeDemo ? "Demo included in counts and badged; test/QA excluded; revenue still real-only." : "Demo and test/QA excluded from every count, labelled on each card."}</span>
         </div>
       </div>
-      <dl className={`mt-4 grid grid-cols-2 gap-3 ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+      <dl className={`mt-2.5 grid grid-cols-2 gap-2 ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
         {cards.map(([t, v, s, href]) => {
           const inner = (<>
             <MetaLabel as="dt" className="flex items-center justify-between gap-2 text-ink-soft">{t}{href && <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />}</MetaLabel>
-            <dd className="mt-2 text-[28px] leading-none font-semibold tracking-tight tabular-nums">{v}</dd>
-            <dd className="mt-1.5 text-xs text-ink-soft">{s}</dd>
+            <dd className="mt-1 text-2xl leading-none font-semibold tracking-tight tabular-nums">{v}</dd>
+            <dd className="mt-1 text-xs leading-snug text-ink-soft">{s}</dd>
           </>);
-          const cls = "admin-kpi px-4 py-4";
+          const cls = "admin-kpi px-3 py-2.5";
           return href ? (
             <Link key={t} href={href} className={`group block cursor-pointer transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${cls}`}>{inner}</Link>
           ) : (<div key={t} className={cls}>{inner}</div>);
         })}
       </dl>
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+      <div className="mt-2.5 grid items-start gap-2.5 lg:grid-cols-2">
         <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">What sold ({days} days){includeDemo ? " · demo included" : " · real only"}</h2>
-          {byItem.length ? <ul className="divide-y divide-line px-4">{byItem.map((r) => (
-            <li key={r.itemName} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">
+          <h2 className="border-b border-line px-3 py-2 text-[15px] font-semibold">What sold ({days} days){includeDemo ? " · demo included" : " · real only"}</h2>
+          {byItem.length ? <ul className="divide-y divide-line px-3">{byItem.map((r) => (
+            <li key={r.itemName} className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 py-2 text-sm">
               <span className="flex-1 font-medium">{r.itemName}</span>
               {r.demoCount > 0 && <Badge tone="pending">Demo × {r.demoCount}</Badge>}
               <span className="tabular-nums text-ink-soft">{r.count} orders</span>
               {canMoney && <span className="font-semibold tabular-nums">{rupees(r.sum)}{r.demoSum > 0 ? <span className="block text-right text-xs font-medium text-marigold">+ {rupees(r.demoSum)} demo (not revenue)</span> : null}</span>}
-            </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No {includeDemo ? "real or demo" : "real"} paid orders in the last {days} days.</p>}
+            </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No {includeDemo ? "real or demo" : "real"} paid orders in the last {days} days.</p>}
         </section>
         <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Recent buyers — open full profile{includeDemo ? " · demo included" : " · real only"}</h2>
-          {buyers.length && canMoney ? <ul className="divide-y divide-line px-4">{buyers.map((o) => (
-            <li key={o.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-3 text-sm">
+          <h2 className="border-b border-line px-3 py-2 text-[15px] font-semibold">Recent buyers — open full profile{includeDemo ? " · demo included" : " · real only"}</h2>
+          {buyers.length && canMoney ? <ul className="divide-y divide-line px-3">{buyers.map((o) => (
+            <li key={o.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-2 text-sm">
               <Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link>
               {isDemoPaid(o) && <Badge tone="pending">Demo</Badge>}
               <span className="text-ink-soft">{o.itemName}</span>
               <span className="text-xs text-ink-faint tabular-nums">{fmtIstDateTime(o.createdAt)} IST</span>
               <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}{isDemoPaid(o) ? " · demo" : ""}</span>
-            </li>))}</ul> : <p className="px-4 py-5 text-sm text-ink-soft">No {includeDemo ? "real or demo" : "real"} buyers yet in the last {days} days.</p>}
+            </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No {includeDemo ? "real or demo" : "real"} buyers yet in the last {days} days.</p>}
         </section>
       </div>
-      <section className="panel mt-3 px-3.5 py-3" aria-label="Subscriptions and renewals">
+      <section className="panel mt-2.5 px-3 py-2.5" aria-label="Subscriptions and renewals">
         <h2 className="text-[15px] font-semibold">Subscriptions &amp; renewals{includeDemo ? " · demo included" : " · real only"}</h2>
-        <p className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft tabular-nums">
+        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-ink-soft tabular-nums">
           <span><strong className="font-semibold text-ink">{activeSubs}</strong> active</span>
           <span><strong className="font-semibold text-ink">{renewing30}</strong> renewing in 30 days</span>
           <span><strong className="font-semibold text-ink">{expiringNoRenew}</strong> ending without renewal</span>
@@ -205,29 +203,26 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
         </p>
       </section>
       {canLeads && canClients && (
-        <section aria-label="Lead funnel" className="panel mt-4 p-4">
+        <section aria-label="Lead funnel" className="panel mt-2.5 p-3">
           <h2 className="text-[15px] font-semibold tracking-tight">Lead funnel <span className="text-xs font-medium text-ink-soft">(different periods — read carefully)</span></h2>
-          <div className="mx-auto mt-4 max-w-2xl space-y-1.5">
+          <div className="mt-2.5 space-y-1.5">
             {([
               [`Leads · last ${days} days`, leads, "100%"],
               [`Converted of those`, converted, `${conv}%`],
               [`Clients · all time`, clients, `${realClientsInRange} joined in ${days}d`],
             ] as const).map(([label, n, side], i) => (
-              <div key={label} className="flex items-center justify-center gap-3 text-[13px]">
-                <span className="w-36 shrink-0 text-right font-medium">{label}</span>
-                <span className="flex min-w-0 flex-1 justify-center">
-                  <span className="flex h-10 items-center justify-center rounded-lg font-bold text-white shadow-sm tabular-nums" style={{ width: `${100 - i * 18}%`, minWidth: 72, background: `linear-gradient(90deg, color-mix(in srgb, var(--color-accent) ${82 - i * 16}%, white), color-mix(in srgb, var(--color-accent) ${100 - i * 16}%, white))` }}>{n}</span>
+              <div key={label} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-2 text-[13px] sm:grid-cols-[10rem_minmax(0,1fr)_8rem]">
+                <span className="min-w-0 font-medium leading-tight">{label}</span>
+                <span className="h-7 min-w-0 overflow-hidden rounded-md bg-surface-2" role="img" aria-label={`${label}: ${n}`}>
+                  <span className="block h-full rounded-md" style={{ width: `${Math.round((n / Math.max(leads, converted, clients, 1)) * 100)}%`, background: `color-mix(in srgb, var(--color-accent) ${100 - i * 18}%, white)` }} />
                 </span>
-                <span className="w-28 shrink-0 text-ink-soft tabular-nums">{side}</span>
+                <span className="text-right font-semibold tabular-nums">{n} <span className="font-normal text-ink-soft">· {side}</span></span>
               </div>
             ))}
           </div>
-          <p className="mx-auto mt-3 max-w-2xl text-center text-xs leading-relaxed text-ink-soft">
-            Clients all time{includeDemo ? " (real + demo included, test/QA excluded)" : " (real only; demo/test excluded)"}.
-            Clients also join by direct signup without a lead, and the client total is all-time while leads are last-{days}-days,
-            so clients can be higher than leads — this is not one cohort. The conversion rate is also an immature-cohort
-            figure: leads that arrived near the end of the last {days} days have not had time to convert yet, so {conv}%
-            understates this cohort&apos;s eventual rate — judge it only once the cohort has aged.
+          <p className="mt-2 text-xs leading-snug text-ink-soft">
+            Not one cohort: leads are last {days} days, clients all-time{includeDemo ? " (real + demo included, test/QA excluded)" : " (real only)"} including direct signups, so clients can exceed leads.
+            {conv}% is an immature-cohort figure — recent leads have not had time to convert yet.
           </p>
         </section>
       )}

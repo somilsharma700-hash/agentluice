@@ -66,41 +66,43 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
   const chips: [string, string][] = [["", `All clients (${allCount})`], ["active", `Active plan (${activeCount})`], ["no-plan", `No active plan (${noPlanCount})`], ["expiring", `Expiring soon (${expiringCount})`], ["disabled", `Disabled (${disabledCount})`]];
   return (
     <div className="rise">
-      <div className="mt-2 border-b border-line pb-3">
+      <div className="mt-1 border-b border-line pb-2">
         <Eyebrow>Admin · Clients</Eyebrow>
-        <h1 className="display-md mt-0.5">Clients</h1>
-        <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">Open a client for services, orders and invoices.</p>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="display-md">Clients</h1>
+          <p className="min-w-0 truncate text-[13px] text-ink-soft">Open a client for services, orders and invoices.</p>
+        </div>
       </div>
-      {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        {can(admin.role, "export:view") && <a href="/admin/export?type=clients" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export clients CSV</a>}
+      {sp.error && <div className="mt-3"><Notice tone="err">{sp.error}</Notice></div>}
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-2">
+        {can(admin.role, "export:view") && <a href="/admin/export?type=clients" className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[13px] font-semibold hover:border-accent hover:text-accent-deep">Export CSV</a>}
         <AdminSearch action="/admin/clients" q={q} placeholder="Name, email or phone…"
           hidden={{ ...(filter ? { f: filter } : {}), ...(sort !== "newest" ? { sort } : {}) }} />
         <form method="get" action="/admin/clients" className="flex items-end gap-2">
           {q && <input type="hidden" name="q" value={q} />}
           {filter && <input type="hidden" name="f" value={filter} />}
-          <label className="text-[13px] font-medium text-ink-soft">Sort
+          <label className="flex items-center gap-1.5 text-[13px] font-medium text-ink-soft">Sort
             <select name="sort" defaultValue={sort} aria-label="Sort clients"
-              className="mt-1 block min-h-11 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium text-ink">
+              className="block min-h-10 rounded-lg border border-line-strong bg-surface px-2 py-1 text-[13px] font-medium text-ink">
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
               <option value="name">Name A–Z</option>
             </select>
           </label>
-          <button className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-semibold">Apply</button>
+          <button className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[13px] font-semibold">Apply</button>
         </form>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter clients">
           {chips.map(([v, l]) => (
             <Link key={v || "all"} href={`/admin/clients${v || q ? `?${new URLSearchParams({ ...(v ? { f: v } : {}), ...(q ? { q } : {}) })}` : ""}`}
               aria-current={filter === v ? "true" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1 text-[13px] font-medium ${filter === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
+              className={`inline-flex min-h-10 items-center rounded-full border px-2.5 py-1 text-[13px] font-medium ${filter === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
               {l}
             </Link>
           ))}
         </div>
       </div>
-      <section className="panel mt-3 overflow-hidden px-4 py-1.5">
-        <Table className="text-[13px] [&_td]:py-1.5 [&_th]:py-1.5">
+      <section className="panel mt-2.5 overflow-hidden px-3 py-1">
+        <Table className="text-[13px] [&_td]:py-1 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3">
           <thead><tr>
             <Th>Client</Th><Th>Active services</Th><Th className="text-right">Paid total (real)</Th>
             <Th>Websites</Th><Th>Domains</Th><Th>Tickets</Th><Th>Joined</Th><Th>Profile</Th>
@@ -111,25 +113,26 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
               const paid = realPaidTotal(paidRows);
               const demoPaid = demoPaidTotal(paidRows);
               const active = c.subscriptions.filter((s) => isActive(s));
+              const services = active.length ? active.map((s) => s.currentPeriodEnd <= new Date() && s.graceUntil ? `${s.plan.name} (grace until ${fmtDate(s.graceUntil)}, renew soon)` : `${s.plan.name} (until ${fmtDate(s.currentPeriodEnd)}${s.cancelAtPeriodEnd ? ", cancelling" : ""})`).join(", ") : "—";
               return (
                 <tr key={c.id} className="transition-colors hover:bg-surface-2">
                   <Td>
                     <Link href={`/admin/clients/${c.id}`} className="font-semibold text-accent-deep underline-offset-2 hover:underline">{c.name}</Link>
                     {c.disabled && <> <Badge tone="expired">Disabled</Badge></>}
-                    <br /><span className="text-xs text-ink-soft">{c.email}{c.phone ? ` · ${c.phone}` : ""}{c.emailVerifiedAt ? " · email verified" : " · email not verified"}</span>
+                    <span className="block max-w-64 truncate text-xs text-ink-soft" title={`${c.email}${c.phone ? ` · ${c.phone}` : ""}`}>{c.email}{c.phone ? ` · ${c.phone}` : ""}{c.emailVerifiedAt ? " · verified" : " · not verified"}</span>
                   </Td>
-                  <Td>{active.length ? active.map((s) => s.currentPeriodEnd <= new Date() && s.graceUntil ? `${s.plan.name} (grace until ${fmtDate(s.graceUntil)}, renew soon)` : `${s.plan.name} (until ${fmtDate(s.currentPeriodEnd)}${s.cancelAtPeriodEnd ? ", cancelling" : ""})`).join(", ") : "—"}</Td>
+                  <Td className="max-w-56"><span className="block truncate" title={services}>{services}</span></Td>
                   <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}{demoPaid > 0 && <span className="block text-[11px] font-medium text-ink-soft">{rupees(demoPaid)} demo excluded</span>}</Td>
                   <Td className="tabular-nums">{c._count.sites}</Td>
                   <Td className="tabular-nums">{c._count.domains}</Td>
                   <Td className="tabular-nums">{c._count.tickets}</Td>
                   <Td className="whitespace-nowrap text-ink-soft tabular-nums">{fmtDate(c.createdAt)}</Td>
-                  <Td><Link href={`/admin/clients/${c.id}`} className="font-semibold whitespace-nowrap text-accent-deep hover:underline">Open profile →</Link></Td>
+                  <Td><Link href={`/admin/clients/${c.id}`} aria-label={`Open profile for ${c.name}`} className="inline-flex min-h-10 items-center font-semibold whitespace-nowrap text-accent-deep hover:underline">Open →</Link></Td>
                 </tr>
               );
             })}
             {rows.length === 0 && (
-              <tr><Td colSpan={8} className="py-8 text-center text-ink-soft">No clients match this filter.</Td></tr>
+              <tr><Td colSpan={8} className="py-5 text-center text-ink-soft">No clients match this filter.</Td></tr>
             )}
           </tbody>
         </Table>

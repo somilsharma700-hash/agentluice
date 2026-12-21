@@ -34,35 +34,35 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
   ]);
   return (
     <div className="rise">
-      <div className="mt-2 border-b border-line pb-3">
+      <div className="mt-1 border-b border-line pb-2">
         <Eyebrow>Admin · Audit</Eyebrow>
-        <h1 className="display-md mt-0.5">Audit Logs</h1>
-        <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">
-Newest team actions first.
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="display-md">Audit Logs</h1>
+          <p className="min-w-0 truncate text-[13px] text-ink-soft">Newest team actions first.</p>
+        </div>
       </div>
       {(parkedJobs > 0 || queuedJobs > 0) && (
-        <section className="panel mt-3 p-3">
-          <h2 className="text-base font-semibold">Background jobs waiting ({parkedJobs + queuedJobs})</h2>
-          <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+        <section className="panel mt-2.5 p-3">
+          <h2 className="text-sm font-semibold">Background jobs waiting ({parkedJobs + queuedJobs})</h2>
+          <p className="mt-0.5 text-[13px] leading-snug text-ink-soft">
             {parkedJobs > 0 && <>{parkedJobs} parked because the email/AI provider is not connected yet — kept safely, sent when it connects, stale email expires after 72 hours. </>}
             {queuedJobs > 0 && <>{queuedJobs} queued to run on the next cron or action.</>}
           </p>
         </section>
       )}
       {deadJobs.length > 0 && (
-        <section className="panel mt-3 p-3">
-          <h2 className="text-base font-semibold">Failed background jobs ({deadJobs.length})</h2>
-          <p className="mt-1 text-sm text-ink-soft">These emails or AI jobs failed after all retries. Fix the cause, then requeue.</p>
-          <ul className="mt-3 divide-y divide-line text-sm">
+        <section className="panel mt-2.5 p-3">
+          <h2 className="text-sm font-semibold">Failed background jobs ({deadJobs.length})</h2>
+          <p className="mt-0.5 text-[13px] text-ink-soft">These emails or AI jobs failed after all retries. Fix the cause, then requeue.</p>
+          <ul className="mt-1.5 divide-y divide-line text-[13px]">
             {deadJobs.map((j) => (
-              <li key={j.id} className="flex flex-wrap items-center gap-3 py-2.5">
+              <li key={j.id} className="flex flex-wrap items-center gap-2 py-1.5">
                 <span className="font-mono text-xs font-semibold">{j.kind}</span>
                 <span className="min-w-0 flex-1 truncate text-ink-soft">{j.lastError || "Unknown error"} · {j.attempts} attempts</span>
                 {canRequeue ? (
                   <form action={adminRequeueJobAction}>
                     <input type="hidden" name="id" value={j.id} />
-                    <button type="submit" className="inline-flex min-h-11 items-center px-1 font-semibold text-accent-deep underline underline-offset-4">Requeue</button>
+                    <button type="submit" className="inline-flex min-h-10 items-center px-1 font-semibold text-accent-deep underline underline-offset-4">Requeue</button>
                   </form>
                 ) : <span className="text-xs text-ink-faint">Owner/Admin requeues</span>}
               </li>
@@ -70,11 +70,11 @@ Newest team actions first.
           </ul>
         </section>
       )}
-      <div className="mt-3">
+      <div className="mt-2.5">
         <AdminSearch action="/admin/audit" q={q} placeholder="Actor, action, or detail…" />
       </div>
-      <section className="panel mt-3 overflow-hidden px-4 py-1.5">
-        <Table className="text-[13px] [&_td]:py-1.5 [&_th]:py-1.5">
+      <section className="panel mt-2.5 overflow-hidden px-3 py-1">
+        <Table className="text-[13px] [&_td]:py-1 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3">
           <thead>
             <tr><Th>Time (IST)</Th><Th>Actor</Th><Th>Action</Th><Th>Detail</Th></tr>
           </thead>
@@ -82,13 +82,13 @@ Newest team actions first.
             {logs.map((l) => (
               <tr key={l.id} className="transition-colors hover:bg-surface-2">
                 <Td className="font-mono text-xs whitespace-nowrap text-ink-soft tabular-nums">{l.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</Td>
-                <Td className="max-w-56 truncate font-medium" title={l.actor}>{l.actor}</Td>
+                <Td className="max-w-44 truncate font-medium" title={l.actor}>{l.actor}</Td>
                 <Td className="text-[13px] font-semibold whitespace-nowrap">{l.action.replaceAll("-", " ").replaceAll("_", " ")}</Td>
                 <Td className="max-w-md truncate text-ink-soft" title={l.detail}>{l.detail}</Td>
               </tr>
             ))}
             {logs.length === 0 && (
-              <tr><Td colSpan={4} className="py-8 text-center text-ink-soft">No audit entries match{q ? ` “${q}”` : ""}.</Td></tr>
+              <tr><Td colSpan={4} className="py-5 text-center text-ink-soft">No audit entries match{q ? ` “${q}”` : ""}.</Td></tr>
             )}
           </tbody>
         </Table>
