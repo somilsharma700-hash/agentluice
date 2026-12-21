@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "docs", "screenshots");
 const PORT = 3100;
-let BASE = (process.env.BASE_URL || `http://127.0.0.1:${PORT}`).replace(/\/+$/, "");
+let BASE = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, "");
 
 const ROUTES = [
   { name: "home", path: "/" },
