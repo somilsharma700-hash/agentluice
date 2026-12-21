@@ -265,7 +265,7 @@ details > summary { transition: color .18s ease; }
 details > summary:hover { color: var(--color-accent-deep); }
 img { transition: opacity .25s ease; }
 
-:root { color-scheme: light; }
+:root, html, body { color-scheme: light only; }
 
 /* Compact density (user video 2026-12-20: login and every screen looked
    oversized on laptop, wants fit-to-screen without scrolling). Laptop
@@ -338,12 +338,13 @@ img { transition: opacity .25s ease; }
 @media (max-width:1023px){.admin-shell{padding-bottom:84px} html{scroll-padding-bottom:96px}}
 
 /* ===== Public marketing (reference placements, own blue/white) ===== */
-.pub-hero{background:radial-gradient(720px 360px at 85% -10%,var(--color-accent-wash) 0%,transparent 60%),radial-gradient(560px 320px at -10% 0%,var(--color-accent-soft) 0%,transparent 55%),linear-gradient(180deg,var(--color-surface) 0%,var(--color-paper) 100%)}
+.pub-hero{background-color:var(--color-surface);color:var(--color-ink);isolation:isolate;background-image:radial-gradient(720px 360px at 85% -10%,var(--color-accent-wash) 0%,transparent 60%),radial-gradient(560px 320px at -10% 0%,var(--color-accent-soft) 0%,transparent 55%),linear-gradient(180deg,var(--color-surface) 0%,var(--color-paper) 100%)}
+@media (max-width:767px){.pub-hero{background-image:linear-gradient(180deg,var(--color-accent-soft) 0%,var(--color-surface) 45%,var(--color-paper) 100%)}}
 .pub-icon,.pub-band{background:linear-gradient(135deg,var(--color-accent-soft) 0%,var(--color-surface) 55%,var(--color-accent-soft) 100%);border:1px solid var(--color-accent-border);border-radius:16px;box-shadow:var(--shadow-card)}
 .pub-faq{padding-inline:1.1rem}
 .pub-faq[open]{border-color:var(--color-accent-border)}
 .pub-step-num{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:var(--color-accent);color:white;font-weight:700;font-size:15px;box-shadow:0 8px 18px -8px color-mix(in srgb,var(--color-accent) 70%,transparent)}
-.pub-header{background:color-mix(in srgb,var(--color-surface) 92%,transparent);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--color-line),0 10px 30px -22px color-mix(in srgb,var(--color-ink) 35%,transparent)}
+.pub-header{background:var(--color-surface);color:var(--color-ink);box-shadow:0 1px 0 var(--color-line),0 10px 30px -22px color-mix(in srgb,var(--color-ink) 35%,transparent)}
 .pub-footer{background:linear-gradient(180deg,var(--color-surface),var(--color-paper));border-top:1px solid var(--color-line)}
 .pub-auth{background:radial-gradient(480px 300px at 90% 0%,color-mix(in srgb,var(--color-accent) 55%,transparent) 0%,transparent 60%),linear-gradient(160deg,var(--color-ink),var(--color-navy));border-radius:16px}
 .pub-frame{border-radius:16px}

@@ -169,7 +169,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
                 <button type="button" aria-pressed={selected.includes(p.slug)} onClick={() => toggle(p.slug)}
                   className={`mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2.5 text-sm font-semibold transition-colors ${selected.includes(p.slug) ? "border-accent bg-accent-soft text-accent-deep" : "border-line-strong bg-surface text-ink hover:border-accent hover:text-accent-deep"}`}>
                   {selected.includes(p.slug) ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-                  {selected.includes(p.slug) ? "✓ Selected — tap to remove" : "Add service"}
+                  {selected.includes(p.slug) ? "Selected — tap to remove" : "Add service"}
                 </button>
               </div>
             </article>

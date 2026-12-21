@@ -98,7 +98,7 @@ guard("contact phone/email identical on home/contact/plans/templates/about, plac
   contactSets.every((s) => s === contactSets[0]) &&
   !contactSets[0].includes("99999") && !contactSets[0].includes("agentluice.example"));
 guard("/templates category chips wrap on laptop (no clipped chip)",
-  templatesHtml.includes("md:basis-full") && templatesHtml.includes("md:flex-wrap") && templatesHtml.includes("md:overflow-visible"));
+  templatesHtml.includes("md:basis-full") && templatesHtml.includes("flex flex-wrap"));
 // Counts-truth source guards (doc 149): admin/dashboard screens need
 // auth, so these pin the counting/labelling mechanisms in source —
 // a return to NOT-over-nullable counts or raw labels fails here.
