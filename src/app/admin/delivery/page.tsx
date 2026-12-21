@@ -7,7 +7,8 @@ import { adminTaskAction, adminDeliverableWrapAction } from "@/lib/admin-actions
 import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
 import { AdminSearch } from "@/components/admin-controls";
 import { ci } from "@/lib/search";
-import { partitionByClass, classifyTask, classifyDeliverable, classNote } from "@/lib/revenue";
+import { partitionByClass, classifyTask, classifyDeliverable, classNote, assigneeLabel } from "@/lib/revenue";
+import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-select";
 export const metadata = { title: "Delivery — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,8 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
     db.serviceTask.findMany({ select: { status: true, assignee: true, dueAt: true, user: { select: { email: true } } } }),
     db.serviceDeliverable.findMany({ select: { status: true, title: true, user: { select: { email: true } } } }),
   ]);
+  // Assignee dropdown options: staff who can actually work delivery items.
+  const staff = editable ? await loadAssignableStaff("delivery:edit") : [];
   const taskParts = partitionByClass(taskClassRows, classifyTask);
   const delParts = partitionByClass(delClassRows, classifyDeliverable);
   const realOpenTasks = taskParts.real.filter((t) => t.status !== "LIVE");
@@ -100,6 +103,14 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
           hidden={cq ? { cq } : undefined} />
       </div>
 
+      {q && shownTasks.length === 0 && shownDeliverables.length === 0 && (
+        <div className="mt-3 rounded-2xl border border-dashed border-line-strong px-6 py-6 text-center">
+          <p className="font-display text-lg font-semibold tracking-tight">No delivery work matches “{q}”</p>
+          <p className="mt-1 text-sm text-ink-soft">Try a client name, service or assignee — or clear the search to see both boards.</p>
+          <Link href="/admin/delivery" className={`${btnGhost} mt-3 inline-flex min-h-10 items-center`}>Clear search</Link>
+        </div>
+      )}
+
       <h2 className="mt-4 text-[15px] font-semibold tracking-tight">
         Service tasks <span className="text-ink-soft tabular-nums">(showing {shownTasks.length} of {taskTotal} all records)</span>
       </h2>
@@ -123,7 +134,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                       <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
                       {t.dueAt && <span className={overdue(t.dueAt, col === "LIVE") ? "font-semibold text-brick" : ""}>
                         {" · Due "}{fmtDate(t.dueAt)}{overdue(t.dueAt, col === "LIVE") ? " · overdue" : ""}</span>}
-                      <span>{" · "}{t.assignee ? `Owner: ${t.assignee}` : "Unassigned"}{" · "}{t.deliveryMode.replaceAll("_", " ").toLowerCase()}</span>
+                      <span>{" · "}{t.assignee ? `Owner: ${assigneeLabel(t.assignee)}` : "Unassigned"}{" · "}{t.deliveryMode.replaceAll("_", " ").toLowerCase()}</span>
                     </p>
                     {editable && (
                       <details className="mt-1 border-t border-line">
@@ -136,8 +147,8 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                           <select name="status" defaultValue={t.status} className={sel} aria-label="Move task to">
                             {TASK_COLS.map((s) => <option key={s} value={s}>{label(TASK_LABEL, s)}</option>)}
                           </select>
-                          <input name="assignee" defaultValue={t.assignee} placeholder="Assignee"
-                            className={`${inputCls} max-w-full w-28 min-h-10 py-2 text-[13px]`} aria-label="Assignee" />
+                          <AssigneeSelect staff={staff} value={t.assignee}
+                            className={`${sel} max-w-full w-40`} />
                           <input name="dueAt" type="date" defaultValue={t.dueAt ? t.dueAt.toISOString().slice(0, 10) : ""}
                             className={`${inputCls} max-w-full w-36 min-h-10 py-2 text-[13px]`} aria-label="Due date" />
                         </div>
@@ -153,7 +164,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                     )}
                   </article>
                 ))}
-                {colTasks.length === 0 && <p className="px-1 py-1.5 text-center text-[13px] text-ink-faint">Nothing here.</p>}
+                {colTasks.length === 0 && <p className="px-1 py-1.5 text-center text-[13px] text-ink-faint">{q ? "No matches in this stage." : "Nothing in this stage."}</p>}
               </div>
             </section>
           );
@@ -210,7 +221,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
           </div>
           <div>
             <MetaLabel as="label" htmlFor="del-assignee" className="block text-ink-soft">Assignee</MetaLabel>
-            <input id="del-assignee" name="assignee" placeholder="Owner" className={`${inputCls} mt-1.5 w-28 min-h-10 py-2 text-[13px]`} />
+            <AssigneeSelect staff={staff} id="del-assignee" className={`${sel} mt-1.5 w-44 max-w-full`} />
           </div>
           <div>
             <MetaLabel as="label" htmlFor="del-due" className="block text-ink-soft">Due</MetaLabel>
@@ -249,7 +260,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                       {" · "}{d.service} · {fmtDate(d.createdAt)}
                       {d.dueAt && <span className={overdue(d.dueAt, col === "DELIVERED") ? "font-semibold text-brick" : ""}>
                         {" · Due "}{fmtDate(d.dueAt)}{overdue(d.dueAt, col === "DELIVERED") ? " · overdue" : ""}</span>}
-                      <span>{" · "}{d.assignee ? `Owner: ${d.assignee}` : "Unassigned"}</span>
+                      <span>{" · "}{d.assignee ? `Owner: ${assigneeLabel(d.assignee)}` : "Unassigned"}</span>
                     </p>
                     {d.note && <p className="mt-1 line-clamp-2 text-[13px] text-ink-soft" title={d.note}>{d.note}</p>}
                     {d.previewUrl && <p><a href={d.previewUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center text-[13px] font-semibold text-accent-deep underline underline-offset-2">Preview link</a></p>}
@@ -265,8 +276,8 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                           <select name="status" defaultValue={col} className={sel} aria-label="Move deliverable to"><option value={col}>Keep: {label(DELIVERABLE_LABEL, col)}</option>
                             {DEL_MOVES[col].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                           </select>
-                          <input name="assignee" defaultValue={d.assignee} placeholder="Assignee"
-                            className={`${inputCls} max-w-full w-28 min-h-10 py-2 text-[13px]`} aria-label="Assignee" />
+                          <AssigneeSelect staff={staff} value={d.assignee}
+                            className={`${sel} max-w-full w-40`} />
                           <input name="dueAt" type="date" defaultValue={d.dueAt ? d.dueAt.toISOString().slice(0, 10) : ""}
                             className={`${inputCls} max-w-full w-36 min-h-10 py-2 text-[13px]`} aria-label="Due date" />
                         </div>
@@ -282,7 +293,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                     {col === "WAITING_APPROVAL" && <p className="mt-1"><Badge tone="pending">Waiting on the client</Badge></p>}
                   </article>
                 ))}
-                {colItems.length === 0 && <p className="px-1 py-1.5 text-center text-[13px] text-ink-faint">Nothing here.</p>}
+                {colItems.length === 0 && <p className="px-1 py-1.5 text-center text-[13px] text-ink-faint">{q ? "No matches in this stage." : "Nothing in this stage."}</p>}
               </div>
             </section>
           );

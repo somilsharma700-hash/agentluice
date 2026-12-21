@@ -21,7 +21,8 @@ import {
   PROFILE_PURPOSES, PROFILE_PURPOSE_LABELS, isProfilePurpose, recordClientProfileView,
   groupsForPurpose, PROFILE_PURPOSE_COOKIE,
 } from "@/lib/client-profile";
-import { realPaidTotal, testPaidTotal } from "@/lib/revenue";
+import { realPaidTotal, testPaidTotal, assigneeLabel } from "@/lib/revenue";
+import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-select";
 import { StepUpField } from "@/components/mfa-bits";
 import { ConfirmButton } from "@/components/admin-confirm";
 export const dynamic = "force-dynamic";
@@ -135,6 +136,12 @@ export default async function ClientProfile({
   const [realAgg, testAgg] = await Promise.all([
     db.order.aggregate({ where: { userId: c.id, status: "PAID", testMode: false }, _sum: { amountPaise: true } }),
     db.order.aggregate({ where: { userId: c.id, status: "PAID", testMode: true }, _sum: { amountPaise: true } }),
+  ]);
+  // Assignee dropdown options (Support pattern): only staff who can work
+  // that item type; loaded only when this viewer can edit it.
+  const [deliveryStaff, leadStaff] = await Promise.all([
+    can(role, "delivery:edit") ? loadAssignableStaff("delivery:edit") : Promise.resolve([]),
+    can(role, "leads:edit") ? loadAssignableStaff("leads:edit") : Promise.resolve([]),
   ]);
   const paidTotal = realAgg._sum.amountPaise ?? 0;
   const testTotal = testAgg._sum.amountPaise ?? 0;
@@ -314,7 +321,7 @@ export default async function ClientProfile({
                           <option value="SETUP">Setting up</option><option value="IN_PROGRESS">In progress</option>
                           <option value="WAITING_CLIENT">Waiting for client</option><option value="LIVE">Live</option>
                         </select>
-                        <input name="assignee" defaultValue={t.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                        <AssigneeSelect staff={deliveryStaff} value={t.assignee} className={`${sel} w-44 max-w-full min-h-10`} />
                         <select name="deliveryMode" defaultValue={t.deliveryMode} className={sel} aria-label="Who delivers this service">
                           <option value="TEAM">Our team delivers</option><option value="OWNER">Owner delivers</option>
                           <option value="PARTNER">Partner delivers</option><option value="SELF_SERVE">Client self-serve</option>
@@ -322,7 +329,7 @@ export default async function ClientProfile({
                         <input name="note" defaultValue={t.note} className={`${inputCls} w-64 py-1.5 text-[13px]`} aria-label="Note the client sees" />
                         <button className={btnGhost}>Save</button>
                       </form>
-                    ) : <span>{label(TASK_LABEL, t.status)}{t.assignee ? ` · ${t.assignee}` : ""} · {t.note}</span>}
+                    ) : <span>{label(TASK_LABEL, t.status)}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : ""} · {t.note}</span>}
                   </Td>
                 </tr>))}
               </tbody>
@@ -336,7 +343,7 @@ export default async function ClientProfile({
                 <thead><tr><Th>Deliverable</Th><Th>Status</Th><Th>Move</Th></tr></thead>
                 <tbody>{c.deliverables.map((d) => (
                   <tr key={d.id}>
-                    <Td>{d.title}<br /><span className="text-ink-soft">{d.service} · {fmtDate(d.createdAt)}{d.assignee ? ` · ${d.assignee}` : ""}{d.clientNote ? ` · client: “${d.clientNote}”` : ""}</span></Td>
+                    <Td>{d.title}<br /><span className="text-ink-soft">{d.service} · {fmtDate(d.createdAt)}{d.assignee ? ` · ${assigneeLabel(d.assignee)}` : ""}{d.clientNote ? ` · client: “${d.clientNote}”` : ""}</span></Td>
                     <Td><Badge tone={d.status === "APPROVED" || d.status === "DELIVERED" ? "active" : "pending"}>{label(DELIVERABLE_LABEL, d.status)}</Badge></Td>
                     <Td>
                       {can(role, "delivery:edit") && (
@@ -556,11 +563,11 @@ export default async function ClientProfile({
                           <option value="NEW">New</option><option value="CONTACTED">Contacted</option>
                           <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
                         </select>
-                        <input name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                        <AssigneeSelect staff={leadStaff} value={l.assignee} className={`${sel} w-44 max-w-full min-h-10`} />
                         <input name="notes" defaultValue={l.notes} placeholder="Notes" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
                         <button className={btnGhost}>Save</button>
                       </form>
-                    ) : <span>{l.status}{l.assignee ? ` · ${l.assignee}` : ""}{l.notes ? ` · ${l.notes}` : ""}</span>}
+                    ) : <span>{l.status}{l.assignee ? ` · ${assigneeLabel(l.assignee)}` : ""}{l.notes ? ` · ${l.notes}` : ""}</span>}
                   </Td>
                 </tr>))}
               </tbody>

@@ -84,6 +84,20 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       </div>
       {sp.error && <div className="mt-3"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-3"><Notice>{sp.notice}</Notice></div>}
+      <nav aria-label="Settings sections" className="mt-3 flex flex-wrap gap-1.5">
+        {([
+          ["#security", "Security"],
+          ...(canTeam ? [["#team", "Team & roles"]] : []),
+          ...(canSettings && biz ? [["#business", "Business & tax"]] : []),
+          ...(canSettings ? [["#connections", "Connections"]] : []),
+          ["#access", "Your access"],
+        ] as [string, string][]).map(([href, text]) => (
+          <a key={href} href={href}
+            className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-3 py-1 text-[13px] font-medium text-ink-soft hover:border-accent hover:text-accent-deep">
+            {text}
+          </a>
+        ))}
+      </nav>
 
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
       <section className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28" id="security">
@@ -340,7 +354,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           </li>
         </ul>
       </details>)}
-      <details className="panel min-w-0 p-3">
+      <details className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28" id="access">
         <summary className="flex min-h-10 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold tracking-tight">
           Your access
           <Badge tone={["OWNER", "ADMIN"].includes(role) ? "ink" : "neutral"}>

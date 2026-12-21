@@ -93,7 +93,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
         </form>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter clients">
           {chips.map(([v, l]) => (
-            <Link key={v || "all"} href={`/admin/clients${v || q ? `?${new URLSearchParams({ ...(v ? { f: v } : {}), ...(q ? { q } : {}) })}` : ""}`}
+            <Link key={v || "all"} href={`/admin/clients${v || q || sort !== "newest" ? `?${new URLSearchParams({ ...(v ? { f: v } : {}), ...(q ? { q } : {}), ...(sort !== "newest" ? { sort } : {}) })}` : ""}`}
               aria-current={filter === v ? "true" : undefined}
               className={`inline-flex min-h-10 items-center rounded-full border px-2.5 py-1 text-[13px] font-medium ${filter === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
               {l}
@@ -105,7 +105,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
         <Table className="text-[13px] [&_td]:py-1 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3">
           <thead><tr>
             <Th>Client</Th><Th>Active services</Th><Th className="text-right">Paid total (real)</Th>
-            <Th>Websites</Th><Th>Domains</Th><Th>Tickets</Th><Th>Joined</Th><Th>Profile</Th>
+            <Th className="hidden md:table-cell">Websites</Th><Th className="hidden md:table-cell">Domains</Th><Th className="hidden md:table-cell">Tickets</Th><Th className="hidden md:table-cell">Joined</Th><Th>Profile</Th>
           </tr></thead>
           <tbody>
             {rows.map((c) => {
@@ -123,16 +123,19 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
                   </Td>
                   <Td className="max-w-56"><span className="block truncate" title={services}>{services}</span></Td>
                   <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}{demoPaid > 0 && <span className="block text-[11px] font-medium text-ink-soft">{rupees(demoPaid)} demo excluded</span>}</Td>
-                  <Td className="tabular-nums">{c._count.sites}</Td>
-                  <Td className="tabular-nums">{c._count.domains}</Td>
-                  <Td className="tabular-nums">{c._count.tickets}</Td>
-                  <Td className="whitespace-nowrap text-ink-soft tabular-nums">{fmtDate(c.createdAt)}</Td>
+                  <Td className="hidden tabular-nums md:table-cell">{c._count.sites}</Td>
+                  <Td className="hidden tabular-nums md:table-cell">{c._count.domains}</Td>
+                  <Td className="hidden tabular-nums md:table-cell">{c._count.tickets}</Td>
+                  <Td className="hidden whitespace-nowrap text-ink-soft tabular-nums md:table-cell">{fmtDate(c.createdAt)}</Td>
                   <Td><Link href={`/admin/clients/${c.id}`} aria-label={`Open profile for ${c.name}`} className="inline-flex min-h-10 items-center font-semibold whitespace-nowrap text-accent-deep hover:underline">Open →</Link></Td>
                 </tr>
               );
             })}
             {rows.length === 0 && (
-              <tr><Td colSpan={8} className="py-5 text-center text-ink-soft">No clients match this filter.</Td></tr>
+              <tr><Td colSpan={8} className="py-6 text-center">
+                <span className="block font-medium text-ink">No clients match this filter.</span>
+                {(q || filter) && <Link href="/admin/clients" className="mt-1 inline-flex min-h-10 items-center font-semibold text-accent-deep hover:underline">Clear search and filter</Link>}
+              </Td></tr>
             )}
           </tbody>
         </Table>

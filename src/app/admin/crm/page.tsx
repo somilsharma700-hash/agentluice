@@ -337,7 +337,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <span className="flex items-start gap-2">
                       <span aria-hidden className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${avatarTone(l.name)}`}>{initialsOf(l.name)}</span>
                       <span className="min-w-0">
-                        {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <span className="font-semibold">{l.name}</span>}
+                        <Link href={`/admin/crm/leads/${l.id}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link>
+                        {l.userId && <> · <Link href={`/admin/clients/${l.userId}`} className="text-[13px] font-medium text-accent-deep hover:underline">Client profile</Link></>}
                         {l.business && <span className="text-ink-soft"> · {l.business}</span>}
                         <span className="block truncate text-xs text-ink-faint"><a className="hover:text-accent-deep hover:underline" href={`mailto:${l.email}`}>{l.email}</a> · {fmtDate(l.createdAt)} · {l.source}</span>
                         <span className="mt-0.5 flex flex-wrap items-center gap-1">
@@ -374,10 +375,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td>
                     <form id={`lead-status-${l.id}`} action={adminLeadStatusAction} className="flex flex-wrap items-center gap-1">
                       <input type="hidden" name="id" value={l.id} />
+                      {l.status === "CONVERTED" ? (
+                        <span className="inline-flex min-h-10 flex-1 basis-32 items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[13px] font-semibold text-emerald-800">Converted (paid order)</span>
+                      ) : (
                       <select name="status" defaultValue={l.status} className={`${sel} flex-1 basis-32`} aria-label="Lead status">
                         <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="QUALIFIED">Qualified</option><option value="PROPOSAL">Proposal sent</option>
-                        <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
-                      </select>
+                        <option value="LOST">Lost</option>
+                      </select>)}
                       <button className={`${btnGhost} whitespace-nowrap`}>Save</button>
                     </form>
                     <div className="flex flex-wrap items-center gap-x-2">

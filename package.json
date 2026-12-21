@@ -13,6 +13,7 @@
     "test:smoke": "node scripts/smoke.mjs",
     "db:preview-seed": "node scripts/make-preview-seed.mjs",
     "test:pdf-flow": "node scripts/pdf-flow-test.mjs",
+    "test:lead-convert": "node scripts/lead-convert-test.mjs",
     "test:edge": "node scripts/edge-test.mjs",
     "db:cleanup": "tsx scripts/production-cleanup.ts",
     "db:backup": "tsx scripts/db-backup.ts",

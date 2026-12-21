@@ -6,7 +6,7 @@ import { db, emitEvent } from "./db";
 import { isActive } from "./status";
 import { notifyUser } from "./notify";
 import { enqueueJob } from "./jobs";
-import { getSettings, graceDaysOf } from "./settings";
+import { getSettings, graceDaysOf, computeTax, sellerSnapshot, type BusinessSettings } from "./settings";
 
 /** Add months clamping to month-end (doc64 P2): raw setMonth(+1) turns
  *  31 Jan into 3 Mar and 29 Feb +12 into 1 Mar, silently shifting the
@@ -28,7 +28,24 @@ export function addMonthsClamped(base: Date, months: number): Date {
  * (manual payment confirmation), the Razorpay checkout verification and the
  * Razorpay webhook — one path, idempotent, transactional.
  */
-export async function activateOrder(orderId: string, actor: string, paymentRef = "", testMode = false) {
+export type ActivateOrderOpts = {
+  /** Offline channel (UPI | BANK_TRANSFER | CASH | CARD_OFFLINE | OTHER).
+   *  Derived from paymentRef/testMode when omitted. */
+  paymentMethod?: string;
+  /** Offline reference (UTR, cheque no, ...). paymentRef stays the unique
+   *  gateway/manual claim id and is never user-typed. */
+  paymentReference?: string;
+  /** When the money was actually received (offline backdating, validated
+   *  by the caller). Defaults to now. */
+  paidAt?: Date;
+};
+
+/** THE only mark-paid path: checkout verify, Razorpay webhook, admin
+ *  Mark-paid and lead conversion all come through here. */
+export async function activateOrder(
+  orderId: string, actor: string, paymentRef = "", testMode = false,
+  opts: ActivateOrderOpts = {},
+) {
   const graceDays = graceDaysOf(await getSettings());
   const result = await db.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { id: orderId }, include: { invoice: true } });
@@ -46,13 +63,32 @@ export async function activateOrder(orderId: string, actor: string, paymentRef =
     // can only win once; the loser sees count 0 and must not re-apply.
     const won = await tx.order.updateMany({
       where: { id: order.id, status: "PENDING_PAYMENT" },
-      data: { status: "PAID", paymentRef: paymentRef || null, testMode },
+      data: {
+        status: "PAID", paymentRef: paymentRef || null, testMode,
+        paymentMethod: opts.paymentMethod
+          || (testMode ? "TEST" : paymentRef.startsWith("pay_") ? "RAZORPAY" : "MANUAL"),
+        paymentReference: opts.paymentReference ?? order.paymentReference,
+        paidAt: opts.paidAt ?? new Date(),
+      },
     });
     if (won.count !== 1) return { ok: true as const, order, already: true };
     if (order.invoice)
       await tx.invoice.updateMany({
         where: { id: order.invoice.id, status: "ISSUED" }, data: { status: "PAID" },
       });
+    // A lead-linked order converts the lead only now that payment is
+    // real: a pending manual order leaves the lead at PROPOSAL. The
+    // conditional update keeps convertedAt at the first paid order.
+    if (order.leadId) {
+      const flipped = await tx.lead.updateMany({
+        where: { id: order.leadId, status: { not: "CONVERTED" } },
+        data: { status: "CONVERTED", convertedAt: new Date(), userId: order.userId },
+      });
+      if (flipped.count === 1)
+        await tx.auditLog.create({
+          data: { actor, action: "lead-converted", detail: order.leadId },
+        }).catch(() => {});
+    }
 
     if (order.kind === "PLAN") {
       const plan = await tx.plan.findUnique({ where: { slug: order.itemSlug } });
@@ -130,6 +166,79 @@ export async function activateOrder(orderId: string, actor: string, paymentRef =
 
 
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+export async function nextInvoiceNumber(tx: Tx) {
+  const c = await tx.counter.upsert({
+    where: { id: "invoice" }, update: { value: { increment: 1 } },
+    create: { id: "invoice", value: 1 },
+  });
+  return `AL-${new Date().getFullYear()}-${String(c.value).padStart(4, "0")}`;
+}
+
+export type CreateOrderOpts = {
+  /** Checkout (true): reuse an existing pending order for the same item
+   *  instead of creating a second one. Manual/lead conversion (false):
+   *  always create the order the admin asked for — the caller guards
+   *  duplicates with its own lead/idempotency checks. */
+  reusePending: boolean;
+  leadId?: string | null;
+  source?: string; // CHECKOUT (default) | LEAD_CONVERSION
+  createdBy?: string; // staff email for manual orders; "" for client checkout
+};
+
+/**
+ * Create a PENDING_PAYMENT order + its ISSUED invoice in the caller's
+ * transaction (extracted from pdf-actions makeOrder; checkout behaviour
+ * unchanged). Price is always resolved server-side by the caller from
+ * the catalogue — never from the browser. Payment is applied only via
+ * activateOrder above.
+ */
+export async function createOrderTx(
+  tx: Tx, userId: string, kind: string, itemSlug: string, itemName: string,
+  billing: string, pricePaise: number, idemKey: string | null,
+  settings: BusinessSettings, // fetched BEFORE the transaction by callers
+  opts: CreateOrderOpts,
+) {
+  // Zero-amount "orders" are how fake domain invoices happened (doc59).
+  // A domain request is a request, not an order — it never reaches here.
+  if (pricePaise <= 0) throw new Error("zero-amount order refused");
+  if (opts.reusePending) {
+    // Parallel double-submit guard: reuse an existing pending order for
+    // the same item instead of creating a second one (unique idemKey
+    // only catches the same form; two tabs have different keys).
+    const dup = await tx.order.findFirst({
+      where: { userId, kind, itemSlug, billing, status: "PENDING_PAYMENT" },
+      orderBy: { createdAt: "asc" },
+    });
+    if (dup) return dup;
+  }
+  const tax = computeTax(pricePaise, settings);
+  const buyer = await tx.user.findUnique({
+    where: { id: userId }, select: { name: true, email: true },
+  });
+  const order = await tx.order.create({
+    data: {
+      userId, kind, itemSlug, itemName, billing,
+      amountPaise: tax.totalPaise, subtotalPaise: tax.subtotalPaise,
+      taxPaise: tax.taxPaise, taxRateBps: tax.taxRateBps,
+      status: "PENDING_PAYMENT", testMode: false, idemKey,
+      leadId: opts.leadId ?? null,
+      source: opts.source ?? "CHECKOUT",
+      createdBy: opts.createdBy ?? "",
+    },
+  });
+  await tx.invoice.create({
+    data: {
+      orderId: order.id, number: await nextInvoiceNumber(tx),
+      amountPaise: tax.totalPaise, subtotalPaise: tax.subtotalPaise,
+      taxPaise: tax.taxPaise, taxRateBps: tax.taxRateBps, taxLabel: tax.taxLabel,
+      ...sellerSnapshot(settings),
+      buyerName: buyer?.name ?? "", buyerEmail: buyer?.email ?? "",
+      status: "ISSUED",
+    },
+  });
+  return order;
+}
 
 /**
  * Revoke what a fully-refunded order bought — scoped to THIS order.
