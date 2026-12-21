@@ -49,7 +49,7 @@ t("webhook amount mismatch 500 retry", hook.includes("amount mismatch"));
 const health = read("src/app/api/health/route.ts");
 t("health warns CRON_SECRET/test-payments", ["CRON_SECRET", "ALLOW_TEST_PAYMENTS"].every((k) => health.includes(k)));
 t("health warns DEAD jobs", health.includes("DEAD job"));
-t("health warns email/webhook/demo-seed", ["RESEND_API_KEY", "RAZORPAY_WEBHOOK_SECRET", "DEMO_DATA_SEED"].every((k) => health.includes(k)));
+t("health warns email/webhook/seed", ["RESEND_API_KEY", "RAZORPAY_WEBHOOK_SECRET", "SEED_DEMO"].every((k) => health.includes(k)));
 t("cron daily truth in comment", read("src/app/api/jobs/run/route.ts").includes("DAILY"));
 t("reset dead-end ticket", read("src/lib/actions.ts").includes("Password reset help"));
 t("double-order pending reuse", read("src/lib/pdf-actions.ts").includes("Parallel double-submit guard"));

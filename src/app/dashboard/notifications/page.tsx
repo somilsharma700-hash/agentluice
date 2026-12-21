@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/status";
-import { Badge, Eyebrow } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { MarkAllRead } from "./mark-read";
 export const dynamic = "force-dynamic";
 
@@ -21,10 +21,9 @@ export default async function Page() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Eyebrow>Updates</Eyebrow>
-          <h1 className="display-md mt-2">Notifications</h1>
-          <p className="mt-2 text-sm text-ink-soft">
-            Order, service and approval updates for your account.
+          <h1 className="display-md">Notifications</h1>
+          <p className="mt-1 text-sm text-ink-soft">
+            Order, service and approval updates.
             {unread > 0 ? ` ${unread} unread${total > items.length ? " in the list below" : ""}.` : ""}
           </p>
           {total > items.length && (
@@ -33,14 +32,18 @@ export default async function Page() {
         </div>
         {unread > 0 && <MarkAllRead />}
       </div>
-      <div className="panel mt-8 divide-y divide-line">
+      <div className="panel mt-4 divide-y divide-line">
         {items.length === 0 && (
-          <p className="p-6 text-sm text-ink-soft">
-            All quiet — nothing needs your attention. When an order, service or approval update happens, it will appear here.
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+            <p className="min-w-0 flex-1 text-sm text-ink-soft">
+              <span className="font-semibold text-ink">All quiet.</span> Order, service and approval updates will appear here.
+            </p>
+            <Link href="/dashboard" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong px-3 text-note font-semibold text-accent-deep">Go to overview</Link>
+          </div>
         )}
         {items.map((n) => (
-          <div key={n.id} className="flex flex-wrap items-start gap-3 p-5">
+          <div key={n.id} className="flex flex-wrap items-start gap-3 px-4 py-3.5">
+            <span aria-hidden className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${!n.readAt ? "bg-accent" : "bg-line"}`} />
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2 font-semibold">
                 {n.title}

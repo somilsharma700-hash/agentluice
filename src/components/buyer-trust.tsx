@@ -118,12 +118,12 @@ export async function SiteFooter() {
             <p className="mt-3 text-note leading-relaxed text-ink-soft">
               Questions? <Link href="/contact" className="inline-flex min-h-11 items-center font-semibold text-accent-deep underline">Send an enquiry</Link>
               {" "}— it reaches our team, and we reply on the number you share.
-              {placeholder && " Direct phone and WhatsApp details are being set up; we do not show a demo number here."}
+              {placeholder && " Direct phone and WhatsApp details are being set up; we do not show a placeholder number here."}
             </p>
           )}
         </div>
         <nav aria-label="Product" className={col}><p className={head}>Product</p>
-          <Link href="/builder">Website Builder</Link><Link href="/templates">Templates</Link><Link href="/plans">Plans</Link><Link href="/site/demo">Demo website</Link>
+          <Link href="/builder">Website Builder</Link><Link href="/templates">Templates</Link><Link href="/plans">Plans</Link><Link href="/site/demo">Sample website</Link>
         </nav>
         <nav aria-label="Services" className={col}><p className={head}>Services</p>
           <Link href="/whatsapp">WhatsApp</Link><Link href="/social-media">Social Media</Link><Link href="/ads">Ads</Link><Link href="/geo">Google &amp; AI listing (GEO)</Link>

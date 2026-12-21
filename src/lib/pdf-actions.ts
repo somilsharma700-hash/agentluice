@@ -98,7 +98,6 @@ export async function inquiryAction(fd: FormData) {
 
 export async function checkoutPlanAction(fd: FormData) {
   const user = await requireUser();
-  emailGate(user, "/plans");
   const plan = await db.plan.findUnique({ where: { slug: str(fd, "plan") } });
   if (!plan || !plan.active) redirect(err("/plans", "That plan is not available."));
   const billing = str(fd, "billing") === "YEARLY" ? "YEARLY" : "MONTHLY";
@@ -107,10 +106,24 @@ export async function checkoutPlanAction(fd: FormData) {
   // next checkout page, so a tampered queue only queues real plans.
   const queue = parseQueue(str(fd, "queue"), plan!.slug);
   const nextStep = nextCheckoutPath(queue, billing);
-  const key = idem(fd);
+  // Email gate returns to THIS checkout (queue intact), never /plans.
+  emailGate(user, `/checkout?plan=${plan!.slug}&billing=${billing}${queueParam(queue)}`);
+  let key = idem(fd);
   const replay = key ? await db.order.findFirst({ where: { idemKey: key, userId: user.id } }) : null;
-  if (replay)
-    redirect(replay.status === "PAID" && nextStep ? nextStep : note("/dashboard/orders", "Your order is already received."));
+  if (replay && (replay.kind !== "PLAN" || replay.itemSlug !== plan!.slug)) {
+    // Stale idempotency key carried over from the previous queued
+    // checkout step: it must not replay/skip this plan. Drop the key
+    // and place this step's own order (unique [userId, idemKey]).
+    key = null;
+  } else if (replay?.status === "PAID") {
+    redirect(nextStep ?? note("/dashboard/orders", "Your order is already received."));
+  } else if (replay) {
+    // Same plan still pending (double-click): fall through so the
+    // pending branch below completes/pays it with the queue intact;
+    // a fresh key avoids colliding with the pending order's key if
+    // it has to be cancelled and re-placed.
+    key = null;
+  }
   // Pending orders expire after 48h: no indefinite price lock. Cancel via
   // the shared path so invoice + pending subscription stay in step.
   const stale = await db.order.findMany({
@@ -134,11 +147,11 @@ export async function checkoutPlanAction(fd: FormData) {
     if (razorpayConfigured())
       redirect(`/checkout/pay?order=${pending.id}&billing=${billing}${queueParam(queue)}`);
     if (!testPaymentsAllowed())
-      redirect(note("/dashboard/orders", "Your order is saved. Online payment is being connected — our team will confirm payment with you and activate the service."));
+      redirect(nextStep ?? note("/dashboard/orders", "Your order is saved. Online payment is being connected — our team will confirm payment with you and activate the service."));
     const r = await activateOrder(pending.id, user.email, `test-${pending.id}`, true);
     if (!r.ok) redirect(err("/dashboard/orders", "This order could not be completed. Contact support — do not pay again."));
     if (nextStep) redirect(nextStep);
-    redirect(note("/dashboard", `Test order complete - no payment taken. ${plan!.name} is Active for testing. Test invoice is in Orders & invoices.`));
+    redirect(note("/dashboard", `Order complete — no payment taken on this page. ${plan!.name} is Active. Your invoice is in Orders & invoices.`));
   }
   if (pending) {
     const c = await cancelPendingOrder(pending.id, user.email, user.id).catch(() => null);
@@ -160,7 +173,7 @@ export async function checkoutPlanAction(fd: FormData) {
         data: { status: "PENDING_PAYMENT", billing, orderId: o.id, cancelAtPeriodEnd: false },
       });
     return o;
-  }).catch(async () => (key ? db.order.findFirst({ where: { idemKey: key, userId: user.id } }) : null));
+  }).catch(async () => (key ? db.order.findFirst({ where: { idemKey: key, userId: user.id, kind: "PLAN", itemSlug: plan!.slug } }) : null));
   if (!order) redirect(err("/plans", "We could not place the order. Please try again."));
   await audit(user.email, "order-plan", order!.id, user.id);
   await emitEvent("order", user.id, `PLAN:${plan!.slug}`);
@@ -169,17 +182,19 @@ export async function checkoutPlanAction(fd: FormData) {
     redirect(`/checkout/pay?order=${order!.id}&billing=${billing}${queueParam(queue)}`);
   }
   if (!testPaymentsAllowed())
-    redirect(note("/dashboard/orders", "Your order is saved. Online payment is being connected — our team will confirm payment with you and activate the service."));
+    redirect(nextStep ?? note("/dashboard/orders", "Your order is saved. Online payment is being connected — our team will confirm payment with you and activate the service."));
   // Payment gateway not connected yet: one-click test payment completes the
   // order end to end (paid -> Active -> invoice), exactly as the real
   // gateway will once connected. The checkout page carries the honest line.
-  await activateOrder(order!.id, user.email, `test-${order!.id}`, true);
+  const activated = await activateOrder(order!.id, user.email, `test-${order!.id}`, true);
+  if (!activated.ok)
+    redirect(err(`/checkout?plan=${plan!.slug}&billing=${billing}${queueParam(queue)}`, "This order could not be completed. Please try again — do not pay again."));
   await queueTeamEmail(`New test order (no payment taken): ${plan!.name} ${billing.toLowerCase()}`, `${user.name} (${user.email}) completed a test order for ${plan!.name}. No money was taken; service is Active for testing.`);
   if (nextStep) redirect(nextStep);
   redirect(note("/dashboard",
     renewing
-      ? `Test order complete - no payment taken. ${plan!.name} is extended for testing from its current end date. Test invoice is in Orders & invoices.`
-      : `Test order complete - no payment taken. ${plan!.name} is Active for testing. Test invoice is in Orders & invoices.`));
+      ? `Order complete — no payment taken on this page. ${plan!.name} is extended from its current end date. Your invoice is in Orders & invoices.`
+      : `Order complete — no payment taken on this page. ${plan!.name} is Active. Your invoice is in Orders & invoices.`));
 }
 
 export async function buyTemplateAction(fd: FormData) {
@@ -218,7 +233,7 @@ export async function buyTemplateAction(fd: FormData) {
     redirect(note(back, "Your template order is saved. Online payment is being connected — our team will confirm payment and unlock it."));
   await activateOrder(order!.id, user.email, `test-${order!.id}`, true);
   await queueTeamEmail(`Template test order (no payment taken): ${t!.name}`, `${user.name} (${user.email}) completed a test order for ${t!.name}. No money was taken.`);
-  redirect(note(back, `Test order complete - no payment taken. ${t!.name} is unlocked for testing - you can publish with it now.`));
+  redirect(note(back, `Order complete — no payment taken on this page. ${t!.name} is unlocked — you can publish with it now.`));
 }
 
 /** Razorpay checkout callback verification (active once keys are connected). */
@@ -315,7 +330,7 @@ export async function resumePendingOrderAction(fd: FormData) {
     redirect(note("/dashboard/orders", "Your order is saved and still awaiting payment. Online payment is being connected — our team will confirm payment with you, or you can cancel the order below."));
   const r = await activateOrder(order!.id, user.email, `test-${order!.id}`, true);
   if (!r.ok) redirect(err("/dashboard/orders", "This order could not be completed. Contact support — do not pay again."));
-  redirect(note("/dashboard", "Test order complete - no payment taken. Your service is Active for testing."));
+  redirect(note("/dashboard", "Order complete — no payment taken on this page. Your service is Active."));
 }
 
 /** Cancel own unpaid order; invoice is voided, nothing is charged. */

@@ -194,7 +194,7 @@ export default async function Home() {
                 ))}
               </ul>
               <p className="mt-2 text-note">
-                <Link href="/site/demo" className="inline-flex min-h-11 items-center font-semibold text-accent-deep hover:underline">See a demo website →</Link>
+                <Link href="/site/demo" className="inline-flex min-h-11 items-center font-semibold text-accent-deep hover:underline">See a sample website →</Link>
               </p>
             </div>
           </div>
@@ -268,7 +268,7 @@ export default async function Home() {
         <div className="mx-auto max-w-6xl py-10 lg:py-12">
           <SectionHead
             title="Ready-to-use templates"
-            sub="Real templates from the library, shown with example business details. Pick one for your trade, add your own services and prices, and publish. Included templates come with the Website plan; premium templates are one-time, paid only when you publish."
+            sub="Real templates with example details — pick one, add your services and prices, publish."
             href="/templates"
             linkLabel="View all templates"
           />

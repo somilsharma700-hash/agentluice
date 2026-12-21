@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, MessageCircle, Phone } from "lucide-react";
+import { ArrowRight, Briefcase, IndianRupee, MessageCircle, Minus, Phone, ReceiptText, TrendingDown, TrendingUp, Users } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { rupees } from "@/lib/catalog";
 import { getClientReport } from "@/lib/client-report";
@@ -32,19 +32,29 @@ export default async function ReportsPage({
     now === 0 && prev === 0 ? "none yet" : now === prev ? `same ${vsLabel}` : `${now > prev ? "+" : ""}${now - prev} ${vsLabel}`;
   const periodEmpty = r.leadsTotal + r.orders.length + r.deliverables.length + r.paidRealCount + r.paidTestCount === 0;
 
-  const summary: [string, string, string, string][] = [
-    ["Leads", String(r.leadsTotal), delta(r.leadsTotal, r.leadsPrev), "#leads"],
-    ["Orders", String(r.orders.length), delta(r.orders.length, r.ordersPrev), "#orders"],
-    [
-      "Payment received",
-      rupees(r.paidRealPaise),
-      r.paidTestCount > 0
-        ? `${r.paidTestCount} test payment${r.paidTestCount === 1 ? "" : "s"} excluded`
+  // KPI cards: icon + big number + delta pill. Delta direction is
+  // real (now vs previous period); payment has no previous-period
+  // amount in the report data, so it shows its paid-order count.
+  const summary = [
+    { label: "Leads", value: String(r.leadsTotal), note: delta(r.leadsTotal, r.leadsPrev), dir: Math.sign(r.leadsTotal - r.leadsPrev), href: "#leads", Icon: Users, chip: "bg-accent-soft text-accent-deep" },
+    { label: "Orders", value: String(r.orders.length), note: delta(r.orders.length, r.ordersPrev), dir: Math.sign(r.orders.length - r.ordersPrev), href: "#orders", Icon: ReceiptText, chip: "bg-success-soft text-success" },
+    {
+      label: "Payment received",
+      value: rupees(r.paidRealPaise),
+      note: r.paidTestCount > 0
+        ? ""
         : `${r.paidRealCount} paid order${r.paidRealCount === 1 ? "" : "s"}`,
-      "#orders",
-    ],
-    ["Work recorded", String(r.deliverables.length), delta(r.deliverables.length, r.deliverablesPrev), "#work"],
+      dir: 0, href: "#orders", Icon: IndianRupee, chip: "bg-navy text-white",
+    },
+    { label: "Work recorded", value: String(r.deliverables.length), note: delta(r.deliverables.length, r.deliverablesPrev), dir: Math.sign(r.deliverables.length - r.deliverablesPrev), href: "#work", Icon: Briefcase, chip: "bg-paper-deep text-ink-soft" },
   ];
+  const maxServiceWork = Math.max(1, ...r.services.map((s) => s.workRecorded));
+  const workTotal = r.deliverables.length;
+  const workApprovedPct = workTotal ? Math.round((r.workApproved / workTotal) * 100) : 0;
+  // One clear next action for empty states, from real account state.
+  const emptyAction = r.activeServices > 0
+    ? { href: "/dashboard/builder", label: "Open website builder" }
+    : { href: "/plans", label: "See plans" };
 
   const bucketTotals = r.buckets.reduce(
     (a, b) => ({ leads: a.leads + b.leads, orders: a.orders + b.orders, work: a.work + b.work }),
@@ -67,7 +77,7 @@ export default async function ReportsPage({
         <div>
           <h1 className="display-md">Your report</h1>
           <p className="mt-0.5 text-note text-ink-soft">
-            Your leads, orders, payment and work — from your own account records.
+            Your leads, orders, payments and work.
           </p>
         </div>
         <div className="flex gap-1 rounded-xl border border-line bg-surface p-1" role="group" aria-label="Report period">
@@ -96,53 +106,100 @@ export default async function ReportsPage({
       </div>
 
       {periodEmpty && r.activity.length === 0 && (
-        <p className="panel mt-3 px-4 py-3 text-note leading-relaxed text-ink-soft">
-          <span className="font-semibold text-ink">Nothing recorded in this period yet.</span>{" "}
-          No leads, orders, payment or work — each section below says so plainly, and fills in
-          here as they happen. Nothing is estimated.
-        </p>
+        <div className="panel mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5">
+          <p className="min-w-0 flex-1 text-note text-ink-soft">
+            <span className="font-semibold text-ink">Nothing recorded in this period yet.</span>{" "}
+            Leads, orders, payment and work appear here as they happen.
+          </p>
+          <Link href={emptyAction.href} className={buttonVariants({ size: "sm" })}>
+            {emptyAction.label} <ArrowRight size={14} aria-hidden />
+          </Link>
+        </div>
       )}
 
-      <section aria-label="Report summary" className="panel mt-3 overflow-hidden">
-        <dl className="grid grid-cols-2 divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
-          {summary.map(([dt, dd, note, href], i) => (
-            <div key={dt} className={`px-4 py-3.5 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
-              <dt className="text-xs font-medium text-ink-soft">
+      <section aria-label="Report summary" className="mt-3">
+        <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          {summary.map(({ label: dt, value: dd, note, dir, href, Icon, chip }) => (
+            <div key={dt} className="panel panel-hover px-4 py-3.5">
+              <dt className="flex items-center gap-2 text-xs font-medium text-ink-soft">
+                <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${chip}`}><Icon size={15} /></span>
                 <a href={href} className="tap-inline underline-offset-2 hover:text-accent-deep hover:underline" aria-label={`${dt}: ${dd}. See the records behind this number`}>{dt}</a>
               </dt>
-              <dd className="mt-1 display-md leading-none font-semibold tracking-tight tabular-nums">{dd}</dd>
-              <dd className="mt-1 text-micro font-medium text-ink-faint">{note}</dd>
+              <dd className="kpi-num mt-2">{dd}</dd>
+              <dd className="mt-1.5">
+                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-semibold tabular-nums ${dir > 0 ? "bg-success-soft text-success" : dir < 0 ? "bg-danger-soft text-danger" : "bg-paper-deep text-ink-soft"}`}>
+                  {dir > 0 ? <TrendingUp size={12} aria-hidden /> : dir < 0 ? <TrendingDown size={12} aria-hidden /> : <Minus size={12} aria-hidden />}
+                  {note}
+                </span>
+              </dd>
             </div>
           ))}
         </dl>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-xs text-ink-soft tabular-nums">
+        <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-medium tabular-nums">
           {/* Waiting-approval and pending-payment live in their own
               sections below — not repeated here (M4 critic P2). */}
-          <span>{r.activeServices} active service{r.activeServices === 1 ? "" : "s"}</span>
-          <span>{r.openTickets} open support ticket{r.openTickets === 1 ? "" : "s"}</span>
-          <span>{r.sitesPublished} website{r.sitesPublished === 1 ? "" : "s"} published</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1"><span aria-hidden className={`h-1.5 w-1.5 rounded-full ${r.activeServices > 0 ? "bg-success" : "bg-line-strong"}`} />{r.activeServices} active service{r.activeServices === 1 ? "" : "s"}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1"><span aria-hidden className={`h-1.5 w-1.5 rounded-full ${r.openTickets > 0 ? "bg-warn" : "bg-line-strong"}`} />{r.openTickets} open support ticket{r.openTickets === 1 ? "" : "s"}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1"><span aria-hidden className={`h-1.5 w-1.5 rounded-full ${r.sitesPublished > 0 ? "bg-success" : "bg-line-strong"}`} />{r.sitesPublished} website{r.sitesPublished === 1 ? "" : "s"} published</span>
         </div>
       </section>
 
 
+      {range === "daily" && (
+        <section aria-label="Today compared with yesterday" className="panel mt-4 p-4">
+          <h2 className="text-body font-semibold tracking-tight">Today vs yesterday</h2>
+          <ul className="mt-3 space-y-3">
+            {([
+              ["Leads", r.leadsTotal, r.leadsPrev, "bg-accent"],
+              ["Orders", r.orders.length, r.ordersPrev, "bg-success"],
+              ["Work recorded", r.deliverables.length, r.deliverablesPrev, "bg-line-strong"],
+            ] as const).map(([label, now, prev, bar]) => {
+              const max = Math.max(1, now, prev);
+              return (
+                <li key={label} className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-3 text-note">
+                  <span className="font-medium">{label}</span>
+                  <span className="space-y-1" role="img" aria-label={`${label}: ${now} today, ${prev} yesterday`}>
+                    <span className="block h-2.5 overflow-hidden rounded-full bg-paper-deep"><span className={`block h-full rounded-full ${bar}`} style={{ width: `${Math.round((now / max) * 100)}%` }} /></span>
+                    <span className="block h-1.5 overflow-hidden rounded-full bg-paper-deep"><span className="block h-full rounded-full bg-line-strong/60" style={{ width: `${Math.round((prev / max) * 100)}%` }} /></span>
+                  </span>
+                  <span className="font-semibold tabular-nums">{now} <span className="font-normal text-ink-faint">/ {prev} yesterday</span></span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {range !== "daily" && (
         <section aria-label="Day by day" className="panel mt-4 p-4">
-          <h2 className="text-body font-semibold tracking-tight">Day by day</h2>
-          <p className="mt-1 text-note text-ink-soft">Leads, orders and work recorded each day (India time). The totals above are the sum of these days.</p>
-          {chartEmpty ? (
-            <p className="mt-2 text-note leading-relaxed text-ink-soft">
-              No leads, orders or work recorded on these days yet. When they happen, each day shows here as a bar.
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-body font-semibold tracking-tight">Day by day</h2>
+            <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-soft tabular-nums">
+              <span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-accent" />Leads {bucketTotals.leads}</span>
+              <span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-success" />Orders {bucketTotals.orders}</span>
+              <span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-line-strong" />Work {bucketTotals.work}</span>
             </p>
+          </div>
+          {chartEmpty ? (
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <p className="min-w-0 flex-1 text-note text-ink-soft">No leads, orders or work on these days yet — each day will show as a bar here.</p>
+              <Link href={emptyAction.href} className={buttonVariants({ variant: "outline", size: "sm" })}>{emptyAction.label}</Link>
+            </div>
           ) : (
             <>
-              <p className="mt-2 text-right text-micro text-ink-faint tabular-nums">Tallest day = {chartMax}</p>
-              <div className="mt-3 flex items-end gap-1" role="img" aria-label={r.buckets.map((b) => `${fmtIstDate(b.day)}: ${b.leads} leads, ${b.orders} orders, ${b.work} work`).join("; ")}>
+              <div className="relative mt-3" role="img" aria-label={r.buckets.map((b) => `${fmtIstDate(b.day)}: ${b.leads} leads, ${b.orders} orders, ${b.work} work`).join("; ")}>
+                {/* Gridlines at 1/3 and 2/3 of the tallest day. */}
+                <span aria-hidden className="absolute inset-x-0 top-[38px] border-t border-dashed border-line" />
+                <span aria-hidden className="absolute inset-x-0 top-[76px] border-t border-dashed border-line" />
+                <span aria-hidden className="absolute top-0 right-0 text-micro text-ink-faint tabular-nums">{chartMax}</span>
+                <div className="relative flex items-end gap-1">
                 {r.buckets.map((b, bi) => {
-                  const h = (n: number) => `${Math.max(n ? 6 : 0, Math.round((n / chartMax) * 72))}px`;
+                  const h = (n: number) => `${Math.max(n ? 7 : 0, Math.round((n / chartMax) * 112))}px`;
                   const dayTotal = b.leads + b.orders + b.work;
                   return (
                     <div key={b.day.getTime()} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${fmtIstDate(b.day)} · ${b.leads} leads · ${b.orders} orders · ${b.work} work`}>
-                      <div className="flex h-[76px] w-full max-w-8 flex-col-reverse overflow-hidden rounded-t-lg border-b border-line-strong">
+                      <span aria-hidden className={`text-micro font-semibold tabular-nums ${dayTotal === chartMax && dayTotal > 0 ? "text-ink" : "invisible"}`}>{dayTotal}</span>
+                      <div className="flex h-[116px] w-full max-w-8 flex-col-reverse overflow-hidden rounded-t-lg border-b border-line-strong">
                         {dayTotal === 0
                           ? <div className="h-[3px] w-full bg-line" aria-hidden />
                           : <>
@@ -155,14 +212,8 @@ export default async function ReportsPage({
                     </div>
                   );
                 })}
+                </div>
               </div>
-              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft tabular-nums">
-                {/* Legend names the colours only; the totals are the
-                    KPI strip above (stated in the intro line). */}
-                <span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-accent" />Leads</span>
-                <span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-success" />Orders</span>
-                <span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-line-strong" />Work recorded</span>
-              </p>
               <details className="mt-1">
                 <summary className="flex min-h-11 cursor-pointer items-center text-note font-semibold text-accent-deep">Chart numbers in text</summary>
                 <ul className="divide-y divide-line text-note tabular-nums">
@@ -179,7 +230,7 @@ export default async function ReportsPage({
         </section>
       )}
 
-      <section id="leads" aria-label="Leads" className="panel mt-4 scroll-mt-24 p-4">
+      <section id="leads" aria-label="Leads" className="panel mt-4 scroll-mt-20 lg:scroll-mt-6 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-body font-semibold tracking-tight">Leads</h2>
           {(r.leadsNew > 0 || r.leadsTotal > r.leads.length) && (
@@ -188,7 +239,6 @@ export default async function ReportsPage({
             </MetaLabel>
           )}
         </div>
-        <p className="mt-1 text-note text-ink-soft">Enquiries visitors sent from your published website.</p>
         {r.leads.length ? (
           <ul className="mt-2 divide-y divide-line">
             {r.leads.map((l) => {
@@ -196,6 +246,7 @@ export default async function ReportsPage({
               return (
                 <li key={l.id} className="py-3 text-note first:pt-2 last:pb-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent-deep">{l.name.trim().charAt(0).toUpperCase() || "?"}</span>
                     <span className="font-semibold">{l.name}</span>
                     <Badge tone={l.status === "NEW" ? "pending" : "neutral"}>
                       {l.status.replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
@@ -225,13 +276,18 @@ export default async function ReportsPage({
             })}
           </ul>
         ) : (
-          <p className="mt-2 text-note leading-relaxed text-ink-soft">
-            No leads in this period. When a visitor sends an enquiry from your published website, it appears here with their number.
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="min-w-0 flex-1 text-note text-ink-soft">
+              No leads in this period. {r.sitesPublished > 0 ? "Share your website link to get enquiries." : "Publish your website to start getting enquiries."}
+            </p>
+            <Link href={r.sitesPublished > 0 ? "/dashboard/domain" : "/dashboard/builder"} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {r.sitesPublished > 0 ? "Get my website link" : "Build my website"}
+            </Link>
+          </div>
         )}
       </section>
 
-      <section id="orders" aria-label="Orders and payment" className="panel mt-4 scroll-mt-24 p-4">
+      <section id="orders" aria-label="Orders and payment" className="panel mt-4 scroll-mt-20 lg:scroll-mt-6 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-body font-semibold tracking-tight">Orders &amp; payment</h2>
           <Link href="/dashboard/orders" className="text-note font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">
@@ -249,11 +305,6 @@ export default async function ReportsPage({
             </div>
           ))}
         </dl>
-        {r.paidTestCount > 0 && (
-          <p className="mt-2 text-xs font-medium text-warn">
-            {r.paidTestCount} test payment{r.paidTestCount === 1 ? "" : "s"} in this period — not counted as money received.
-          </p>
-        )}
         {r.orders.length ? (
           <ul className="mt-2 divide-y divide-line">
             {r.orders.map((o) => (
@@ -262,7 +313,7 @@ export default async function ReportsPage({
                 <Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>
                   {label(ORDER_LABEL, o.status)}
                 </Badge>
-                {o.testMode && <span className="text-xs font-medium text-warn">test payment</span>}
+                
                 <span className="text-xs text-ink-faint tabular-nums">{fmtIstDateTime(o.createdAt)}</span>
                 {o.invoice && <span className="font-mono text-xs text-ink-soft">Invoice {o.invoice.number}</span>}
                 <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
@@ -270,20 +321,37 @@ export default async function ReportsPage({
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-note leading-relaxed text-ink-soft">No orders in this period.</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="min-w-0 flex-1 text-note text-ink-soft">No orders in this period.</p>
+            <Link href="/plans" className={buttonVariants({ variant: "outline", size: "sm" })}>See plans</Link>
+          </div>
         )}
       </section>
 
-      <section id="work" aria-label="Work done" className="panel mt-4 scroll-mt-24 p-4">
+      <section id="work" aria-label="Work done" className="panel mt-4 scroll-mt-20 lg:scroll-mt-6 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-body font-semibold tracking-tight">Work done for you</h2>
           <MetaLabel as="p" className="text-ink-faint">
             {r.workApproved} approved · {r.workInProgress} in progress
           </MetaLabel>
         </div>
+        {workTotal > 0 && (
+          <div className="mt-3">
+            <div className="flex items-baseline justify-between gap-2 text-xs text-ink-soft tabular-nums">
+              <span>{r.workApproved} of {workTotal} approved</span>
+              <span className="font-semibold text-ink">{workApprovedPct}%</span>
+            </div>
+            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={workApprovedPct} aria-valuemin={0} aria-valuemax={100} aria-label="Work approved">
+              <div className="h-full rounded-full bg-success transition-[width]" style={{ width: `${workApprovedPct}%` }} />
+            </div>
+          </div>
+        )}
         {r.waitingNow > 0 && (
-          <p className="mt-2 text-note font-medium text-warn">
-            {r.waitingNow} item{r.waitingNow === 1 ? " is" : "s are"} waiting for your approval — open the service below to review.
+          <p className="mt-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warn" />
+              {r.waitingNow} waiting for your approval — open the item below
+            </span>
           </p>
         )}
         {r.deliverables.length ? (
@@ -301,9 +369,12 @@ export default async function ReportsPage({
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-note leading-relaxed text-ink-soft">
-            No work recorded in this period. When our team records a deliverable for your service, it appears here.
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="min-w-0 flex-1 text-note text-ink-soft">No work recorded in this period.</p>
+            <Link href={r.activeServices > 0 ? "/dashboard/support" : "/plans"} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {r.activeServices > 0 ? "Message our team" : "See plans"}
+            </Link>
+          </div>
         )}
       </section>
 
@@ -336,13 +407,17 @@ export default async function ReportsPage({
                   {s.taskStatus ? ` · Team: ${label(TASK_LABEL, s.taskStatus)}` : ""}
                   {s.renewsAt ? ` · Renews ${fmtIstDate(s.renewsAt)}` : ""}
                 </span>
+                <span aria-hidden className="ml-auto h-2 w-24 shrink-0 overflow-hidden rounded-full bg-paper-deep max-sm:w-full">
+                  <span className={`block h-full rounded-full ${s.active ? "bg-accent" : "bg-line-strong"}`} style={{ width: `${Math.round((s.workRecorded / maxServiceWork) * 100)}%` }} />
+                </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-note leading-relaxed text-ink-soft">
-            No service purchased yet, so there is no per-service work to show.
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="min-w-0 flex-1 text-note text-ink-soft">No service purchased yet.</p>
+            <Link href="/plans" className={buttonVariants({ variant: "outline", size: "sm" })}>See plans</Link>
+          </div>
         )}
         {shownServices.length > 0 && hiddenServices.length > 0 && (
           <details className="mt-1">
@@ -392,12 +467,11 @@ export default async function ReportsPage({
         ) : (
           <p className="mt-2 text-note leading-relaxed text-ink-soft">No activity recorded in this period.</p>
         )}
-        <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink-faint">
-          This report counts only records in your account, by the date each record was created (India time).
-          Website visitors, ad spend and social reach are not shown — those are added only when they can be
-          measured for real, never estimated. Support in this period: {r.tickets.length} ticket
-          {r.tickets.length === 1 ? "" : "s"} opened, {r.teamReplies} team repl{r.teamReplies === 1 ? "y" : "ies"}.
-        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3 text-xs font-medium tabular-nums">
+          <span className="inline-flex items-center rounded-full bg-paper-deep px-2.5 py-1">{r.tickets.length} support ticket{r.tickets.length === 1 ? "" : "s"} opened</span>
+          <span className="inline-flex items-center rounded-full bg-paper-deep px-2.5 py-1">{r.teamReplies} team repl{r.teamReplies === 1 ? "y" : "ies"}</span>
+          <span className="text-ink-faint">Your account records only (India time) — visitors and ad spend are never estimated.</span>
+        </div>
         <Link href="/dashboard" className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-3`}>
           Back to overview <ArrowRight size={14} aria-hidden />
         </Link>

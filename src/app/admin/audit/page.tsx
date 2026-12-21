@@ -2,8 +2,9 @@ import { db } from "@/lib/db";
 import { ci } from "@/lib/search";
 import { requirePermission } from "@/lib/auth";
 import { PAGE_SIZE, parsePage } from "@/lib/admin-metrics";
-import { AdminSearch, AdminPagination } from "@/components/admin-controls";
-import { Table, Th, Td, Eyebrow } from "@/components/ui";
+import Link from "next/link";
+import { AdminPagination } from "@/components/admin-controls";
+import { Table, Th, Td, btnGhost, inputCls } from "@/components/ui";
 import { adminRequeueJobAction } from "@/lib/pdf-actions";
 import { assigneeLabel } from "@/lib/revenue";
 export const metadata = { title: "Audit log — AgentLuice Admin" };
@@ -14,10 +15,22 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
   const canRequeue = can(admin.role, "audit:approve"); // Owner/Admin only
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 120);
+  const actionFilter = (sp.action ?? "").trim().slice(0, 120);
+  const actorFilter = (sp.actor ?? "").trim().slice(0, 200);
   const page = parsePage(sp);
-  const where = q
-    ? { OR: [{ actor: ci(q) }, { action: ci(q) }, { detail: ci(q) }] }
-    : {};
+  // Search text + exact action/actor dropdowns, all server-side via GET.
+  const where = {
+    AND: [
+      ...(q ? [{ OR: [{ actor: ci(q) }, { action: ci(q) }, { detail: ci(q) }] }] : []),
+      ...(actionFilter ? [{ action: actionFilter }] : []),
+      ...(actorFilter ? [{ actor: actorFilter }] : []),
+    ],
+  };
+  const [actionOptions, actorOptions] = await Promise.all([
+    db.auditLog.findMany({ distinct: ["action"], orderBy: { action: "asc" }, take: 100, select: { action: true } }).catch(() => []),
+    db.auditLog.findMany({ distinct: ["actor"], orderBy: { actor: "asc" }, take: 100, select: { actor: true } }).catch(() => []),
+  ]);
+  const hasFilters = Boolean(q || actionFilter || actorFilter);
   const deadJobs = await db.job.findMany({
     where: { status: "DEAD" }, orderBy: { updatedAt: "desc" }, take: 20,
     select: { id: true, kind: true, attempts: true, lastError: true, updatedAt: true },
@@ -37,7 +50,6 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
   return (
     <div className="rise">
       <div className="mt-1 border-b border-line pb-2">
-        <Eyebrow>Admin · Audit</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Audit Logs</h1>
           <p className="min-w-0 truncate text-note text-ink-soft">Newest team actions first.</p>
@@ -72,13 +84,43 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
           </ul>
         </section>
       )}
-      <div className="mt-2.5">
-        <AdminSearch action="/admin/audit" q={q} placeholder="Actor, action, or detail…" />
-      </div>
-      <section className="panel mt-2.5 overflow-hidden px-3 py-1">
-        <Table className="text-note [&_td]:py-1 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3">
+      <form method="get" action="/admin/audit" role="search" className="mt-3 flex flex-wrap items-end gap-2.5">
+        <div className="min-w-52 flex-1 sm:max-w-xs">
+          <label htmlFor="audit-q" className="block text-micro font-semibold tracking-[0.08em] text-ink-faint uppercase">Search</label>
+          <input id="audit-q" name="q" defaultValue={q} maxLength={120} autoComplete="off"
+            placeholder="Actor, action, or detail…" className={`${inputCls} mt-1.5 px-3 py-2 text-note`} />
+        </div>
+        <div className="w-52 max-w-full">
+          <label htmlFor="audit-action" className="block text-micro font-semibold tracking-[0.08em] text-ink-faint uppercase">Action</label>
+          <select id="audit-action" name="action" defaultValue={actionFilter} className={`${inputCls} mt-1.5 px-3 py-2 text-note`}>
+            <option value="">All actions</option>
+            {actionOptions.map((o: { action: string }) => (
+              <option key={o.action} value={o.action}>{o.action.replaceAll("-", " ").replaceAll("_", " ")}</option>
+            ))}
+            {actionFilter && !actionOptions.some((o: { action: string }) => o.action === actionFilter) && (
+              <option value={actionFilter}>{actionFilter.replaceAll("-", " ").replaceAll("_", " ")}</option>
+            )}
+          </select>
+        </div>
+        <div className="w-52 max-w-full">
+          <label htmlFor="audit-actor" className="block text-micro font-semibold tracking-[0.08em] text-ink-faint uppercase">Actor</label>
+          <select id="audit-actor" name="actor" defaultValue={actorFilter} className={`${inputCls} mt-1.5 px-3 py-2 text-note`}>
+            <option value="">All actors</option>
+            {actorOptions.map((o: { actor: string }) => (
+              <option key={o.actor} value={o.actor}>{assigneeLabel(o.actor) || o.actor}</option>
+            ))}
+            {actorFilter && !actorOptions.some((o: { actor: string }) => o.actor === actorFilter) && (
+              <option value={actorFilter}>{assigneeLabel(actorFilter) || actorFilter}</option>
+            )}
+          </select>
+        </div>
+        <button className={`${btnGhost} shrink-0 px-4 py-2`}>Filter</button>
+        {hasFilters && <Link href="/admin/audit" className={`${btnGhost} shrink-0 px-4 py-2`}>Clear</Link>}
+      </form>
+      <section className="panel mt-3 overflow-hidden px-3 py-1">
+        <Table className="min-w-[720px] text-note [&_td]:py-2 [&_td]:pr-4 [&_th]:py-2 [&_th]:pr-4">
           <thead>
-            <tr><Th>Time (IST)</Th><Th>Actor</Th><Th>Action</Th><Th>Detail</Th></tr>
+            <tr><Th className="w-36 whitespace-nowrap">Time (IST)</Th><Th className="w-48">Actor</Th><Th className="w-52 whitespace-nowrap">Action</Th><Th className="pr-0">Detail</Th></tr>
           </thead>
           <tbody>
             {logs.map((l) => (
@@ -90,11 +132,15 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
               </tr>
             ))}
             {logs.length === 0 && (
-              <tr><Td colSpan={4} className="py-5 text-center text-ink-soft">No audit entries match{q ? ` “${q}”` : ""}.</Td></tr>
+              <tr><Td colSpan={4} className="py-6 text-center text-ink-soft">
+                No audit entries match{hasFilters ? " these filters" : ""}.
+                {hasFilters && <Link href="/admin/audit" className="mt-1 block font-semibold text-accent-deep hover:underline">Clear filters</Link>}
+              </Td></tr>
             )}
           </tbody>
         </Table>
-        <AdminPagination base="/admin/audit" q={q} page={page} total={total} pageSize={PAGE_SIZE} />
+        <AdminPagination base="/admin/audit" q={q} page={page} total={total} pageSize={PAGE_SIZE}
+          extra={{ ...(actionFilter ? { action: actionFilter } : {}), ...(actorFilter ? { actor: actorFilter } : {}) }} />
       </section>
     </div>
   );

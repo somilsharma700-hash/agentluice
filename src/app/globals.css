@@ -181,6 +181,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
 .admin-shell table th, .admin-shell table td { padding-block: .375rem; }
 .admin-shell .eyebrow { font-size: 11px; }
 .admin-shell details > summary { min-height: 36px; display: flex; align-items: center; }
+/* Chevron affordance instead of "tap to open" text (founder 2026-12-21) */
+.admin-shell details > summary::after { content: "›"; margin-left: auto; padding-left: 8px; font-size: 18px; line-height: 1; color: var(--color-ink-faint); transition: transform .18s ease; }
+.admin-shell details[open] > summary::after { transform: rotate(90deg); }
 
 /* Tablet range (768-1279px, docs/59: tablet was neglected).
    Grids engage at md in the page files; these rules keep type,
@@ -210,6 +213,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
   .crm-cards td[data-label="Invoice"], .crm-cards td[data-label="Actions"], .crm-cards td[data-label="Status / assign"],
   .crm-cards td[data-label="Lead"], .crm-cards td[data-label="Message"], .crm-cards td[data-label="Client"] { grid-column: 1 / -1; }
   .crm-cards td:empty { display: none; }
+  /* Tailwind .hidden loses to .crm-cards td{display:block} above, so
+     desktop-hidden columns leaked into phone cards. */
+  .crm-cards td.hidden { display: none; }
   .crm-cards td button { white-space: nowrap; }
   .crm-cards td { overflow-wrap: break-word; word-break: normal; }
   /* Column label above each value (data-label copied from thead by the
@@ -233,6 +239,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
   .crm-cards td[data-label="Action"]::before, .crm-cards td[data-label="Detail"]::before,
   .crm-cards td[data-label="User"]::before, .crm-cards td[data-label="Role"]::before { content: none; }
   .crm-cards td[data-label="Select"] { grid-column: auto; }
+  /* Cells holding forms/selects need full card width, not half (founder hunt 2026-12-21) */
+  .crm-cards td:has(form), .crm-cards td:has(select) { grid-column: 1 / -1; }
+  .crm-cards td:first-child::before { content: none; }
 }
 
 /* Smoothness: one transition timing everywhere (B Minimal SaaS).

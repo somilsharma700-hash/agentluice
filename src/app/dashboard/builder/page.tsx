@@ -9,7 +9,7 @@ import { duplicateSiteAction, deleteSiteDraftAction } from "@/lib/site-draft-act
 import { ConfirmButton } from "@/components/admin-confirm";
 import { HONEST } from "@/lib/status";
 import { aiCopyConfigured } from "@/lib/integrations";
-import { Badge, Notice, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, Notice, inputCls, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { SitePreview, SAMPLE_PHOTO, TEMPLATE_PHOTO, demoContent, sampleServices, sampleBusiness } from "@/components/site-preview";
 export const metadata = { title: "Website builder — AgentLuice" };
@@ -78,8 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const selected = templates.find((t) => t.slug === sp.template) ?? visibleTemplates[0] ?? templates[0];
   return (
     <div>
-      <Eyebrow>AgentLuice · Website</Eyebrow>
-      <h1 className="display-md mt-2 sm:mt-3">Website builder</h1>
+      <h1 className="display-md">Website builder</h1>
       <p className="mt-1 text-body text-ink-soft sm:mt-1.5">
         Pick a template, add basics, publish.
       </p>
@@ -168,20 +167,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               {list}
             </div>
           </details>
-          <section className="panel mt-8 hidden p-6 sm:block">
+          <section className="panel mt-5 hidden p-5 sm:block">
             {heading}
             {list}
           </section>
           </>
         ) : (
-          <section className="panel mt-5 p-4 sm:mt-8 sm:p-6">
+          <section className="panel mt-5 p-4 sm:p-5">
             {heading}
             {list}
           </section>
         );
       })()}
 
-      <div className="mt-7 flex flex-wrap items-end justify-between gap-2 sm:mt-10">
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-2">
         <h2 className="display-md"><span className="mr-2 font-mono text-sm font-semibold text-accent">01</span>Choose a template</h2>
         <p className="text-sm text-ink-soft">You can build with premium templates for free — payment is due only when you publish.</p>
       </div>
@@ -192,9 +191,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         ))}
       </div>
       {visibleTemplates.length === 0 && (
-        <div className="panel mt-4 px-6 py-10 text-center">
-          <p className="display-md">No templates are available right now.</p>
-          <p className="mt-2 text-ink-soft">Your existing websites above are unaffected. Please check back shortly, or contact us from the dashboard.</p>
+        <div className="panel mt-4 px-6 py-6 text-center">
+          <p className="display-md">No templates available right now.</p>
+          <p className="mt-2 text-ink-soft">Your existing websites above are unaffected.</p>
+          <Link href="/dashboard/support" className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-line-strong px-3 text-note font-semibold text-accent-deep">Message our team</Link>
         </div>
       )}
       <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4" role="group" aria-label="Templates">
@@ -245,7 +245,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <strong className="font-semibold">{selected.name}</strong> preview below — sample text, replaced by your details.
             <span className="text-ink-soft"> Scroll inside the preview to see the full page, then continue below it.</span>
           </p>
-          <div id="template-preview" className="browser-frame mt-4 scroll-mt-24">
+          <div id="template-preview" className="browser-frame mt-4 scroll-mt-20 lg:scroll-mt-6">
             <div className="browser-bar">
               <span className="browser-dot" aria-hidden />
               <span className="browser-dot" aria-hidden />
@@ -271,7 +271,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </a>
           </div>
 
-          <section id="business-basics" className="panel mt-10 scroll-mt-24 p-5 sm:p-8">
+          <section id="business-basics" className="panel mt-5 scroll-mt-20 lg:scroll-mt-6 p-5">
             <h2 className="display-md"><span className="mr-2 font-mono text-sm font-semibold text-accent">02</span>Your business basics — {selected.name}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">
               {selected.tier === "PAID" && !owned.has(selected.id)
@@ -291,7 +291,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     instead of back at the top of the page. */}
                 <input id="b-name" name="name" required minLength={2} maxLength={80}
                   autoFocus={Boolean(sp.template && selected.slug === sp.template)}
-                  className={`${inputCls} mt-1.5 scroll-mt-24`} placeholder="For example: Sharma Salon" />
+                  className={`${inputCls} mt-1.5 scroll-mt-20 lg:scroll-mt-6`} placeholder="For example: Sharma Salon" />
               </div>
               <div>
                 <label htmlFor="b-cat" className="block text-sm font-semibold">Business type</label>

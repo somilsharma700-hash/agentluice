@@ -43,13 +43,13 @@ async function main() {
   const payId = formId(html, 'name="plan"');
   const payKey = idem();
   r = await act(A, "/checkout?plan=website&billing=MONTHLY", payId, { plan: "website", billing: "MONTHLY", idem: payKey });
-  ok("payment complete -> Active notice", dec(r).includes("Test order complete") && dec(r).includes("Active"), loc(r));
+  ok("payment complete -> Active notice", dec(r).includes("Order complete") && dec(r).includes("Active"), loc(r));
   r = await act(A, "/checkout?plan=website&billing=MONTHLY", payId, { plan: "website", billing: "MONTHLY", idem: payKey });
   ok("checkout double-click safe (no duplicate)", dec(r).includes("already received"), loc(r));
   html = await (await req(A, "/dashboard")).text();
   ok("website Active in dashboard", html.includes("Active") && html.includes("Active until"));
   html = await (await req(A, "/dashboard/orders")).text();
-  ok("paid invoice in orders", /AL-\d{4}-\d{4}/.test(html) && html.includes("Test invoice") && html.includes("Download PDF"));
+  ok("paid invoice in orders", /AL-\d{4}-\d{4}/.test(html) && html.includes("Download PDF"));
   const invId = html.match(/\/dashboard\/orders\/invoice\/([a-z0-9]+)/)?.[1];
   if (invId) {
     const pdf = await req(A, `/dashboard/orders/invoice/${invId}`);
@@ -105,7 +105,7 @@ async function main() {
   html = await (await req(A, sitePath)).text();
   r = await act(A, sitePath, formId(html, 'name="template"'),
     { template: "salon-signature", back: sitePath, idem: idem() });
-  ok("premium template bought + unlocked", dec(r).includes("Test order complete") && dec(r).includes("unlocked"), loc(r));
+  ok("premium template bought + unlocked", dec(r).includes("Order complete") && dec(r).includes("unlocked"), loc(r));
   html = await (await req(A, sitePath)).text();
   r = await act(A, sitePath, formId(html, "Publish website"), { siteId });
   ok("publish after purchase", dec(r).includes("Published"), loc(r));
@@ -133,11 +133,44 @@ async function main() {
   const otherBody = await other.text();
   ok("other user blocked from site", (other.status === 404 || /404|not found/i.test(otherBody)) && !otherBody.includes("My Own Headline XYZ"), String(other.status));
 
-  // Admin: overview metrics, CRM, catalog, no retired screens
+  // Multi-buy: 3 plans via Add service queue -> each checkout step
+  // activates its own plan. The SAME idem key is reused on every step
+  // on purpose (stale-key regression: step 2 must not replay step 1).
+  const M = jar();
+  r = await signup(M, `multi-${stamp}@test.in`, "/checkout?plan=website&billing=MONTHLY&queue=whatsapp,social");
+  ok("multi-buy signup keeps queue", dec(r).includes("queue=whatsapp,social"), loc(r));
+  const multiKey = idem();
+  const steps = [
+    ["website", "whatsapp,social", "/checkout?plan=whatsapp", "queue=social"],
+    ["whatsapp", "social", "/checkout?plan=social", ""],
+    ["social", "", "/dashboard", "Active"],
+  ];
+  for (const [plan, queue, want, want2] of steps) {
+    const q = queue ? `&queue=${queue}` : "";
+    html = await (await req(M, `/checkout?plan=${plan}&billing=MONTHLY${q}`)).text();
+    r = await act(M, `/checkout?plan=${plan}&billing=MONTHLY${q}`, formId(html, 'name="plan"'),
+      { plan, billing: "MONTHLY", ...(queue ? { queue } : {}), idem: multiKey });
+    ok(`multi-buy step ${plan} -> ${want}`, dec(r).includes(want) && (!want2 || dec(r).includes(want2)), loc(r));
+  }
+  html = await (await req(M, "/dashboard/orders")).text();
+  ok("multi-buy all 3 orders paid/invoiced",
+    ["Website plan", "WhatsApp plan", "Social Media plan"].every((n) => html.includes(n))
+    && (html.match(/AL-\d{4}-\d{4}/g) || []).length >= 3);
+  html = await (await req(M, "/dashboard")).text();
+  ok("multi-buy dashboard shows Active services", (html.match(/Active/g) || []).length >= 3);
+
+  // Admin: public login lands in client dashboard (no hijack), admin
+  // panel only via explicit next=/admin (or /admin/login).
   const adm = jar(); const creds = adminCreds();
   html = await (await req(adm, "/login")).text();
   r = await act(adm, "/login", formId(html, 'name="password"'), { email: creds.email, password: creds.password });
-  ok("admin login", loc(r).includes("/admin"), loc(r));
+  ok("public login with admin ID -> client dashboard", loc(r).includes("/dashboard") && !loc(r).includes("/admin"), loc(r));
+  html = await (await req(adm, "/dashboard")).text();
+  ok("staff dashboard shows Admin panel link", html.includes("Admin panel") && html.includes('href="/admin"'));
+  const adm2 = jar();
+  html = await (await req(adm2, "/login?next=%2Fadmin")).text();
+  r = await act(adm2, "/login", formId(html, 'name="password"'), { email: creds.email, password: creds.password, next: "/admin" });
+  ok("login next=/admin -> admin panel", loc(r).includes("/admin"), loc(r));
   html = await (await req(adm, "/admin")).text();
   ok("admin overview business metrics", html.includes("MRR") && html.includes("Leads") && html.includes("Clients"));
   ok("admin nav has no retired screens", !html.includes("Workspaces") && !html.includes("AI Config") && !html.includes("Feedback"));

@@ -162,7 +162,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </dl>
             {user ? (
               <form action={checkoutPlanAction} className="mt-5">
-                <IdemField />
+                {/* key remounts per step: soft navigation to the next queued plan
+                    must mint a fresh idempotency key, or step 2 replays step 1. */}
+                <IdemField key={`${plan!.slug}-${billing}-${queue.join(",")}`} />
                 <input type="hidden" name="plan" value={plan!.slug} />
                 <input type="hidden" name="billing" value={billing} />
                 {queue.length > 0 && <input type="hidden" name="queue" value={queue.join(",")} />}

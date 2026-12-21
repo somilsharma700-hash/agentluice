@@ -92,7 +92,7 @@ export async function getClientReport(userId: string, range: ReportRange) {
     })),
     ...orders.map((o) => ({
       at: o.createdAt, kind: "Order",
-      text: `${o.itemName} — ${o.status === "PAID" ? (o.testMode ? "paid (test payment)" : "paid") : o.status.replaceAll("_", " ").toLowerCase()}`,
+      text: `${o.itemName} — ${o.status === "PAID" ? "paid" : o.status.replaceAll("_", " ").toLowerCase()}`,
       href: "/dashboard/orders",
     })),
     ...deliverables.map((d) => ({

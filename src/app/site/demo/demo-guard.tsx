@@ -29,7 +29,7 @@ export function DemoGuard({ children }: { children: React.ReactNode }) {
           role="status"
           className="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-md rounded-xl bg-ink px-4 py-3 text-center text-sm text-white shadow-lg sm:bottom-6"
         >
-          This is a demo website, so calling and WhatsApp are switched off. On your own
+          This is a sample website, so calling and WhatsApp are switched off. On your own
           website these buttons reach your real number.
         </p>
       )}

@@ -8,7 +8,7 @@ import { fmtIstDate, fmtIstDateTime } from "@/lib/report-period";
 import { AdminSearch, AdminPagination } from "@/components/admin-controls";
 import Link from "next/link";
 import { can } from "@/lib/rbac";
-import { Badge, Table, Th, Td, Notice, inputCls, Eyebrow } from "@/components/ui";
+import { Badge, Table, Th, Td, Notice, inputCls, } from "@/components/ui";
 // Compact row action (tap target stays 40px); btnGhost is min-h-11 px-4
 // and stacked long labels made rows ~170px tall.
 const actBtn = "inline-flex min-h-10 max-w-full items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs leading-tight font-semibold whitespace-nowrap text-ink hover:border-accent hover:text-accent-deep";
@@ -58,7 +58,6 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   return (
     <div className="rise min-w-0 max-w-full">
       <div className="mt-1 border-b border-line pb-2">
-        <Eyebrow>Admin · Users</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Users &amp; Roles</h1>
           <p className="min-w-0 text-note text-ink-soft">Client and team accounts{can(admin.role, "team:view") && <> · team roles are managed in <Link href="/admin/settings#team" className="font-semibold text-accent-deep hover:underline">Settings → Team &amp; roles</Link></>}.</p>
@@ -73,19 +72,32 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         <AdminSearch action="/admin/users" q={q} placeholder="Name or email…" />
       </div>
       <section className="panel mt-2.5 min-w-0 overflow-hidden px-3 py-1">
-        <Table className="text-note [&_td]:py-1 [&_td]:pr-2.5 [&_th]:py-1 [&_th]:pr-2.5 lg:table-fixed">
+        {/* Six columns only (founder laptop photo 2026-12-21: nine squeezed
+            columns overlapped). Websites/tickets merge under Orders, joined
+            under the email. min-width + the Table scroll wrapper means a
+            narrow window scrolls sideways instead of crushing columns. */}
+        <Table className="min-w-[880px] text-note [&_td]:py-2 [&_td]:pr-4 [&_th]:py-2 [&_th]:pr-4">
           <thead>
             <tr>
-              <Th className="lg:w-[20%]">User</Th><Th className="lg:w-[8%]">Role</Th><Th className="lg:w-[11%]">Active services</Th><Th className="hidden pr-2 md:table-cell lg:w-[5%]">Orders</Th>
-              <Th className="hidden pr-2 md:table-cell lg:w-[6%]">Websites</Th><Th className="hidden pr-2 md:table-cell lg:w-[5%]">Tickets</Th><Th className="hidden md:table-cell lg:w-[8%]">Joined</Th><Th className="hidden lg:table-cell lg:w-[10%]">Last login</Th><Th className="pr-0 lg:w-[27%]">Actions</Th>
+              <Th className="min-w-56">User</Th>
+              <Th className="w-28 whitespace-nowrap">Role</Th>
+              <Th className="min-w-40">Active services</Th>
+              <Th className="w-32 whitespace-nowrap">Orders</Th>
+              <Th className="w-44 whitespace-nowrap">Last login</Th>
+              <Th className="w-64 min-w-64 pr-0">Actions</Th>
             </tr>
           </thead>
           <tbody>
             {users.map((u) => (
               <tr key={u.id} className="transition-colors hover:bg-surface-2">
-                <Td>
-                  {u.role === "CLIENT" ? <Link href={`/admin/clients/${u.id}`} className="font-semibold text-accent-deep hover:underline">{u.name}</Link> : <p className="font-semibold">{u.id===admin.id ? `${u.name} (you)` : u.role==="ADMIN" ? "System admin" : u.name}</p>}
-                  <p className="max-w-56 truncate text-xs text-ink-soft" title={u.email}>{u.email}{u.phone ? <span className="block truncate">{u.phone}</span> : null}</p>
+                <Td className="min-w-56">
+                  {u.role === "CLIENT"
+                    ? <Link href={`/admin/clients/${u.id}`} className="font-semibold whitespace-nowrap text-accent-deep hover:underline">{u.name}</Link>
+                    : can(admin.role, "team:view")
+                      ? <Link href="/admin/settings#team" className="font-semibold whitespace-nowrap text-accent-deep hover:underline" title="Manage team roles in Settings">{u.id === admin.id ? `${u.name} (you)` : u.role === "ADMIN" ? "System admin" : u.name}</Link>
+                      : <p className="font-semibold whitespace-nowrap">{u.id === admin.id ? `${u.name} (you)` : u.role === "ADMIN" ? "System admin" : u.name}</p>}
+                  <p className="max-w-64 truncate text-xs text-ink-soft" title={u.email}>{u.email}{u.phone ? <span className="block truncate">{u.phone}</span> : null}</p>
+                  <p className="text-xs whitespace-nowrap text-ink-faint tabular-nums">Joined {fmtDate(u.createdAt)}</p>
                 </Td>
                 <Td>
                   <span className="flex flex-wrap gap-1.5">
@@ -93,28 +105,35 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                     {u.disabled && <Badge tone="expired">Disabled</Badge>}
                   </span>
                 </Td>
-                <Td><span className="block truncate" title={u.subscriptions.filter((s) => isActive(s)).map((s) => s.plan.name).join(", ") || undefined}>{u.subscriptions.filter((s) => isActive(s)).map((s) => s.plan.name).join(", ") || "—"}</span></Td>
-                <Td className="hidden pr-2 text-center font-mono text-xs tabular-nums md:table-cell">{u._count.orders}</Td>
-                <Td className="hidden pr-2 text-center font-mono text-xs tabular-nums md:table-cell">{u._count.sites}</Td>
-                <Td className="hidden pr-2 text-center font-mono text-xs tabular-nums md:table-cell">{u._count.tickets}</Td>
-                <Td className="hidden whitespace-nowrap text-ink-soft tabular-nums md:table-cell">{fmtDate(u.createdAt)}</Td>
-                <Td className="hidden text-ink-soft tabular-nums lg:table-cell">{u.sessions[0]
-                  ? <span className="block truncate" title={`${fmtIstDateTime(u.sessions[0].createdAt)} IST (${fmtIstDate(u.sessions[0].createdAt)})`}>{fmtIstDateTime(u.sessions[0].createdAt)} IST</span>
-                  : "No login recorded"}</Td>
-                <Td className="pr-0">
+                <Td className="min-w-40"><span className="block max-w-52 truncate" title={u.subscriptions.filter((s) => isActive(s)).map((s) => s.plan.name).join(", ") || undefined}>{u.subscriptions.filter((s) => isActive(s)).map((s) => s.plan.name).join(", ") || "—"}</span></Td>
+                <Td className="whitespace-nowrap">
+                  <span className="font-mono text-xs tabular-nums">{u._count.orders}</span>
+                  {(u._count.sites > 0 || u._count.tickets > 0) && (
+                    <span className="block text-xs whitespace-nowrap text-ink-faint tabular-nums">{u._count.sites} website{u._count.sites === 1 ? "" : "s"} · {u._count.tickets} ticket{u._count.tickets === 1 ? "" : "s"}</span>
+                  )}
+                </Td>
+                <Td className="whitespace-nowrap text-ink-soft tabular-nums">{u.sessions[0]
+                  ? <span title={`${fmtIstDateTime(u.sessions[0].createdAt)} IST (${fmtIstDate(u.sessions[0].createdAt)})`}>{fmtIstDateTime(u.sessions[0].createdAt)} IST</span>
+                  : <span className="text-ink-faint">No login recorded</span>}</Td>
+                <Td className="min-w-64 pr-0">
                   {u.role !== "CLIENT" && can(admin.role, "team:view") && (
                     <Link href="/admin/settings#team" className="inline-flex min-h-10 items-center text-xs font-semibold whitespace-nowrap text-accent-deep hover:underline">Manage in Settings →</Link>
                   )}
                   {u.role === "CLIENT" && (can(admin.role, "team:edit") || can(admin.role, "support:edit")) && (
-                    <div className="flex min-w-0 flex-wrap items-center gap-1">
+                    /* Two tidy buttons; the password step-up lives inside each
+                       button's expand, never loose in the row. */
+                    <div className="flex min-w-0 flex-wrap items-start gap-1.5">
                       {can(admin.role, "team:edit") && (
-                      <form action={toggleUserDisabledAction} className="flex max-w-full flex-wrap items-center gap-1">
-                        <input type="hidden" name="id" value={u.id} />
-                        <StepUpField id={`stepup-toggle-${u.id}`} />
-                        {u.disabled
-                        ? <button className={actBtn} aria-label={`Enable ${u.name}`}>Enable</button>
-                        : <ConfirmButton className={actBtn} message={`Disable ${u.name} (${u.email})? They will be signed out and cannot sign in until re-enabled.`}>Disable</ConfirmButton>}
-                      </form>)}
+                      <details className="max-w-full">
+                        <summary className={`${actBtn} cursor-pointer list-none`} aria-label={`${u.disabled ? "Enable" : "Disable"} ${u.name}`}>{u.disabled ? "Enable" : "Disable"}</summary>
+                        <form action={toggleUserDisabledAction} className="mt-1.5 flex w-60 max-w-full flex-col items-start gap-1.5">
+                          <input type="hidden" name="id" value={u.id} />
+                          <StepUpField id={`stepup-toggle-${u.id}`} />
+                          {u.disabled
+                          ? <button className={actBtn} aria-label={`Confirm enable ${u.name}`}>Confirm enable</button>
+                          : <ConfirmButton className={actBtn} message={`Disable ${u.name} (${u.email})? They will be signed out and cannot sign in until re-enabled.`}>Confirm disable</ConfirmButton>}
+                        </form>
+                      </details>)}
                       {can(admin.role, "support:edit") && !can(admin.role, "team:edit") && (
                       <form action={adminSendPasswordResetLinkAction}>
                         <input type="hidden" name="id" value={u.id} />
@@ -123,12 +142,12 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                       {can(admin.role, "team:edit") && (
                       <details className="max-w-full">
                         <summary className={`${actBtn} cursor-pointer list-none`}>Reset password</summary>
-                        <form action={adminResetUserPasswordAction} className="mt-1.5 flex max-w-full flex-wrap items-center gap-1">
+                        <form action={adminResetUserPasswordAction} className="mt-1.5 flex w-60 max-w-full flex-col items-start gap-1.5">
                           <input type="hidden" name="id" value={u.id} />
                           <input
                             name="password" type="password" required minLength={8} autoComplete="new-password"
                             placeholder="New password" aria-label={`New password for ${u.email}`}
-                            className={`${inputCls} min-h-10 w-32 max-w-full px-2.5 py-1 text-note`}
+                            className={`${inputCls} min-h-10 px-2.5 py-1 text-note`}
                           />
                           <StepUpField id={`stepup-reset-${u.id}`} />
                           <ConfirmButton className={actBtn} message={`Set a new password for ${u.name} (${u.email})? Their current password stops working.`}>Set password</ConfirmButton>
@@ -140,7 +159,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
               </tr>
             ))}
             {users.length === 0 && (
-              <tr><Td colSpan={9} className="py-6 text-center">
+              <tr><Td colSpan={6} className="py-6 text-center">
                 <span className="block font-medium text-ink">No users match{q ? ` “${q}”` : ""}.</span>
                 {q && <Link href="/admin/users" className="mt-1 inline-flex min-h-10 items-center font-semibold text-accent-deep hover:underline">Clear search</Link>}
               </Td></tr>

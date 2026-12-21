@@ -60,7 +60,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
     <div className="py-10 sm:py-14">
       <div className="rise max-w-3xl">
         <h1 className="display-xl">Website templates</h1>
-        <p className="mt-2 max-w-2xl text-body leading-relaxed text-ink-soft">Pick the template for your trade and see exactly what your website will look like — full preview is free, no account needed. Included templates come with the Website plan; premium templates are one-time, paid only when you publish.</p>
+        <p className="mt-2 max-w-2xl text-body leading-relaxed text-ink-soft">Full preview is free, no account needed. Included templates come with the Website plan; premium is one-time, at publish.</p>
       </div>
 
 

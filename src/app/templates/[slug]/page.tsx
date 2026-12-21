@@ -116,7 +116,6 @@ export default async function TemplateDetail(
           <h1 className="display-xl mt-4">{t.name}</h1>
           <p className="lede mt-4 max-w-2xl">{t.description}</p>
           <div className="mt-5 flex flex-wrap gap-1.5">
-            <Badge>{t.category}</Badge>
             <Badge tone={premium ? "premium" : "active"}>
               {premium ? `Premium · ${rupees(t.pricePaise)} one-time` : "Included with Website plan"}
             </Badge>

@@ -97,7 +97,7 @@ export function EditorTabs({ siteId, initialTab, panels }: {
           its height); below that the bar wraps and a fixed offset would
           slide the tabs underneath it. */}
       <div ref={tablistRef} data-builder-tablist role="tablist" aria-label="Website editor sections"
-        className="panel flex scroll-mt-64 gap-1.5 overflow-x-auto p-1.5 [scrollbar-width:thin] xl:sticky xl:top-[9.5rem] xl:z-30 xl:scroll-mt-[10rem]"
+        className="panel flex scroll-mt-64 gap-1.5 overflow-x-auto p-1.5 [scrollbar-width:thin] xl:sticky xl:top-[5.5rem] xl:z-30 xl:scroll-mt-[6rem]"
         onKeyDown={(e) => {
           if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
           const i = panels.findIndex((p) => p.id === active);

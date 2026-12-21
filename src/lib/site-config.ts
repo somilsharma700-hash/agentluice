@@ -22,8 +22,8 @@ export const SITE_CONFIG = {
     supportHours: "Mon–Sat, 10am–7pm IST",
   },
   proof: [
-    { label: "Demo website", value: "See a sample published site", href: "/site/demo" },
-    { label: "Demo dashboard report", value: "Daily & weekly report format", href: "/dashboard/reports" },
+    { label: "Sample website", value: "See a sample published site", href: "/site/demo" },
+    { label: "Sample dashboard report", value: "Daily & weekly report format", href: "/dashboard/reports" },
     { label: "Example result", value: "Sample numbers only — real customer proof will replace this", href: "/about" },
   ],
 } as const;

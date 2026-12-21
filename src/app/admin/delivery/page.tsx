@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/rbac";
 import { label, TASK_LABEL, DELIVERABLE_LABEL, fmtDate } from "@/lib/status";
 import { adminTaskAction, adminDeliverableWrapAction } from "@/lib/admin-actions";
-import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, Notice, inputCls, btnGhost, MetaLabel } from "@/components/ui";
 import { AdminSearch } from "@/components/admin-controls";
 import { ci } from "@/lib/search";
 import { partitionByClass, classifyTask, classifyDeliverable, classNote, assigneeLabel } from "@/lib/revenue";
@@ -70,8 +70,6 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
   const unassignedTasks = realOpenTasks.filter((t) => t.assignee === "").length;
   const openDelStatuses = ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"];
   const openDeliverables = delParts.real.filter((d) => openDelStatuses.includes(d.status)).length;
-  const openTaskExcl = [...taskParts.demo, ...taskParts.test].filter((t) => t.status !== "LIVE").length;
-  const openDelExcl = [...delParts.demo, ...delParts.test].filter((d) => openDelStatuses.includes(d.status)).length;
   const overdue = (d: Date | null, done: boolean) => !!d && !done && d < new Date();
   const match = (text: string) => !q || text.toLowerCase().includes(q);
   const shownTasks = tasks.filter((t) => match(`${t.service} ${t.user.name} ${t.user.email} ${t.assignee} ${t.note}`));
@@ -80,22 +78,16 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
   return (
     <div className="rise min-w-0 max-w-full">
       <div className="mt-2 border-b border-line pb-3">
-        <Eyebrow>Admin · Delivery</Eyebrow>
-        <h1 className="display-md mt-0.5">Delivery</h1>
+        <h1 className="display-md">Delivery</h1>
         <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">Assign owners and due dates; send deliverables for approval.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft tabular-nums" aria-label="Delivery summary">
-        <span><strong className="font-semibold text-ink">{openTasks}</strong> open real tasks</span>
-        <span><strong className="font-semibold text-danger">{overdueTasks}</strong> overdue (real)</span>
-        <span><strong className="font-semibold text-ink">{unassignedTasks}</strong> unassigned (real)</span>
-        <span><strong className="font-semibold text-ink">{openDeliverables}</strong> open real deliverables</span>
-        <span><strong className="font-semibold text-ink">{delTotal}</strong> deliverables total (all records)</span>
-      </p>
-      <p className="mt-1 text-xs leading-5 text-ink-soft tabular-nums"
-        title={`Summary counts are real records only, matching Overview${(taskParts.demo.length + taskParts.test.length + delParts.demo.length + delParts.test.length) > 0 ? ` — tasks${classNote(taskParts.demo.length, taskParts.test.length, "excluded") || " · none excluded"}, deliverables${classNote(delParts.demo.length, delParts.test.length, "excluded") || " · none excluded"}` : ""}. The boards below show all records, demo/test included, so nothing is hidden from the team.`}>
-        Real counts only (matching Overview); boards show all records, demo/test included.
-        {(openTaskExcl > 0 || openDelExcl > 0) ? ` Excluded above: ${openTaskExcl} demo/test open tasks, ${openDelExcl} demo/test open deliverables.` : ""}
+        <span><strong className="font-semibold text-ink">{openTasks}</strong> open tasks</span>
+        <span><strong className="font-semibold text-danger">{overdueTasks}</strong> overdue</span>
+        <span><strong className="font-semibold text-ink">{unassignedTasks}</strong> unassigned</span>
+        <span><strong className="font-semibold text-ink">{openDeliverables}</strong> open deliverables</span>
+        <span><strong className="font-semibold text-ink">{delTotal}</strong> deliverables total</span>
       </p>
 
       <div className="mt-3">
@@ -202,10 +194,10 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
             </select>
             <p className="mt-1 text-xs text-ink-soft">
               {cq
-                ? `Showing ${clients.length} of ${clientsMatchTotal} clients matching “${cq}” (all records).`
+                ? `Showing ${clients.length} of ${clientsMatchTotal} clients matching “${cq}” .`
                 : clientsTotal > clients.length
-                  ? `Showing the ${clients.length} newest of ${clientsTotal} clients (all records, demo/test included) — search above to find an older client.`
-                  : `${clientsTotal} client${clientsTotal === 1 ? "" : "s"} in total (all records, demo/test included).`}
+                  ? `Showing the ${clients.length} newest of ${clientsTotal} clients — search above to find an older client.`
+                  : `${clientsTotal} client${clientsTotal === 1 ? "" : "s"} in total.`}
             </p>
           </div>
           <div>

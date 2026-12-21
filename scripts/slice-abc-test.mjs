@@ -12,7 +12,7 @@ const adminLayout = read("src/app/admin/layout.tsx");
 const orders = read("src/app/dashboard/orders/page.tsx");
 const home = read("src/app/page.tsx");
 check("demo: realistic business, no QA/test name", demo.includes("Glow Studio Salon") && !/qa-test|QA Test/i.test(demo));
-check("demo: labelled demo top + footer", demo.includes("Demo website") && demo.includes("demoLabel"));
+check("sample site: labelled sample top + footer", demo.includes("Sample website") && demo.includes("demoLabel"));
 check("demo: full services with prices", (demo.match(/₹/g) || []).length >= 9);
 check("demo: timings + address + gallery photos", demo.includes("Timings & location") && demo.includes("Malviya Nagar") && demo.includes("/samples/salon.webp"));
 check("demo: call/WhatsApp inert guard", guard.includes("tel:") && guard.includes("wa.me") && guard.includes("preventDefault"));

@@ -111,7 +111,7 @@ export async function GET(req: Request) {
       if (!connections.razorpay.configured) warnings.push("Razorpay not connected (RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET): no real payments");
       if (!process.env.RAZORPAY_WEBHOOK_SECRET) warnings.push("RAZORPAY_WEBHOOK_SECRET missing: payment webhooks rejected");
       if (!connections.sentry.configured) warnings.push("SENTRY_DSN missing: errors are structured-logged only, no error alerts");
-      if (process.env.DEMO_DATA_SEED !== "0") warnings.push("Demo seed data present (labelled Demo; launch: DEMO_DATA_SEED=0)");
+      if (process.env.SEED_DEMO === "1" || process.env.DEMO_DATA_SEED === "1") warnings.push("SEED_DEMO=1: starter seed records are seeded on deploy (turn OFF for a clean production database)");
       if (!backupRaw) warnings.push("Backup freshness unknown: no verified scheduled backup recorded (scheduler must POST /api/ops/backup-record)");
     }
     if (backupRaw && !backupValid) warnings.push("Backup record invalid: recorded backup_last_verified_at is not a valid timestamp");

@@ -202,7 +202,7 @@ export function MobileNav() {
           <ul className="grid gap-1">
             <li className="mb-1 flex gap-2 border-b border-line pb-3">
               {role ? (<>
-                <Link href={role === "ADMIN" ? "/admin" : "/dashboard"} onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-accent px-4 text-base font-semibold whitespace-nowrap text-white">{role === "ADMIN" ? "Admin" : "Dashboard"}</Link>
+                <Link href="/dashboard" onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-accent px-4 text-base font-semibold whitespace-nowrap text-white">Dashboard</Link>
                 <form action={logoutAction} className="flex-1"><button className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-base font-semibold whitespace-nowrap text-ink"><LogOut size={16} aria-hidden /> Log out</button></form>
               </>) : (<>
                 <Link href="/login" onClick={() => setOpen(false)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-base font-semibold whitespace-nowrap text-ink">Log in</Link>

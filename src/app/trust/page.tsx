@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import {buttonVariants, Eyebrow} from "@/components/ui";
+import {buttonVariants} from "@/components/ui";
 import { BuyerTrust } from "@/components/buyer-trust";
 import { pageMetadata } from "@/lib/seo";
 
@@ -22,12 +22,11 @@ const rows: [string, string][] = [
 
 export default function Page() {
   return (
-    <div className="py-14 sm:py-20">
+    <div className="py-10 sm:py-14">
       {/* Header */}
       <div className="grid gap-8 md:grid-cols-12 md:items-end">
         <div className="md:col-span-8">
-          <Eyebrow rule className="rise">Trust &amp; support</Eyebrow>
-          <h1 className="display-xl rise rise-1 mt-6">
+          <h1 className="display-xl rise rise-1">
             Clear rules, <em className="not-italic">before you pay.</em>
           </h1>
         </div>

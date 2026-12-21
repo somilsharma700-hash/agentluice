@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Eyebrow } from "@/components/ui";
 import { ArrowUpRight } from "lucide-react";
 import { FaqAccordion } from "@/components/library-bits";
 import { pageMetadata, faqJsonLd } from "@/lib/seo";
@@ -28,8 +27,7 @@ export default function Page() {
         {/* Sticky editorial header */}
         <div className="md:col-span-4">
           <div className="lg:sticky lg:top-28">
-            <Eyebrow rule className="rise">FAQ</Eyebrow>
-            <h1 className="display-lg rise rise-1 mt-6">Common questions</h1>
+            <h1 className="display-lg rise rise-1">Common questions</h1>
             <p className="lede rise rise-2 mt-5 max-w-sm">
               Straight answers on domains, prices, renewal and refunds.
             </p>

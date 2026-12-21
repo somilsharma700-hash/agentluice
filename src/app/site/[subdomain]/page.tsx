@@ -60,14 +60,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const hasSnapshot = Boolean(site!.publishedBasics && site!.publishedContent);
   if (!isActive(sub) || !templateEntitled || !hasSnapshot) {
     return (
-      <div className="published-site mx-auto max-w-xl py-16 sm:py-24">
-        <div className="panel px-6 py-12 text-center sm:px-10">
+      <div className="published-site mx-auto max-w-xl py-10 sm:py-14">
+        <div className="panel px-6 py-8 text-center sm:px-10">
           <p className="eyebrow">{site!.category}{site!.city ? ` · ${site!.city}` : ""}</p>
           <h1 className="display-md mt-3">{site!.name}</h1>
           <p className="mx-auto mt-4 max-w-md leading-relaxed text-ink-soft">
-            This website is temporarily unavailable. If this is your business,
-            log in to your AgentLuice dashboard and renew the Website plan to
-            bring it back — your content and address are saved.
+            This website is temporarily unavailable. Owner? Log in and renew
+            the Website plan to bring it back — content and address are saved.
           </p>
           {basics.phone && (
             <p className="mt-6">

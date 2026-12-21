@@ -37,8 +37,8 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     // both lighting up read as a duplicate, not as two places.
     { href: "/admin/crm#orders", label: "Orders", icon: ShoppingBag, countKey: "pendingOrders", countLabel: "pending payments", keywords: "orders invoices billing payments pending pdf" },
     { href: "/admin/crm#domains", label: "Domains", icon: Globe, countKey: "domainsPending", countLabel: "domains pending", keywords: "domains dns registration" },
-    { href: "/admin/delivery", label: "Delivery", icon: SquareKanban, countKey: "deliveryOpen", countLabel: "open delivery items", keywords: "delivery tasks queue board" },
-    { href: "/admin/support", label: "Support", icon: LifeBuoy, countKey: "openTickets", countLabel: "tickets needing attention", keywords: "support tickets help" },
+    { href: "/admin/delivery", label: "Work", icon: SquareKanban, countKey: "deliveryOpen", countLabel: "open delivery items", keywords: "delivery tasks queue board" },
+    { href: "/admin/support", label: "Help", icon: LifeBuoy, countKey: "openTickets", countLabel: "tickets needing attention", keywords: "support tickets help" },
   ]},
   { title: "Product & Team", items: [
     { href: "/admin/clients", label: "Clients", icon: ContactRound, keywords: "clients customers profile websites" },
@@ -255,11 +255,11 @@ export function AdminNav({ counts, allowed, userName, role }: {
           "/admin", "/admin/crm#leads", "/admin/crm#orders", "/admin/delivery", "/admin/support",
         ].filter((h) => !allowed || allowed.includes(h)).length + 1}, minmax(0, 1fr))` }}>
         {([
-          { href: "/admin", label: "Overview", icon: LayoutDashboard },
+          { href: "/admin", label: "Home", icon: LayoutDashboard },
           { href: "/admin/crm#leads", label: "Leads", icon: Briefcase, countKey: "newLeads", countLabel: "new leads" },
           { href: "/admin/crm#orders", label: "Orders", icon: ShoppingBag, countKey: "pendingOrders", countLabel: "pending payments" },
-          { href: "/admin/delivery", label: "Delivery", icon: SquareKanban, countKey: "deliveryOpen", countLabel: "open delivery items" },
-          { href: "/admin/support", label: "Support", icon: LifeBuoy, countKey: "openTickets", countLabel: "tickets needing attention" },
+          { href: "/admin/delivery", label: "Work", icon: SquareKanban, countKey: "deliveryOpen", countLabel: "open delivery items" },
+          { href: "/admin/support", label: "Help", icon: LifeBuoy, countKey: "openTickets", countLabel: "tickets needing attention" },
         ] as Pick<Item, "href" | "label" | "icon" | "countKey" | "countLabel">[]).filter((i) => !allowed || allowed.includes(i.href)).map((i) => {
           const Icon = i.icon; const active = isActive(i.href);
           const count = i.countKey && counts ? counts[i.countKey] : 0;

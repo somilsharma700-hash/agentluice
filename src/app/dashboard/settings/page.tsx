@@ -9,7 +9,7 @@ import { googleConfigured } from "@/lib/easy-auth";
 import { changePasswordAction } from "@/lib/actions";
 import { deleteMyAccountAction } from "@/lib/account-actions";
 import { updateClientProfileAction } from "@/lib/client-dashboard-actions";
-import { Badge, EmptyState, Notice, buttonVariants, inputCls, Eyebrow } from "@/components/ui";
+import { Badge, EmptyState, Notice, buttonVariants, inputCls } from "@/components/ui";
 import { fmtIstDateTime } from "@/lib/report-period";
 import { SubmitButton } from "@/components/client-bits";
 import { PasswordField } from "@/app/login/password-field";
@@ -79,8 +79,7 @@ export default async function Settings({
 
   return (
     <div className="rise mx-auto max-w-2xl">
-      <Eyebrow>Account</Eyebrow>
-      <h1 className="display-md mt-2">Settings</h1>
+      <h1 className="display-md">Settings</h1>
       <nav aria-label="Settings" className="mt-4 flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((t) => (
           <Link
@@ -116,7 +115,7 @@ export default async function Settings({
                 placeholder="Add your phone number" />
               {maskedPhone && (
                 <span className="text-xs font-normal text-ink-soft">
-                  No real phone number is saved yet — add yours for service updates.
+                  No phone number is saved yet — add yours for service updates.
                 </span>
               )}
             </label>
@@ -138,10 +137,7 @@ export default async function Settings({
                 <span className="font-semibold text-ink">{site.name}</span>
                 {site.category ? ` · ${site.category}` : ""}
                 {site.city ? ` · ${site.city}` : ""}
-                {site.status === "PUBLISHED" ? " · website live" : " · website draft"}
-                <br />
-                Business name, category and city are edited in the website builder, so your
-                website and profile always match.{" "}
+                {site.status === "PUBLISHED" ? " · website live" : " · website draft"}.{" "}
                 <Link href={`/dashboard/builder/${site.id}`}
                   className="font-semibold text-accent-deep underline underline-offset-2">
                   Edit in builder
@@ -149,8 +145,7 @@ export default async function Settings({
               </p>
             ) : (
               <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-                No business website yet. Your business name and details are added when you
-                build your website.{" "}
+                No business website yet.{" "}
                 <Link href="/dashboard/builder"
                   className="font-semibold text-accent-deep underline underline-offset-2">
                   Open builder
@@ -232,7 +227,7 @@ export default async function Settings({
                         <span className="block text-xs text-ink-soft tabular-nums">
                           {fmtDate(o.createdAt)}
                           {o.invoice ? ` · Invoice ${o.invoice.number}` : ""}
-                          {o.testMode ? " · test payment — no money taken" : ""}
+                          
                         </span>
                       </span>
                       <span className="ml-auto text-sm font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
@@ -242,14 +237,14 @@ export default async function Settings({
                       {o.invoice && (
                         <a href={`/dashboard/orders/invoice/${o.invoice.id}`}
                           className="text-sm font-semibold text-accent-deep underline-offset-2 hover:underline">
-                          {o.testMode ? "Test invoice PDF" : `${label(INVOICE_LABEL, o.invoice.status)} · PDF`}
+                          {`${label(INVOICE_LABEL, o.invoice.status)} · PDF`}
                         </a>
                       )}
                     </li>
                   ))}
                 </ul>
                 <p className="border-t border-line px-5 py-3 text-xs text-ink-soft">
-                  Paid in total (recent orders above, test payments excluded):{" "}
+                  Paid in total (recent orders above):{" "}
                   <span className="font-semibold text-ink tabular-nums">{rupees(paidTotal)}</span>
                 </p>
               </>

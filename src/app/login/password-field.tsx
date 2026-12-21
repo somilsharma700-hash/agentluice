@@ -12,7 +12,7 @@ import { cn } from "@/components/cn";
  * and is wired to the input with aria-describedby + aria-invalid.
  */
 export function PasswordField({
-  id, name, label, autoComplete, minLength, hint, error,
+  id, name, label, autoComplete, minLength, hint, error, compact = false,
 }: {
   id: string;
   name: string;
@@ -21,6 +21,9 @@ export function PasswordField({
   minLength?: number;
   hint?: string;
   error?: string;
+  /* Opt-in tighter input (login one-screen layout); default unchanged
+     for signup/reset/dashboard callers. Still a 44px+ touch target. */
+  compact?: boolean;
 }) {
   const [show, setShow] = useState(false);
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
@@ -33,7 +36,7 @@ export function PasswordField({
           id={id} name={name} type={show ? "text" : "password"} required
           minLength={minLength} autoComplete={autoComplete}
           aria-describedby={describedBy} aria-invalid={error ? true : undefined}
-          className={cn(inputCls, "pr-12", error && "border-danger")}
+          className={cn(inputCls, "pr-12", compact && "px-4 py-2.5", error && "border-danger")}
         />
         <button
           type="button" onClick={() => setShow((v) => !v)}

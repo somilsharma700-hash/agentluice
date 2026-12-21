@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { isStaff } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { SERVICE_SIDEBAR } from "@/lib/catalog";
 import { isActive, subState } from "@/lib/status";
@@ -11,7 +12,6 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Dashboard — AgentLuice", robots: { index: false, follow: false } };
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  if (user.role === "ADMIN") return <><Suspense fallback={null}><NoticeToast /></Suspense>{children}</>;
   const [unread, subs, siteCount, publishedCount, domainCount] = await Promise.all([
     db.notification.count({ where: { userId: user.id, readAt: null } }).catch(() => 0),
     db.subscription.findMany({ where: { userId: user.id }, include: { plan: { select: { slug: true } } } }),
@@ -67,6 +67,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
         // One Settings place (Profile/Billing/Security/Password tabs) —
         // no separate Security / Change password nav duplicates.
         { href: "/dashboard/settings", label: "Settings", icon: "settings" },
+        // Staff who land here from the public login still have a clear,
+        // deliberate door into the admin panel (RBAC unchanged server-side).
+        ...(isStaff(user.role)
+          ? [{ href: "/admin", label: "Admin panel", icon: "overview" }]
+          : []),
       ],
     },
   ];
@@ -80,13 +85,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const setupDone = setupSteps.filter(Boolean).length;
   const setupPct = Math.round((setupDone / setupSteps.length) * 100);
   const initials = user.name.split(" ").map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+  // No app topbar on /dashboard (Shell renders skip-link only), so no
+  // top padding is owed to one: phone header sits flush, desktop
+  // content starts 16px from the top. Page scrolls naturally.
   return (
-    <div className="dash-shell grid gap-5 py-4 pb-24 sm:py-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-6 lg:pb-8">
+    <div className="dash-shell grid gap-3 pb-24 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-6 lg:pt-4 lg:pb-6">
       {/* Mobile: sticky top header + drawer. Must render BEFORE children —
           sticky only sticks once scrolled to, so placing it after the page
           content put the menu bar at the bottom of the page. */}
       <DashboardMobileBar sections={sections} setupPct={setupPct} setupDone={setupDone} setupTotal={setupSteps.length} userName={user.name} statusLabel={websiteActive ? "Website Active" : subs.some((x) => isActive(x)) ? "Plan Active" : "No active plan"} unread={unread} />
-      <aside aria-label="Dashboard sidebar" className="hidden lg:sticky lg:top-20 lg:block lg:h-[calc(100dvh-6rem)] lg:self-start">
+      {/* Sticky at the same 16px the content starts at (was top-20 for a
+          topbar that no longer renders — that was the huge top gap).
+          Full viewport height minus that margin; nav scrolls inside
+          only if it is taller than the screen. */}
+      <aside aria-label="Dashboard sidebar" className="hidden lg:sticky lg:top-4 lg:block lg:h-[calc(100dvh-2rem)] lg:self-start">
         {/* Deep navy-blue sidebar, white text (reference navy sidebar,
             own blue family). Need Help card pinned at the bottom. */}
         <div className="dash-side-navy flex h-full flex-col overflow-hidden rounded-2xl text-white shadow-lift">
@@ -119,7 +131,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <Link href="/dashboard#setup" className="mt-2 inline-block text-xs font-semibold text-accent-border underline-offset-2 hover:text-white hover:underline">Finish your setup</Link>
           </div>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto"><DashboardSidebarNav sections={sections} /></div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]"><DashboardSidebarNav sections={sections} /></div>
           {/* Support has one home: the Account nav item above (no
               duplicate Need Help / Create Ticket card, B-06/C-08). */}
         </div>

@@ -1,6 +1,6 @@
 import { ContactForm } from "@/components/contact-form";
 import { inquiryAction } from "@/lib/pdf-actions";
-import {Notice, inputCls, Eyebrow} from "@/components/ui";
+import {Notice, inputCls} from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { BuyerTrust, loadPublicSettings } from "@/components/buyer-trust";
 import { pageMetadata } from "@/lib/seo";
@@ -29,8 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {/* Editorial header */}
         <div className="md:col-span-5">
           <div className="md:sticky md:top-28">
-            <Eyebrow rule className="rise">Contact</Eyebrow>
-            <h1 className="display-lg rise rise-1 mt-6">Send an enquiry</h1>
+            <h1 className="display-lg rise rise-1">Send an enquiry</h1>
             <p className="lede rise rise-2 mt-5 max-w-md">
               Tell us about your business and the service you are interested in. Your enquiry reaches our team, and we will get back to you.
             </p>

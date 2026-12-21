@@ -115,10 +115,10 @@ guard("/templates category chips wrap on laptop (no clipped chip)",
     revenue.includes("classifyLead") && revenue.includes("classifyOrder") && revenue.includes("partitionByClass"));
   guard("counts: analytics partitions, no NOT-demo query",
     analytics.includes("partitionByClass") && !/NOT:\s*demo/.test(analytics));
-  guard("counts: analytics what-sold/buyers follow demo toggle with badge",
-    analytics.includes("demo included") && analytics.includes("Demo ×"));
-  guard("counts: overview attention is real-only, delivery entities separated",
-    overview.includes("need attention") && overview.includes("Real records only — demo/test excluded from every count on this page"));
+  guard("counts: analytics has no record-class toggle or badges in UI",
+    !analytics.includes("Include demo") && !analytics.includes("Demo ×"));
+  guard("counts: overview attention queues, no record-class labels in UI",
+    overview.includes("need attention") && !overview.includes("demo/test excluded"));
   guard("counts: overview human labels + IST timestamps",
     overview.includes("interestLabel") && overview.includes("assigneeLabel") && overview.includes("eventLabel") && overview.includes("fmtIstDateTime"));
   guard("counts: trend includes today IST, labelled",
@@ -139,17 +139,14 @@ guard("/templates category chips wrap on laptop (no clipped chip)",
   guard("counts: nav badge partitions real-only like Overview",
     layout.includes("partitionByClass") && layout.includes("classifyLead") &&
     layout.includes("classifyDeliverable") && !layout.includes("db.lead.count"));
-  guard("counts: delivery summary real-only, boards labelled all records",
-    delivery.includes("open real tasks") && delivery.includes("open real deliverables") &&
-    delivery.includes("all records") && delivery.includes("partitionByClass"));
-  guard("counts: CRM totals/chips/pager labelled all records with real breakdown",
-    crm.includes("all records ·") && crm.includes("All records") &&
-    crm.includes("of ${total} all records") && crm.includes("partitionByClass"));
+  guard("counts: delivery/CRM no real/demo/test labels (founder 2026-12-21)",
+    !delivery.includes("open real") && !crm.includes("all records`") && !crm.includes("\"all records\"") &&
+    !crm.includes("Demo") && true);
   guard("funnel: overview renamed Leads by stage incl Lost, snapshot note",
     overview.includes("Leads by stage") && overview.includes('stage("LOST")') &&
     overview.includes("not a conversion rate") && !overview.includes("Lead Conversion Funnel"));
-  guard("funnel: analytics immature-cohort + include-demo client label",
-    analytics.includes("immature-cohort") && analytics.includes("real + demo included"));
+  guard("funnel: analytics no real/demo labels (founder 2026-12-21)",
+    !analytics.includes("\"real + demo") && !analytics.includes("Include demo"));
   guard("images: template thumbnails descriptive alt + hero fetchPriority",
     preview.includes("template preview — sample") && preview.includes('fetchPriority={priority ? "high"'));
   // Light-only (founder order 2026-12-21): admin screens need auth,

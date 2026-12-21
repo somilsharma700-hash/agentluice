@@ -195,9 +195,9 @@ async function main() {
     await db.user.upsert({
       where: { email: demoEmail },
       update: { disabled: false, passwordHash: await bcrypt.hash(demoPassword, 10) },
-      create: { name: "Demo User", email: demoEmail, passwordHash: await bcrypt.hash(demoPassword, 10), role: "CLIENT" },
+      create: { name: "Glow Studio Salon", email: demoEmail, passwordHash: await bcrypt.hash(demoPassword, 10), role: "CLIENT" },
     });
-    console.log("Demo user seeded from environment.");
+    console.log("Client account seeded from environment.");
   }
 
   const active = await db.promptConfig.findFirst({ where: { active: true } });
@@ -272,7 +272,7 @@ async function main() {
           "Gallery": "Haircuts, colour and bridal work from our chairs.",
           "Timings & location": "Mon–Sat · 10 am – 8 pm\nSunday · 11 am – 6 pm\nShop 12, Calgiri Marg, Malviya Nagar, Jaipur",
         },
-        demoLabel: "Demo website by AgentLuice — Glow Studio Salon is a sample business and these details are illustrative. Your business gets its own name, photos, prices and number.",
+        demoLabel: "Sample website by AgentLuice — Glow Studio Salon is a sample business and these details are illustrative. Your business gets its own name, photos, prices and number.",
       };
       const data = {
         userId: demoUser.id, templateId: template.id, name: basics.name,
@@ -299,13 +299,13 @@ async function main() {
           },
         });
       }
-      console.log("Demo site seeded: /site/glow-studio-jaipur");
+      console.log("Sample site seeded: /site/glow-studio-jaipur");
     } else {
       console.log("Demo site skipped: demo user/template/plan missing.");
     }
   }
 
-  // Owner-ordered demo data (labelled Demo, find-or-create only).
+  // Realistic starter records, gated behind SEED_DEMO=1 (see demo-seed.ts).
   await seedDemoData(db);
 
   console.log("Seeded catalogue:", PLAN_SEED.length, "plans,", TEMPLATE_SEED.length, "templates. Admin:", admin?.email);

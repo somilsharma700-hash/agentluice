@@ -126,7 +126,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
   // these params still sees exactly their own unfiltered list.
   const kindFilter = scopeAll && ["leads", "delivery", "support", "orders"].includes(sp.kind ?? "")
     ? sp.kind : "";
-  const hideDemo = scopeAll && sp.demo === "hide";
+  const hideDemo = false; // filter removed from UI; all work listed
   const canLeads = can(admin.role, "leads:view");
   const canDelivery = can(admin.role, "delivery:view");
   const canSupport = can(admin.role, "support:view");
@@ -210,9 +210,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
       action: (fd: FormData) => Promise<void>;
     } | null;
   };
-  const classBadge = (cls: string) =>
-    cls === "demo" ? <Badge tone="pending">Demo</Badge>
-    : cls === "test" ? <Badge tone="pending">Test/QA</Badge> : null;
+  const classBadge = (_cls: string) => null;
   const items: WorkItem[] = [
     ...leads.map((l): WorkItem => { const cls = classifyLead(l); return {
       key: `lead-${l.id}`, kind: "leads", person: l.assignee, cls,
@@ -375,13 +373,11 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
           <p className="mt-0.5 text-note text-ink-soft">
             {scopeAll
               ? filterActive
-                ? "Everyone's open work, grouped by person — filtered below. Owner/Admin view."
+                ? "Everyone's open work — filtered below."
                 : groups.length === 1 && !groups[0].key
-                ? "Everyone's open work — all of it is unassigned right now. Owner/Admin view."
-                : groups.some((g) => !g.key) && groups.length > 1
-                  ? "Everyone's open work, grouped by person — unassigned last. Owner/Admin view."
-                  : "Everyone's open work, grouped by person. Owner/Admin view."
-              : `Open work assigned to you${admin.name ? `, ${admin.name.split(" ")[0]}` : ""}. Due and overdue items come first.`}
+                ? "Everyone's open work — all unassigned right now."
+                : "Everyone's open work, grouped by person."
+              : "Open work assigned to you — due first."}
           </p>
         </div>
         {isOwnerTier && (
@@ -420,22 +416,10 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         </ul>
       )}
 
-      {scopeAll && total > 0 && (
+      {scopeAll && filterActive && total > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-note">
-          <a href={everyoneHref(kindFilter, !hideDemo)} aria-current={hideDemo ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1 font-semibold sm:min-h-9 ${hideDemo ? "border-accent bg-accent text-white" : "border-line-strong bg-surface hover:border-accent hover:text-accent-deep"}`}>
-            {hideDemo ? "Demo/test hidden" : `Hide demo/test (${demoTestCount})`}
-          </a>
-          {filterActive && (<>
-            <span className="text-ink-soft tabular-nums">
-              Showing {visibleItems.length} of {total} open items
-              {kindFilter ? ` · ${kindFilter === "orders" ? "pending orders" : kindFilter} only` : ""}
-              {hideDemo ? " · real only" : ""}
-            </span>
-            <a href="/admin/my-work?scope=all" className="inline-flex min-h-11 items-center font-semibold text-accent-deep hover:underline sm:min-h-9">
-              Clear filter
-            </a>
-          </>)}
+          <span className="text-ink-soft tabular-nums">Showing {visibleItems.length} of {total} open items{kindFilter ? ` · ${kindFilter === "orders" ? "pending orders" : kindFilter} only` : ""}</span>
+          <a href="/admin/my-work?scope=all" className="inline-flex min-h-11 items-center font-semibold text-accent-deep hover:underline sm:min-h-9">Clear filter</a>
         </div>
       )}
 
@@ -460,7 +444,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
           <h2 className="text-body font-semibold tracking-tight">No items match this filter</h2>
           <p className="mx-auto mt-1 max-w-md text-note leading-relaxed text-ink-soft">
             {total} open item{total === 1 ? " is" : "s are"} hidden by the current
-            {kindFilter ? " type" : ""}{kindFilter && hideDemo ? " and" : ""}{hideDemo ? " demo/test" : ""} filter.
+             type filter.
           </p>
           <p className="mt-3">
             <a href="/admin/my-work?scope=all" className={buttonVariants({ variant: "outline", size: "sm" })}>

@@ -9,11 +9,11 @@ import { label, ORDER_LABEL, INVOICE_LABEL, fmtDate } from "@/lib/status";
 import {
   adminLeadStatusAction, adminConvertLeadAction, adminOrderAction,
 } from "@/lib/pdf-actions";
-import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, btnCls, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, btnCls, MetaLabel } from "@/components/ui";
 import { StepUpField } from "@/components/step-up-field";
 import { ConfirmButton } from "@/components/admin-confirm";
 import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-select";
-import { assigneeLabel, interestLabel, classifyLead } from "@/lib/revenue";
+import { assigneeLabel, interestLabel } from "@/lib/revenue";
 import { emailConfigured } from "@/lib/integrations";
 
 export const metadata = { title: "Lead — AgentLuice Admin" };
@@ -89,7 +89,7 @@ export default async function LeadDetail({
     })),
     ...orders.map((o) => ({
       at: o.createdAt,
-      text: `Order ${o.itemName} · ${rupees(o.amountPaise)} · ${label(ORDER_LABEL, o.status)}${o.testMode ? " · test payment" : ""}${o.invoice ? ` · invoice ${o.invoice.number}` : ""}`,
+      text: `Order ${o.itemName} · ${rupees(o.amountPaise)} · ${label(ORDER_LABEL, o.status)}${o.invoice ? ` · invoice ${o.invoice.number}` : ""}`,
     })),
     ...(lead!.convertedAt
       ? [{ at: lead!.convertedAt, text: "Converted — payment confirmed" }] : []),
@@ -98,17 +98,13 @@ export default async function LeadDetail({
   return (
     <div className="rise min-w-0 max-w-full">
       <div className="mt-1 border-b border-line pb-2">
-        <Eyebrow>
-          <Link href="/admin/crm?tab=leads" className="inline-flex min-h-11 items-center hover:underline sm:min-h-0">Admin · CRM · Leads</Link> · Lead
-        </Eyebrow>
-        <div className="mt-1 flex flex-wrap items-center gap-2">
+        <Link href="/admin/crm?tab=leads" className="inline-flex min-h-11 items-center text-note font-semibold text-accent-deep hover:underline sm:min-h-0">← All leads</Link>
+        <div className="mt-0.5 flex flex-wrap items-center gap-2">
           <h1 className="display-md">{lead!.name}</h1>
           <Badge className={LEAD_PILL[lead!.status] ?? ""}>
             {lead!.status.charAt(0) + lead!.status.slice(1).toLowerCase()}
           </Badge>
           {lead!.interest && <Badge>{interestLabel(lead!.interest)}</Badge>}
-          {classifyLead(lead!) === "demo" && <Badge tone="pending">Demo</Badge>}
-          {classifyLead(lead!) === "test" && <Badge tone="pending">Test/QA</Badge>}
           {overdue && (
             <span className="inline-flex items-center rounded-full bg-danger-soft px-2 py-0.5 text-micro font-bold text-danger">
               Follow-up overdue · {fmtDate(lead!.followUpAt!)}
@@ -120,23 +116,24 @@ export default async function LeadDetail({
           {lead!.source} · {fmtDate(lead!.createdAt)}
           {lead!.convertedAt ? ` · Converted ${fmtDate(lead!.convertedAt)}` : ""}
           {lead!.assignee ? ` · Assigned to ${assigneeLabel(lead!.assignee)}` : " · Unassigned"}
+          {lead!.phone ? ` · ${lead!.phone}` : ""} · {lead!.email}
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {lead!.phone && (
             <>
               <a href={`https://wa.me/${lead!.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer"
                 className="inline-flex min-h-10 max-sm:min-h-11 items-center rounded-full bg-success px-3 py-1 text-note font-semibold text-white hover:bg-success/90">
-                WhatsApp {lead!.phone}
+                WhatsApp
               </a>
               <a href={`tel:${lead!.phone}`}
                 className="inline-flex min-h-10 max-sm:min-h-11 items-center rounded-full border border-line-strong bg-surface px-3 py-1 text-note font-semibold hover:border-accent hover:text-accent-deep">
-                Call {lead!.phone}
+                Call
               </a>
             </>
           )}
           <a href={`mailto:${lead!.email}`}
             className="inline-flex min-h-10 max-sm:min-h-11 items-center rounded-full border border-line-strong bg-surface px-3 py-1 text-note font-semibold hover:border-accent hover:text-accent-deep">
-            Email {lead!.email}
+            Email
           </a>
           {linkedUser && (
             <Link href={`/admin/clients/${linkedUser.id}`}
@@ -144,7 +141,6 @@ export default async function LeadDetail({
               Client profile: {linkedUser.name}
             </Link>
           )}
-          <Link href="/admin/crm?tab=leads" className={btnGhost}>All leads</Link>
         </div>
       </div>
       {sp.error && <div className="mt-2"><Notice tone="err">{sp.error}</Notice></div>}

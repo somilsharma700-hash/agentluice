@@ -47,7 +47,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const billing = sp.billing === "YEARLY" ? "YEARLY" : "MONTHLY";
   if (order!.status === "PAID")
     redirect(nextCheckoutPath(queue, billing) ?? "/dashboard?notice=" + encodeURIComponent(order!.testMode
-      ? "Test order complete - no payment taken. Your service is Active for testing."
+      ? "Order complete — no payment taken on this page. Your service is Active."
       : "Payment complete. Your service is active."));
   if (order!.status !== "PENDING_PAYMENT" || order!.amountPaise <= 0) redirect("/dashboard/orders");
   if (order!.createdAt < new Date(Date.now() - 48 * 3600000)) {
@@ -69,8 +69,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <Suspense fallback={null}><NoticeToast /></Suspense>
       <h1 className="display-md">Complete payment</h1>
       <p role="status" className="mt-3 rounded-xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm leading-relaxed text-warn">
-        <strong>Pending payment:</strong> this order is saved and awaiting payment. Your service activates
-        only after payment succeeds — if you close this page, resume any time from Orders &amp; invoices.
+        <strong>Pending payment:</strong> saved — resume any time from Orders &amp; invoices. Service activates after payment.
       </p>
       <CheckoutSteps current={3} />
       <section className="panel mt-6 overflow-hidden">
@@ -114,7 +113,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <PaymentMarks configured />
       <p className="mt-4 flex items-start gap-2 text-note leading-relaxed text-ink-soft">
         <ShieldCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
-        <span>Payment is processed securely by Razorpay — your card details never touch AgentLuice. Your service activates and the invoice appears in your dashboard once payment is confirmed.</span>
+        <span>Secure payment by Razorpay — card details never touch AgentLuice. Invoice appears after payment.</span>
       </p>
     </div>
   );

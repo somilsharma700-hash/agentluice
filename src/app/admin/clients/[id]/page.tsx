@@ -16,7 +16,7 @@ import {
   adminSupportReplyAction, adminClientNoteAction, adminSubscriptionAction,
   chooseClientProfilePurposeAction,
 } from "@/lib/admin-actions";
-import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, buttonVariants, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, buttonVariants, MetaLabel } from "@/components/ui";
 import {
   PROFILE_PURPOSES, PROFILE_PURPOSE_LABELS, isProfilePurpose, recordClientProfileView,
   groupsForPurpose, PROFILE_PURPOSE_COOKIE,
@@ -57,9 +57,9 @@ export default async function ClientProfile({
     return (
       <div className="rise">
         <div className="mt-2 border-b border-line pb-3">
-          <Eyebrow><Link href="/admin/clients" className="hover:underline">Admin · Clients</Link> · Profile</Eyebrow>
-          <h1 className="display-md mt-0.5">Open client profile</h1>
-          <p className="mt-0.5 text-note text-ink-soft">Pick a reason — opening is recorded in the audit log. Your choice is remembered on this device for 7 days (Account review is asked every time); change it any time from the profile header.</p>
+          <Link href="/admin/clients" className="text-note font-semibold text-accent-deep hover:underline">← Clients</Link>
+          <h1 className="display-md mt-1">Open client profile</h1>
+          <p className="mt-0.5 text-note text-ink-soft">Pick a reason — audit-logged, remembered 7 days here (Account review: every time).</p>
         </div>
         {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
         <ul className="panel mt-3 divide-y divide-line overflow-hidden">
@@ -156,7 +156,7 @@ export default async function ClientProfile({
       ? events.map((e) => ({ at: e.createdAt, text: `${e.type}${e.detail ? ` — ${e.detail}` : ""}` }))
       : []),
     ...(groups.has("orders") && can(role, "orders:view")
-      ? c.orders.map((o) => ({ at: o.createdAt, text: `Order ${o.itemName} · ${rupees(o.amountPaise)} · ${label(ORDER_LABEL, o.status)}${o.testMode ? " · test payment" : ""}` }))
+      ? c.orders.map((o) => ({ at: o.createdAt, text: `Order ${o.itemName} · ${rupees(o.amountPaise)} · ${label(ORDER_LABEL, o.status)}` }))
       : []),
     ...(groups.has("notes")
       ? notes.map((n) => ({ at: n.createdAt, text: `Team note by ${assigneeLabel(n.actor)}: ${n.detail.slice(c.id.length + 2)}` }))
@@ -165,10 +165,8 @@ export default async function ClientProfile({
 
   const allStats: [string, string, string][] = [
     ["Active services", String(activeSubs.length), activeSubs.map((s) => s.plan.name).join(", ") || "No active plan"],
-    ["Paid total (real only)", rupees(paidTotal),
+    ["Paid total", rupees(paidTotal),
       [
-        demoTotal > 0 ? `${rupees(demoTotal)} demo excluded` : "",
-        testTotal > 0 ? `${rupees(testTotal)} test excluded` : "",
         `${c._count.orders} orders in total`,
       ].filter(Boolean).join(" · ")],
     ["Websites", String(c.sites.length), `${c.sites.filter((s) => s.status === "PUBLISHED").length} published`],
@@ -183,8 +181,7 @@ export default async function ClientProfile({
   return (
     <div className="rise">
       <div className="mt-2 border-b border-line pb-3">
-        <Eyebrow><Link href="/admin/clients" className="hover:underline">Admin · Clients</Link> · Profile</Eyebrow>
-        <div className="mt-2 flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="display-md">{c.name}</h1>
           {c.disabled ? <Badge tone="expired">Disabled</Badge> : <Badge tone="active">Account active</Badge>}
           {c.emailVerifiedAt ? <Badge tone="active">Email verified</Badge> : <Badge tone="pending">Email not verified</Badge>}
@@ -389,12 +386,10 @@ export default async function ClientProfile({
               <tbody>{c.orders.map((o) => (
                 <tr key={o.id}>
                   <Td>{o.itemName} · {o.billing === "ONE_TIME" ? "One-time" : o.billing.toLowerCase()}
-                    <br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · test payment" : ""}{o.paymentRef ? ` · ${o.paymentRef}` : ""}{o.refundedPaise ? ` · refunded ${rupees(o.refundedPaise)}` : ""}</span></Td>
+                    <br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.paymentRef ? ` · ${o.paymentRef}` : ""}{o.refundedPaise ? ` · refunded ${rupees(o.refundedPaise)}` : ""}</span></Td>
                   <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
                   <Td><span className="flex flex-wrap items-center gap-1">
                       <Badge tone={o.status === "PAID" && classifyOrder({ ...o, user: { email: c.email } }) === "real" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge>
-                      {classifyOrder({ ...o, user: { email: c.email } }) === "demo" && <Badge tone="pending">Demo</Badge>}
-                      {classifyOrder({ ...o, user: { email: c.email } }) === "test" && <Badge tone="pending">Test</Badge>}
                     </span></Td>
                   <Td>
                     {o.invoice ? (

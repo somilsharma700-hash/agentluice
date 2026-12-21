@@ -1,4 +1,3 @@
-import { Eyebrow } from "@/components/ui";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -28,8 +27,7 @@ export default function Page() {
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <div className="lg:sticky lg:top-28">
-            <Eyebrow rule className="rise">Terms</Eyebrow>
-            <h1 className="display-lg rise rise-1 mt-6">
+            <h1 className="display-lg rise rise-1">
               Terms, <em className="not-italic">in plain words</em>
             </h1>
             <nav aria-label="On this page" className="rise rise-2 mt-10 hidden lg:block">

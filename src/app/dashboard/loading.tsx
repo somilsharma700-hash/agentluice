@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui-primitives";
 // does not jump when data arrives.
 export default function Loading() {
   return (
-    <div role="status" aria-label="Loading your dashboard" className="py-4">
+    <div role="status" aria-label="Loading your dashboard" className="">
       <span className="sr-only">Loading your dashboard. Please wait.</span>
       <div aria-hidden className="flex flex-wrap items-end justify-between gap-2 px-1">
         <div>

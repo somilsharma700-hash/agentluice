@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Eyebrow } from "@/components/ui";
 import { BuyerTrust } from "@/components/buyer-trust";
 import { pageMetadata } from "@/lib/seo";
 
@@ -14,17 +13,16 @@ const rows: [string, string][] = [
   ["What AgentLuice is", "One monthly service for local businesses: a website built from templates, WhatsApp enquiry handling, social media posts, ad campaigns, and correct business details on Google and in AI answers. You see every service, order and invoice in one dashboard."],
   ["Who it is for", "Salons, clinics, cafes, coaching centres, boutiques, gyms and other local businesses that want customers to find them, message them and book — without hiring a full-time marketing team or learning five different tools."],
   ["How we work", "Pick a plan, see the full price before checkout, and approve before anything starts. Purchased services show as Active in your dashboard; the rest stay clearly marked as upgrades. Our team tracks delivery, support and renewals in the same system you see."],
-  ["Honest about proof", "We are new, so we will not show you invented reviews or borrowed results. Instead, look at the demo website and try the builder before you pay — that is exactly the kind of site your business would get."],
+  ["Honest about proof", "We are new, so we will not show you invented reviews or borrowed results. Instead, look at the sample website and try the builder before you pay — that is exactly the kind of site your business would get."],
   ["Your ownership", "Your domain stays in your name, your website content is yours, and monthly plans stay monthly. If you leave, your domain goes with you."],
 ];
 
 export default function Page() {
   return (
-    <div className="py-14 sm:py-20">
+    <div className="py-10 sm:py-14">
       <div className="grid gap-8 md:grid-cols-12 md:items-end">
         <div className="md:col-span-8">
-          <Eyebrow rule className="rise">About</Eyebrow>
-          <h1 className="display-xl rise rise-1 mt-6">
+          <h1 className="display-xl rise rise-1">
             A growth team for local businesses, <em className="not-italic">on simple monthly plans.</em>
           </h1>
         </div>
@@ -47,7 +45,7 @@ export default function Page() {
 
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href="/site/demo" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink px-6 py-3 font-semibold text-paper">
-          See the demo website <ArrowRight size={16} aria-hidden />
+          See the sample website <ArrowRight size={16} aria-hidden />
         </Link>
         <Link href="/plans" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line-strong px-6 py-3 font-semibold">
           See plans and prices

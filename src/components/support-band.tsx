@@ -77,7 +77,7 @@ export function SupportBand({
   const placeholderNote = placeholder && !onContactPage && (
     <p className={cn("text-note leading-relaxed", dark ? "text-paper-soft" : "text-ink-soft")}>
       Direct phone and WhatsApp details are being set up, so we do not show a
-      demo number here. Send an enquiry instead — it reaches our team, and we
+      placeholder number here. Send an enquiry instead — it reaches our team, and we
       reply on the number you share.
     </p>
   );

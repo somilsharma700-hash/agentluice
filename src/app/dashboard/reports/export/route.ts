@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     rows.push([
       "Order", fmtIstDateTime(o.createdAt), o.itemName,
       o.invoice ? `Invoice ${o.invoice.number}` : "",
-      o.testMode && o.status === "PAID" ? "PAID (test payment — not money received)" : o.status,
+      o.testMode && o.status === "PAID" ? "PAID (no payment charged)" : o.status,
       String(o.amountPaise / 100),
     ]);
   for (const d of r.deliverables)

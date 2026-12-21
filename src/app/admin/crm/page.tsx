@@ -10,7 +10,8 @@ import {
 import {
   isActive, label, ORDER_LABEL, INVOICE_LABEL, DOMAIN_LABEL, TASK_LABEL, DELIVERABLE_LABEL, fmtDate,
 } from "@/lib/status";
-import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, MetaLabel } from "@/components/ui";
+import { ChevronDown } from "lucide-react";
 import nextDynamic from "next/dynamic";
 const ClientsTable = nextDynamic(() => import("@/components/admin-bits").then((m) => m.ClientsTable), { loading: () => <div aria-hidden className="skeleton mt-3 h-48 rounded-2xl" /> });
 import { AdminSearch } from "@/components/admin-controls";
@@ -55,7 +56,7 @@ const LEAD_PILL: Record<string, string> = {
 };
 const pageOf = (v?: string) => Math.max(1, Math.min(500, Number(v) || 1));
 
-function Pager({ param, page, total, params, anchor, unit = "all records" }: {
+function Pager({ param, page, total, params, anchor, unit = "records" }: {
   param: string; page: number; total: number; params: Record<string, string>; anchor: string;
   /** Leads record-class filter relabels the range ("real records") so
       a filtered pager never claims the all-records total. */
@@ -65,8 +66,8 @@ function Pager({ param, page, total, params, anchor, unit = "all records" }: {
   const current = Math.min(page, pages);
   const from = total === 0 ? 0 : (current - 1) * PAGE + 1;
   const to = Math.min(current * PAGE, total);
-  const range = unit === "all records"
-    ? `Showing ${from}–${to} of ${total} all records`
+  const range = unit === "records"
+    ? `Showing ${from}–${to} of ${total} records`
     : `Showing ${from}–${to} of ${total} ${unit}`;
   if (pages <= 1) return <p className="mt-2 border-t border-line pt-2 font-mono text-xs text-ink-soft tabular-nums">{range}</p>;
   const href = (p: number) => `/admin/crm?${new URLSearchParams({ ...params, [param]: String(p) })}#${anchor}`;
@@ -168,7 +169,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   // (classifyLead), so ordering/filtering runs over the classifier
   // rows this page already loads for the heading split — heading,
   // chip and nav counts stay all-records exactly as before.
-  const cls = pick(sp.cls, ["real", "demo"]);
+  const cls: string = ""; // record-class filter removed from UI; all records listed
   const leadClassRows = tab === "leads"
     ? await db.lead.findMany({
         where: leadWhere,
@@ -241,11 +242,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     db.serviceDeliverable.count(), db.domain.count(),
     db.user.count({ where: { role: "CLIENT" } }),
   ]);
-  const sectionLabel = (total: number, parts: Record<RecordClass, unknown[]>) =>
-    `${total} all records · ${parts.real.length} real${classNote(parts.demo.length, parts.test.length, "included")}`;
-  const chipNote = (
-    <p className="mt-1 hidden text-micro leading-snug text-ink-soft sm:block" title="Chip counts are all records within the current search (demo/test included). Overview and Analytics headline counts are real only, so they can be lower.">Chips: all records in current search (demo/test included); Overview/Analytics headlines are real only.</p>
-  );
+  const sectionLabel = (total: number, _parts?: Record<RecordClass, unknown[]>) => `${total} records`;
+  const chipNote = null;
   // RBAC read gate (docs/48): sections a role cannot view are scrubbed
   // server-side — no PII, counts or rows reach the HTML (direct URL safe).
   if (!can(admin.role, "leads:view")) { leads = []; leadTotal = 0; leadByStatus = []; leadDisplayTotal = 0; }
@@ -299,7 +297,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   // so paging one list never resets another). Search resets pages on purpose.
   const params: Record<string, string> = {
     tab,
-    ...(q ? { q } : {}), ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}), ...(view ? { view } : {}), ...(cls ? { cls } : {}),
+    ...(q ? { q } : {}), ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}), ...(view ? { view } : {}),
     ...(lp > 1 ? { lp: String(lp) } : {}), ...(op > 1 ? { op: String(op) } : {}),
     ...(tp > 1 ? { tp: String(tp) } : {}), ...(cp > 1 ? { cp: String(cp) } : {}),
     ...(dp > 1 ? { dp: String(dp) } : {}), ...(delp > 1 ? { delp: String(delp) } : {}),
@@ -311,11 +309,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <div className="rise min-w-0 max-w-full">
       <HashScroll tabs={["leads", "orders", "delivery", "deliverables", "domains", "clients"]} />
-      <div className="mt-1 border-b border-line pb-1.5 sm:pb-2">
-        <Eyebrow className="hidden sm:block">Admin · CRM</Eyebrow>
-        <h1 className="display-md mt-0.5">CRM</h1>
-        <p className="mt-0.5 hidden text-note leading-snug text-ink-soft sm:block" title="Counts here are all records (real + demo + test/QA, so the team can reach every record); Overview and Analytics headline counts are real only.">
-          One queue for leads, orders, delivery and domains. Counts: <strong className="font-semibold text-ink">all records</strong> (real + demo + test/QA)<span className="hidden sm:inline">; Overview/Analytics: real only</span>.
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line pb-2">
+        <h1 className="display-md">CRM</h1>
+        <p className="min-w-0 text-note text-ink-soft tabular-nums" >
+          {navLeads} leads · {navOrders} orders · {navTasks} delivery · {navDeliverables} deliverables · {navDomains} domains · {navClients} clients
+          
         </p>
       </div>
       {sp.error && <div className="mt-2"><Notice tone="err">{sp.error}</Notice></div>}
@@ -326,7 +324,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             viewport. Desktop keeps label + inline export buttons. */}
         <div className="min-w-0 flex-1 [&>form]:w-full [&_label]:hidden max-sm:[&_input]:min-h-11 sm:[&_label]:block">
           <AdminSearch action="/admin/crm" q={q} placeholder="Name, email"
-            hidden={{ tab, ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}), ...(view ? { view } : {}), ...(cls ? { cls } : {}) }} />
+            hidden={{ tab, ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}), ...(view ? { view } : {}) }} />
         </div>
         {can(admin.role, "export:view") && (can(admin.role, "leads:view") || can(admin.role, "orders:view")) && (<>
           <details className="relative sm:hidden">
@@ -357,7 +355,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             aria-current={tab === id ? "page" : undefined}
             className={`panel flex min-h-10 max-sm:min-h-11 items-center gap-1.5 px-2.5 py-1 max-sm:px-2 whitespace-nowrap transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
             <span className="text-body leading-none font-semibold tabular-nums">{count}</span>
-            <span className="min-w-0 text-xs font-medium whitespace-nowrap text-ink-soft">{labelText} <span className="hidden text-micro font-normal text-ink-faint sm:inline">· all records</span></span>
+            <span className="min-w-0 text-xs font-medium whitespace-nowrap text-ink-soft">{labelText} </span>
           </a>
         ))}
       </nav>
@@ -365,11 +363,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </div>
 
       {tab === "leads" && (<section id="leads" className="panel mt-2 min-w-0 scroll-mt-44 p-2.5 max-sm:mt-1.5 max-sm:p-2 sm:scroll-mt-36">
-        <h2 className="flex flex-wrap items-baseline gap-x-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight max-sm:pb-1">Leads & enquiries <span className="text-note text-ink-soft tabular-nums sm:hidden">({leadTotal} all · {shownClassRows.real.length} real · {shownClassRows.demo.length + shownClassRows.test.length} demo/test)</span><span className="hidden text-ink-soft tabular-nums sm:inline">({sectionLabel(leadTotal, shownClassRows)})</span></h2>
+        <h2 className="flex flex-wrap items-baseline gap-x-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight max-sm:pb-1">Leads & enquiries <span className="text-note text-ink-soft tabular-nums sm:hidden">({leadTotal})</span><span className="hidden text-ink-soft tabular-nums sm:inline">({sectionLabel(leadTotal, shownClassRows)})</span></h2>
         <div className="relative max-sm:mt-1.5 sm:contents">
         <div className="flex flex-col gap-1 max-sm:pb-0.5 sm:contents"><div className="flex snap-x snap-mandatory scroll-px-1 items-center gap-1 overflow-x-auto pr-10 sm:contents">
         <FilterChips bare param="ls" current={ls} params={params} anchor="leads" options={[
-          ["", "All records", totalOf(leadByStatus)],
+          ["", "All", totalOf(leadByStatus)],
           ["NEW", "New", countOf(leadByStatus, "NEW")],
           ["CONTACTED", "Contacted", countOf(leadByStatus, "CONTACTED")],
           ["QUALIFIED", "Qualified", countOf(leadByStatus, "QUALIFIED")],
@@ -381,29 +379,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <p className="mt-1 flex shrink-0 flex-nowrap items-center gap-1 overflow-visible text-note max-sm:mt-0 sm:mt-1.5 sm:flex-wrap sm:pb-0">
           <span className="shrink-0 font-semibold text-ink-soft"><span className="sm:hidden">Views:</span><span className="hidden sm:inline">Saved views:</span></span>
           {[["", "All leads"], ["new", "New"], ["overdue", "Follow-up overdue"], ["unassigned", "Unassigned"]].map(([v, label]) => (
-            <a key={v || "all"} href={`/admin/crm?${new URLSearchParams({ tab: "leads", ...(q ? { q } : {}), ...(v ? { view: v } : {}), ...(cls ? { cls } : {}) })}#leads`}
+            <a key={v || "all"} href={`/admin/crm?${new URLSearchParams({ tab: "leads", ...(q ? { q } : {}), ...(v ? { view: v } : {}) })}#leads`}
               aria-current={view === v ? "page" : undefined}
               className={`inline-flex min-h-10 max-sm:min-h-11 shrink-0 snap-start items-center rounded-full border px-2.5 py-0.5 font-semibold whitespace-nowrap ${view === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface hover:border-accent"}`}>{label}</a>
           ))}
         </p>
         </div>
-        {/* Record-class filter: default lists every record with real
-            leads first; Real only / Demo+test narrow the list. Counts
-            are within the current search/view/status, matching the
-            heading split — nav and status-chip counts do not move. */}
-        <p className="mt-1 flex shrink-0 flex-nowrap items-center gap-1 overflow-visible text-note max-sm:mt-0 sm:mt-1.5 sm:flex-wrap sm:pb-0" role="group" aria-label="Filter leads by record type">
-          <span className="hidden shrink-0 font-semibold text-ink-soft sm:inline">Records:</span>
-          {([["", "All · real 1st", leadTotal], ["real", "Real only", shownClassRows.real.length],
-             ["demo", "Demo/test", shownClassRows.demo.length + shownClassRows.test.length]] as [string, string, number][]).map(([v, labelText, count]) => (
-            <a key={v || "all"} href={`/admin/crm?${new URLSearchParams({ tab: "leads", ...(q ? { q } : {}), ...(ls ? { ls } : {}), ...(view ? { view } : {}), ...(v ? { cls: v } : {}) })}#leads`}
-              aria-current={cls === v ? "page" : undefined}
-              title={v === "" ? "Every record, real leads first, then newest first" : v === "real" ? "Only real leads (demo/test hidden)" : "Only demo and test/QA leads"}
-              className={`inline-flex min-h-10 max-sm:min-h-11 shrink-0 snap-start items-center gap-1 rounded-full border px-2.5 max-sm:px-2 py-0.5 font-semibold whitespace-nowrap ${cls === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface hover:border-accent"}`}>
-              {labelText}
-              <span className={`hidden text-micro font-semibold tabular-nums sm:inline ${cls === v ? "text-white/85" : "text-ink-faint"}`}>{count}</span>
-            </a>
-          ))}
-        </p>
         </div>
         <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-surface via-surface/85 to-transparent pr-0.5 text-ink-soft sm:hidden"><span className="flex h-6 w-6 items-center justify-center rounded-full border border-line-strong bg-surface text-sm leading-none font-bold shadow-sm">›</span></span>
         </div>
@@ -486,8 +467,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <span className="flex flex-wrap items-center gap-1.5">
                       {l.interest && <span className="inline-flex items-center rounded-full bg-paper-deep px-2 py-0.5 text-micro font-semibold text-ink-soft">{interestLabel(l.interest)}</span>}
                       <Badge className={LEAD_PILL[l.status] ?? ""}>{l.status.charAt(0) + l.status.slice(1).toLowerCase()}</Badge>
-                      {classifyLead(l) === "demo" && <Badge tone="pending">Demo</Badge>}
-                      {classifyLead(l) === "test" && <Badge tone="pending">Test/QA</Badge>}
                     </span>
                   </Td>
                   <Td className="max-w-xs"><span className="text-note break-words whitespace-pre-wrap text-ink-soft">{l.message}</span></Td>
@@ -535,20 +514,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </tbody>
           </Table>
-        </>) : <EmptyState text={cls === "real" && leadTotal > 0
-            ? `No real leads match — the ${leadTotal} lead${leadTotal === 1 ? "" : "s"} here ${leadTotal === 1 ? "is" : "are"} demo/test.`
-            : cls === "demo" && leadTotal > 0
-              ? "No demo/test leads match — every lead here is real."
-              : q || ls || view || cls ? "No leads match this filter." : "No leads yet. Share the enquiry page so new leads land here."}
+        </>) : <EmptyState text={q || ls || view ? "No leads match this filter." : "No leads yet. Share the enquiry page so new leads land here."}
           actions={[...(q || ls || view || cls ? [["/admin/crm?tab=leads#leads", "Clear filters"] as [string, string]] : []), ["/contact", "Open enquiry page to share"]]} />}
         <Pager param="lp" page={lp} total={leadDisplayTotal} params={params} anchor="leads"
-          unit={cls === "real" ? "real records" : cls === "demo" ? "demo/test records" : "all records"} />
+          unit="records" />
       </section>)}
 
       {tab === "orders" && (<section id="orders" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({sectionLabel(orderTotal, shownClassRows)})</span></h2>
         <FilterChips param="os" current={os} params={params} anchor="orders" options={[
-          ["", "All records", totalOf(orderByStatus)],
+          ["", "All", totalOf(orderByStatus)],
           ["PENDING_PAYMENT", "Pending payment", countOf(orderByStatus, "PENDING_PAYMENT")],
           ["PAID", "Paid", countOf(orderByStatus, "PAID")],
           ["CANCELLED", "Cancelled", countOf(orderByStatus, "CANCELLED")],
@@ -561,7 +536,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id} className="transition-colors hover:bg-surface-2">
-                  <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><span className="block break-all text-xs text-ink-soft">{o.user.email} · {fmtDate(o.createdAt)}{o.testMode ? " · test payment" : ""}</span></Td>
+                  <Td><Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link><span className="block break-all text-xs text-ink-soft">{o.user.email} · {fmtDate(o.createdAt)}</span></Td>
                   <Td>{o.itemName} · {o.billing === "ONE_TIME" ? "One-time" : o.billing.toLowerCase()}</Td>
                   <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
                   <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
@@ -624,7 +599,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {tab === "delivery" && (<section id="delivery" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight">Service delivery queue <Link href="/admin/delivery" className="text-note font-semibold text-accent-deep hover:underline">Open Delivery board →</Link> <span className="text-ink-soft tabular-nums">({sectionLabel(taskTotal, shownClassRows)})</span></h2>
         <FilterChips param="ts" current={ts} params={params} anchor="delivery" options={[
-          ["", "All records", totalOf(taskByStatus)],
+          ["", "All", totalOf(taskByStatus)],
           ["SETUP", "Setting up", countOf(taskByStatus, "SETUP")],
           ["IN_PROGRESS", "In progress", countOf(taskByStatus, "IN_PROGRESS")],
           ["WAITING_CLIENT", "Waiting for client", countOf(taskByStatus, "WAITING_CLIENT")],
@@ -740,42 +715,54 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {tab === "domains" && (<section id="domains" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight">Domains <span className="text-ink-soft tabular-nums">({sectionLabel(domainTotal, shownClassRows)})</span></h2>
         {domains.length ? (
-          <Table className={dense}>
-            <thead><tr><Th>Domain</Th><Th>Client</Th><Th>Status</Th><Th>Manage</Th></tr></thead>
-            <tbody>
-              {domains.map((d) => (
-                <tr key={d.id} className="transition-colors hover:bg-surface-2">
-                  <Td><span className="font-mono text-note font-medium break-all">{d.host}</span> <span className="text-xs text-ink-soft">{d.kind}{d.provider ? ` · ${d.provider}` : ""}{d.checkNote ? ` · ${d.checkNote}` : ""}</span></Td>
-                  <Td><Link href={`/admin/clients/${d.user.id}`} className="font-semibold text-accent-deep hover:underline">{d.user.name}</Link><span className="block break-all text-xs text-ink-soft">{d.user.email}</span></Td>
-                  <Td><Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge></Td>
-                  <Td>
-                    {can(admin.role, "domains:edit") ? (
-                    <div className="flex flex-wrap gap-1">
-                      {d.status !== "ACTIVE" && (
-                        <form action={adminDomainAction}>
-                          <input type="hidden" name="id" value={d.id} />
-                          <button name="action" value="ACTIVE" className={btnGhost}>Activate</button>
-                        </form>
-                      )}
-                      {d.status === "ACTIVE" && d.kind !== "SUBDOMAIN" && (
-                        <form action={adminDomainAction}>
-                          <input type="hidden" name="id" value={d.id} />
-                          <ConfirmButton name="action" value="PENDING_DNS" className={btnGhost}
-                            message={`Deactivate ${d.host}? The client's website will stop answering on this domain until it is activated again.`}>Deactivate</ConfirmButton>
-                        </form>
-                      )}
-                      {can(admin.role, "domains:delete") && (
+          <ul className="divide-y divide-line">
+            {domains.map((d) => (
+              <li key={d.id} className="py-1.5">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                  <span className="min-w-0 font-mono text-note font-medium break-all">{d.host}</span>
+                  <Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge>
+                  <Link href={`/admin/clients/${d.user.id}`} className="text-note font-semibold text-accent-deep hover:underline">{d.user.name}</Link>
+                  <span className="ml-auto text-xs whitespace-nowrap text-ink-soft tabular-nums">Added {fmtDate(d.createdAt)}</span>
+                </div>
+                <details className="group">
+                  <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-0.5 text-xs font-medium text-accent-deep [&::-webkit-details-marker]:hidden">
+                    Details
+                    <ChevronDown size={13} aria-hidden className="transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="pb-1 text-xs break-all text-ink-soft">
+                    {d.user.email}
+                    {" · "}{d.kind === "SUBDOMAIN" ? "Subdomain" : d.kind === "BUY" ? "Purchased domain" : "Client's own domain"}
+                    {d.provider ? ` · ${d.provider}` : ""}
+                    {d.checkNote ? ` · ${d.checkNote}` : ""}
+                    {d.lastCheckedAt ? ` · Last checked ${fmtDate(d.lastCheckedAt)}` : ""}
+                    {" · Expiry not tracked yet"}
+                  </p>
+                  {can(admin.role, "domains:edit") ? (
+                  <div className="flex flex-wrap gap-1 pb-1">
+                    {d.status !== "ACTIVE" && (
                       <form action={adminDomainAction}>
                         <input type="hidden" name="id" value={d.id} />
-                        <ConfirmButton name="action" value="DELETE" className={btnGhost}
-                          message={`Release ${d.host} from ${d.user.name}? This removes the domain record here and cannot be undone.`}>Release domain</ConfirmButton>
-                      </form>)}
-                    </div>) : <span className="text-ink-faint">View only</span>}
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+                        <button name="action" value="ACTIVE" className={btnGhost}>Activate</button>
+                      </form>
+                    )}
+                    {d.status === "ACTIVE" && d.kind !== "SUBDOMAIN" && (
+                      <form action={adminDomainAction}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <ConfirmButton name="action" value="PENDING_DNS" className={btnGhost}
+                          message={`Deactivate ${d.host}? The client's website will stop answering on this domain until it is activated again.`}>Deactivate</ConfirmButton>
+                      </form>
+                    )}
+                    {can(admin.role, "domains:delete") && (
+                    <form action={adminDomainAction}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <ConfirmButton name="action" value="DELETE" className={btnGhost}
+                        message={`Release ${d.host} from ${d.user.name}? This removes the domain record here and cannot be undone.`}>Release domain</ConfirmButton>
+                    </form>)}
+                  </div>) : <p className="pb-1 text-xs text-ink-faint">View only</p>}
+                </details>
+              </li>
+            ))}
+          </ul>
         ) : <EmptyState text={q ? "No domains match that search." : "No domains yet. A domain appears here when a client sets one up."}
           actions={[...(q ? [["/admin/crm?tab=domains#domains", "Clear search"] as [string, string]] : []), ["/admin/crm?tab=clients#clients", "View clients"]]} />}
         <Pager param="dp" page={dp} total={domainTotal} params={params} anchor="domains" />

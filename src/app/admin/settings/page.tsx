@@ -11,7 +11,8 @@ import {
   adminSaveBusinessSettingsAction,
 } from "@/lib/admin-actions";
 import { getSettings } from "@/lib/settings";
-import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, Notice, inputCls, btnGhost, MetaLabel } from "@/components/ui";
+import { ChevronDown } from "lucide-react";
 import { StepUpField } from "@/components/step-up-field";
 import { HashScroll } from "@/components/hash-scroll";
 import { ConfirmButton } from "@/components/admin-confirm";
@@ -78,7 +79,6 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
     <div className="rise">
       <HashScroll />
       <div className="mt-1 border-b border-line pb-2">
-        <Eyebrow>Admin · Settings</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Settings</h1>
           <p className="min-w-0 truncate text-note text-ink-soft">Signed in as {admin.name} ({role})</p>
@@ -101,7 +101,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         ))}
       </nav>
 
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
+      <div className="mt-3 lg:columns-2 lg:gap-3 [&>*]:mb-3 [&>*]:break-inside-avoid">
       {canTeam && (
         <section id="team" className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28">
           <h2 className={h2}>Team & roles <span className="text-ink-soft tabular-nums">({staff.length})</span></h2>
@@ -110,28 +110,30 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
               const locked = u.id === admin.id || ["OWNER", "ADMIN"].includes(u.role);
               const modules = new Set(permissionsFor(u.role).map((x) => x.split(":")[0])).size;
               return (
-                <li key={u.id} className="py-2">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-medium">{u.id===admin.id ? `${u.name} (you)` : u.role==="ADMIN" ? "System admin" : u.name}</span>
+                <li key={u.id} className="py-1.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="text-sm font-medium">{u.id===admin.id ? `${u.name} (you)` : u.name}</span>
                     <Badge tone="neutral">{u.role}</Badge>
                     <span className="text-xs text-ink-soft">
                       {["OWNER", "ADMIN"].includes(u.role) ? "Full access" : `${modules} modules`}
                     </span>
                     {u.disabled && <Badge tone="expired">Disabled</Badge>}
-                    {u.mustChangePassword && <Badge tone="pending">Must change password</Badge>}
-                    {locked && (
-                      <span className="ml-auto text-xs text-ink-faint">
-                        {u.id === admin.id ? "Your account" : "System account — fixed"}
-                      </span>
-                    )}
                   </div>
-                  <p className="mt-0.5 text-xs break-all text-ink-soft">{u.email}</p>
-                  <p className="mt-0.5 text-xs text-ink-soft tabular-nums">Last login: {u.sessions[0]
-                    ? <span title={fmtIstDate(u.sessions[0].createdAt)}>{fmtIstDateTime(u.sessions[0].createdAt)} IST</span>
-                    : "No login recorded (signing out clears it)"}</p>
-                  {!locked && (can(role, "team:edit") ? (
-                    <details className="mt-1">
-                      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center text-note font-medium text-accent-deep">Manage</summary>
+                  <details className="group">
+                    <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-0.5 text-xs font-medium text-accent-deep [&::-webkit-details-marker]:hidden">
+                      Details
+                      <ChevronDown size={13} aria-hidden className="transition-transform group-open:rotate-180" />
+                    </summary>
+                    <div className="space-y-0.5 pb-1 text-xs text-ink-soft">
+                      <p className="break-all">{u.email}</p>
+                      <p className="tabular-nums">Last login: {u.sessions[0]
+                        ? <span title={fmtIstDate(u.sessions[0].createdAt)}>{fmtIstDateTime(u.sessions[0].createdAt)} IST</span>
+                        : "No login recorded (signing out clears it)"}</p>
+                      {u.mustChangePassword && <p>Must change password at next sign-in.</p>}
+                      {locked && <p>{u.id === admin.id ? "Your account." : "System account — fixed."}</p>}
+                      {!locked && !can(role, "team:edit") && <p>View only.</p>}
+                    </div>
+                  {!locked && can(role, "team:edit") && (
                     <div className="flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
                       <form action={adminSetRoleAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                         <input type="hidden" name="id" value={u.id} />
@@ -149,17 +151,17 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                           : <ConfirmButton className={`${btnGhost} shrink-0 whitespace-nowrap`} message={`Disable ${u.name} (${u.email})? They will be signed out and cannot sign in until re-enabled.`}>Disable {u.name}</ConfirmButton>}
                       </form>
                     </div>
-                    </details>
-                  ) : <p className="mt-1 text-xs text-ink-faint">View only</p>)}
+                  )}
+                  </details>
                 </li>
               );
             })}
           </ul>
           {can(role, "team:create") && (
-            <details className="mt-2 border-t border-line pt-1">
-              <summary className="flex min-h-10 cursor-pointer items-center text-sm font-semibold">
+            <details className="group mt-2 border-t border-line pt-1">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center text-sm font-semibold [&::-webkit-details-marker]:hidden">
                 Add team member
-                <span className="ml-2 text-xs font-normal text-ink-soft">tap to open</span>
+                <ChevronDown size={15} aria-hidden className="ml-auto shrink-0 text-ink-faint transition-transform group-open:rotate-180" />
               </summary>
               <form action={adminCreateStaffAction} className="flex flex-wrap items-end gap-2 pb-2">
                 <div className="w-full sm:w-44">
@@ -193,10 +195,11 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       )}
 
       {canSettings && biz && (
-        <details className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28" id="business">
-          <summary className="flex min-h-10 cursor-pointer flex-wrap items-center text-body font-semibold tracking-tight">
+        <details className="group panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28" id="business">
+          <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 text-body font-semibold tracking-tight [&::-webkit-details-marker]:hidden">
             Business, tax &amp; contact
-            <span className="ml-2 text-xs font-normal text-ink-soft">invoice identity, GST, public contact — tap to open</span>
+            <span className="text-xs font-normal text-ink-soft">Invoice identity · GST · public contact</span>
+            <ChevronDown size={16} aria-hidden className="ml-auto shrink-0 text-ink-faint transition-transform group-open:rotate-180" />
           </summary>
           {can(role, "settings:edit") ? (
             <form action={adminSaveBusinessSettingsAction} className="mt-3 space-y-4">
@@ -266,10 +269,11 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       )}
 
       {canSettings && (
-      <details className="panel min-w-0 scroll-mt-40 overflow-hidden lg:scroll-mt-28" id="connections">
-        <summary className="flex min-h-10 cursor-pointer flex-wrap items-center px-3 py-2 text-body font-semibold tracking-tight">
+      <details className="group panel min-w-0 scroll-mt-40 overflow-hidden lg:scroll-mt-28" id="connections">
+        <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 px-3 py-2 text-body font-semibold tracking-tight [&::-webkit-details-marker]:hidden">
           Connections &amp; database
-          <span className="ml-2 text-xs font-normal text-ink-soft">{connections.filter(([, on]) => on).length} of {connections.length} connected — tap to open</span>
+          <span className="text-xs font-normal text-ink-soft tabular-nums">{connections.filter(([, on]) => on).length} of {connections.length} connected</span>
+          <ChevronDown size={16} aria-hidden className="ml-auto shrink-0 text-ink-faint transition-transform group-open:rotate-180" />
         </summary>
         <ul className="divide-y divide-line px-3">
           {connections.map(([name, on, noteText]) => (
@@ -287,15 +291,14 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           </li>
         </ul>
       </details>)}
-      <details className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28" id="access">
-        <summary className="flex min-h-10 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-body font-semibold tracking-tight">
+      <details className="group panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28" id="access">
+        <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 text-body font-semibold tracking-tight [&::-webkit-details-marker]:hidden">
           Your access
-          <Badge tone="neutral">
-            {["OWNER", "ADMIN"].includes(role) ? `${role} · Full access` : role}
-          </Badge>
+          <Badge tone="neutral">{role}</Badge>
           <span className="text-xs font-normal text-ink-soft tabular-nums">
-            {plainAccess(role).length} modules · tap to see details
+            {["OWNER", "ADMIN"].includes(role) ? "Full access · " : ""}{plainAccess(role).length} modules
           </span>
+          <ChevronDown size={16} aria-hidden className="ml-auto shrink-0 text-ink-faint transition-transform group-open:rotate-180" />
         </summary>
         {plainAccess(role).length ? (
           <ul className="mt-2 divide-y divide-line text-note">
@@ -311,11 +314,10 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       <section id="account" className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28">
         <h2 className={h2}>Your account</h2>
         <p className="mt-2 text-note text-ink-soft">
-          Signed in as {admin.name} ({admin.email}) · {role}.
+          {admin.name} · {role} · <span className="break-all">{admin.email}</span>
         </p>
-        <p className="mt-2 text-note text-ink-soft">
-          Change your own password on your account password page — your current
-          password is required, and other signed-in sessions are signed out.
+        <p className="mt-1 text-xs text-ink-soft">
+          Changing your password needs the current one and signs out other sessions.
         </p>
         <Link href="/dashboard/settings?tab=password"
           className="mt-2 inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-3 py-1 text-note font-semibold hover:border-accent hover:text-accent-deep">

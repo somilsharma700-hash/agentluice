@@ -30,25 +30,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     note && !/\b(seed|demo-seed)\b/i.test(note) ? note : null;
   return (
     <div className="rise">
-      <Eyebrow>Domain</Eyebrow>
-      <div className="mt-2 border-b border-line pb-5">
+      <div className="border-b border-line pb-3">
         <h1 className="display-md">Domain setup</h1>
         <p className="mt-1.5 max-w-xl text-body leading-relaxed text-ink-soft">
           {publishedSite ? (
-            <>Your website is live at{" "}
+            <>Live at{" "}
               <Link href={`/site/${publishedSite.subdomain}`} className="font-mono text-note font-semibold text-accent-deep underline">
                 {appUrl().replace("https://", "")}/site/{publishedSite.subdomain}
               </Link>
-              {" "}— that is the one address to share. Adding your own domain below is optional.</>
+              {" "}— share this address. Your own domain is optional.</>
           ) : (
-            <>Your website link goes live as soon as you publish your website. Adding your own domain is optional — our team helps connect it.</>
+            <>Your link goes live when you publish. Your own domain is optional — we help connect it.</>
           )}
         </p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
 
       {domains.length > 0 && (
-        <section className="panel mt-6 overflow-hidden">
+        <section className="panel mt-4 overflow-hidden">
           <h2 className="border-b border-line px-5 py-3.5 text-body font-semibold tracking-tight">Your addresses</h2>
           <ul className="divide-y divide-line px-5">
             {domains.map((d) => {
@@ -95,7 +94,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </section>
       )}
 
-      <section className="panel mt-6 p-5">
+      <section className="panel mt-4 p-5">
         <h2 className="font-display text-xl font-semibold tracking-tight">First, one question: do you already have your own domain?</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">Pick the answer that fits — you only need one of these. Your website link works on its own; a domain is optional.</p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -105,8 +104,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </div>
       </section>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <section id="domain-link" className="panel panel-hover flex scroll-mt-24 flex-col p-5">
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <section id="domain-link" className="panel panel-hover flex scroll-mt-20 lg:scroll-mt-6 flex-col p-5">
           <Eyebrow>Option 1</Eyebrow>
           <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Your website link</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
@@ -145,7 +144,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           )}
         </section>
 
-        <section id="domain-new" className="panel panel-hover flex scroll-mt-24 flex-col p-5">
+        <section id="domain-new" className="panel panel-hover flex scroll-mt-20 lg:scroll-mt-6 flex-col p-5">
           <Eyebrow>Option 2</Eyebrow>
           <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Ask us to register a domain</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">{HONEST.domainBuy}</p>
@@ -160,7 +159,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </form>
         </section>
 
-        <section id="domain-own" className="panel panel-hover flex scroll-mt-24 flex-col p-5">
+        <section id="domain-own" className="panel panel-hover flex scroll-mt-20 lg:scroll-mt-6 flex-col p-5">
           <Eyebrow>Option 3</Eyebrow>
           <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">Own domain</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
@@ -193,7 +192,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </section>
       </div>
 
-      <details open={ownDomains.length > 0} className="panel mt-6 p-5 sm:p-6">
+      <details open={ownDomains.length > 0} className="panel mt-4 p-5 sm:p-6">
         <summary className="cursor-pointer list-none">
           <span className="eyebrow">Only if you chose Option 3</span>
           <span className="mt-2 block font-display text-xl font-semibold tracking-tight">Show that this domain is yours</span>

@@ -13,9 +13,9 @@ export default function Loading() {
         </div>
         <Skeleton className="h-12 w-64 rounded-xl" />
       </div>
-      <div aria-hidden className="panel mt-3 grid grid-cols-2 lg:grid-cols-4">
+      <div aria-hidden className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="px-4 py-3.5">
+          <div key={i} className="panel px-4 py-3.5">
             <Skeleton className="h-3.5 w-20" />
             <Skeleton className="mt-2 h-6 w-14" />
             <Skeleton className="mt-2 h-3 w-24" />

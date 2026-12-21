@@ -51,14 +51,13 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
         <p className="mt-10 font-mono text-micro tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
-        <p className="eyebrow">Get started</p>
-      <h1 className="display-md mt-3">{fromCheckout ? "Create your account to continue" : toBuilder && templateTitle ? `Build with ${templateTitle}` : "Get started"}</h1>
+      <h1 className="display-md">{fromCheckout ? "Create your account to continue" : toBuilder && templateTitle ? `Build with ${templateTitle}` : "Get started"}</h1>
       <p className="mt-2 text-body leading-relaxed text-ink-soft">
         {fromCheckout
-          ? "Your chosen plan stays selected. Create your account and you go straight to checkout, where you review the price before paying — nothing is charged for creating an account."
+          ? "Your plan stays selected — next step is checkout, where you review the price first. Creating an account is free."
           : toBuilder
-            ? "Create your account and you go straight to the builder with your template selected. Add your business details, review the draft, then publish — nothing is charged for creating an account."
-            : "Create an account, choose a plan, set up your website link or domain and build your website from a template."}
+            ? "Your template stays selected — next step is the builder. Creating an account is free."
+            : "Create an account, pick a plan, build your website."}
       </p>
       {(chosenPlan || chosenTemplate) && (
         <p className="mt-4 rounded-xl border border-line bg-accent-soft/60 px-4 py-3 text-sm font-medium text-ink" role="status">

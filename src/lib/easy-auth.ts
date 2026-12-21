@@ -26,7 +26,9 @@ export async function finishLogin(
 ): Promise<string> {
   await audit(user.email, `login-${method}`, "", user.id);
   await createSession(user.id, user.role, { remember, authMethod: method });
-  return safeNext(next) || (user.role !== "CLIENT" ? "/admin" : "/dashboard");
+  // Same rule as password login: public login -> client dashboard for
+  // every role; admin only via an explicit next=/admin... return-to.
+  return safeNext(next) || "/dashboard";
 }
 
 /** Google account -> local user. Link by googleSub first; else verified

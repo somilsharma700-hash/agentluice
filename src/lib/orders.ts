@@ -157,7 +157,7 @@ export async function activateOrder(
           ? `AgentLuice test order complete - no payment taken: ${o.itemName}`
           : `AgentLuice payment received: ${o.itemName}`,
         text: o.testMode
-          ? "Test order complete. No payment was taken and no money moved. Your service is Active for testing in your AgentLuice dashboard."
+          ? "Order complete. No payment was taken on this page. Your service is Active in your AgentLuice dashboard."
           : "Payment received. Your service is active in your AgentLuice dashboard.",
       }, `order-paid-email:${o.id}`);
   }

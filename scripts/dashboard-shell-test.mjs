@@ -31,7 +31,7 @@ const support = read("src/app/dashboard/support/page.tsx");
 const service = read("src/app/dashboard/service/[slug]/page.tsx");
 check("mobile doors: builder/orders/support tabs", ["/dashboard/builder","/dashboard/orders","/dashboard/support"].every((h)=>mobile.includes(h)));
 check("drawer doors: domain/orders/support in sections", ["/dashboard/domain","/dashboard/orders","/dashboard/support"].every((h)=>layout.includes(h)));
-check("money honesty: test payments excluded", page.includes("testPaidThisMonth") && orders.includes("testPaidCount") && orders.includes("test payment — no money taken"));
+check("money honesty: no-payment orders excluded from totals, no label in UI", page.includes("testPaidThisMonth") && orders.includes("testPaidCount") && !orders.includes("test payment"));
 check("cancel plan collapsed in plan options", service.includes("Plan options") && service.includes("Cancel plan"));
 check("resolved ticket has no reply form", support.includes('t.status === "RESOLVED"'));
 check("no fake stats wording", !/10,000|trusted by|happy customers/i.test(layout + page));

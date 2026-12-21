@@ -88,11 +88,11 @@ function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
       <div className="grid items-start gap-8 md:grid-cols-12">
         <div className="md:col-span-7">
           <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
-          <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
-          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
-          <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
+          <h1 className="display-xl rise rise-1 mt-4 max-w-2xl">{plan.tagline}</h1>
+          <p className="lede rise rise-2 mt-4 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
+          <BillingStrip className="rise rise-3 mt-6 border-t border-line pt-5 text-ink-faint" />
           <IntegrationHonestLine slug="whatsapp" className="rise rise-3 mt-4" />
-          <div className="rise rise-3 mt-8 max-w-xl">
+          <div className="rise rise-3 mt-6 max-w-xl">
             <PricePanel plan={plan} />
           </div>
         </div>
@@ -150,9 +150,9 @@ function SocialLayout({ plan, points }: { plan: Plan; points: string[] }) {
       <div className="grid items-start gap-10 md:grid-cols-12">
         <div className="md:col-span-7">
           <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
-          <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
-          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
-          <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
+          <h1 className="display-xl rise rise-1 mt-4 max-w-2xl">{plan.tagline}</h1>
+          <p className="lede rise rise-2 mt-4 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
+          <BillingStrip className="rise rise-3 mt-6 border-t border-line pt-5 text-ink-faint" />
           <IntegrationHonestLine slug="social" className="rise rise-3 mt-4" />
         </div>
         <div className="rise rise-2 md:col-span-5">
@@ -218,9 +218,9 @@ function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
       <div className="grid gap-8 md:grid-cols-12">
         <div className="md:col-span-7">
           <Eyebrow rule className="rise">{plan.name} plan</Eyebrow>
-          <h1 className="display-xl rise rise-1 mt-6 max-w-2xl">{plan.tagline}</h1>
-          <p className="lede rise rise-2 mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
-          <BillingStrip className="rise rise-3 mt-8 border-t border-line pt-5 text-ink-faint" />
+          <h1 className="display-xl rise rise-1 mt-4 max-w-2xl">{plan.tagline}</h1>
+          <p className="lede rise rise-2 mt-4 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
+          <BillingStrip className="rise rise-3 mt-6 border-t border-line pt-5 text-ink-faint" />
           <IntegrationHonestLine slug="ads" className="rise rise-3 mt-4" />
         </div>
         <div className="rise rise-2 md:col-span-5">
@@ -297,8 +297,8 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
             still the older "Help search and AI tools describe your
             business correctly." (doc 136). Keep this override until
             the DB tagline is updated in admin/catalog to match. */}
-        <h1 className="display-xl mt-6">Be found correctly on Google and in AI answers</h1>
-        <p className="lede mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
+        <h1 className="display-xl mt-4">Be found correctly on Google and in AI answers</h1>
+        <p className="lede mt-4 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
         <BillingStrip className="mt-6 border-t border-line pt-5 text-ink-faint" />
         <IntegrationHonestLine slug="geo" className="mt-4" />
       </div>

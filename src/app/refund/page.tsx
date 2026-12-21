@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Eyebrow } from "@/components/ui";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -23,8 +22,7 @@ export default function Page() {
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <div className="lg:sticky lg:top-28">
-            <Eyebrow rule className="rise">Refunds</Eyebrow>
-            <h1 className="display-lg rise rise-1 mt-6">Refunds, <em className="not-italic">in plain words</em></h1>
+            <h1 className="display-lg rise rise-1">Refunds, <em className="not-italic">in plain words</em></h1>
             <p className="mt-5 max-w-sm text-body leading-relaxed text-ink-soft">
               No fine print tricks. If we cannot deliver what you paid for, you get your money back.
             </p>

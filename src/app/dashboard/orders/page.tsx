@@ -31,22 +31,25 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const paidTotal = orders.filter((o) => o.status === "PAID" && !o.testMode).reduce((sum, o) => sum + o.amountPaise, 0);
   const testPaidCount = orders.filter((o) => o.status === "PAID" && o.testMode).length;
   const pendingCount = orders.filter((o) => o.status === "PENDING_PAYMENT").length;
+  const paidCount = orders.filter((o) => o.status === "PAID").length;
+  const otherCount = orders.length - paidCount - pendingCount;
   return (
     <div className="rise">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
           <h1 className="display-md">Orders &amp; invoices</h1>
-          <p className="mt-1 text-note text-ink-soft">Every order and invoice for your account.</p>
+          <p className="mt-1 text-note text-ink-soft">All your orders and invoices.</p>
         </div>
         <a href="/dashboard/orders/export" className={buttonVariants({ variant: "outline", size: "sm" })}>Download CSV</a>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
       {orders.length > 0 && (
+        <>
         <dl className="panel mt-4 grid grid-cols-3 divide-x divide-line overflow-hidden">
           {[
             ["Orders", String(orders.length)],
-            ["Paid in total", rupees(paidTotal), testPaidCount > 0 ? `${testPaidCount} test payment${testPaidCount === 1 ? "" : "s"} excluded` : ""],
+            ["Paid in total", rupees(paidTotal), ""],
             ["Pending payment", String(pendingCount)],
           ].map(([dt, dd, note]) => (
             <div key={dt} className="px-4 py-3.5">
@@ -56,6 +59,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </div>
           ))}
         </dl>
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-ink-soft tabular-nums">
+          <span aria-hidden className="flex h-2.5 min-w-40 flex-1 overflow-hidden rounded-full bg-paper-deep">
+            <span className="h-full bg-success" style={{ width: `${Math.round((paidCount / orders.length) * 100)}%` }} />
+            <span className="h-full bg-warn" style={{ width: `${Math.round((pendingCount / orders.length) * 100)}%` }} />
+            <span className="h-full bg-line-strong" style={{ width: `${Math.round((otherCount / orders.length) * 100)}%` }} />
+          </span>
+          <span><span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full bg-success" />{paidCount} paid</span>
+          <span><span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full bg-warn" />{pendingCount} pending</span>
+          {otherCount > 0 && <span><span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full bg-line-strong" />{otherCount} other</span>}
+        </div>
+        </>
       )}
       {activePlans.length > 0 && (
         <section className="panel mt-4 overflow-hidden" aria-label="Your plans">
@@ -73,7 +87,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         : grace
                           ? <Badge tone="pending">Active · renew soon</Badge>
                           : <Badge tone="active">Active</Badge>}
-                      {s.order?.testMode && <span className="text-xs font-medium text-warn">test payment — no money taken</span>}
+                      
                     </p>
                     <p className="mt-0.5 text-note text-ink-soft tabular-nums">
                       {s.billing === "YEARLY" ? "Yearly" : "Monthly"} ·{" "}
@@ -119,7 +133,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id} className="transition-colors hover:bg-surface-2">
-                    <Td className="font-medium">{o.itemName}{o.testMode && <span className="block text-xs font-medium text-warn">test payment — no money taken</span>}</Td>
+                    <Td className="font-medium">{o.itemName}</Td>
                     <Td className="text-ink-soft">{o.billing === "ONE_TIME" ? "One-time" : o.billing === "YEARLY" ? "Yearly" : "Monthly"}</Td>
                     <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}
                     </Td>
@@ -128,9 +142,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       {o.invoice ? (
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-xs">{o.invoice.number}</span>
-                          <span className="text-ink-soft">{o.testMode ? "Test invoice" : label(INVOICE_LABEL, o.invoice.status)}</span>
+                          <span className="text-ink-soft">{label(INVOICE_LABEL, o.invoice.status)}</span>
                           <a href={`/dashboard/orders/invoice/${o.invoice.id}`} className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Download PDF</a>
-                          <a href={`https://wa.me/?text=${encodeURIComponent(`AgentLuice invoice ${o.invoice.number} — ${o.itemName}, ${rupees(o.amountPaise)} (${fmtDate(o.createdAt)})${o.testMode ? " (test payment — no money taken)" : ""}. The PDF is in my AgentLuice dashboard under Orders & invoices.`)}`}
+                          <a href={`https://wa.me/?text=${encodeURIComponent(`AgentLuice invoice ${o.invoice.number} — ${o.itemName}, ${rupees(o.amountPaise)} (${fmtDate(o.createdAt)}). The PDF is in my AgentLuice dashboard under Orders & invoices.`)}`}
                             target="_blank" rel="noopener noreferrer"
                             className="font-semibold text-accent-deep tap-inline underline-offset-2 hover:underline">Share on WhatsApp</a>
                         </span>

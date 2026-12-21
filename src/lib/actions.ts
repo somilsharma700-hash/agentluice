@@ -134,7 +134,10 @@ export async function loginAction(fd: FormData) {
   await recordAttempt(email, "LOGIN", true);
   await audit(email, "login", "", user!.id);
   await createSession(user!.id, user!.role, { remember: fd.get("remember")==="on" });
-  redirect(next || (user!.role !== "CLIENT" ? "/admin" : "/dashboard"));
+  // Public login always lands in the client dashboard, even for staff:
+  // the admin panel is entered deliberately via /admin (or next=/admin,
+  // e.g. /admin/login), never as a surprise hijack of the public flow.
+  redirect(next || "/dashboard");
 }
 
 export async function logoutAction() {

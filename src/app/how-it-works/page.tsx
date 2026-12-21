@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import {buttonVariants, Eyebrow} from "@/components/ui";
+import {buttonVariants} from "@/components/ui";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -19,13 +19,12 @@ const steps: [string, string][] = [
 
 export default function Page() {
   return (
-    <div className="py-14 sm:py-20">
+    <div className="py-10 sm:py-14">
       <div className="grid gap-12 md:grid-cols-12">
         {/* Sticky editorial header */}
         <div className="md:col-span-4">
           <div className="lg:sticky lg:top-28">
-            <Eyebrow rule className="rise">How it works</Eyebrow>
-            <h1 className="display-lg rise rise-1 mt-6">
+            <h1 className="display-lg rise rise-1">
               From plan to <em className="not-italic">live website.</em>
             </h1>
             <p className="lede rise rise-2 mt-5 max-w-sm">

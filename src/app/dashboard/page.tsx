@@ -165,6 +165,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <h3 className="text-body font-semibold tracking-tight">{displayLabel(s.slug, s.label)}</h3>
           <p className="mt-0.5">{badge}</p>
           <p className="mt-1 text-xs leading-snug text-ink-soft tabular-nums">{detail}</p>
+          {(active || grace) && sub && (() => {
+            const daysLeft = Math.max(0, Math.round((istDayStart(sub.currentPeriodEnd).getTime() - istDayStart().getTime()) / 86400000));
+            const periodDays = sub.billing === "YEARLY" ? 365 : 30;
+            return (
+              <span className="mt-2 block">
+                <span className="block h-1.5 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={daysLeft} aria-valuemin={0} aria-valuemax={periodDays} aria-label={`${daysLeft} days left`}>
+                  <span className={`block h-full rounded-full ${grace || daysLeft <= 14 ? "bg-warn" : "bg-accent"}`} style={{ width: `${Math.min(100, Math.round((daysLeft / periodDays) * 100))}%` }} />
+                </span>
+                <span className="mt-1 block text-micro font-medium text-ink-faint tabular-nums">{grace ? "Grace period — renew to keep it live" : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`}</span>
+              </span>
+            );
+          })()}
           {!active && !grace && state !== "pending-payment" && (
             <details className="mt-0.5 text-xs">
               <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-accent-deep">What it does &amp; after buying</summary>
@@ -233,7 +245,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           the upgrade list below is their services section. */}
       {purchased.length > 0 && (
         <>
-          <div id="services" className="mt-3 flex scroll-mt-24 items-baseline justify-between gap-3 px-1">
+          <div id="services" className="mt-3 flex scroll-mt-20 lg:scroll-mt-6 items-baseline justify-between gap-3 px-1">
             <h2 className="text-body font-semibold tracking-tight">Your services</h2>
             <MetaLabel as="p" className="text-ink-faint">{activeCount} of {SERVICE_SIDEBAR.length} active</MetaLabel>
           </div>
@@ -245,7 +257,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
 
       {/* Month-2 value loop: visible, never collapsed, for a returning
-          client with an active plan. Real records only — last-30-day
+          client with an active plan. Last-30-day
           leads/orders/work, this calendar month's deliverables and
           payment, delivery status, renewal date/status per service.
           Absent for a new client (B-03 empty blocks stay absent). */}
@@ -258,21 +270,26 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </Link>
           </div>
           <dl className="mt-1 grid grid-cols-3 gap-2">
-            {([["Leads · 30 days", leads30], ["Orders · 30 days", orders30], ["Work updates · 30 days", work30]] as const).map(([dt, dd]) => (
+            {([["Leads · 30 days", leads30, "bg-accent"], ["Orders · 30 days", orders30, "bg-success"], ["Work updates · 30 days", work30, "bg-line-strong"]] as const).map(([dt, dd, bar]) => (
               <div key={dt} className="rounded-xl bg-paper-deep px-3 py-2.5">
                 <dt className="text-micro font-medium text-ink-soft">{dt}</dt>
-                <dd className="mt-0.5 text-xl leading-none font-bold tracking-tight tabular-nums">{dd}</dd>
+                <dd className="kpi-num mt-1">{dd}</dd>
+                <dd aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface">
+                  <span className={`block h-full rounded-full ${bar}`} style={{ width: `${Math.round((dd / Math.max(1, leads30, orders30, work30)) * 100)}%` }} />
+                </dd>
               </div>
             ))}
           </dl>
-          <p className="mt-2 text-note leading-relaxed text-ink-soft tabular-nums">
-            {leads30 + orders30 + work30 === 0
-              ? "Nothing recorded in the last 30 days yet — the services below are active, and renewal keeps them running. "
-              : ""}
-            This calendar month (separate from the 30-day tiles above): {deliverablesPurchased.length} deliverable{deliverablesPurchased.length === 1 ? "" : "s"} recorded,{" "}
-            {rupees(paidThisMonth)} paid this month{testPaidThisMonth > 0 ? <span className="font-medium text-warn"> ({testPaidThisMonth} test payment{testPaidThisMonth === 1 ? "" : "s"} excluded)</span> : ""}.
-            {waiting.length === 0 ? " Nothing is waiting for your approval." : ""}
-          </p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-medium tabular-nums">
+            {leads30 + orders30 + work30 === 0 && (
+              <span className="inline-flex items-center rounded-full bg-paper-deep px-2.5 py-1">Nothing recorded in the last 30 days yet</span>
+            )}
+            <span className="inline-flex items-center rounded-full bg-paper-deep px-2.5 py-1">This month: {deliverablesPurchased.length} deliverable{deliverablesPurchased.length === 1 ? "" : "s"}</span>
+            <span className="inline-flex items-center rounded-full bg-paper-deep px-2.5 py-1">{rupees(paidThisMonth)} paid this month</span>
+            {waiting.length === 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 font-semibold text-success"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" />Nothing waiting for approval</span>
+            )}
+          </div>
           {waiting.length > 0 && (
             <ul className="mt-2 divide-y divide-line rounded-xl border border-line px-3">
               {waiting.map((d) => {
@@ -307,7 +324,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       <Link href={`/checkout?plan=${sub.plan.slug}&billing=${sub.billing}`} className="ml-auto inline-flex min-h-11 items-center text-note font-semibold text-accent-deep underline-offset-2 hover:underline">Renew early</Link>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-ink-faint tabular-nums">
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper-deep" role="progressbar"
+                    aria-valuenow={days} aria-valuemin={0} aria-valuemax={sub.billing === "YEARLY" ? 365 : 30}
+                    aria-label={`${days} days left in this period`}>
+                    <div className={`h-full rounded-full ${days <= 14 ? "bg-warn" : "bg-accent"}`}
+                      style={{ width: `${Math.min(100, Math.round((days / (sub.billing === "YEARLY" ? 365 : 30)) * 100))}%` }} />
+                  </div>
+                  <p className="mt-1.5 text-xs text-ink-faint tabular-nums">
                     {mine.length === 0
                       ? "No deliverables recorded yet this calendar month"
                       : `This calendar month: ${mine.length} deliverable${mine.length === 1 ? "" : "s"} recorded · ${approved} approved`}
@@ -336,7 +359,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {/* Setup checklist — only while steps remain. The next-step
           banner above is the single Continue CTA; steps are doors. */}
       {nextStep && (
-        <section id="setup" aria-label="Setup progress" className="panel mt-2 scroll-mt-24 p-3.5">
+        <section id="setup" aria-label="Setup progress" className="panel mt-2 scroll-mt-20 lg:scroll-mt-6 p-3.5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-body font-semibold tracking-tight">Setup checklist</h2>
@@ -370,7 +393,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           Absent when all services are active (no upsell card). */}
       {upgradeable.length > 0 && (
         <>
-          <div {...(purchased.length === 0 ? { id: "services" } : {})} className="mt-3 flex scroll-mt-24 items-baseline justify-between gap-3 px-1">
+          <div {...(purchased.length === 0 ? { id: "services" } : {})} className="mt-3 flex scroll-mt-20 lg:scroll-mt-6 items-baseline justify-between gap-3 px-1">
             <h2 className="text-body font-semibold tracking-tight">{purchased.length > 0 ? "Add more services" : "Choose a service"}</h2>
             <MetaLabel as="p" className="text-ink-faint">{activeCount} of {SERVICE_SIDEBAR.length} active</MetaLabel>
           </div>
@@ -416,7 +439,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {orders.length > 0 && summary(
         "Orders & invoices",
-        `${orders.length} recent${testPaidThisMonth > 0 ? ` · ${testPaidThisMonth} test payment${testPaidThisMonth === 1 ? "" : "s"} this month` : ""}`,
+        `${orders.length} recent`,
         <>
           <ul className="divide-y divide-line">
             {orders.map((o) => (
@@ -428,7 +451,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   </span>
                 </span>
                 <Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge>
-                {o.testMode && <span className="text-xs font-medium text-warn">test payment</span>}
+                
                 <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
               </li>
             ))}
@@ -443,8 +466,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         "Support",
         `${tickets} open ticket${tickets === 1 ? "" : "s"}`,
         <>
-          <p className="pt-2.5 text-note leading-relaxed text-ink-soft">
-            You have <strong className="text-ink tabular-nums">{tickets} open support {tickets === 1 ? "ticket" : "tickets"}</strong>. Open Support to read replies and continue the conversation.
+          <p className="pt-2.5 text-note text-ink-soft">
+            <strong className="text-ink tabular-nums">{tickets} open {tickets === 1 ? "ticket" : "tickets"}</strong> — replies are in Support.
           </p>
           <Link href="/dashboard/support" className={`${buttonVariants({ size: "sm" })} mt-2`}>
             <LifeBuoy size={14} aria-hidden /> View support

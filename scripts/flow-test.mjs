@@ -236,7 +236,7 @@ async function main() {
   const adm = jar();
   html = await (await req(adm, "/login")).text();
   const creds = adminCreds();
-  res = await postAction(adm, "/login", actionIds(html)[0], { email: creds.email, password: creds.password });
+  res = await postAction(adm, "/login", actionIds(html)[0], { email: creds.email, password: creds.password, next: "/admin" });
   ok("admin login -> /admin", loc(res).includes("/admin"), loc(res));
   html = await (await req(adm, "/admin")).text();
   ok("admin usage totals present", html.includes("AI usage") && html.includes("Tokens in"));

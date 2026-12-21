@@ -3,11 +3,11 @@ import { requirePermission } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
-import { Eyebrow, MetaLabel, Badge } from "@/components/ui";
+import { MetaLabel, Badge } from "@/components/ui";
 import { ArrowUpRight } from "lucide-react";
 import {
-  isRealPaid, isDemoPaid, isDemoOrder, realPaidTotal, demoPaidTotal,
-  classifyEmail, classifyLead, classifyOrder, partitionByClass, classNote,
+  isRealPaid, isDemoPaid, isDemoOrder, realPaidTotal,
+  classifyEmail, classifyLead, classifyOrder, partitionByClass,
   type RecordClass,
 } from "@/lib/revenue";
 import { fmtIstDateTime } from "@/lib/report-period";
@@ -32,7 +32,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   // over nullable idemKey/paymentRef silently dropped NULL-marker
   // rows (SQL three-valued logic), which made counts not add up.
   // Revenue stays real-only in both modes; demo money is a note.
-  const includeDemo = sp.demo === "include";
+  const includeDemo = true; // internal: seed records count with the rest; no UI toggle
   const since = new Date(Date.now() - days * 86400000);
   const in30 = new Date(Date.now() + 30 * 86400000);
   const [leadRows, clientRows, orderRows, pendingRows, activeSubRows] = await Promise.all([
@@ -68,11 +68,6 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   ]);
   const shown = <T,>(parts: Record<RecordClass, T[]>) =>
     includeDemo ? [...parts.real, ...parts.demo] : parts.real;
-  const noteFor = (parts: Record<RecordClass, unknown[]>) =>
-    includeDemo
-      ? `${parts.demo.length ? ` · includes ${parts.demo.length} demo` : ""}${parts.test.length ? ` · ${parts.test.length} test/QA excluded` : ""}`
-      : classNote(parts.demo.length, parts.test.length, "excluded");
-
   const leadParts = partitionByClass(leadRows, classifyLead);
   const leadsShown = shown(leadParts);
   const leads = leadsShown.length;
@@ -93,10 +88,8 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   const paidAll = orderRows.filter((o) => o.status === "PAID");
   const realPaid = paidAll.filter(isRealPaid);
   const demoPaid = paidAll.filter(isDemoPaid);
-  const testPaidCount = paidAll.filter((o) => classifyOrder(o) === "test").length;
-  const demoRevenue = demoPaidTotal(paidAll);
   const canMoney = can(admin.role, "analytics:view"); // guaranteed by the gate above; kept explicit for KPI rendering
-  const revenue = canMoney ? realPaidTotal(paidAll) : 0;
+  const revenue = canMoney ? paidAll.filter((o) => !o.testMode).reduce((s, o) => s + o.amountPaise, 0) : 0;
 
   // What sold / Recent buyers follow the same toggle (doc 149): demo
   // rows appear only in include-demo mode, badged, and their money is
@@ -125,33 +118,30 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   const canLeads = can(admin.role, "leads:view");
   const canClients = can(admin.role, "clients:view");
   const canOrders = can(admin.role, "orders:view");
-  const aov = realPaid.length ? Math.round(revenue / realPaid.length) : 0;
-  const refundRate = realPaid.length + refunded ? Math.round((refunded / (realPaid.length + refunded)) * 100) : 0;
+  const paidShown = paidAll.filter((o) => !o.testMode);
+  const aov = paidShown.length ? Math.round(revenue / paidShown.length) : 0;
+  const refundRate = paidShown.length + refunded ? Math.round((refunded / (paidShown.length + refunded)) * 100) : 0;
   // KPI visibility follows the role's own permissions: a card the role
   // cannot view is not rendered at all (no "Hidden" placeholder, no
   // count in the HTML).
   const cards: [string, string, string, string | null][] = [
-    ...(canLeads ? [[`Leads (${days}d)`, String(leads), `${converted} converted · ${conv}% conversion${noteFor(leadParts)}`, "/admin/crm#leads"]] as [string, string, string, string | null][] : []),
-    ...(canClients ? [["Clients (all time)", String(clients), `+${clientsInRange} in ${days} days${noteFor(clientParts)}`, "/admin/clients"]] as [string, string, string, string | null][] : []),
-    ...(canOrders ? [[`Orders (${days}d)`, String(orders), `${pending} pending payment · ${refunded} refunded (${refundRate}%)${noteFor(orderParts)}`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
-    ...(canMoney ? [[`Revenue (${days}d)`, rupees(revenue), `${realPaid.length} real paid orders · avg ${rupees(aov)}${demoPaid.length > 0 ? ` · demo excluded: ${rupees(demoRevenue)} (${demoPaid.length})` : ""}${testPaidCount > 0 ? ` · ${testPaidCount} test/QA excluded` : ""}`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
+    ...(canLeads ? [[`Leads (${days}d)`, String(leads), `${converted} converted · ${conv}% conversion`, "/admin/crm#leads"]] as [string, string, string, string | null][] : []),
+    ...(canClients ? [["Clients (all time)", String(clients), `+${clientsInRange} in ${days} days`, "/admin/clients"]] as [string, string, string, string | null][] : []),
+    ...(canOrders ? [[`Orders (${days}d)`, String(orders), `${pending} pending payment · ${refunded} refunded (${refundRate}%)`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
+    ...(canMoney ? [[`Revenue (${days}d)`, rupees(revenue), `${paidShown.length} paid orders · avg ${rupees(aov)}`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
   ];
   return (
     <div className="rise">
       <div className="mt-1 border-b border-line pb-2">
-        <Eyebrow>Admin · Analytics</Eyebrow>
-        <h1 className="display-md mt-0.5">Analytics</h1>
-        <p className="mt-0.5 truncate text-note text-ink-soft" title="Revenue counts real payments only; demo and test/QA payments are excluded and labelled. Times are India time (IST).">Buyers, revenue and renewals — revenue is real payments only; demo/test excluded and labelled. IST.</p>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="display-md">Analytics</h1>
+          <p className="text-note text-ink-soft">Buyers, revenue and renewals (IST).</p>
+        </div>
         <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Analytics range and data">
           {[7, 30, 90].map((d) => (
-            <Link key={d} href={`/admin/analytics?days=${d}${includeDemo ? "&demo=include" : ""}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-note font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
+            <Link key={d} href={`/admin/analytics?days=${d}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-note font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
           ))}
-          <span className="ml-2 text-note font-medium text-ink-soft">Data:</span>
-          {([["exclude", "Real only"], ["include", "Include demo data"]] as const).map(([v, labelText]) => (
-            <Link key={v} href={`/admin/analytics?days=${days}${v === "include" ? "&demo=include" : ""}`} aria-current={(v === "include") === includeDemo ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-note font-semibold ${(v === "include") === includeDemo ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>{labelText}</Link>
-          ))}
-          <span className="min-w-0 flex-1 basis-48 text-micro leading-snug text-ink-faint">{includeDemo ? "Demo included in counts and badged; test/QA excluded; revenue still real-only." : "Demo and test/QA excluded from every count, labelled on each card."}</span>
-        </div>
+          </div>
       </div>
       {/* KPI cards are links, not a definition list: <dl> may only contain
           dt/dd (optionally div-wrapped), so <dl><a><dt> was invalid nesting. */}
@@ -170,48 +160,41 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
       </div>
       <div className="mt-2.5 grid items-start gap-2.5 lg:grid-cols-2">
         <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-3 py-2 text-body font-semibold">What sold ({days} days){includeDemo ? " · demo included" : " · real only"}</h2>
+          <h2 className="border-b border-line px-3 py-2 text-body font-semibold">What sold ({days} days)</h2>
           {byItem.length ? <ul className="divide-y divide-line px-3">{byItem.map((r) => (
             <li key={r.itemName} className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 py-2 text-sm">
               <span className="flex-1 font-medium">{r.itemName}</span>
-              {r.demoCount > 0 && <Badge tone="pending">Demo × {r.demoCount}</Badge>}
               <span className="tabular-nums text-ink-soft">{r.count} orders</span>
-              {canMoney && <span className="font-semibold tabular-nums">{rupees(r.sum)}{r.demoSum > 0 ? <span className="block text-right text-xs font-medium text-warn">+ {rupees(r.demoSum)} demo (not revenue)</span> : null}</span>}
-            </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No {includeDemo ? "real or demo" : "real"} paid orders in the last {days} days.</p>}
+              {canMoney && <span className="font-semibold tabular-nums">{rupees(r.sum + r.demoSum)}</span>}
+            </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No paid orders in the last {days} days.</p>}
         </section>
         <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-3 py-2 text-body font-semibold">Recent buyers — open full profile{includeDemo ? " · demo included" : " · real only"}</h2>
+          <h2 className="border-b border-line px-3 py-2 text-body font-semibold">Recent buyers</h2>
           {buyers.length ? <ul className="divide-y divide-line px-3">{buyers.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-2 text-sm">
               <Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link>
-              {isDemoPaid(o) && <Badge tone="pending">Demo</Badge>}
               <span className="text-ink-soft">{o.itemName}</span>
               <span className="text-xs text-ink-faint tabular-nums">{fmtIstDateTime(o.createdAt)} IST</span>
-              <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}{isDemoPaid(o) ? " · demo" : ""}</span>
-            </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No {includeDemo ? "real or demo" : "real"} buyers yet in the last {days} days.</p>}
+              <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
+            </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No buyers yet in the last {days} days.</p>}
         </section>
       </div>
       <section className="panel mt-2.5 px-3 py-2.5" aria-label="Subscriptions and renewals">
-        <h2 className="text-body font-semibold">Subscriptions &amp; renewals{includeDemo ? " · demo included" : " · real only"}</h2>
+        <h2 className="text-body font-semibold">Subscriptions &amp; renewals</h2>
         <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-ink-soft tabular-nums">
           <span><strong className="font-semibold text-ink">{activeSubs}</strong> active</span>
           <span><strong className="font-semibold text-ink">{renewing30}</strong> renewing in 30 days</span>
           <span><strong className="font-semibold text-ink">{expiringNoRenew}</strong> ending without renewal</span>
-          {(subParts.demo.length > 0 || subParts.test.length > 0) && (
-            <span>{includeDemo
-              ? `includes ${subParts.demo.length} demo${subParts.test.length ? ` · ${subParts.test.length} test/QA excluded` : ""}`
-              : `${subParts.demo.length} demo + ${subParts.test.length} test/QA excluded`}</span>
-          )}
         </p>
       </section>
       {canLeads && canClients && (
         <section aria-label="Lead funnel" className="panel mt-2.5 p-3">
-          <h2 className="text-body font-semibold tracking-tight">Lead funnel <span className="text-xs font-medium text-ink-soft">(different periods — read carefully)</span></h2>
+          <h2 className="text-body font-semibold tracking-tight">Lead funnel <span className="text-xs font-medium text-ink-soft">(different periods)</span></h2>
           <div className="mt-2.5 space-y-1.5">
             {([
               [`Leads · last ${days} days`, leads, "100%"],
               [`Converted of those`, converted, `${conv}%`],
-              [`Clients · all time`, clients, `${realClientsInRange} joined in ${days}d`],
+              [`Clients · all time`, clients, `${clientsInRange} joined in ${days}d`],
             ] as const).map(([label, n, side], i) => (
               <div key={label} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-2 text-note sm:grid-cols-[10rem_minmax(0,1fr)_8rem]">
                 <span className="min-w-0 font-medium leading-tight">{label}</span>
@@ -223,8 +206,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
             ))}
           </div>
           <p className="mt-2 text-xs leading-snug text-ink-soft">
-            Not one cohort: leads are last {days} days, clients all-time{includeDemo ? " (real + demo included, test/QA excluded)" : " (real only)"} including direct signups, so clients can exceed leads.
-            {conv}% is an immature-cohort figure — recent leads have not had time to convert yet.
+            Leads are last {days} days, clients all-time (incl. direct signups), so clients can exceed leads. Recent leads may not have converted yet.
           </p>
         </section>
       )}

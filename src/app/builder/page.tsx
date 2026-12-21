@@ -57,7 +57,7 @@ export default async function Page() {
       </div>
 
       {/* how the builder runs, step by step */}
-      <ol className="pub-card rise rise-1 mt-14 grid gap-px overflow-hidden bg-line sm:grid-cols-2 md:grid-cols-4">
+      <ol className="pub-card rise rise-1 mt-8 grid gap-px overflow-hidden bg-line sm:grid-cols-2 md:grid-cols-4">
         {POINTS.map((point, i) => (
           <li key={point} className="bg-surface p-6">
             <p className="eyebrow">

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { db, safeJson } from "@/lib/db";
 import { rupees, monthlyEquivalent } from "@/lib/catalog";
 import { adminPlanPriceAction, adminTemplateAction, adminTemplateCreateAction } from "@/lib/pdf-actions";
-import { Badge, Notice, inputCls, btnCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, Notice, inputCls, btnCls, btnGhost, MetaLabel } from "@/components/ui";
 // Compact category chips (40px tap target); btnCls/btnGhost are min-h-11.
 const chipOn = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-3 py-1 text-note font-semibold text-white";
 const chipOff = "inline-flex min-h-10 items-center justify-center rounded-full border border-line-strong bg-surface px-3 py-1 text-note font-semibold text-ink hover:border-accent hover:text-accent-deep";
@@ -38,12 +38,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <div className="rise">
       <div className="mt-1 border-b border-line pb-2">
-        <Eyebrow>Admin · Catalogue</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Catalogue</h1>
-          <p className="min-w-0 truncate text-note text-ink-soft" title="Changes go live on the website immediately and are preserved across deploys.">
-            Changes go live immediately and are preserved across deploys.{editable ? "" : " View only for your role."}
-          </p>
+          <p className="text-note text-ink-soft">Changes go live immediately.{editable ? "" : " View only for your role."}</p>
         </div>
       </div>
       {sp.error && <div className="mt-3"><Notice tone="err">{sp.error}</Notice></div>}

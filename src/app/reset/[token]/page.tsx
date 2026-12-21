@@ -34,8 +34,7 @@ export default async function Reset({ params, searchParams }: { params: Promise<
         <p className="mt-6 font-mono text-micro tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
-        <p className="eyebrow">Password</p>
-      <h1 className="display-md mt-2">Set a new password</h1>
+      <h1 className="display-md">Set a new password</h1>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">Choose a password you have not used here before.</p>
       {bannerError && <div className="mt-5"><Notice tone="err">{bannerError}</Notice></div>}
       <section className="panel mt-4">

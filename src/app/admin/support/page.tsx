@@ -6,7 +6,7 @@ import { requirePermission } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { adminSupportReplyAction, adminResolveTicketWrapAction, adminReopenTicketWrapAction, adminTicketTriageAction } from "@/lib/admin-actions";
 import { AdminSearch } from "@/components/admin-controls";
-import { inputCls, btnGhost, Badge, Notice, Eyebrow, MetaLabel } from "@/components/ui";
+import { inputCls, btnGhost, Badge, Notice, MetaLabel } from "@/components/ui";
 import { assigneeLabel } from "@/lib/revenue";
 export const metadata = { title: "Support — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
@@ -67,9 +67,8 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   return (
     <div className="rise min-w-0 max-w-full">
       <div className="mt-2 border-b border-line pb-3">
-        <Eyebrow>Admin · Support</Eyebrow>
-        <h1 className="display-md mt-0.5">Support</h1>
-        <p className="mt-0.5 text-sm text-ink-soft tabular-nums" title="Order: unanswered first, then replied, resolved last; within each group, high priority first, then oldest. Internal target (not a customer promise): first reply in 24h, resolved in 72h.">{countOf("OPEN") + countOf("REPLIED")} need attention (open + replied){overdue ? ` · ${overdue} past target` : ""} · target: reply 24h, resolve 72h</p>
+        <h1 className="display-md">Support</h1>
+        <p className="mt-0.5 text-sm text-ink-soft tabular-nums" title="Order: unanswered first, then replied, resolved last; within each group, high priority first, then oldest. Internal target (not a customer promise): first reply in 24h, resolved in 72h.">{countOf("OPEN") + countOf("REPLIED")} need attention{overdue ? ` · ${overdue} past target` : ""} · reply 24h · resolve 72h</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
@@ -95,7 +94,6 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
         ))}
       </div>
       <p className="mt-2 text-xs text-ink-faint">
-        Chip counts cover all ticket records, including demo/test accounts (Overview headlines are real only).
         {totalInFilter > tickets.length && <> Showing {tickets.length} of {totalInFilter} tickets in this filter — oldest first; narrow the search or filter to see the rest. The past-target count above covers the shown tickets only.</>}
       </p>
       <div className="mt-2.5 space-y-2">

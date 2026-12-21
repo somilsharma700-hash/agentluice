@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { changePasswordAction } from "@/lib/actions";
-import { Notice, Eyebrow } from "@/components/ui";
+import { Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/client-bits";
 import { PasswordField } from "@/app/login/password-field";
 export const dynamic = "force-dynamic";
@@ -24,10 +24,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const nextError = sp.error && /^new password/i.test(sp.error) ? sp.error : undefined;
   const bannerError = sp.error && !currentError && !nextError ? sp.error : undefined;
   return (
-    <div className="rise mx-auto max-w-md py-6 sm:py-10">
-      <Eyebrow>Account</Eyebrow>
-      <h1 className="display-md mt-3">Change password</h1>
-      <p className="mt-3 leading-relaxed text-ink-soft">Please choose your own password now.</p>
+    <div className="rise mx-auto max-w-md py-2">
+      <h1 className="display-md">Change password</h1>
+      <p className="mt-2 text-ink-soft">Choose your own password.</p>
       {bannerError && <div className="mt-5"><Notice tone="err">{bannerError}</Notice></div>}
       <section className="panel mt-6">
         <form action={changePasswordAction} className="space-y-4 p-6">

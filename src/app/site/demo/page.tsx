@@ -14,7 +14,7 @@ import { demoEnquiryAction } from "./actions";
    its enquiry form sends leads to their CRM. */
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
-  title: "Glow Studio Salon, Jaipur — demo website by AgentLuice",
+  title: "Glow Studio Salon, Jaipur — sample website by AgentLuice",
   description:
     "A sample published website built with AgentLuice: services and prices, current offer, gallery, timings and directions for a Jaipur salon.",
 };
@@ -40,7 +40,7 @@ const content: SiteContent = {
       "Mon–Sat · 10 am – 8 pm\nSunday · 11 am – 6 pm\nShop 12, Calgiri Marg, Malviya Nagar, Jaipur",
   },
   demoLabel:
-    "Demo website by AgentLuice — Glow Studio Salon is a sample business and these details are illustrative. Your business gets its own name, photos, prices and number.",
+    "Sample website by AgentLuice — Glow Studio Salon is a sample business and these details are illustrative. Your business gets its own name, photos, prices and number.",
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ enquiry?: string; msg?: string }> }) {
@@ -49,7 +49,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
     <div className="published-site w-full [&>div:first-child]:rounded-none [&>div:first-child]:border-x-0">
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-ink px-4 py-2.5 text-center text-note text-white">
         <span>
-          <strong className="font-semibold">Demo website</strong> — Glow Studio Salon is a sample
+          <strong className="font-semibold">Sample website</strong> — Glow Studio Salon is a sample
           business. Call and WhatsApp buttons are switched off here.
         </span>
         <Link href="/builder" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">

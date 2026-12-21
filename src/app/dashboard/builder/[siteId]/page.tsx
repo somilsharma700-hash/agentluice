@@ -26,7 +26,7 @@ function StepRail({ basicsDone, published }: { basicsDone: boolean; published: b
     { label: published ? "Published — review and republish" : "Suggestions, review and publish", state: published ? "done" : basicsDone ? "current" : "todo" },
   ] as const;
   return (
-    <ol className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-2" aria-label="Builder progress">
+    <ol className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2" aria-label="Builder progress">
       {steps.map((step, i) => (
         <li key={step.label} className="flex items-center gap-2">
           <span aria-current={step.state === "current" ? "step" : undefined}
@@ -108,7 +108,7 @@ export default async function Page({
       <StepRail published={published} basicsDone={Boolean(site!.name?.trim() && site!.category?.trim() && (site!.city?.trim() || site!.phone?.trim()))} />
       {/* Publish prerequisites come before the sticky publish bar, so the
           requirements are read before the button that acts on them. */}
-      <section aria-labelledby="publish-prereqs" className="panel mt-6 px-4 py-4 sm:px-5">
+      <section aria-labelledby="publish-prereqs" className="panel mt-4 px-4 py-4 sm:px-5">
         <h2 id="publish-prereqs" className="text-sm font-semibold tracking-tight">{published ? "Publish checklist — your website is live" : "Before you publish"}</h2>
         <ul className="mt-3 grid gap-2.5 text-sm leading-relaxed text-ink-soft sm:grid-cols-3">
           <li className="flex gap-2.5">
@@ -146,7 +146,7 @@ export default async function Page({
           </li>
         </ul>
       </section>
-      <div className="panel sticky top-[4.75rem] z-40 mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 shadow-lift sm:px-5">
+      <div className="panel sticky top-[3.75rem] z-40 mt-4 flex flex-wrap items-center lg:top-4 gap-x-4 gap-y-3 px-4 py-3 shadow-lift sm:px-5">
         <span className="flex min-w-0 flex-col gap-0.5 text-sm">
           <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
             <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${published ? "bg-success" : "bg-line-strong"}`} />
@@ -519,7 +519,7 @@ Restore a version to your draft, or roll back your live website.
         ]} />
       </div>
 
-      <aside aria-label="Your website, draft preview" className="order-1 min-w-0 [&_nav]:gap-3.5 xl:sticky xl:top-[9.5rem] xl:order-2 xl:flex xl:h-[calc(100vh-10.5rem)] xl:flex-col">
+      <aside aria-label="Your website, draft preview" className="order-1 min-w-0 [&_nav]:gap-3.5 xl:sticky xl:top-[5.5rem] xl:order-2 xl:flex xl:h-[calc(100vh-6.5rem)] xl:flex-col">
       <div className="flex flex-wrap items-end justify-between gap-2 xl:shrink-0">
         <h2 className="display-md">Draft preview</h2>
         <p className="text-sm text-ink-soft">Updates as you type. Scroll inside the frame to see the full page. Visitors see the last published version.</p>

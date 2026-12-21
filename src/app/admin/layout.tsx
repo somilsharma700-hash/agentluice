@@ -107,7 +107,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           ...(can(role, "audit:view") ? [{ href: "/admin/audit", label: "Audit log" }] : []),
           ...(can(role, "team:view") || can(role, "clients:view") ? [{ href: "/admin/users", label: "Users & roles" }] : []),
           ...(can(role, "settings:view") || can(role, "team:view") ? [{ href: "/admin/settings", label: "Settings" }] : []),
-          { href: "/site/demo", label: "Demo website", hint: "public" },
+          { href: "/site/demo", label: "Sample website", hint: "public" },
         ]} />
         <Suspense fallback={null}><NoticeToast /></Suspense>
         <div id="content" tabIndex={-1} className="min-w-0 outline-none">{children}</div>

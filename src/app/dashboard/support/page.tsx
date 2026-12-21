@@ -19,12 +19,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <div className="rise">
       <div className="border-b border-line pb-3">
         <h1 className="display-md">Support</h1>
-        <p className="mt-1 max-w-xl text-note leading-relaxed text-ink-soft">Message our team — replies land here.</p>
+        <p className="mt-1 text-note text-ink-soft">Message our team — replies land here.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <section className="panel p-5 lg:sticky lg:top-20">
+        <section className="panel p-5 lg:sticky lg:top-4">
           <h2 className="text-body font-semibold tracking-tight">New message</h2>
           <form action={supportAction} className="mt-4 space-y-4">
             <IdemField />
@@ -68,7 +68,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 ))}
                 {t.status === "RESOLVED" ? (
                   <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
-                    <p className="min-w-0 flex-1 basis-56 text-sm text-ink-soft">Resolved. Still need help with this? Reopen it and the same conversation continues — no need to start again.</p>
+                    <p className="min-w-0 flex-1 basis-56 text-sm text-ink-soft">Resolved. Still need help? Reopen — same conversation continues.</p>
                     <form action={reopenOwnTicketAction}>
                       <input type="hidden" name="id" value={t.id} />
                       <SubmitButton className="rounded-full" pendingLabel="Reopening…">Reopen this ticket</SubmitButton>

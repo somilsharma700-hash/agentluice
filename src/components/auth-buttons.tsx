@@ -11,7 +11,7 @@ export function AuthButtons({ hideHomeLink = false, compactMobile = false }: { h
   }, []);
   if (role === undefined) return <span className="inline-block h-11 w-[7.5rem] shrink-0 sm:w-[13rem]" aria-hidden />;
   if (role) return (<span className={compactMobile ? "hidden sm:flex sm:w-[13rem] sm:shrink-0 sm:items-center sm:justify-end sm:gap-2" : "flex w-[7.5rem] shrink-0 items-center justify-end gap-1.5 sm:w-[13rem] sm:gap-2"}>
-    {!hideHomeLink && <Link href={role === "ADMIN" ? "/admin" : "/dashboard"} className={buttonVariants({ variant: "ink", size: "sm", className: "px-3.5 text-note sm:px-4 sm:text-sm" })}>{role === "ADMIN" ? "Admin" : "Dashboard"}</Link>}
+    {!hideHomeLink && <Link href="/dashboard" className={buttonVariants({ variant: "ink", size: "sm", className: "px-3.5 text-note sm:px-4 sm:text-sm" })}>Dashboard</Link>}
     <form action={logoutAction}><button className={buttonVariants({ variant: "outline", size: "sm", className: "px-3 text-note whitespace-nowrap sm:px-4 sm:text-sm" })}><LogOut size={14} aria-hidden />Log out</button></form>
   </span>);
   return (<span className="flex w-[7.5rem] shrink-0 items-center justify-end gap-1.5 sm:w-[13rem] sm:gap-2">

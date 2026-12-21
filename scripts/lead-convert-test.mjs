@@ -43,7 +43,7 @@ async function adminLogin() {
   const adm = jar(); const creds = adminCreds();
   const html = await (await req(adm, "/login")).text();
   const r = await act(adm, "/login", formId(html, 'name="password"'),
-    { email: creds.email, password: creds.password });
+    { email: creds.email, password: creds.password, next: "/admin" });
   ok("admin login", loc(r).includes("/admin"), loc(r));
   return { adm, creds };
 }

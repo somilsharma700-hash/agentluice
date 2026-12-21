@@ -5,8 +5,8 @@ import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
 import { isActive, fmtDate } from "@/lib/status";
 import { AdminSearch, AdminPagination } from "@/components/admin-controls";
-import { Badge, Notice, Table, Th, Td, Eyebrow } from "@/components/ui";
-import { realPaidTotal, demoPaidTotal } from "@/lib/revenue";
+import { Badge, Notice, Table, Th, Td } from "@/components/ui";
+import { realPaidTotal } from "@/lib/revenue";
 export const metadata = { title: "Clients — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 const PAGE = 20;
@@ -72,7 +72,6 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
   return (
     <div className="rise">
       <div className="mt-1 border-b border-line pb-2">
-        <Eyebrow>Admin · Clients</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Clients</h1>
           <p className="min-w-0 truncate text-note text-ink-soft">Open a client for services, orders and invoices.</p>
@@ -106,18 +105,16 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
           ))}
         </div>
       </div>
-      <p className="mt-2 text-xs text-ink-faint">Counts cover all client records{q ? " in the current search" : ""}, including demo/test accounts (Overview and Analytics headlines are real only).</p>
       <section className="panel mt-2.5 overflow-hidden px-3 py-1">
         <Table className="text-note [&_td]:py-1 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3">
           <thead><tr>
-            <Th>Client</Th><Th>Active services</Th>{canPaid && <Th className="text-right">Paid total (real)</Th>}
+            <Th>Client</Th><Th>Active services</Th>{canPaid && <Th className="text-right">Paid total</Th>}
             <Th className="hidden md:table-cell">Websites</Th>{canDomains && <Th className="hidden md:table-cell">Domains</Th>}{canTickets && <Th className="hidden md:table-cell">Tickets</Th>}<Th className="hidden md:table-cell">Joined</Th><Th>Profile</Th>
           </tr></thead>
           <tbody>
             {rows.map((c) => {
               const paidRows = c.orders.map((o) => ({ ...o, user: { email: c.email } }));
               const paid = realPaidTotal(paidRows);
-              const demoPaid = demoPaidTotal(paidRows);
               const active = c.subscriptions.filter((s) => isActive(s));
               const services = active.length ? active.map((s) => s.currentPeriodEnd <= new Date() && s.graceUntil ? `${s.plan.name} (grace until ${fmtDate(s.graceUntil)}, renew soon)` : `${s.plan.name} (until ${fmtDate(s.currentPeriodEnd)}${s.cancelAtPeriodEnd ? ", cancelling" : ""})`).join(", ") : "—";
               return (
@@ -128,7 +125,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
                     <span className="block max-w-64 truncate text-xs text-ink-soft" title={`${c.email}${c.phone ? ` · ${c.phone}` : ""}`}>{c.email}{c.phone ? ` · ${c.phone}` : ""}{c.emailVerifiedAt ? " · verified" : " · not verified"}</span>
                   </Td>
                   <Td className="max-w-56"><span className="block truncate" title={services}>{services}</span></Td>
-                  {canPaid && <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}{demoPaid > 0 && <span className="block text-micro font-medium text-ink-soft">{rupees(demoPaid)} demo excluded</span>}</Td>}
+                  {canPaid && <Td className="text-right font-semibold tabular-nums">{paid ? rupees(paid) : "—"}</Td>}
                   <Td className="hidden tabular-nums md:table-cell">{c._count.sites}</Td>
                   {canDomains && <Td className="hidden tabular-nums md:table-cell">{c._count.domains ?? "—"}</Td>}
                   {canTickets && <Td className="hidden tabular-nums md:table-cell">{c._count.tickets ?? "—"}</Td>}

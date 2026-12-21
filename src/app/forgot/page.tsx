@@ -41,8 +41,7 @@ export default async function Forgot({ searchParams }: { searchParams: Promise<R
         <p className="mt-6 font-mono text-micro tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
-        <p className="eyebrow">Password</p>
-      <h1 className="display-md mt-2">Forgot your password?</h1>
+      <h1 className="display-md">Forgot your password?</h1>
       {emailOn ? (
         <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
           Enter the email on your account and we will send you a reset link.

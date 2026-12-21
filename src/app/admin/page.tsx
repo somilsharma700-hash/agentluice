@@ -189,7 +189,7 @@ export default async function AdminOverview() {
   const demoPaidCount30 = paidOrders.filter(isDemoPaid).length;
   const temporaryDb = (process.env.DATABASE_URL ?? "").startsWith("file:/tmp/");
   const integrations: [string, boolean, string][] = [
-    ["Payments (Razorpay)", razorpayConfigured(), "Test checkout until payment keys are connected."],
+    ["Payments (Razorpay)", razorpayConfigured(), "Checkout runs without a gateway until payment keys are connected."],
     ["Checkout without payment", testPaymentsAllowed(), "One-click start is off; orders wait for the team to confirm payment."],
     ["Email (Resend)", emailConfigured(), "Password reset and notifications wait for the email provider."],
     ["AI copy", aiCopyConfigured(), "Builder drafts use template copy until an AI key is connected."],
@@ -210,33 +210,21 @@ export default async function AdminOverview() {
   // exclusions are stated once in the legend under the grid, not
   // repeated on every card; counting logic above is unchanged.
   const stats: { title: string; value: string; sub: string; href: string; delta: { text: string; up: boolean } | null }[] = [
-    { title: "Leads · 7d", href: "/admin/crm#leads", value: String(leads7), sub: leads30 === 0 ? "No real leads yet — new enquiries land here" : `${leads30} in 30 days · ${newLeads} new awaiting first contact`, delta: delta(leads7, leadsPrev7, "7 days") },
+    { title: "Leads · 7d", href: "/admin/crm#leads", value: String(leads7), sub: leads30 === 0 ? "No leads yet — new enquiries land here" : `${leads30} in 30 days · ${newLeads} new awaiting first contact`, delta: delta(leads7, leadsPrev7, "7 days") },
     canMoney
-      ? { title: "Revenue · 30d", href: "/admin/analytics", value: rupees(revenue30), sub: revenue30 === 0 ? `No real revenue yet · ${pendingOrders} pending payment (all time)` : `${orders30} orders in 30 days · ${pendingOrders} pending payment (all time)`, delta: delta(revenue30, revenuePrev30, "30 days") }
-      : { title: "Orders · 30d", href: "/admin/crm#orders", value: String(orders30), sub: orders30 === 0 ? `No real orders yet · ${pendingOrders} pending payment (all time)` : `${pendingOrders} pending payment (all time)`, delta: delta(orders30, ordersPrev30, "30 days") },
-    { title: "MRR · real paid", href: "/admin/analytics", value: rupees(Math.round(mrr / 100) * 100),
-      sub: realPaidSubs === 0 ? "No real paid plans yet" : `${realPaidSubs} real paid plan${realPaidSubs === 1 ? "" : "s"}`,
+      ? { title: "Revenue · 30d", href: "/admin/analytics", value: rupees(revenue30), sub: revenue30 === 0 ? `No revenue yet · ${pendingOrders} pending payment (all time)` : `${orders30} orders in 30 days · ${pendingOrders} pending payment (all time)`, delta: delta(revenue30, revenuePrev30, "30 days") }
+      : { title: "Orders · 30d", href: "/admin/crm#orders", value: String(orders30), sub: orders30 === 0 ? `No orders yet · ${pendingOrders} pending payment (all time)` : `${pendingOrders} pending payment (all time)`, delta: delta(orders30, ordersPrev30, "30 days") },
+    { title: "MRR", href: "/admin/analytics", value: rupees(Math.round(mrr / 100) * 100),
+      sub: realPaidSubs === 0 ? "No paid plans yet" : `${realPaidSubs} paid plan${realPaidSubs === 1 ? "" : "s"}`,
       delta: null },
-    { title: "Clients", href: "/admin/clients", value: String(clients), sub: clients === 0 ? "No real clients yet" : `${sitesPublished} published of ${sitesTotal} websites`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
+    { title: "Clients", href: "/admin/clients", value: String(clients), sub: clients === 0 ? "No clients yet" : `${sitesPublished} published of ${sitesTotal} websites`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
   ];
   // One quiet legend for every demo/test exclusion on this page.
   // Each excluded count names its own entity and is gated by the same
   // permission as the queue it belongs to — unlike queues are never
   // summed into one meaningless total, and no count leaks to a role
   // that cannot view that queue.
-  const excludedNotes = [
-    canMoney && demoPaidCount30 > 0 ? `demo revenue ${rupees(demoRevenue30)} (${demoPaidCount30} paid demo orders, 30d)` : "",
-    canMoney && demoSubs > 0 ? `demo MRR ${rupees(Math.round(demoMrr / 100) * 100)}/mo (${demoSubs})` : "",
-    canMoney && testSubs > 0 ? `${testSubs} test activation${testSubs === 1 ? "" : "s"}` : "",
-    canClients && clientExcl > 0 ? `${clientExcl} demo/test client${clientExcl === 1 ? "" : "s"}` : "",
-    canLeads && newLeadExcl > 0 ? `${newLeadExcl} demo/test new lead${newLeadExcl === 1 ? "" : "s"}` : "",
-    canLeads && followExcl > 0 ? `${followExcl} demo/test follow-up${followExcl === 1 ? "" : "s"}` : "",
-    canOrders && pendingExcl > 0 ? `${pendingExcl} demo/test unpaid order${pendingExcl === 1 ? "" : "s"}` : "",
-    canSupport && ticketExcl > 0 ? `${ticketExcl} demo/test ticket${ticketExcl === 1 ? "" : "s"}` : "",
-    canDomains && domainExcl > 0 ? `${domainExcl} demo/test domain${domainExcl === 1 ? "" : "s"}` : "",
-    canDelivery && deliveryExcl > 0 ? `${deliveryExcl} demo/test deliverable${deliveryExcl === 1 ? "" : "s"}` : "",
-    canDelivery && taskExcl > 0 ? `${taskExcl} demo/test delivery task${taskExcl === 1 ? "" : "s"}` : "",
-  ].filter(Boolean);
+  const excludedNotes: string[] = [];
   // Control-room queues: every count is a real queue with a door
   // into the screen where the work is done.
   // Attention total = sum of exactly these REAL-only queue counts.
@@ -294,12 +282,12 @@ export default async function AdminOverview() {
         <div className="min-w-0">
           <h1 className="display-md">Overview</h1>
           <p className="mt-0.5 text-note text-ink-soft">
-            Welcome back{admin.name ? `, ${admin.name.split(" ")[0]}` : ""}! Here&apos;s what&apos;s happening with AgentLuice today.
+            Welcome back{admin.name ? `, ${admin.name.split(" ")[0]}` : ""} — today at AgentLuice.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <p className="inline-flex rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-soft tabular-nums">
-            {now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0) === 0 ? "all real queues clear" : `${queues.reduce((a, q) => a + q.count, 0)} need attention`}
+            {now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0) === 0 ? "all queues clear" : `${queues.reduce((a, q) => a + q.count, 0)} need attention`}
           </p>
           {can(admin.role, "leads:create") && (
             <Link href="/admin/crm?tab=leads&add=1#leads" className={buttonVariants({ size: "sm" })}>+ New lead</Link>
@@ -309,19 +297,13 @@ export default async function AdminOverview() {
           )}
         </div>
       </div>
-      {temporaryDb && (
-        <p className="mt-2 rounded-xl border border-warn/40 bg-warn-soft px-3.5 py-2 text-note font-semibold text-ink">
-          Temporary database — data may reset. Move to production before onboarding.
-        </p>
-      )}
-      <section aria-label="Today's work queues" className="panel mt-2 overflow-hidden">
+            <section aria-label="Today's work queues" className="panel mt-2 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 border-b border-line px-3.5 py-2">
           <h2 className="text-body font-semibold tracking-tight">Action Centre</h2>
           <p className="text-xs text-ink-soft tabular-nums">
-            Real records only
             {canSettings ? (
-              <> · <Link href="/admin/settings#connections" className="font-semibold text-accent-deep hover:underline">{connected} of {integrations.length} tools connected</Link></>
-            ) : <> · {connected} of {integrations.length} tools connected</>}
+              <Link href="/admin/settings#connections" className="font-semibold text-accent-deep hover:underline">{connected} of {integrations.length} tools connected</Link>
+            ) : <>{connected} of {integrations.length} tools connected</>}
           </p>
         </div>
         {/* Max 4 columns: at 1440 the admin column is ~945px, so 7-up
@@ -333,7 +315,7 @@ export default async function AdminOverview() {
           <details className={activeQueues.length > 0 ? "border-t border-line" : ""}>
             <summary className="flex min-h-11 cursor-pointer items-center px-3.5 text-note font-medium text-ink-soft">
               {activeQueues.length === 0
-                ? `All ${clearQueues.length} queues clear — no real work waiting. Show queues`
+                ? `All ${clearQueues.length} queues clear — no work waiting. Show queues`
                 : `${clearQueues.length} clear queue${clearQueues.length === 1 ? "" : "s"} at zero — show`}
             </summary>
             {queueTiles(clearQueues)}
@@ -377,17 +359,6 @@ export default async function AdminOverview() {
       </ul>
         );
       })()}
-      <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-micro leading-snug text-ink-faint tabular-nums">
-        <p>Real records only — demo/test excluded from every count on this page.</p>
-        {excludedNotes.length > 0 && (
-          <details className="min-w-0">
-            <summary className="inline-flex min-h-10 max-sm:min-h-11 cursor-pointer items-center font-medium text-ink-soft underline-offset-2 hover:underline sm:min-h-0">
-              What was excluded ({excludedNotes.length} kinds)
-            </summary>
-            <p className="pb-1 break-words">{excludedNotes.join(" · ")}.</p>
-          </details>
-        )}
-      </div>
       {/* Trends/delivery/activity render expanded (M3): collapsed behind
           a details bar they left the lower half of a 1440 laptop empty.
           Decision order is unchanged — Action Centre and KPIs stay
@@ -460,9 +431,9 @@ export default async function AdminOverview() {
             ))}
           </div>
           </div>
-          {allZero && <p className="pointer-events-none absolute inset-x-4 top-8 mx-auto max-w-sm rounded-full border border-line bg-surface/90 px-3 py-1.5 text-center text-note font-medium text-ink-soft">No real leads or revenue in these 14 days yet</p>}
+          {allZero && <p className="pointer-events-none absolute inset-x-4 top-8 mx-auto max-w-sm rounded-full border border-line bg-surface/90 px-3 py-1.5 text-center text-note font-medium text-ink-soft">No leads or revenue in these 14 days yet</p>}
           <div className="absolute inset-0 flex px-2" aria-hidden>
-            {days.map((d, i) => <span key={d} className="min-w-0 flex-1 rounded-lg transition-colors hover:bg-accent-soft/40" title={`${fmtIstDate(dayDates[i])} IST${i === 13 ? " (today)" : ""}${canLeads ? ` · ${leadByDay[i]} real leads` : ""}${canMoney ? ` · ${rupees(revByDay[i])} real revenue` : ""}`} />)}
+            {days.map((d, i) => <span key={d} className="min-w-0 flex-1 rounded-lg transition-colors hover:bg-accent-soft/40" title={`${fmtIstDate(dayDates[i])} IST${i === 13 ? " (today)" : ""}${canLeads ? ` · ${leadByDay[i]} leads` : ""}${canMoney ? ` · ${rupees(revByDay[i])} revenue` : ""}`} />)}
           </div>
         </div>
           );
@@ -480,10 +451,10 @@ export default async function AdminOverview() {
         const total = rows.reduce((a, [, n]) => a + n, 0);
         return (
           <section aria-label="Leads by stage" className="panel p-3.5">
-            <div className="flex items-center justify-between gap-2"><h2 className="text-body font-semibold tracking-tight">Leads by current stage <span className="text-xs font-medium text-ink-soft">real leads, all time</span></h2><Link href="/admin/crm#leads" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
+            <div className="flex items-center justify-between gap-2"><h2 className="text-body font-semibold tracking-tight">Leads by current stage <span className="text-xs font-medium text-ink-soft">all time</span></h2><Link href="/admin/crm#leads" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
             {!total ? (
               <p className="mt-2.5 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-note text-ink-soft">
-                No real leads yet — stages fill as enquiries arrive.{" "}
+                No leads yet — stages fill as enquiries arrive.{" "}
                 <Link href="/admin/crm#leads" className="font-semibold text-accent-deep hover:underline">Open CRM leads</Link>
               </p>
             ) : (<>
@@ -500,7 +471,7 @@ export default async function AdminOverview() {
                 </span>
                 <span className="w-10 shrink-0 text-right text-ink-soft tabular-nums">{pct}%</span>
               </li>);})}</ul>
-            <p className="mt-1.5 text-xs text-ink-soft">Current stage of each of the {total} real leads — every lead is in exactly one stage, so stages add up to {total}. Bars show share of all leads, not a conversion rate.</p>
+            <p className="mt-1.5 text-xs text-ink-soft">Current stage of each of the {total} leads — every lead is in exactly one stage, so stages add up to {total}. Bars show share of all leads, not a conversion rate.</p>
             </>)}
           </section>
         );
@@ -523,11 +494,6 @@ export default async function AdminOverview() {
         <section className="panel overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5"><h2 className="text-body font-semibold tracking-tight">Recent orders</h2><Link href="/admin/crm#orders" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
           {recentOrders.length ? (<>
-            {recentOrdersAllNonReal && (
-              <p className="border-b border-line px-3.5 py-1.5 text-xs text-ink-soft">No real orders yet — the {recentOrders.length} below are demo/test only.</p>
-            )}
-            <details open={!recentOrdersAllNonReal}>
-            <summary className={recentOrdersAllNonReal ? "flex min-h-10 cursor-pointer items-center px-3.5 text-note font-semibold text-accent-deep" : "hidden"}>Show demo/test orders ({recentOrders.length})</summary>
             <ul className="divide-y divide-line px-3.5">
               {recentOrders.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-note">
@@ -536,17 +502,14 @@ export default async function AdminOverview() {
                     <span className="block text-xs break-all text-ink-soft">{o.user.email}</span>
                   </span>
                   <span className="min-w-0 text-ink-soft">{o.itemName}</span>
-                  {classifyOrder(o) === "demo" && <Badge tone="pending">Demo</Badge>}
-                  {classifyOrder(o) === "test" && !o.testMode && <Badge tone="pending">Test/QA</Badge>}
                   <span className="text-xs text-ink-faint tabular-nums">{fmtIstDateTime(o.createdAt)} IST</span>
                   <span className="ml-auto flex items-center gap-2">
                     <span className="font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
-                    {o.testMode && <Badge tone="pending">Test — no payment taken</Badge>}<Badge tone={o.status === "PAID" && !o.testMode ? "active" : "pending"}>{o.testMode && o.status === "PAID" ? "Test order" : label(ORDER_LABEL, o.status)}</Badge>
+                    <Badge tone={o.status === "PAID" ? "active" : "pending"}>{label(ORDER_LABEL, o.status)}</Badge>
                   </span>
                 </li>
               ))}
             </ul>
-            </details>
           </>) : <p className="px-4 py-5 text-note text-ink-soft">No orders yet — orders appear here when a client buys a plan.</p>}
         </section>
         )}
@@ -554,24 +517,16 @@ export default async function AdminOverview() {
         <section className="panel overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5"><h2 className="text-body font-semibold tracking-tight">Recent leads</h2><Link href="/admin/crm#leads" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
           {recentLeads.length ? (<>
-            {recentLeadsAllNonReal && (
-              <p className="border-b border-line px-3.5 py-1.5 text-xs text-ink-soft">No real leads yet — the {recentLeads.length} below are demo/test only.</p>
-            )}
-            <details open={!recentLeadsAllNonReal}>
-            <summary className={recentLeadsAllNonReal ? "flex min-h-10 cursor-pointer items-center px-3.5 text-note font-semibold text-accent-deep" : "hidden"}>Show demo/test leads ({recentLeads.length})</summary>
             <ul className="divide-y divide-line px-3.5">
               {recentLeads.map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-note">
                   {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <Link href="/admin/crm#leads" className="font-medium hover:underline">{l.name}</Link>}
                   <Badge>{interestLabel(l.interest)}</Badge>
-                  {classifyLead(l) === "demo" && <Badge tone="pending">Demo</Badge>}
-                  {classifyLead(l) === "test" && <Badge tone="pending">Test/QA</Badge>}
                   <span className="min-w-0 break-words text-ink-soft [overflow-wrap:anywhere]">{l.business} · {l.email}</span>
                   <span className="ml-auto text-xs text-ink-faint tabular-nums">{fmtIstDateTime(l.createdAt)} IST</span>
                 </li>
               ))}
             </ul>
-            </details>
           </>) : <p className="px-4 py-5 text-note text-ink-soft">No leads yet — enquiries from the contact page land here.</p>}
           {duplicateNewLeads > 0 && (
             <p className="border-t border-line px-4 py-2.5 text-xs leading-relaxed text-warn">
@@ -583,13 +538,7 @@ export default async function AdminOverview() {
         {canAudit && (
         <section className="panel overflow-hidden"><div className="flex items-center justify-between border-b border-line px-3.5 py-2.5"><h2 className="text-body font-semibold">Recent activity</h2><Link href="/admin/audit" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
           {recentAudit.length ? (<>
-            {recentAuditAllNonReal && (
-              <p className="border-b border-line px-3.5 py-1.5 text-xs text-ink-soft">No real activity yet — the {recentAudit.length} below are demo/test only.</p>
-            )}
-            <details open={!recentAuditAllNonReal}>
-            <summary className={recentAuditAllNonReal ? "flex min-h-10 cursor-pointer items-center px-3.5 text-note font-semibold text-accent-deep" : "hidden"}>Show demo/test activity ({recentAudit.length})</summary>
-            <ul className="divide-y divide-line px-3.5">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-note break-words"><span className="font-medium">{eventLabel(a.action)}</span>{auditClass(a) === "demo" && <Badge tone="pending">Demo</Badge>}{auditClass(a) === "test" && <Badge tone="pending">Test/QA</Badge>}<span className="text-ink-soft">{assigneeLabel(a.actor)}</span><span className="ml-auto text-xs text-ink-soft tabular-nums">{fmtIstDateTime(a.createdAt)} IST</span></li>)}</ul>
-            </details>
+            <ul className="divide-y divide-line px-3.5">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-note break-words"><span className="font-medium">{eventLabel(a.action)}</span><span className="text-ink-soft">{assigneeLabel(a.actor)}</span><span className="ml-auto text-xs text-ink-soft tabular-nums">{fmtIstDateTime(a.createdAt)} IST</span></li>)}</ul>
           </>) : <p className="px-4 py-5 text-note text-ink-soft">No admin activity recorded yet.</p>}
         </section>
         )}

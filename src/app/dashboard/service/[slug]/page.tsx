@@ -10,7 +10,7 @@ import {
 import {
   approveDeliverableAction, cancelSubscriptionAction, resumeSubscriptionAction,
 } from "@/lib/pdf-actions";
-import { Badge, Notice, buttonVariants, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
+import { Badge, Notice, buttonVariants, inputCls, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { SERVICE_INPUT, serviceInputSubject } from "@/lib/service-input-config";
 import { submitServiceDetailsAction } from "@/lib/client-dashboard-actions";
@@ -92,7 +92,7 @@ export default async function Page({
     : <Badge>Not purchased</Badge>;
   return (
     <div className="rise">
-      <Eyebrow><Link href="/dashboard" className="hover:underline">Dashboard</Link> · Service</Eyebrow>
+      <Link href="/dashboard" className="text-note font-semibold text-accent-deep hover:underline">← Dashboard</Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
           <h1 className="display-md">{plan!.name}</h1>
@@ -126,6 +126,18 @@ export default async function Page({
               <div className="px-5 py-4">
                 <dt className="text-xs font-medium text-ink-soft">Team progress</dt>
                 <dd className="mt-1 text-body font-semibold">{label(TASK_LABEL, task?.status || "SETUP")}</dd>
+                <dd aria-hidden className="mt-2.5 flex items-center gap-1">
+                  {["SETUP", "IN_PROGRESS", "WAITING_CLIENT", "LIVE"].map((stage, i) => {
+                    const current = ["SETUP", "IN_PROGRESS", "WAITING_CLIENT", "LIVE"].indexOf(task?.status || "SETUP");
+                    return (
+                      <span key={stage} className="flex flex-1 items-center gap-1 last:flex-none">
+                        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${i < current ? "bg-success" : i === current ? "bg-accent ring-4 ring-accent-soft" : "bg-line"}`} />
+                        {i < 3 && <span className={`h-0.5 flex-1 rounded-full ${i < current ? "bg-success" : "bg-line"}`} />}
+                      </span>
+                    );
+                  })}
+                </dd>
+                <dd className="mt-1.5 flex justify-between text-micro text-ink-faint"><span>Setting up</span><span>Live</span></dd>
                 {task?.assignee ? <dd className="mt-0.5 text-sm text-ink-soft">with {assigneeLabel(task.assignee)}</dd> : null}
               </div>
               <div className="border-t border-line px-5 py-4 sm:border-t-0">
@@ -251,9 +263,10 @@ export default async function Page({
                   ))}
                 </ol>
               ) : (
-                <p className="px-5 py-6 text-sm leading-relaxed text-ink-soft">
-                  Updates from our team will appear here.
-                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+                  <p className="min-w-0 flex-1 text-sm text-ink-soft">No updates yet — team updates will appear here.</p>
+                  <Link href="/dashboard/support" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong px-3 text-note font-semibold text-accent-deep">Message our team</Link>
+                </div>
               )}
             </section>
           </div>
@@ -278,6 +291,21 @@ export default async function Page({
                 <h2 className="text-body font-semibold tracking-tight">Deliverables</h2>
                 {waiting.length > 0 && <Badge tone="pending">{waiting.length} waiting for your approval</Badge>}
               </div>
+              {deliverables.length > 0 && (() => {
+                const approved = deliverables.filter((d) => d.status === "APPROVED" || d.status === "DELIVERED").length;
+                const pct = Math.round((approved / deliverables.length) * 100);
+                return (
+                  <div className="border-b border-line px-5 py-3">
+                    <div className="flex items-baseline justify-between gap-2 text-xs text-ink-soft tabular-nums">
+                      <span>{approved} of {deliverables.length} approved</span>
+                      <span className="font-semibold text-ink">{pct}%</span>
+                    </div>
+                    <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Deliverables approved">
+                      <div className="h-full rounded-full bg-success transition-[width]" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })()}
               {deliverables.length ? (
                 <ul className="divide-y divide-line px-5">
                   {deliverables.map((d) => (
@@ -331,15 +359,16 @@ export default async function Page({
                   ))}
                 </ul>
               ) : (
-                <p className="px-5 py-6 text-sm leading-relaxed text-ink-soft">
-                  Nothing yet. Team work appears here for your approval first.
-                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+                  <p className="min-w-0 flex-1 text-sm text-ink-soft">Nothing yet — team work appears here for your approval first.</p>
+                  <Link href="/dashboard/support" className="inline-flex min-h-11 items-center rounded-lg border border-line-strong px-3 text-note font-semibold text-accent-deep">Message our team</Link>
+                </div>
               )}
             </section>
           </div>
         </>
       ) : (
-        <section className="panel mt-6 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_300px]">
+        <section className="panel mt-4 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="p-5 sm:p-6">
             <h2 className="font-display text-xl font-semibold tracking-tight">
               {state === "expired" ? "Your plan has ended" : state === "pending-payment" ? "Payment pending" : "Not purchased yet"}

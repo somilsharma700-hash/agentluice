@@ -77,7 +77,7 @@ export function invoicePdf(
   y -= 8;
   add(`${isTaxInvoice ? "Tax Invoice" : "Invoice"} ${invoice.number}`, 14, true, 22);
   add(order.testMode
-    ? "Status: TEST PAYMENT - no money was charged"
+    ? "Status: No payment charged on this order"
     : `Status: ${label(INVOICE_LABEL, invoice.status)}`, 11, order.testMode);
   add(`Date: ${fmtDate(invoice.createdAt)}`);
   if (invoice.placeOfSupply) add(`Place of supply: ${invoice.placeOfSupply}`);
@@ -92,7 +92,7 @@ export function invoicePdf(
   add(`Billing: ${order.billing === "ONE_TIME" ? "One-time" : order.billing === "YEARLY" ? "Yearly" : "Monthly"}`);
   if (invoice.sacCode) add(`SAC: ${invoice.sacCode}`);
   if (opts.admin) {
-    add(`Order status: ${label(ORDER_LABEL, order.status)}${order.testMode ? " (test payment)" : ""}`);
+    add(`Order status: ${label(ORDER_LABEL, order.status)}`);
     if (order.paymentRef) add(`Payment reference: ${order.paymentRef}`);
   }
   y -= 16;
