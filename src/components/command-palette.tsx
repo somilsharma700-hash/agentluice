@@ -48,10 +48,30 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
   }, [open ]);
 
   const results = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return items.filter(
-      (i) => !needle || i.label.toLowerCase().includes(needle) || i.href.includes(needle),
-    );
+    // Fuzzy match: every typed character must appear in order
+    // (subsequence), scored by exact substring > word-start hits >
+    // tightness — "ld" finds Leads, "whtsap" finds WhatsApp records.
+    const needle = q.trim().toLowerCase().replace(/\s+/g, "");
+    if (!needle) return items.slice(0, 40);
+    const score = (text: string) => {
+      const t = text.toLowerCase();
+      if (t.includes(needle)) return 1000 - t.indexOf(needle);
+      let ti = 0, points = 0, last = -2;
+      for (const ch of needle) {
+        const found = t.indexOf(ch, ti);
+        if (found === -1) return -1;
+        if (found === 0 || /[\s·\-\/]/.test(t[found - 1])) points += 12;
+        if (found === last + 1) points += 6;
+        last = found; ti = found + 1;
+      }
+      return points - (t.length - needle.length) / 10;
+    };
+    return items
+      .map((i) => ({ i, s: Math.max(score(i.label), score(i.hint ?? "") - 5) }))
+      .filter((r) => r.s >= 0)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 40)
+      .map((r) => r.i);
   }, [items, q]);
 
   if (!open)
@@ -60,10 +80,10 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
         ref={triggerRef}
         type="button"
         onClick={(e) => { returnFocusRef.current = e.currentTarget; setOpen(true); }}
-        className="mb-4 hidden min-h-11 w-full lg:flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
+        className="hidden min-h-11 min-w-0 flex-1 lg:flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
         aria-haspopup="dialog"
       >
-        <Search size={15} aria-hidden /> Jump to a screen…
+        <Search size={15} aria-hidden /> Search screens, leads, clients…
         <kbd className="ml-auto rounded-lg border border-line bg-paper px-1.5 py-0.5 font-mono text-micro">
           Ctrl K
         </kbd>
@@ -90,7 +110,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
       className="fixed inset-0 z-[70] flex items-start justify-center bg-ink/45 px-4 pt-[12dvh]"
       role="dialog"
       aria-modal="true"
-      aria-label="Jump to an admin screen"
+      aria-label="Search admin screens and records"
       onClick={close}
     >
       <div
@@ -118,13 +138,13 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
             }
             if (e.key === "Enter" && results[sel]) go(results[sel].href);
           }}
-          placeholder="Type a screen name — leads, orders, clients…"
+          placeholder="Search screens, leads, clients…"
           role="combobox" aria-expanded="true" aria-controls="admin-palette-results"
           aria-activedescendant={results[sel] ? `admin-palette-item-${sel}` : undefined}
-          aria-label="Search admin screens"
+          aria-label="Search admin screens and records"
           className="min-h-12 w-full border-b border-line bg-transparent px-4 text-body outline-none"
         />
-        <ul id="admin-palette-results" className="max-h-[50dvh] overflow-y-auto py-2" role="listbox" aria-label="Admin screens">
+        <ul id="admin-palette-results" className="max-h-[50dvh] overflow-y-auto py-2" role="listbox" aria-label="Search results">
           {results.map((i, idx) => (
             <li key={i.href + i.label} role="option" id={`admin-palette-item-${idx}`} aria-selected={idx === sel}>
               <button
@@ -142,7 +162,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
             </li>
           ))}
           {results.length === 0 && (
-            <li className="px-4 py-3 text-sm text-ink-soft">No screen matches “{q}”.</li>
+            <li className="px-4 py-3 text-sm text-ink-soft">Nothing matches “{q}”. Try fewer letters.</li>
           )}
         </ul>
         <p className="border-t border-line px-4 py-2 text-xs text-ink-faint">

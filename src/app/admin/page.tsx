@@ -10,9 +10,8 @@ import {
 } from "@/lib/integrations";
 import { Badge, buttonVariants, MetaLabel } from "@/components/ui";
 import {
-  mrrPaise, demoMrrPaise, isRealPaidSub, isDemoPaidSub, isRealPaid, isDemoPaid,
-  realPaidTotal, demoPaidTotal, classifyEmail, classifyLead, classifyOrder,
-  partitionByClass, serviceLabel, interestLabel, assigneeLabel, eventLabel,
+  paidTotal, paidMrrPaise, isPaidSub,
+  serviceLabel, interestLabel, assigneeLabel, eventLabel,
 } from "@/lib/revenue";
 import { fmtIstDate, fmtIstDateTime, istDayStart } from "@/lib/report-period";
 export const metadata = { title: "Overview — AgentLuice Admin" };
@@ -26,16 +25,14 @@ export default async function AdminOverview() {
   const d14 = new Date(now.getTime() - 14 * 86400000);
   const d60 = new Date(now.getTime() - 60 * 86400000);
   const in7 = new Date(now.getTime() + 7 * 86400000);
-  // ONE classification (doc 149, lib/revenue.ts): operational counts
-  // on this page are REAL records only. Demo (seeded demo.*@example.com
-  // / demo-seed-*) and test/QA (reserved-domain accounts, test-mode
-  // payments, TEST leads) are excluded from every attention/queue/KPI
-  // count and labelled as excluded where they exist. Rows are fetched
-  // with minimal fields and partitioned in JS so real+demo+test always
-  // equals the total; Prisma `NOT: { OR: … }` over nullable markers
-  // silently dropped NULL rows and made counts disagree.
-  // The nav badge in admin/layout.tsx adopts this same partition
-  // (doc 152), so its total equals the attention total here.
+  // Visible-record counting (pattern-round audit fix): every queue
+  // and KPI count here counts the same records the destination
+  // screens show, RBAC-gated per queue — the Action Centre total
+  // equals the bell/sidebar total in admin/layout.tsx, and neither
+  // can say "all clear" above a full CRM or delivery board. Money
+  // counts paid, non-test-mode orders only (the Analytics basis);
+  // test-mode payments are never revenue. Record classification
+  // stays internal and never labels a record on screen.
   const [
     leadRows, orderRows, subs, siteRows, clientRows, ticketRows, recentOrdersRaw,
     domainRows, followUpRows, deadJobs, queuedJobs, taskRows, recentAuditRaw, deliverableRows,
@@ -55,65 +52,42 @@ export default async function AdminOverview() {
     db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
     db.serviceDeliverable.findMany({ where: { status: { in: ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"] } }, select: { status: true, title: true, user: { select: { email: true } } } }),
   ]);
-  const leadParts = partitionByClass(leadRows, classifyLead);
-  const realLeads = leadParts.real;
+  const shownLeads = leadRows;
   const inWin = <T extends { createdAt: Date }>(rows: T[], from: Date, to?: Date) =>
     rows.filter((r) => r.createdAt >= from && (!to || r.createdAt < to));
-  let leads7 = inWin(realLeads, d7).length;
-  let leads30 = inWin(realLeads, d30).length;
-  let leadsPrev7 = inWin(realLeads, d14, d7).length;
-  let newLeads = realLeads.filter((l) => l.status === "NEW").length;
-  const newLeadExcl = [...leadParts.demo, ...leadParts.test].filter((l) => l.status === "NEW").length;
-  // Duplicate real NEW leads (same email) — warn, never silently merge.
-  const newRealEmails = realLeads.filter((l) => l.status === "NEW").map((l) => l.email.trim().toLowerCase());
-  const duplicateNewLeads = newRealEmails.length - new Set(newRealEmails).size;
+  let leads7 = inWin(shownLeads, d7).length;
+  let leads30 = inWin(shownLeads, d30).length;
+  let leadsPrev7 = inWin(shownLeads, d14, d7).length;
+  let newLeads = shownLeads.filter((l) => l.status === "NEW").length;
+  // Duplicate NEW leads (same email) — warn, never silently merge.
+  const newLeadEmails = shownLeads.filter((l) => l.status === "NEW").map((l) => l.email.trim().toLowerCase());
+  const duplicateNewLeads = newLeadEmails.length - new Set(newLeadEmails).size;
   let recentLeads = leadRows.slice(0, 5);
-  const followParts = partitionByClass(followUpRows, classifyLead);
-  let followUpsDue = followParts.real.length;
-  const followExcl = followParts.demo.length + followParts.test.length;
+  let followUpsDue = followUpRows.length;
   let leadStages = ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "CONVERTED", "LOST"].map((status) => ({
-    status, _count: { status: realLeads.filter((l) => l.status === status).length },
+    status, _count: { status: shownLeads.filter((l) => l.status === status).length },
   }));
-  const orderParts = partitionByClass(orderRows, classifyOrder);
-  const realOrders = orderParts.real;
-  let orders30 = inWin(realOrders, d30).length;
-  let ordersPrev30 = inWin(realOrders, d60, d30).length;
-  let pendingOrders = realOrders.filter((o) => o.status === "PENDING_PAYMENT").length;
-  const pendingExcl = [...orderParts.demo, ...orderParts.test].filter((o) => o.status === "PENDING_PAYMENT").length;
+  const shownOrders = orderRows;
+  let orders30 = inWin(shownOrders, d30).length;
+  let ordersPrev30 = inWin(shownOrders, d60, d30).length;
+  let pendingOrders = shownOrders.filter((o) => o.status === "PENDING_PAYMENT").length;
   let paidOrders = orderRows.filter((o) => o.status === "PAID" && o.createdAt >= d30);
   let paidPrev30 = orderRows.filter((o) => o.status === "PAID" && o.createdAt >= d60 && o.createdAt < d30);
   let trendOrders = orderRows.filter((o) => o.status === "PAID" && o.createdAt >= d14);
-  let trendLeads = inWin(realLeads, d14);
-  const clientParts = partitionByClass(clientRows, (c) => classifyEmail(c.email));
-  let clients = clientParts.real.length;
-  let clients30 = inWin(clientParts.real, d30).length;
-  const clientExcl = clientParts.demo.length + clientParts.test.length;
-  const siteParts = partitionByClass(siteRows, (x) => classifyEmail(x.user.email));
-  let sitesPublished = siteParts.real.filter((x) => x.status === "PUBLISHED").length;
-  let sitesTotal = siteParts.real.length;
-  const ticketParts = partitionByClass(ticketRows, (t) =>
-    (t.idemKey ?? "").startsWith("demo-seed-") || classifyEmail(t.user.email) === "demo" ? "demo"
-    : classifyEmail(t.user.email) === "test" ? "test" : "real");
-  let openTickets = ticketParts.real.length;
-  const ticketExcl = ticketParts.demo.length + ticketParts.test.length;
-  const domainParts = partitionByClass(domainRows, (d) =>
-    d.host.startsWith("demo-") || classifyEmail(d.user.email) === "demo" ? "demo"
-    : classifyEmail(d.user.email) === "test" ? "test" : "real");
-  let domainsPending = domainParts.real.length;
-  const domainExcl = domainParts.demo.length + domainParts.test.length;
+  let trendLeads = inWin(shownLeads, d14);
+  let clients = clientRows.length;
+  let clients30 = inWin(clientRows, d30).length;
+  let sitesPublished = siteRows.filter((x) => x.status === "PUBLISHED").length;
+  let sitesTotal = siteRows.length;
+  let openTickets = ticketRows.length;
+  let domainsPending = domainRows.length;
   // Delivery has TWO different entities — never mix their counts:
   // open deliverables (work items: QUEUED/IN_PROGRESS/CHANGES_REQUESTED,
   // the Action Centre number) vs open service tasks (per-service setup
   // rows not yet LIVE, the queue list + delivery board task columns).
-  const deliverableParts = partitionByClass(deliverableRows, (d) =>
-    classifyEmail(d.user.email) === "demo" || /demo/i.test(d.title) ? "demo"
-    : classifyEmail(d.user.email) === "test" ? "test" : "real");
-  let deliveryOpen = deliverableParts.real.length;
-  const deliveryExcl = deliverableParts.demo.length + deliverableParts.test.length;
-  const taskParts = partitionByClass(taskRows, (t) => classifyEmail(t.user.email));
-  let todayTasks = taskParts.real.slice(0, 6);
-  const openTasksReal = taskParts.real.length;
-  const taskExcl = taskParts.demo.length + taskParts.test.length;
+  let deliveryOpen = deliverableRows.length;
+  let todayTasks = taskRows.slice(0, 6);
+  const openTasks = taskRows.length;
   let recentAudit = recentAuditRaw;
   let recentOrders = recentOrdersRaw;
   let deadJobsCount = deadJobs;
@@ -140,32 +114,6 @@ export default async function AdminOverview() {
     .filter((a) => !/^login/.test(a.action))
     .filter((a, i, rows) => i === 0 || rows[i - 1].action !== a.action || rows[i - 1].actor !== a.actor)
     .slice(0, 6);
-  // Demo/test labelling for activity (critic P1): detail usually holds
-  // the referenced lead/order id, so classify through that record —
-  // actor alone is the (real) admin and would never flag QA actions.
-  // Unknown references stay "real" (expanded, unbadged): never hide
-  // activity on a guess. Lookup only runs for audit:view roles, whose
-  // rows these already are; it reveals no counts or record fields.
-  const auditTokens = recentAudit.map((a) => a.detail.split(/[\s:]+/)[0]).filter(Boolean);
-  const auditOrders = auditTokens.length
-    ? await db.order.findMany({
-        where: { id: { in: auditTokens } },
-        select: { id: true, testMode: true, paymentRef: true, idemKey: true, user: { select: { email: true } } },
-      })
-    : [];
-  const auditClass = (a: (typeof recentAudit)[number]) => {
-    const token = a.detail.split(/[\s:]+/)[0];
-    const lead = leadRows.find((l) => l.id === token);
-    if (lead) return classifyLead(lead);
-    const order = auditOrders.find((o) => o.id === token);
-    if (order) return classifyOrder(order);
-    if (a.detail.includes("demo-seed-")) return "demo" as const;
-    const detailEmail = a.detail.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0];
-    if (detailEmail && classifyEmail(detailEmail) !== "real") return classifyEmail(detailEmail);
-    return classifyEmail(a.actor);
-  };
-  const recentAuditAllNonReal = recentAudit.length > 0
-    && recentAudit.every((a) => auditClass(a) !== "real");
   if (!canLeads) { trendLeads = []; leadStages = []; } if (!canMoney) trendOrders = [];
   if (!canMoney) { paidOrders = []; paidPrev30 = []; }
   if (!canOrders) { orders30 = 0; pendingOrders = 0; ordersPrev30 = 0; recentOrders = []; }
@@ -175,18 +123,12 @@ export default async function AdminOverview() {
   const canDelivery = can(admin.role, "delivery:view");
   if (!canDelivery) { todayTasks = []; deliveryOpen = 0; }
   const activeSubs = canClients ? subs.filter((s) => isActive(s, now)) : [];
-  // MRR counts only subscriptions activated by a real payment — test
-  // payments activate the service but are not revenue (docs/49).
-  const mrr = mrrPaise(activeSubs);
-  const realPaidSubs = activeSubs.filter(isRealPaidSub).length;
-  const demoSubs = activeSubs.filter(isDemoPaidSub).length;
-  const demoMrr = demoMrrPaise(activeSubs);
-  const testSubs = activeSubs.length - realPaidSubs - demoSubs;
-  const expiring = [...new Set((canClients ? subs : []).filter((s) => s.status === "ACTIVE" && s.currentPeriodEnd > now && s.currentPeriodEnd <= in7 && classifyEmail(s.user.email) === "real").map((s) => s.userId))];
-  const revenue30 = realPaidTotal(paidOrders);
-  const realPaidCount30 = paidOrders.filter(isRealPaid).length;
-  const demoRevenue30 = demoPaidTotal(paidOrders);
-  const demoPaidCount30 = paidOrders.filter(isDemoPaid).length;
+  // MRR counts subscriptions activated by a paid, non-test-mode
+  // order — test payments activate the service but are not revenue.
+  const mrr = paidMrrPaise(activeSubs);
+  const paidSubs = activeSubs.filter(isPaidSub).length;
+  const expiring = [...new Set((canClients ? subs : []).filter((s) => s.status === "ACTIVE" && s.currentPeriodEnd > now && s.currentPeriodEnd <= in7).map((s) => s.userId))];
+  const revenue30 = paidTotal(paidOrders);
   const temporaryDb = (process.env.DATABASE_URL ?? "").startsWith("file:/tmp/");
   const integrations: [string, boolean, string][] = [
     ["Payments (Razorpay)", razorpayConfigured(), "Checkout runs without a gateway until payment keys are connected."],
@@ -196,47 +138,40 @@ export default async function AdminOverview() {
     ["Domain registrar", registrarConfigured(), "Domain choices are saved; the team registers them in the client's name."],
     ["WhatsApp BSP", whatsappConfigured(), "WhatsApp service is delivered by the team until a WABA number is connected."],
   ];
-  const revenuePrev30 = realPaidTotal(paidPrev30);
+  const revenuePrev30 = paidTotal(paidPrev30);
   // Honest period-over-period delta; null when there is no prior-period
   // baseline to compare against (never invent a percentage).
-  const delta = (cur: number, prev: number, period: string): { text: string; up: boolean } | null => {
-    if (prev === 0) return cur > 0 ? { text: `new vs prior ${period}`, up: true } : null;
+  const delta = (cur: number, prev: number, period: string, fmt: (n: number) => string = String): { text: string; up: boolean } | null => {
+    if (prev === 0) return cur > 0 ? { text: `+${fmt(cur)} vs ${fmt(0)} prior ${period}`, up: true } : null;
     const pct = Math.round(((cur - prev) / prev) * 100);
-    return { text: `${pct > 0 ? "+" : ""}${pct}% vs prior ${period}`, up: pct >= 0 };
+    const diff = cur - prev;
+    return { text: `${pct > 0 ? "+" : ""}${pct}% (${diff >= 0 ? "+" : "−"}${fmt(Math.abs(diff))}) vs prior ${period}`, up: pct >= 0 };
   };
   // Four KPI cards max (morning 5-second test). Orders and Revenue
   // share one card: roles without analytics:view see the Orders card
-  // instead, so no revenue figure ever reaches them. Demo/test
-  // exclusions are stated once in the legend under the grid, not
-  // repeated on every card; counting logic above is unchanged.
+  // instead, so no revenue figure ever reaches them.
   const stats: { title: string; value: string; sub: string; href: string; delta: { text: string; up: boolean } | null }[] = [
     { title: "Leads · 7d", href: "/admin/crm#leads", value: String(leads7), sub: leads30 === 0 ? "No leads yet — new enquiries land here" : `${leads30} in 30 days · ${newLeads} new awaiting first contact`, delta: delta(leads7, leadsPrev7, "7 days") },
     canMoney
-      ? { title: "Revenue · 30d", href: "/admin/analytics", value: rupees(revenue30), sub: revenue30 === 0 ? `No revenue yet · ${pendingOrders} pending payment (all time)` : `${orders30} orders in 30 days · ${pendingOrders} pending payment (all time)`, delta: delta(revenue30, revenuePrev30, "30 days") }
+      ? { title: "Revenue · 30d", href: "/admin/analytics", value: rupees(revenue30), sub: revenue30 === 0 ? `No revenue yet · ${pendingOrders} pending payment (all time)` : `${orders30} orders in 30 days · ${pendingOrders} pending payment (all time)`, delta: delta(revenue30, revenuePrev30, "30 days", rupees) }
       : { title: "Orders · 30d", href: "/admin/crm#orders", value: String(orders30), sub: orders30 === 0 ? `No orders yet · ${pendingOrders} pending payment (all time)` : `${pendingOrders} pending payment (all time)`, delta: delta(orders30, ordersPrev30, "30 days") },
     { title: "MRR", href: "/admin/analytics", value: rupees(Math.round(mrr / 100) * 100),
-      sub: realPaidSubs === 0 ? "No paid plans yet" : `${realPaidSubs} paid plan${realPaidSubs === 1 ? "" : "s"}`,
+      sub: paidSubs === 0 ? "No paid plans yet" : `${paidSubs} paid plan${paidSubs === 1 ? "" : "s"}`,
       delta: null },
     { title: "Clients", href: "/admin/clients", value: String(clients), sub: clients === 0 ? "No clients yet" : `${sitesPublished} published of ${sitesTotal} websites`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
   ];
-  // One quiet legend for every demo/test exclusion on this page.
-  // Each excluded count names its own entity and is gated by the same
-  // permission as the queue it belongs to — unlike queues are never
-  // summed into one meaningless total, and no count leaks to a role
-  // that cannot view that queue.
-  const excludedNotes: string[] = [];
-  // Control-room queues: every count is a real queue with a door
-  // into the screen where the work is done.
-  // Attention total = sum of exactly these REAL-only queue counts.
-  // The nav badge (admin/layout.tsx) sums the same partitioned
-  // queues (doc 152) — one definition, two renderings.
+  // Control-room queues: every count is a work queue with a door
+  // into the screen where the work is done, counting the records
+  // that screen shows. Attention total = sum of exactly these
+  // queue counts; the bell/sidebar (admin/layout.tsx) sums the
+  // same queues — one definition, two renderings.
   const connected = integrations.filter(([, on]) => on).length;
   const queues: { label: string; count: number; note: string; href: string; action: string }[] = [
-    ...(canLeads ? [{ label: "New leads", count: newLeads, note: `Waiting for first contact${duplicateNewLeads > 0 ? ` · ${duplicateNewLeads} duplicate email${duplicateNewLeads === 1 ? "" : "s"} — check before contacting twice` : ""}`, href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
+    ...(canLeads ? [{ label: "New leads", count: newLeads, note: `Waiting for first contact${duplicateNewLeads > 0 ? ` · ${duplicateNewLeads} duplicate email${duplicateNewLeads === 1 ? "" : "s"} — check before contacting twice` : ""}`, href: "/admin/crm?ls=NEW#leads", action: "View leads" }] : []),
     ...(canOrders ? [{ label: "Unpaid orders", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
     ...(canSupport ? [{ label: "Tickets", count: openTickets, note: "Open + replied, not resolved", href: "/admin/support", action: "Support queue" }] : []),
     ...(canDomains ? [{ label: "Domains", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm?tab=domains&ds=pending#domains", action: "View domains" }] : []),
-    ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm?view=overdue#leads", action: "Work follow-ups" }] : []),
+    ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm?view=overdue#leads", action: "View follow-ups" }] : []),
     ...(canAudit ? [{ label: "Failed jobs", count: deadJobsCount, note: `${queuedJobsCount} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
     ...(canClients ? [{ label: "Expiring", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=expiring", action: "View clients" }] : []),
     ...(canDelivery ? [{ label: "Deliverables", count: deliveryOpen, note: "Work items queued, in progress or changes requested", href: "/admin/delivery", action: "Delivery board" }] : []),
@@ -261,20 +196,13 @@ export default async function AdminOverview() {
       ))}
     </ul>
   );
-  // Recent lists that are entirely demo/test collapse behind one
-  // honest line instead of posing as live activity (M3 critic P2);
-  // any real row keeps the list expanded. Counts are unchanged.
-  const recentOrdersAllNonReal = recentOrders.length > 0
-    && recentOrders.every((o) => classifyOrder(o) !== "real");
-  const recentLeadsAllNonReal = recentLeads.length > 0
-    && recentLeads.every((l) => classifyLead(l) !== "real");
   const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   // Last 14 IST calendar days INCLUDING today (IST), oldest first.
   const todayIstStart = istDayStart(now);
   const dayDates = Array.from({ length: 14 }, (_, i) => new Date(todayIstStart.getTime() - (13 - i) * 86400000));
   const days = dayDates.map((d) => istDay(d));
   const leadByDay = days.map((d) => trendLeads.filter((l) => istDay(l.createdAt) === d).length);
-  const revByDay = days.map((d) => trendOrders.filter((o) => isRealPaid(o) && istDay(o.createdAt) === d).reduce((a, o) => a + o.amountPaise, 0));
+  const revByDay = days.map((d) => trendOrders.filter((o) => !o.testMode && istDay(o.createdAt) === d).reduce((a, o) => a + o.amountPaise, 0));
   const maxLead = Math.max(1, ...leadByDay), maxRev = Math.max(1, ...revByDay);
   return (
     <div className="rise">
@@ -486,10 +414,10 @@ export default async function AdminOverview() {
           <div className="border-b border-line px-4 py-3">
             <div className="flex items-center justify-between gap-2"><h2 className="text-body font-semibold">Delivery Queue</h2><Link href="/admin/delivery" className="text-note font-semibold text-accent-deep hover:underline">Open board</Link></div>
             <p className="mt-0.5 text-xs text-ink-soft tabular-nums" title="Service tasks and deliverables are different records, so the two numbers need not match.">
-              {openTasksReal} open tasks · {deliveryOpen} deliverables
+              {openTasks} open tasks · {deliveryOpen} deliverables
             </p>
           </div>
-          {todayTasks.length ? <ul className="grid gap-x-6 px-4 lg:grid-cols-2">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-1.5 text-note break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{serviceLabel(t.service)} · {label(TASK_LABEL, t.status)}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtIstDate(t.dueAt)} IST` : "No due date"}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : " · Unassigned"}</span></li>)}</ul> : <p className="px-4 py-3.5 text-note text-ink-soft">Queue is clear.</p>}
+          {todayTasks.length ? <ul className="grid gap-x-6 px-4 lg:grid-cols-2">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-1.5 text-note break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{serviceLabel(t.service)} · {label(TASK_LABEL, t.status)}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtIstDate(t.dueAt)} IST` : "No due date"}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : " · Unassigned"}</span></li>)}</ul> : <p className="px-4 py-3.5 text-note text-ink-soft">No delivery work is waiting.</p>}
         </section>
       )}
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">

@@ -34,11 +34,25 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   // Revenue stays real-only in both modes; demo money is a note.
   const includeDemo = true; // internal: seed records count with the rest; no UI toggle
   const since = new Date(Date.now() - days * 86400000);
+  const prevSince = new Date(Date.now() - days * 2 * 86400000);
+  const cohortSince = new Date(Date.now() - 183 * 86400000);
   const in30 = new Date(Date.now() + 30 * 86400000);
-  const [leadRows, clientRows, orderRows, pendingRows, activeSubRows] = await Promise.all([
+  const [leadRows, cohortLeadRows, prevLeadRows, prevOrderRows, clientRows, orderRows, pendingRows, activeSubRows] = await Promise.all([
     db.lead.findMany({
       where: { createdAt: { gte: since } },
+      select: { status: true, email: true, idemKey: true, name: true, business: true, createdAt: true },
+    }),
+    db.lead.findMany({
+      where: { createdAt: { gte: cohortSince } },
+      select: { status: true, email: true, idemKey: true, name: true, business: true, createdAt: true },
+    }),
+    db.lead.findMany({
+      where: { createdAt: { gte: prevSince, lt: since } },
       select: { status: true, email: true, idemKey: true, name: true, business: true },
+    }),
+    db.order.findMany({
+      where: { createdAt: { gte: prevSince, lt: since } },
+      select: { status: true, testMode: true, amountPaise: true, paymentRef: true, idemKey: true, user: { select: { email: true } } },
     }),
     db.user.findMany({
       where: { role: "CLIENT" },
@@ -124,12 +138,70 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   // KPI visibility follows the role's own permissions: a card the role
   // cannot view is not rendered at all (no "Hidden" placeholder, no
   // count in the HTML).
-  const cards: [string, string, string, string | null][] = [
-    ...(canLeads ? [[`Leads (${days}d)`, String(leads), `${converted} converted · ${conv}% conversion`, "/admin/crm#leads"]] as [string, string, string, string | null][] : []),
-    ...(canClients ? [["Clients (all time)", String(clients), `+${clientsInRange} in ${days} days`, "/admin/clients"]] as [string, string, string, string | null][] : []),
-    ...(canOrders ? [[`Orders (${days}d)`, String(orders), `${pending} pending payment · ${refunded} refunded (${refundRate}%)`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
-    ...(canMoney ? [[`Revenue (${days}d)`, rupees(revenue), `${paidShown.length} paid orders · avg ${rupees(aov)}`, "/admin/crm#orders"]] as [string, string, string, string | null][] : []),
+  // KPI delta vs the previous equal-length period (same classification).
+  const prevLeads = shown(partitionByClass(prevLeadRows, classifyLead)).length;
+  const prevOrdersShown = shown(partitionByClass(prevOrderRows, classifyOrder));
+  const prevRevenue = prevOrderRows.filter((o) => o.status === "PAID" && !o.testMode)
+    .reduce((sum, o) => sum + o.amountPaise, 0);
+  const prevClientsJoined = clientsShown.filter((c) => c.createdAt >= prevSince && c.createdAt < since).length;
+  const delta = (now: number, prev: number, fmt: (n: number) => string = String): [string, boolean] | null => {
+    if (!prev && !now) return null;
+    if (!prev) return [`+${fmt(now)} vs ${fmt(0)} previous ${days}d`, true];
+    const pct = Math.round(((now - prev) / prev) * 100);
+    const diff = now - prev;
+    return [`${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct)}% (${diff >= 0 ? "+" : "−"}${fmt(Math.abs(diff))}) vs previous ${days}d`, pct >= 0];
+  };
+  const cards: [string, string, string, string | null, [string, boolean] | null][] = [
+    ...(canLeads ? [[`Leads (${days}d)`, String(leads), `${converted} converted · ${conv}% conversion`, "/admin/crm#leads", delta(leads, prevLeads)]] as [string, string, string, string | null, [string, boolean] | null][] : []),
+    ...(canClients ? [["Clients (all time)", String(clients), `+${clientsInRange} joined in ${days} days`, "/admin/clients", delta(clientsInRange, prevClientsJoined)]] as [string, string, string, string | null, [string, boolean] | null][] : []),
+    ...(canOrders ? [[`Orders (${days}d)`, String(orders), `${pending} pending payment · ${refunded} refunded (${refundRate}%)`, "/admin/crm#orders", delta(orders, prevOrdersShown.length)]] as [string, string, string, string | null, [string, boolean] | null][] : []),
+    ...(canMoney ? [[`Revenue (${days}d)`, rupees(revenue), `${paidShown.length} paid orders · avg ${rupees(Math.round(aov / 100) * 100)}`, "/admin/crm#orders", delta(revenue, prevRevenue, rupees)]] as [string, string, string, string | null, [string, boolean] | null][] : []),
   ];
+  // Funnel stages: a lead counts for its current stage and every
+  // earlier one ("reached at least"), LOST excluded after entry.
+  const STAGES: [string, string[]][] = [
+    ["New leads", ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "CONVERTED", "LOST"]],
+    ["Contacted", ["CONTACTED", "QUALIFIED", "PROPOSAL", "CONVERTED"]],
+    ["Qualified", ["QUALIFIED", "PROPOSAL", "CONVERTED"]],
+    ["Proposal sent", ["PROPOSAL", "CONVERTED"]],
+    ["Converted (paid)", ["CONVERTED"]],
+  ];
+  const funnel = STAGES.map(([labelText, statuses]) => ({
+    labelText, n: leadsShown.filter((l) => statuses.includes(l.status)).length,
+  }));
+  const lost = leadsShown.filter((l) => l.status === "LOST").length;
+  // Heatmap: when leads arrive, weekday × 4-hour block, IST, last 90 days.
+  const heatRows = shown(partitionByClass(
+    cohortLeadRows.filter((l) => l.createdAt >= new Date(Date.now() - 90 * 86400000)), classifyLead));
+  const heat: number[][] = Array.from({ length: 7 }, () => Array(6).fill(0));
+  for (const l of heatRows) {
+    const ist = new Date(l.createdAt.getTime() + 5.5 * 3600000);
+    heat[(ist.getUTCDay() + 6) % 7][Math.floor(ist.getUTCHours() / 4)] += 1;
+  }
+  const heatMax = Math.max(1, ...heat.flat());
+  // Cohort: leads grouped by the month they arrived (IST), conversion so far.
+  const cohortMap = new Map<string, { leads: number; converted: number }>();
+  for (const l of shown(partitionByClass(cohortLeadRows, classifyLead))) {
+    const ist = new Date(l.createdAt.getTime() + 5.5 * 3600000);
+    const key = `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, "0")}`;
+    const row = cohortMap.get(key) ?? { leads: 0, converted: 0 };
+    row.leads += 1;
+    if (l.status === "CONVERTED") row.converted += 1;
+    cohortMap.set(key, row);
+  }
+  const cohorts = [...cohortMap.entries()].sort().slice(-6).map(([key, v]) => ({
+    labelText: new Date(`${key}-02T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }),
+    ...v, pct: v.leads ? Math.round((v.converted / v.leads) * 100) : 0,
+  }));
+  // Heatmap/cohort only when the data can actually say something:
+  // a handful of leads in one time block, or a single month, is a
+  // chart-shaped decoration. Below the bar the panel is hidden
+  // entirely (funnel + KPIs still carry the story).
+  const heatCells = heat.flat().filter((n) => n > 0).length;
+  const heatDays = heat.filter((row) => row.some((n) => n > 0)).length;
+  const showHeatmap = heatRows.length >= 30 && heatCells >= 6 && heatDays >= 3;
+  const cohortLeads = cohorts.reduce((sum, c) => sum + c.leads, 0);
+  const showCohorts = cohorts.length >= 2 && cohortLeads >= 20;
   return (
     <div className="rise">
       <div className="mt-1 border-b border-line pb-2">
@@ -146,10 +218,12 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
       {/* KPI cards are links, not a definition list: <dl> may only contain
           dt/dd (optionally div-wrapped), so <dl><a><dt> was invalid nesting. */}
       <div className={`mt-2.5 grid grid-cols-2 gap-2 ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
-        {cards.map(([t, v, s, href]) => {
+        {cards.map(([t, v, s, href, d]) => {
           const inner = (<>
             <MetaLabel as="p" className="flex items-center justify-between gap-2 text-ink-soft">{t}{href && <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />}</MetaLabel>
-            <p className="mt-1 text-2xl leading-none font-semibold tracking-tight tabular-nums">{v}</p>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-2xl leading-none font-semibold tracking-tight tabular-nums">{v}
+              {d && <span className={`rounded-full px-1.5 py-0.5 text-micro font-bold whitespace-nowrap ${d[1] ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>{d[0]}</span>}
+            </p>
             <p className="mt-1 text-xs leading-snug text-ink-soft">{s}</p>
           </>);
           const cls = "admin-kpi px-3 py-2.5";
@@ -164,7 +238,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
           {byItem.length ? <ul className="divide-y divide-line px-3">{byItem.map((r) => (
             <li key={r.itemName} className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 py-2 text-sm">
               <span className="flex-1 font-medium">{r.itemName}</span>
-              <span className="tabular-nums text-ink-soft">{r.count} orders</span>
+              <span className="tabular-nums text-ink-soft">{r.count} order{r.count === 1 ? "" : "s"}</span>
               {canMoney && <span className="font-semibold tabular-nums">{rupees(r.sum + r.demoSum)}</span>}
             </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No paid orders in the last {days} days.</p>}
         </section>
@@ -187,28 +261,91 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
           <span><strong className="font-semibold text-ink">{expiringNoRenew}</strong> ending without renewal</span>
         </p>
       </section>
-      {canLeads && canClients && (
+      {canLeads && (
         <section aria-label="Lead funnel" className="panel mt-2.5 p-3">
-          <h2 className="text-body font-semibold tracking-tight">Lead funnel <span className="text-xs font-medium text-ink-soft">(different periods)</span></h2>
+          <h2 className="text-body font-semibold tracking-tight">Lead funnel <span className="text-xs font-medium text-ink-soft">(last {days} days · reached at least this stage)</span></h2>
           <div className="mt-2.5 space-y-1.5">
-            {([
-              [`Leads · last ${days} days`, leads, "100%"],
-              [`Converted of those`, converted, `${conv}%`],
-              [`Clients · all time`, clients, `${clientsInRange} joined in ${days}d`],
-            ] as const).map(([label, n, side], i) => (
-              <div key={label} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-2 text-note sm:grid-cols-[10rem_minmax(0,1fr)_8rem]">
-                <span className="min-w-0 font-medium leading-tight">{label}</span>
-                <span className="h-7 min-w-0 overflow-hidden rounded-lg bg-surface-2" role="img" aria-label={`${label}: ${n}`}>
-                  <span className="block h-full rounded-lg" style={{ width: `${Math.round((n / Math.max(leads, converted, clients, 1)) * 100)}%`, background: `color-mix(in srgb, var(--color-accent) ${100 - i * 18}%, white)` }} />
-                </span>
-                <span className="text-right font-semibold tabular-nums">{n} <span className="font-normal text-ink-soft">· {side}</span></span>
-              </div>
-            ))}
+            {funnel.map((stage, i) => {
+              const top = funnel[0].n || 1;
+              const prev = i ? funnel[i - 1].n : stage.n;
+              const step = prev ? Math.round((stage.n / prev) * 100) : 0;
+              return (
+                <div key={stage.labelText} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-2 text-note sm:grid-cols-[10rem_minmax(0,1fr)_11rem]">
+                  <span className="min-w-0 font-medium leading-tight">{stage.labelText}</span>
+                  <span className="h-7 min-w-0 overflow-hidden rounded-lg bg-surface-2" role="img" aria-label={`${stage.labelText}: ${stage.n} leads`}>
+                    <span className="block h-full rounded-lg transition-[width]" style={{ width: `${Math.max(stage.n ? 3 : 0, Math.round((stage.n / top) * 100))}%`, background: `color-mix(in srgb, var(--color-accent) ${100 - i * 14}%, white)` }} />
+                  </span>
+                  <span className="text-right font-semibold tabular-nums">{stage.n}
+                    <span className="font-normal whitespace-nowrap text-ink-soft"> · {Math.round((stage.n / top) * 100)}%{i ? ` · ${step}% step` : " of leads"}</span>
+                  </span>
+                </div>
+              );
+            })}
           </div>
           <p className="mt-2 text-xs leading-snug text-ink-soft">
-            Leads are last {days} days, clients all-time (incl. direct signups), so clients can exceed leads. Recent leads may not have converted yet.
+            {lost} lead{lost === 1 ? "" : "s"} marked lost in this period. Recent leads may still move forward, so later stages grow over time.
           </p>
         </section>
+      )}
+      {canLeads && (showHeatmap || showCohorts) && (
+        <div className={`mt-2.5 grid items-start gap-2.5 ${showHeatmap && showCohorts ? "lg:grid-cols-2" : ""}`}>
+          {showHeatmap && (
+          <section aria-label="When leads arrive" className="panel p-3">
+            <h2 className="text-body font-semibold tracking-tight">When leads arrive <span className="text-xs font-medium text-ink-soft">(last 90 days · IST)</span></h2>
+            {heatRows.length ? (
+              <div className="mt-2.5 overflow-x-auto">
+                <table className="w-full min-w-80 border-separate" style={{ borderSpacing: 2 }}>
+                  <thead><tr>
+                    <th className="text-left text-micro font-semibold text-ink-faint"><span className="sr-only">Day</span></th>
+                    {["12–4a", "4–8a", "8a–12p", "12–4p", "4–8p", "8p–12a"].map((h) => (
+                      <th key={h} className="pb-1 text-center text-micro font-semibold whitespace-nowrap text-ink-faint">{h}</th>
+                    ))}
+                  </tr></thead>
+                  <tbody>
+                    {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, d) => (
+                      <tr key={day}>
+                        <th className="pr-1.5 text-left text-micro font-semibold text-ink-soft">{day}</th>
+                        {heat[d].map((n, h) => (
+                          <td key={h} title={`${day} ${["12–4am", "4–8am", "8am–12pm", "12–4pm", "4–8pm", "8pm–12am"][h]}: ${n} lead${n === 1 ? "" : "s"}`}
+                            className="h-7 rounded-md text-center align-middle text-micro font-semibold tabular-nums"
+                            style={{
+                              background: n ? `color-mix(in srgb, var(--color-accent) ${18 + Math.round((n / heatMax) * 72)}%, white)` : "var(--color-surface-2)",
+                              color: n / heatMax > 0.55 ? "white" : "var(--color-ink-soft)",
+                            }}>{n || ""}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-1.5 text-xs text-ink-soft">Darker = more enquiries at that time.</p>
+              </div>
+            ) : <p className="mt-2 text-sm text-ink-soft">No leads in the last 90 days yet.</p>}
+          </section>
+          )}
+          {showCohorts && (
+          <section aria-label="Lead cohorts by month" className="panel overflow-hidden">
+            <h2 className="border-b border-line px-3 py-2 text-body font-semibold">Lead cohorts by month</h2>
+            {cohorts.length ? (
+              <ul className="divide-y divide-line px-3">
+                {cohorts.map((c) => (
+                  <li key={c.labelText} className="py-2 text-sm">
+                    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                      <span className="w-24 shrink-0 font-medium">{c.labelText}</span>
+                      <span className="tabular-nums text-ink-soft">{c.leads} leads</span>
+                      <span className="tabular-nums text-ink-soft">{c.converted} converted</span>
+                      <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${c.pct >= 20 ? "bg-success-soft text-success" : c.pct > 0 ? "bg-warn-soft text-warn" : "bg-surface-2 text-ink-soft"}`}>{c.pct}%</span>
+                    </span>
+                    <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={`${c.labelText} conversion ${c.pct}%`}>
+                      <span className="block h-full rounded-full bg-accent" style={{ width: `${c.pct}%` }} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="px-3 py-3 text-sm text-ink-soft">No leads in the last 6 months yet.</p>}
+            <p className="border-t border-line px-3 py-2 text-xs leading-snug text-ink-soft">Each month&apos;s leads and how many have converted so far — newer months are still maturing.</p>
+          </section>
+          )}
+        </div>
       )}
     </div>
   );

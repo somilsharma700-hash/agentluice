@@ -13,6 +13,7 @@ import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, btnCls, MetaLabel } f
 import { StepUpField } from "@/components/step-up-field";
 import { ConfirmButton } from "@/components/admin-confirm";
 import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-select";
+import { Breadcrumb } from "@/components/breadcrumb";
 import { assigneeLabel, interestLabel } from "@/lib/revenue";
 import { emailConfigured } from "@/lib/integrations";
 
@@ -98,7 +99,7 @@ export default async function LeadDetail({
   return (
     <div className="rise min-w-0 max-w-full">
       <div className="mt-1 border-b border-line pb-2">
-        <Link href="/admin/crm?tab=leads" className="inline-flex min-h-11 items-center text-note font-semibold text-accent-deep hover:underline sm:min-h-0">← All leads</Link>
+        <Breadcrumb items={[["Admin", "/admin"], ["CRM · Leads", "/admin/crm?tab=leads"], [lead!.name]]} />
         <div className="mt-0.5 flex flex-wrap items-center gap-2">
           <h1 className="display-md">{lead!.name}</h1>
           <Badge className={LEAD_PILL[lead!.status] ?? ""}>

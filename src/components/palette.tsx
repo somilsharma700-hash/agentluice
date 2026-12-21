@@ -34,6 +34,8 @@ export function CommandPalette() {
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Admin has its own palette (screens + records); never open both.
+      if (window.location.pathname.startsWith("/admin")) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen((v) => {
@@ -42,7 +44,10 @@ export function CommandPalette() {
         });
       }
     };
-    const onOpen = () => { returnFocusRef.current = document.activeElement; setOpen(true); };
+    const onOpen = () => {
+      if (window.location.pathname.startsWith("/admin")) return;
+      returnFocusRef.current = document.activeElement; setOpen(true);
+    };
     document.addEventListener("keydown", onKey);
     window.addEventListener(PALETTE_EVENT, onOpen);
     return () => { document.removeEventListener("keydown", onKey); window.removeEventListener(PALETTE_EVENT, onOpen); };
@@ -54,9 +59,25 @@ export function CommandPalette() {
     fetch("/api/session").then((r) => r.json()).then((d) => { setAuthed(Boolean(d.role)); setIsAdmin(d.role === "ADMIN"); }).catch(() => { setAuthed(false); setIsAdmin(false); });
   }, [open ]);
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    // Fuzzy subsequence match, same scoring as the admin palette.
+    const q = query.trim().toLowerCase().replace(/\s+/g, "");
     const nav = [...(authed ? NAV : NAV.filter(([h]) => !h.startsWith("/dashboard"))), ...(isAdmin ? ADMIN_NAV : [])];
-    return q ? nav.filter(([, l]) => l.toLowerCase().includes(q)) : nav;
+    if (!q) return nav;
+    const score = (text: string) => {
+      const t = text.toLowerCase();
+      if (t.includes(q)) return 1000 - t.indexOf(q);
+      let ti = 0, points = 0, last = -2;
+      for (const ch of q) {
+        const found = t.indexOf(ch, ti);
+        if (found === -1) return -1;
+        if (found === 0 || /[\s·\-\/]/.test(t[found - 1])) points += 12;
+        if (found === last + 1) points += 6;
+        last = found; ti = found + 1;
+      }
+      return points - (t.length - q.length) / 10;
+    };
+    return nav.map((item) => ({ item, s: score(item[1]) }))
+      .filter((r) => r.s >= 0).sort((a, b) => b.s - a.s).map((r) => r.item);
   }, [query, authed, isAdmin]);
   if (!open) return null;
   const go = (href: string) => { setOpen(false); router.push(href); };

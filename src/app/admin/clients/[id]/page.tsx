@@ -17,6 +17,7 @@ import {
   chooseClientProfilePurposeAction,
 } from "@/lib/admin-actions";
 import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, buttonVariants, MetaLabel } from "@/components/ui";
+import { Breadcrumb } from "@/components/breadcrumb";
 import {
   PROFILE_PURPOSES, PROFILE_PURPOSE_LABELS, isProfilePurpose, recordClientProfileView,
   groupsForPurpose, PROFILE_PURPOSE_COOKIE,
@@ -181,6 +182,7 @@ export default async function ClientProfile({
   return (
     <div className="rise">
       <div className="mt-2 border-b border-line pb-3">
+        <Breadcrumb items={[["Admin", "/admin"], ["Clients", "/admin/clients"], [c.name]]} />
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="display-md">{c.name}</h1>
           {c.disabled ? <Badge tone="expired">Disabled</Badge> : <Badge tone="active">Account active</Badge>}

@@ -32,7 +32,9 @@ export function BulkLeadBar() {
 
   return (
     <form action={adminBulkLeadContactedAction}
-      className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface-2/60 px-3 py-1.5 max-sm:order-1 max-sm:mt-0 max-sm:min-w-0 max-sm:flex-1 max-sm:gap-x-2 max-sm:px-2 max-sm:py-0.5">
+      className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-1 max-sm:order-1 max-sm:mt-0 max-sm:min-w-0 max-sm:flex-1 max-sm:gap-x-2 max-sm:px-2 max-sm:py-0 ${ids.length
+        ? "sticky bottom-24 z-30 border-accent bg-surface py-1.5 shadow-lg lg:bottom-4"
+        : "border-line bg-surface-2/60"}`}>
       {ids.map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
       <label className="inline-flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2 text-note font-medium whitespace-nowrap">
         <input type="checkbox" className="h-5 w-5 accent-accent"
@@ -40,13 +42,23 @@ export function BulkLeadBar() {
           onChange={(e) => toggleAll(e.target.checked)} />
         Select new leads
       </label>
-      <span className="text-note whitespace-nowrap text-ink-soft tabular-nums" aria-live="polite">
-        {ids.length ? `${ids.length} selected` : "None selected"}
-      </span>
-      <button type="submit" disabled={!ids.length}
-        className="ml-auto inline-flex min-h-10 max-sm:min-h-11 items-center justify-center rounded-full bg-accent px-3.5 py-1.5 text-note font-semibold whitespace-nowrap text-white transition hover:bg-accent-deep disabled:pointer-events-none disabled:opacity-40 max-sm:ml-0 max-sm:basis-full">
-        Mark selected as contacted
-      </button>
+      {ids.length > 0 && (
+        <span className="text-note whitespace-nowrap text-ink-soft tabular-nums" aria-live="polite">
+          {ids.length} selected
+        </span>
+      )}
+      {ids.length > 0 && (
+        <button type="button" onClick={() => toggleAll(false)}
+          className="inline-flex min-h-10 max-sm:min-h-11 items-center text-note font-semibold whitespace-nowrap text-ink-soft underline-offset-4 hover:text-accent-deep hover:underline">
+          Clear selection
+        </button>
+      )}
+      {ids.length > 0 && (
+        <button type="submit"
+          className="ml-auto inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-4 py-1.5 text-note font-semibold whitespace-nowrap text-white transition hover:bg-accent-deep max-sm:ml-0 max-sm:basis-full">
+          Mark selected as contacted
+        </button>
+      )}
     </form>
   );
 }

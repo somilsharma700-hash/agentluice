@@ -20,7 +20,8 @@ import { can } from "@/lib/rbac";
 import { StepUpField } from "@/components/step-up-field";
 import { ConfirmButton } from "@/components/admin-confirm";
 import { adminCreateLeadAction } from "@/lib/admin-actions";
-import { adminDeleteLeadAction } from "@/lib/lead-actions";
+import { AutoSubmitField, InlineStatusSelect, UndoDeleteLead } from "@/components/admin-patterns";
+import { istRangeStart } from "@/lib/report-period";
 import { HashScroll } from "@/components/hash-scroll";
 import {
   partitionByClass, classifyLead, classifyOrder, classifyEmail,
@@ -92,16 +93,20 @@ function Pager({ param, page, total, params, anchor, unit = "records" }: {
 
 /** Status facet chips. State lives in searchParams so filters are
  *  shareable/bookmarkable and survive search + pagination. */
-function FilterChips({ param, current, options, params, anchor, bare = false }: {
+function FilterChips({ param, current, options, params, anchor, bare = false, clear = [] }: {
   param: string; current: string;
   options: [string, string, number][];
   params: Record<string, string>; anchor: string;
+  /** Params this facet replaces (e.g. status chips clear the queue
+      view, so All/New never appear twice in the merged row). */
+  clear?: string[];
   /** Bare: caller provides the phone scroll row + fade (leads merges
    *  status chips and saved views into one row to save fold height). */
   bare?: boolean;
 }) {
   const href = (value: string) => {
     const next = { ...params };
+    for (const k of clear) delete next[k];
     if (value) next[param] = value; else delete next[param];
     // Changing a facet resets that list to page 1.
     delete next[{ ls: "lp", os: "op", ts: "tp" }[param] ?? ""];
@@ -110,7 +115,7 @@ function FilterChips({ param, current, options, params, anchor, bare = false }: 
   };
   const row = (
     <div className={`flex flex-nowrap gap-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 ${bare
-      ? "mt-1.5 shrink-0 overflow-visible max-sm:mt-0 max-sm:pb-0"
+      ? "shrink-0 overflow-visible pb-0"
       : "snap-x snap-mandatory scroll-px-1 overflow-x-auto pr-10 sm:snap-none sm:pr-0"}`} role="group" aria-label="Filter by status">
       {options.map(([value, labelText, count]) => {
         const active = current === value;
@@ -137,6 +142,71 @@ function FilterChips({ param, current, options, params, anchor, bare = false }: 
   );
 }
 
+
+/** Date preset chips (IST boundaries): All time / Today / Last 7
+ *  days / Last 30 days. Bare fragment — the caller merges it into
+ *  the single filter row with status/queue chips. */
+function RangeChips({ current, params, anchor }: {
+  current: string; params: Record<string, string>; anchor: string;
+}) {
+  const href = (value: string) => {
+    const next = { ...params };
+    if (value) next.range = value; else delete next.range;
+    delete next.lp; delete next.op;
+    return `/admin/crm?${new URLSearchParams(next)}#${anchor}`;
+  };
+  return (
+    <span className="flex shrink-0 items-center gap-1" role="group" aria-label="Filter by date, India time">
+      <span aria-hidden className="mx-0.5 h-6 w-px shrink-0 bg-line-strong" />
+      <span className="shrink-0 text-note font-semibold text-ink-soft">Date (IST):</span>
+      {([["", "All time"], ["today", "Today"], ["7d", "Last 7 days"], ["30d", "Last 30 days"]] as [string, string][]).map(([value, labelText]) => (
+        <Link key={value || "all"} href={href(value)} aria-current={current === value ? "true" : undefined}
+          className={`inline-flex min-h-10 max-sm:min-h-11 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors ${current === value
+            ? "border-accent bg-accent text-white"
+            : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>{labelText}</Link>
+      ))}
+    </span>
+  );
+}
+
+/** Work-queue chips for leads. Only the queues that are not already
+ *  a status chip (Follow-up overdue, Unassigned) — All and New live
+ *  in the status chips, never duplicated as a second row. */
+function QueueChips({ view, params }: { view: string; params: Record<string, string> }) {
+  const href = (value: string) => {
+    const next = { ...params };
+    delete next.ls; delete next.lp;
+    if (value) next.view = value; else delete next.view;
+    return `/admin/crm?${new URLSearchParams(next)}#leads`;
+  };
+  return (
+    <span className="flex shrink-0 items-center gap-1" role="group" aria-label="Lead work queues">
+      <span aria-hidden className="mx-0.5 h-6 w-px shrink-0 bg-line-strong" />
+      {([["overdue", "Follow-up overdue"], ["unassigned", "Unassigned"]] as [string, string][]).map(([value, labelText]) => (
+        <Link key={value} href={href(view === value ? "" : value)}
+          aria-current={view === value ? "true" : undefined}
+          aria-pressed={view === value}
+          className={`inline-flex min-h-10 max-sm:min-h-11 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors ${view === value
+            ? "border-accent bg-accent text-white"
+            : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>{labelText}</Link>
+      ))}
+    </span>
+  );
+}
+
+/** One merged filter row: phone scrolls sideways with a fade cue,
+ *  desktop wraps. First record sits right below it. */
+function FilterRow({ children, label }: { children: React.ReactNode; label: string }) {
+  return (
+    <div className="relative mt-1.5">
+      <div className="flex snap-x snap-mandatory scroll-px-1 items-center gap-1 overflow-x-auto pr-10 pb-1 sm:flex-wrap sm:snap-none sm:overflow-visible sm:pr-0 sm:pb-0"
+        role="group" aria-label={label}>
+        {children}
+      </div>
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-surface via-surface/85 to-transparent pr-0.5 text-ink-soft sm:hidden"><span className="flex h-6 w-6 items-center justify-center rounded-full border border-line-strong bg-surface text-sm leading-none font-bold shadow-sm">›</span></span>
+    </div>
+  );
+}
 
 /** Empty list with a next action, never a dead end. */
 function EmptyState({ text, actions }: { text: string; actions: [string, string][] }) {
@@ -167,13 +237,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const tab = pick(sp.tab, ["leads", "orders", "delivery", "deliverables", "domains", "clients"])
     || (os ? "orders" : ts ? "delivery" : "leads");
   const leadSearch = q ? { OR: [{ name: ci(q) }, { email: ci(q) }, { business: ci(q) }, { phone: ci(q) }] } : {};
+  // Date presets (filter chips): Today / Last 7 days / Last 30 days on
+  // createdAt, shared by the leads and orders lists, state in the URL.
+  const range = pick(sp.range, ["today", "7d", "30d"]);
+  // IST day boundaries, never the server's timezone.
+  const rangeStart = istRangeStart(range);
+  const rangeWhere = rangeStart ? { createdAt: { gte: rangeStart } } : {};
   // Saved views (doc 112 R14): one-tap work queues, state in the URL.
   const view = pick(sp.view, ["overdue", "unassigned", "new"]);
   const viewWhere = view === "overdue"
     ? { followUpAt: { lt: new Date() }, status: { notIn: ["CONVERTED", "LOST"] } }
     : view === "unassigned" ? { assignee: "", status: { notIn: ["CONVERTED", "LOST"] } }
     : view === "new" ? { status: "NEW" } : {};
-  const leadWhere = { ...leadSearch, ...viewWhere, ...(ls ? { status: ls } : {}) };
+  const leadWhere = { ...leadSearch, ...viewWhere, ...rangeWhere, ...(ls ? { status: ls } : {}) };
   // Record-class filter (M5): "" = all records, real first; "real" =
   // real only; "demo" = demo/test only. Classification is JS-side
   // (classifyLead), so ordering/filtering runs over the classifier
@@ -197,7 +273,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   let leadDisplayTotal = orderedLeadIds.length;
   const leadPageIds = orderedLeadIds.slice((lp - 1) * PAGE, lp * PAGE);
   const orderSearch = q ? { OR: [{ itemName: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {};
-  const orderWhere = { ...orderSearch, ...(os ? { status: os } : {}) };
+  const orderWhere = { ...orderSearch, ...rangeWhere, ...(os ? { status: os } : {}) };
   const taskSearch = q ? { OR: [{ service: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {};
   const taskWhere = { ...taskSearch, ...(ts ? { status: ts } : {}) };
   const deliverableWhere = q ? { OR: [{ title: ci(q) }, { service: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {};
@@ -253,7 +329,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     db.user.count({ where: { role: "CLIENT" } }),
   ]);
   const sectionLabel = (total: number, _parts?: Record<RecordClass, unknown[]>) => `${total} records`;
-  const chipNote = null;
   // RBAC read gate (docs/48): sections a role cannot view are scrubbed
   // server-side — no PII, counts or rows reach the HTML (direct URL safe).
   if (!can(admin.role, "leads:view")) { leads = []; leadTotal = 0; leadByStatus = []; leadDisplayTotal = 0; }
@@ -308,14 +383,37 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const params: Record<string, string> = {
     tab,
     ...(q ? { q } : {}), ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}), ...(view ? { view } : {}),
+    ...(range ? { range } : {}),
     ...(lp > 1 ? { lp: String(lp) } : {}), ...(op > 1 ? { op: String(op) } : {}),
     ...(tp > 1 ? { tp: String(tp) } : {}), ...(cp > 1 ? { cp: String(cp) } : {}),
     ...(dp > 1 ? { dp: String(dp) } : {}), ...(delp > 1 ? { delp: String(delp) } : {}),
   };
+  // Master-detail (desktop): ?lead=<id> opens a detail pane beside the
+  // leads list; the full lead page stays one click away. Phone keeps
+  // the existing full-page flow (pane + peek links are xl-only).
+  const selectedLeadId = tab === "leads" && can(admin.role, "leads:view") ? (sp.lead ?? "").slice(0, 64) : "";
+  const selectedLead = selectedLeadId
+    ? leads.find((l) => l.id === selectedLeadId)
+      ?? await db.lead.findUnique({ where: { id: selectedLeadId } })
+    : null;
   const countOf = (rows: { status: string; _count: { status: number } }[], status: string) =>
     rows.find((r) => r.status === status)?._count.status ?? 0;
   const totalOf = (rows: { status: string; _count: { status: number } }[]) =>
     rows.reduce((sum, r) => sum + r._count.status, 0);
+  // Filtered export carries every active filter (search, status,
+  // work-queue view, IST date range) and says so on the button, so
+  // the CSV always matches the rows on screen.
+  const leadExportParams = { ...(q ? { q } : {}), ...(ls ? { ls } : {}), ...(view ? { view } : {}), ...(range ? { range } : {}) };
+  const orderExportParams = { ...(q ? { q } : {}), ...(os ? { os } : {}), ...(range ? { range } : {}) };
+  const leadExportHref = `/admin/export?${new URLSearchParams({ type: "leads", ...leadExportParams })}`;
+  const orderExportHref = `/admin/export?${new URLSearchParams({ type: "orders", ...orderExportParams })}`;
+  const leadExportLabel = Object.keys(leadExportParams).length ? "Export filtered leads CSV" : "Export leads CSV";
+  const orderExportLabel = Object.keys(orderExportParams).length ? "Export filtered orders CSV" : "Export orders CSV";
+  const searchPlaceholder = tab === "orders" ? "Client, item or email"
+    : tab === "domains" ? "Domain name"
+    : tab === "clients" ? "Client name or email"
+    : tab === "delivery" || tab === "deliverables" ? "Client, service or title"
+    : "Name, email or phone";
   return (
     <div className="rise min-w-0 max-w-full">
       <HashScroll tabs={["leads", "orders", "delivery", "deliverables", "domains", "clients"]} />
@@ -328,28 +426,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {/* Phone fold budget: search shares one row with the Export
             door and its label is hidden, so leads reach the first
             viewport. Desktop keeps label + inline export buttons. */}
-        <div className="min-w-0 flex-1 [&>form]:w-full [&_label]:hidden max-sm:[&_input]:min-h-11 sm:[&_label]:block">
-          <AdminSearch action="/admin/crm" q={q} placeholder="Name, email"
-            hidden={{ tab, ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}), ...(view ? { view } : {}) }} />
+        <div className="min-w-0 flex-1 [&>form]:w-full [&_label]:hidden max-sm:[&_form>button]:hidden max-sm:[&_input]:min-h-11 sm:[&_label]:block">
+          <AdminSearch action="/admin/crm" q={q} placeholder={searchPlaceholder}
+            hidden={{ tab, ...(ls ? { ls } : {}), ...(os ? { os } : {}), ...(ts ? { ts } : {}), ...(view ? { view } : {}), ...(range ? { range } : {}) }} />
         </div>
         {can(admin.role, "export:view") && (can(admin.role, "leads:view") || can(admin.role, "orders:view")) && (<>
           <details className="relative sm:hidden">
             <summary className="inline-flex min-h-10 max-sm:min-h-11 cursor-pointer list-none items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-note font-semibold [&::-webkit-details-marker]:hidden">Export</summary>
-            <span className="absolute right-0 z-20 mt-1 flex w-48 flex-col gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg">
-              {can(admin.role, "leads:view") && <a href="/admin/export?type=leads" className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1 text-note font-semibold hover:bg-surface-2 hover:text-accent-deep">Export leads CSV</a>}
-              {can(admin.role, "orders:view") && <a href="/admin/export?type=orders" className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1 text-note font-semibold hover:bg-surface-2 hover:text-accent-deep">Export orders CSV</a>}
+            <span className="absolute right-0 z-20 mt-1 flex w-56 flex-col gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg">
+              {can(admin.role, "leads:view") && <a href={leadExportHref} className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1 text-note font-semibold hover:bg-surface-2 hover:text-accent-deep">{leadExportLabel}</a>}
+              {can(admin.role, "orders:view") && <a href={orderExportHref} className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1 text-note font-semibold hover:bg-surface-2 hover:text-accent-deep">{orderExportLabel}</a>}
             </span>
           </details>
           <span className="hidden flex-wrap gap-2 sm:flex">
-            {can(admin.role, "leads:view") && <a href="/admin/export?type=leads" className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-note font-semibold hover:border-accent hover:text-accent-deep">Export leads CSV</a>}
-            {can(admin.role, "orders:view") && <a href="/admin/export?type=orders" className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-note font-semibold hover:border-accent hover:text-accent-deep">Export orders CSV</a>}
+            {can(admin.role, "leads:view") && <a href={leadExportHref} className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-note font-semibold hover:border-accent hover:text-accent-deep">{leadExportLabel}</a>}
+            {can(admin.role, "orders:view") && <a href={orderExportHref} className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-note font-semibold hover:border-accent hover:text-accent-deep">{orderExportLabel}</a>}
           </span>
         </>)}
       </div>
 
       <div className="relative max-sm:mt-1.5 sm:contents">
       <nav aria-label="CRM sections"
-        className="mt-3 grid grid-cols-3 gap-2 max-sm:mt-0 lg:grid-cols-6">
+        className="mt-3 flex gap-1.5 overflow-x-auto pb-1 max-sm:mt-0 max-sm:pr-8 sm:grid sm:grid-cols-3 sm:gap-2 sm:overflow-visible sm:pb-0 lg:grid-cols-6">
         {([
           ["leads", "Leads", navLeads, "leads:view"], ["orders", "Orders", navOrders, "orders:view"],
           ["delivery", "Delivery", navTasks, "delivery:view"], ["deliverables", "Deliverables", navDeliverables, "delivery:view"],
@@ -359,7 +457,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           .map(([id, labelText, count]) => (
           <a key={id} href={`/admin/crm?${new URLSearchParams({ tab: String(id), ...(q ? { q } : {}) })}`}
             aria-current={tab === id ? "page" : undefined}
-            className={`panel flex min-h-10 max-sm:min-h-11 items-center gap-1.5 px-3 py-2 max-sm:px-2.5 whitespace-nowrap transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
+            className={`panel flex min-h-10 max-sm:min-h-11 shrink-0 items-center gap-1.5 px-3 py-2 max-sm:px-2.5 whitespace-nowrap transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
             <span className="text-body leading-none font-semibold tabular-nums">{count}</span>
             <span className="min-w-0 text-xs font-medium whitespace-nowrap text-ink-soft">{labelText} </span>
           </a>
@@ -370,30 +468,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       {tab === "leads" && (<section id="leads" className="panel mt-2 min-w-0 scroll-mt-44 p-2.5 max-sm:mt-1.5 max-sm:p-2 sm:scroll-mt-36">
         <h2 className="flex flex-wrap items-baseline gap-x-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight max-sm:pb-1">Leads & enquiries <span className="text-note text-ink-soft tabular-nums sm:hidden">({leadTotal})</span><span className="hidden text-ink-soft tabular-nums sm:inline">({sectionLabel(leadTotal, shownClassRows)})</span></h2>
-        <div className="relative max-sm:mt-1.5 sm:contents">
-        <div className="flex flex-col gap-1 max-sm:pb-0.5 sm:contents"><div className="flex snap-x snap-mandatory scroll-px-1 items-center gap-1 overflow-x-auto pr-10 sm:contents">
-        <FilterChips bare param="ls" current={ls} params={params} anchor="leads" options={[
-          ["", "All", totalOf(leadByStatus)],
-          ["NEW", "New", countOf(leadByStatus, "NEW")],
-          ["CONTACTED", "Contacted", countOf(leadByStatus, "CONTACTED")],
-          ["QUALIFIED", "Qualified", countOf(leadByStatus, "QUALIFIED")],
-          ["PROPOSAL", "Proposal", countOf(leadByStatus, "PROPOSAL")],
-          ["CONVERTED", "Converted", countOf(leadByStatus, "CONVERTED")],
-          ["LOST", "Lost", countOf(leadByStatus, "LOST")],
-        ]} />
-        {chipNote}
-        <p className="mt-1 flex shrink-0 flex-nowrap items-center gap-1 overflow-visible text-note max-sm:mt-0 sm:mt-1.5 sm:flex-wrap sm:pb-0">
-          <span className="shrink-0 font-semibold text-ink-soft"><span className="sm:hidden">Views:</span><span className="hidden sm:inline">Saved views:</span></span>
-          {[["", "All leads"], ["new", "New"], ["overdue", "Follow-up overdue"], ["unassigned", "Unassigned"]].map(([v, label]) => (
-            <a key={v || "all"} href={`/admin/crm?${new URLSearchParams({ tab: "leads", ...(q ? { q } : {}), ...(v ? { view: v } : {}) })}#leads`}
-              aria-current={view === v ? "page" : undefined}
-              className={`inline-flex min-h-10 max-sm:min-h-11 shrink-0 snap-start items-center rounded-full border px-2.5 py-0.5 font-semibold whitespace-nowrap ${view === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface hover:border-accent"}`}>{label}</a>
-          ))}
-        </p>
-        </div>
-        </div>
-        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-surface via-surface/85 to-transparent pr-0.5 text-ink-soft sm:hidden"><span className="flex h-6 w-6 items-center justify-center rounded-full border border-line-strong bg-surface text-sm leading-none font-bold shadow-sm">›</span></span>
-        </div>
+        <FilterRow label="Filter leads by status, work queue or date">
+          <FilterChips bare param="ls" clear={["view"]}
+            current={ls || (view === "new" ? "NEW" : view ? "__queue" : "")}
+            params={params} anchor="leads" options={[
+            ["", "All", totalOf(leadByStatus)],
+            ["NEW", "New", countOf(leadByStatus, "NEW")],
+            ["CONTACTED", "Contacted", countOf(leadByStatus, "CONTACTED")],
+            ["QUALIFIED", "Qualified", countOf(leadByStatus, "QUALIFIED")],
+            ["PROPOSAL", "Proposal", countOf(leadByStatus, "PROPOSAL")],
+            ["CONVERTED", "Converted", countOf(leadByStatus, "CONVERTED")],
+            ["LOST", "Lost", countOf(leadByStatus, "LOST")],
+          ]} />
+          <QueueChips view={view} params={params} />
+          <RangeChips current={range} params={params} anchor="leads" />
+        </FilterRow>
         {/* Phone fold budget: bulk bar + add-lead share one compact row
             above the first lead (bulk button stays collapsed until a
             selection exists — see bulk-leads.tsx). Desktop: contents,
@@ -421,13 +510,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {leads.length > 0 && <BulkLeadBar />}
         </div>
         {leads.length ? (<>
+        <div className={selectedLead ? "xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-3 [&_td:nth-child(4)]:xl:hidden [&_th:nth-child(4)]:xl:hidden" : undefined}>
+        <div className="min-w-0">
           {/* Phone card: Interest badges backfill beside Select (row 1)
               instead of taking their own row above Message. */}
-          <Table className={`${dense} [&_[data-label=Select]]:[grid-column:auto] max-sm:[&_[data-label=Interest]]:col-start-2 max-sm:[&_[data-label=Interest]]:row-start-1`}>
+          <Table className={`${dense} lead-cards`}>
             <thead><tr><Th><span className="sr-only">Select</span></Th><Th>Lead</Th><Th>Interest</Th><Th>Message</Th><Th>Status / assign</Th></tr></thead>
             <tbody>
               {leads.map((l) => (
-                <tr key={l.id} className="transition-colors hover:bg-surface-2">
+                <tr key={l.id} className={`transition-colors hover:bg-surface-2 ${selectedLead?.id === l.id ? "bg-accent-soft/60" : ""}`}>
                   <Td>
                     {l.status === "NEW" ? (
                       <label className="inline-flex min-h-10 min-w-10 max-sm:min-h-11 max-sm:min-w-11 cursor-pointer items-center justify-center">
@@ -442,6 +533,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       <span aria-hidden className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${avatarTone(l.name)}`}>{initialsOf(l.name)}</span>
                       <span className="min-w-0">
                         <Link href={`/admin/crm/leads/${l.id}`} className="font-semibold break-words text-accent-deep hover:underline">{l.name}</Link>
+                        <Link href={`/admin/crm?${new URLSearchParams({ ...params, lead: l.id })}#leads`} aria-label={`Preview ${l.name} beside the list`}
+                          className="ml-1.5 hidden rounded-full border border-line-strong px-2 py-0.5 text-micro font-semibold whitespace-nowrap text-ink-soft hover:border-accent hover:text-accent-deep xl:inline-flex">Preview</Link>
                         {l.userId && <> · <Link href={`/admin/clients/${l.userId}`} className="text-note font-medium text-accent-deep hover:underline">Client profile</Link></>}
                         {l.business && <span className="break-words text-ink-soft"> · {l.business}</span>}
                         <span className="flex flex-wrap gap-x-1 text-xs text-ink-faint"><a className="break-all hover:text-accent-deep hover:underline" href={`mailto:${l.email}`}>{l.email}</a><span className="whitespace-nowrap">· {fmtDate(l.createdAt)} · {l.source}</span></span>
@@ -471,8 +564,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </Td>
                   <Td>
                     <span className="flex flex-wrap items-center gap-1.5">
-                      {l.interest && <span className="inline-flex items-center rounded-full bg-paper-deep px-2 py-0.5 text-micro font-semibold text-ink-soft">{interestLabel(l.interest)}</span>}
-                      <Badge className={LEAD_PILL[l.status] ?? ""}>{l.status.charAt(0) + l.status.slice(1).toLowerCase()}</Badge>
+                      {l.interest && <span className="inline-flex items-center rounded-full bg-paper-deep px-2.5 py-1 text-xs font-semibold text-ink-soft">{interestLabel(l.interest)}</span>}
                     </span>
                   </Td>
                   <Td className="max-w-xs"><span className="text-note break-words whitespace-pre-wrap text-ink-soft">{l.message}</span></Td>
@@ -484,13 +576,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         <input type="hidden" name="status" value="CONVERTED" />
                         <span className="inline-flex min-h-10 max-sm:min-h-11 flex-1 basis-32 items-center rounded-full bg-success-soft px-2.5 py-0.5 text-note font-semibold text-success">Converted (paid order)</span>
                       </>) : (
-                      <select name="status" defaultValue={l.status} className={`${sel} flex-1 basis-full max-sm:basis-[calc(50%-2px)] sm:basis-32`} aria-label="Lead status">
-                        <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="QUALIFIED">Qualified</option><option value="PROPOSAL">Proposal sent</option>
-                        <option value="LOST">Lost</option>
-                      </select>)}
-                      <AssigneeSelect staff={leadStaff} value={l.assignee} ariaLabel={`Assignee for ${l.name}`}
-                        className={`${sel} flex-1 basis-full max-sm:basis-[calc(50%-2px)] sm:basis-40`} />
-                      <button className={`${btnGhost} whitespace-nowrap`}>Save</button>
+                      <InlineStatusSelect name="status" defaultValue={l.status} ariaLabel="Lead status — saves on change"
+                        className={`${sel} flex-1 basis-full max-sm:basis-[38%] sm:basis-32`}
+                        options={[["NEW", "New"], ["CONTACTED", "Contacted"], ["QUALIFIED", "Qualified"], ["PROPOSAL", "Proposal sent"], ["LOST", "Lost"]]} />)}
+                      <AutoSubmitField>
+                        <AssigneeSelect staff={leadStaff} value={l.assignee} ariaLabel={`Assignee for ${l.name} — saves on change`}
+                          className={`${sel} flex-1 basis-full max-sm:basis-[calc(62%-4px)] sm:basis-40`} />
+                      </AutoSubmitField>
                     </form>
                     ) : (
                       <span className="text-note text-ink-soft">{l.assignee ? `Assigned to ${assigneeLabel(l.assignee)}` : "Unassigned"} · view only{l.followUpAt ? ` · follow up ${fmtDate(l.followUpAt)}` : ""}{l.notes ? ` · ${l.notes}` : ""}</span>
@@ -503,39 +595,81 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                           <input form={`lead-status-${l.id}`} name="source" defaultValue={l.source} placeholder="Source" aria-label="Lead source" className={`${inputCls} max-w-full w-28 py-1.5 text-note`} />
                           <input form={`lead-status-${l.id}`} name="followUpAt" type="date" defaultValue={l.followUpAt ? l.followUpAt.toISOString().slice(0,10) : ""} aria-label="Follow-up date" className={`${inputCls} max-w-full w-36 py-1.5 text-note`} />
                           <input form={`lead-status-${l.id}`} name="notes" defaultValue={l.notes} placeholder="Notes" aria-label="Lead notes" className={`${inputCls} max-w-full w-36 py-1.5 text-note`} />
+                          <button form={`lead-status-${l.id}`} className={`${btnGhost} min-h-11 whitespace-nowrap`}>Save follow-up &amp; notes</button>
                         </span>
                       </details>)}
-                    {can(admin.role, "leads:delete") && (
-                      <form action={adminDeleteLeadAction} className="mt-1">
-                        <input type="hidden" name="id" value={l.id} />
-                        <ConfirmButton className="inline-flex min-h-10 max-sm:min-h-11 items-center text-note font-semibold whitespace-nowrap text-danger underline-offset-4 hover:underline"
-                          message={`Delete the enquiry from ${l.name}${l.business ? ` (${l.business})` : ""}? The lead, its message and follow-up will be permanently removed. This cannot be undone.`}>
-                          <span className="sm:hidden">Delete</span><span className="hidden sm:inline">Delete enquiry</span>
-                        </ConfirmButton>
-                      </form>
-                    )}
+                    {can(admin.role, "leads:delete") && <UndoDeleteLead id={l.id} name={l.name} />}
                     </div>
                   </Td>
                 </tr>
               ))}
             </tbody>
           </Table>
-        </>) : <EmptyState text={q || ls || view ? "No leads match this filter." : "No leads yet. Share the enquiry page so new leads land here."}
-          actions={[...(q || ls || view || cls ? [["/admin/crm?tab=leads#leads", "Clear filters"] as [string, string]] : []), ["/contact", "Open enquiry page to share"]]} />}
+        </div>
+        {selectedLead && (
+          <aside aria-label={`Lead preview: ${selectedLead.name}`}
+            className="sticky top-4 mt-3 hidden min-w-0 rounded-2xl border border-line bg-surface-2/50 p-3.5 xl:mt-0 xl:block">
+            <div className="flex items-start gap-2.5">
+              <span aria-hidden className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${avatarTone(selectedLead.name)}`}>{initialsOf(selectedLead.name)}</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-body leading-tight font-semibold break-words">{selectedLead.name}</p>
+                {selectedLead.business && <p className="text-note break-words text-ink-soft">{selectedLead.business}</p>}
+              </div>
+              <Link href={`/admin/crm?${new URLSearchParams(params)}#leads`} aria-label="Close preview"
+                className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep">×</Link>
+            </div>
+            <p className="mt-2.5 flex flex-wrap gap-1.5">
+              <Badge className={LEAD_PILL[selectedLead.status] ?? ""}>{selectedLead.status.charAt(0) + selectedLead.status.slice(1).toLowerCase()}</Badge>
+              {selectedLead.interest && <span className="inline-flex items-center rounded-full bg-paper-deep px-2 py-0.5 text-micro font-semibold text-ink-soft">{interestLabel(selectedLead.interest)}</span>}
+              {selectedLead.source && interestLabel(selectedLead.interest ?? "") !== selectedLead.source && (
+                <span className="inline-flex items-center rounded-full bg-paper-deep px-2 py-0.5 text-micro font-semibold text-ink-soft">{selectedLead.source}</span>
+              )}
+            </p>
+            <dl className="mt-3 space-y-1.5 text-note">
+              <div><dt className="text-xs font-semibold tracking-wide text-ink-faint uppercase">Email</dt>
+                <dd><a className="break-all text-accent-deep hover:underline" href={`mailto:${selectedLead.email}`}>{selectedLead.email}</a></dd></div>
+              {selectedLead.phone && <div><dt className="text-xs font-semibold tracking-wide text-ink-faint uppercase">Phone</dt><dd className="tabular-nums">{selectedLead.phone}</dd></div>}
+              <div><dt className="text-xs font-semibold tracking-wide text-ink-faint uppercase">Received</dt><dd>{fmtDate(selectedLead.createdAt)}</dd></div>
+              <div><dt className="text-xs font-semibold tracking-wide text-ink-faint uppercase">Assignee</dt>
+                <dd>{selectedLead.assignee ? assigneeLabel(selectedLead.assignee) : "Unassigned"}</dd></div>
+              {selectedLead.followUpAt && <div><dt className="text-xs font-semibold tracking-wide text-ink-faint uppercase">Follow-up</dt>
+                <dd className={selectedLead.followUpAt < new Date() && !["CONVERTED", "LOST"].includes(selectedLead.status) ? "font-semibold text-danger" : ""}>{fmtDate(selectedLead.followUpAt)}</dd></div>}
+              {selectedLead.message && <div><dt className="text-xs font-semibold tracking-wide text-ink-faint uppercase">Message</dt>
+                <dd className="break-words whitespace-pre-wrap text-ink-soft">{selectedLead.message}</dd></div>}
+              {selectedLead.notes && <div><dt className="text-xs font-semibold tracking-wide text-ink-faint uppercase">Notes</dt>
+                <dd className="break-words whitespace-pre-wrap text-ink-soft">{selectedLead.notes}</dd></div>}
+            </dl>
+            <div className="mt-3.5 flex flex-wrap gap-1.5 border-t border-line pt-3">
+              {selectedLead.phone && <>
+                <a href={`https://wa.me/${selectedLead.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer"
+                  className="inline-flex min-h-10 items-center rounded-full bg-success px-3 py-1 text-note font-semibold text-white hover:bg-success/90">WhatsApp</a>
+                <a href={`tel:${selectedLead.phone}`}
+                  className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-3 py-1 text-note font-semibold hover:border-accent hover:text-accent-deep">Call</a>
+              </>}
+              <Link href={`/admin/crm/leads/${selectedLead.id}`}
+                className="inline-flex min-h-10 items-center rounded-full bg-accent px-3 py-1 text-note font-semibold text-white hover:bg-accent-deep">Open full profile</Link>
+            </div>
+          </aside>
+        )}
+        </div>
+        </>) : <EmptyState text={q || ls || view || range ? "No leads match this filter." : "No leads yet. Share the enquiry page so new leads land here."}
+          actions={[...(q || ls || view || range || cls ? [["/admin/crm?tab=leads#leads", "Clear filters"] as [string, string]] : []), ["/contact", "Open enquiry page to share"]]} />}
         <Pager param="lp" page={lp} total={leadDisplayTotal} params={params} anchor="leads"
           unit="records" />
       </section>)}
 
       {tab === "orders" && (<section id="orders" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3 sm:p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({sectionLabel(orderTotal, shownClassRows)})</span></h2>
-        <FilterChips param="os" current={os} params={params} anchor="orders" options={[
-          ["", "All", totalOf(orderByStatus)],
-          ["PENDING_PAYMENT", "Pending payment", countOf(orderByStatus, "PENDING_PAYMENT")],
-          ["PAID", "Paid", countOf(orderByStatus, "PAID")],
-          ["CANCELLED", "Cancelled", countOf(orderByStatus, "CANCELLED")],
-          ["REFUNDED", "Refunded", countOf(orderByStatus, "REFUNDED")],
-        ]} />
-        {chipNote}
+        <FilterRow label="Filter orders by status or date">
+          <FilterChips bare param="os" current={os} params={params} anchor="orders" options={[
+            ["", "All", totalOf(orderByStatus)],
+            ["PENDING_PAYMENT", "Pending payment", countOf(orderByStatus, "PENDING_PAYMENT")],
+            ["PAID", "Paid", countOf(orderByStatus, "PAID")],
+            ["CANCELLED", "Cancelled", countOf(orderByStatus, "CANCELLED")],
+            ["REFUNDED", "Refunded", countOf(orderByStatus, "REFUNDED")],
+          ]} />
+          <RangeChips current={range} params={params} anchor="orders" />
+        </FilterRow>
         {orders.length ? (
           <Table className={dense}>
             <thead><tr><Th>Client</Th><Th>Item</Th><Th className="text-right">Amount</Th><Th>Status</Th><Th>Invoice</Th><Th>Actions</Th></tr></thead>
@@ -597,8 +731,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </tbody>
           </Table>
-        ) : <EmptyState text={q || os ? "No orders match this filter." : "No orders yet. Orders appear here when a client buys a plan."}
-          actions={[...(q || os ? [["/admin/crm?tab=orders#orders", "Clear filters"] as [string, string]] : []), ["/plans", "View plans to share"], ["/admin/crm?tab=leads#leads", "Work leads"]]} />}
+        ) : <EmptyState text={q || os || range ? "No orders match this filter." : "No orders yet. Orders appear here when a client buys a plan."}
+          actions={[...(q || os || range ? [["/admin/crm?tab=orders#orders", "Clear filters"] as [string, string]] : []), ["/plans", "View plans to share"], ["/admin/crm?tab=leads#leads", "View leads"]]} />}
         <Pager param="op" page={op} total={orderTotal} params={params} anchor="orders" />
       </section>)}
 
@@ -611,7 +745,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           ["WAITING_CLIENT", "Waiting for client", countOf(taskByStatus, "WAITING_CLIENT")],
           ["LIVE", "Live", countOf(taskByStatus, "LIVE")],
         ]} />
-        {chipNote}
         {tasks.length ? (
           <Table className={`${dense} [&_[data-label='Status_/_assign_/_client_note']]:col-span-2`}>
             <thead><tr><Th>Client</Th><Th>Service</Th><Th>Status / assign / client note</Th></tr></thead>
@@ -624,18 +757,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     {canEditDelivery ? (
                     <form action={adminTaskStatusAction} className="flex flex-wrap items-center gap-1">
                       <input type="hidden" name="id" value={t.id} />
-                      <select name="status" defaultValue={t.status} className={sel} aria-label="Delivery status">
-                        <option value="SETUP">Setting up</option><option value="IN_PROGRESS">In progress</option>
-                        <option value="WAITING_CLIENT">Waiting for client</option><option value="LIVE">Live</option>
-                      </select>
-                      <AssigneeSelect staff={deliveryStaff} value={t.assignee} ariaLabel={`Assignee for ${t.user.name}`}
-                        className={`${sel} max-w-full w-44`} />
-                      <select name="deliveryMode" defaultValue={t.deliveryMode} className={sel} aria-label="Who delivers this service">
-                        <option value="TEAM">Our team delivers</option><option value="OWNER">Owner delivers</option>
-                        <option value="PARTNER">Partner delivers</option><option value="SELF_SERVE">Client self-serve</option>
-                      </select>
+                      <InlineStatusSelect name="status" defaultValue={t.status} ariaLabel="Delivery status — saves on change" className={sel}
+                        options={[["SETUP", "Setting up"], ["IN_PROGRESS", "In progress"], ["WAITING_CLIENT", "Waiting for client"], ["LIVE", "Live"]]} />
+                      <AutoSubmitField>
+                        <AssigneeSelect staff={deliveryStaff} value={t.assignee} ariaLabel={`Assignee for ${t.user.name} — saves on change`}
+                          className={`${sel} max-w-full w-44`} />
+                      </AutoSubmitField>
+                      <AutoSubmitField>
+                        <select name="deliveryMode" defaultValue={t.deliveryMode} className={sel} aria-label="Who delivers this service — saves on change">
+                          <option value="TEAM">Our team delivers</option><option value="OWNER">Owner delivers</option>
+                          <option value="PARTNER">Partner delivers</option><option value="SELF_SERVE">Client self-serve</option>
+                        </select>
+                      </AutoSubmitField>
                       <input name="note" defaultValue={t.note} className={`${inputCls} max-w-full w-64 py-1.5 text-note`} aria-label="Note the client sees" />
-                      <button className={btnGhost}>Save</button>
+                      <button className={`${btnGhost} min-h-11 whitespace-nowrap`}>Save note</button>
                     </form>
                     ) : (
                       <span className="text-note text-ink-soft">{label(TASK_LABEL, t.status)}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : " · Unassigned"} · view only{t.note ? ` · ${t.note}` : ""}</span>
@@ -645,7 +780,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </tbody>
           </Table>
-        ) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-note text-ink-soft">No service tasks{ts ? " match this filter" : " yet"}.</p>}
+        ) : <EmptyState text={ts || q ? "No service tasks match this filter." : "No service tasks yet. Tasks appear here when a client buys a plan."}
+          actions={[...(ts || q ? [["/admin/crm?tab=delivery#delivery", "Clear filters"] as [string, string]] : []), ["/admin/delivery", "Open Delivery board"], ["/admin/crm?tab=orders#orders", "View orders"]]} />}
         <Pager param="tp" page={tp} total={taskTotal} params={params} anchor="delivery" />
       </section>)}
 
@@ -698,7 +834,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="title" value={d.title} /><input type="hidden" name="note" value={d.note} /><input type="hidden" name="assignee" value={d.assignee} /><input type="hidden" name="previewUrl" value={d.previewUrl} />
                       {can(admin.role, "delivery:edit") ? (<>
-                      <select name="status" defaultValue={d.status} className={sel} aria-label="Deliverable status">
+                      <AutoSubmitField><select name="status" defaultValue={d.status} className={sel} aria-label="Deliverable status — saves on change">
                         {d.status === "APPROVED" && <option value="APPROVED">Approved by client</option>}
                         {d.status === "CHANGES_REQUESTED" && <option value="CHANGES_REQUESTED">Changes requested</option>}
                         {d.status === "DELIVERED" && <option value="DELIVERED">Delivered</option>}
@@ -706,15 +842,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         {d.status !== "CHANGES_REQUESTED" && <option value="QUEUED">In queue</option>}<option value="IN_PROGRESS">{d.status === "CHANGES_REQUESTED" ? "Rework" : "In progress"}</option>
                         <option value="WAITING_APPROVAL">{d.status === "CHANGES_REQUESTED" ? "Resend for approval" : "Send for approval"}</option></>}
                         {d.status === "APPROVED" && <option value="DELIVERED">Mark delivered</option>}
-                      </select>
-                      <button className={btnGhost}>Save</button></>) : <Badge>{label(DELIVERABLE_LABEL, d.status)}</Badge>}
+                      </select></AutoSubmitField></>) : <Badge>{label(DELIVERABLE_LABEL, d.status)}</Badge>}
                     </form>
                   </Td>
                 </tr>
               ))}
             </tbody>
           </Table>
-        ) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-note text-ink-soft">No deliverables yet.</p>}
+        ) : <EmptyState text={q ? "No deliverables match that search." : "No deliverables yet. Add the first one above so a client can approve it."}
+          actions={[...(q ? [["/admin/crm?tab=deliverables#deliverables", "Clear search"] as [string, string]] : []), ["/admin/delivery", "Open Delivery board"]]} />}
         <Pager param="delp" page={delp} total={deliverableTotal} params={params} anchor="deliverables" />
       </section>)}
 
@@ -781,7 +917,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <ClientsTable rows={clients.map((c) => ({ id: c.id, name: c.name + (c.disabled ? " (disabled)" : ""), email: c.email + (c.phone ? ` · ${c.phone}` : ""), services: c.subscriptions.filter((x) => isActive(x)).map((x) => x.currentPeriodEnd <= new Date() ? `${x.plan.name} (grace, renew soon)` : x.plan.name).join(", ") || "—", orders: c._count.orders, sites: c._count.sites, joined: fmtDate(c.createdAt) }))} />
           </div>
         ) : <EmptyState text={q ? "No clients match that search." : "No clients yet. Convert a lead to get the first client."}
-          actions={[...(q ? [["/admin/crm?tab=clients#clients", "Clear search"] as [string, string]] : []), ["/admin/crm?tab=leads#leads", "Work leads"], ["/contact", "Open enquiry page to share"]]} />}
+          actions={[...(q ? [["/admin/crm?tab=clients#clients", "Clear search"] as [string, string]] : []), ["/admin/crm?tab=leads#leads", "View leads"], ["/contact", "Open enquiry page to share"]]} />}
         <Pager param="cp" page={cp} total={clientTotal} params={params} anchor="clients" />
       </section>)}
     </div>

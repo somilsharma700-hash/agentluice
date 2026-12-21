@@ -5,10 +5,8 @@ import { AdminNav } from "@/components/admin-nav";
 import { Suspense } from "react";
 import { NoticeToast } from "@/components/library-bits";
 import { CommandPalette } from "@/components/command-palette";
-import {
-  partitionByClass, classifyLead, classifyOrder, classifyTicket,
-  classifyDomain, classifyDeliverable, classifyEmail,
-} from "@/lib/revenue";
+import { NotificationCenter } from "@/components/notification-center";
+import { fmtDate } from "@/lib/status";
 
 export const metadata = { title: "Admin — AgentLuice", robots: { index: false, follow: false } };
 
@@ -32,17 +30,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ...(can(role, "audit:view") ? ["/admin/audit"] : []),
     ...(can(role, "settings:view") || can(role, "team:view") ? ["/admin/settings"] : []),
   ];
-  // ONE counting rule (doc 152, also admin/page.tsx + admin-nav.tsx):
-  // the nav badge total = sum of exactly the Overview Action Centre
-  // queue counts, REAL records only. Demo (seeded demo.*@example.com /
-  // demo-seed-*) and test/QA records are partitioned out with the one
-  // classifier in lib/revenue.ts — the same partition Overview uses —
-  // so the badge can never show a higher all-records total than the
-  // "need attention (real records only)" figure on Overview. Each
-  // queue is 0 when the role lacks that queue's view permission (same
-  // RBAC scrubbing as Overview). Failed jobs are system records with
-  // no demo/test class, counted as-is in both places. Change both
-  // places together.
+  // ONE counting rule (pattern-round audit fix): queue counts count
+  // exactly the records the destination screens show — every record
+  // in that queue, RBAC-gated per queue. A bell/sidebar count that
+  // silently excluded records visible on the board read as "All
+  // caught up" above a full CRM, which is a false claim. Record
+  // classification stays internal (revenue/test-payment honesty in
+  // lib/revenue.ts); it never subtracts from a work queue and never
+  // labels a record on screen. Overview Action Centre and the
+  // Delivery header use this same visible-record rule.
   const now = new Date();
   const in7 = new Date(now.getTime() + 7 * 86400000);
   const [leadRows, ticketRows, deliverableRows, orderRows, domainRows, followUpRows, deadJobs, expiringRows] = await Promise.all([
@@ -65,7 +61,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       ? db.lead.findMany({ where: { followUpAt: { lte: now }, status: { notIn: ["CONVERTED", "LOST"] } }, select: { email: true, idemKey: true, name: true, business: true } })
       : Promise.resolve([]),
     can(role, "audit:view") ? db.job.count({ where: { status: "DEAD" } }) : Promise.resolve(0),
-    // Mirrors Overview exactly: distinct REAL clients whose ACTIVE
+    // Mirrors Overview exactly: distinct clients whose ACTIVE
     // period ends within 7 days and has not ended yet (grace-window
     // plans are already past period end and are not double-counted
     // here; Overview's "Expiring soon" queue is the same definition).
@@ -76,15 +72,38 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         })
       : Promise.resolve([]),
   ]);
-  const newLeads = partitionByClass(leadRows, classifyLead).real.length;
-  const openTickets = partitionByClass(ticketRows, classifyTicket).real.length;
-  const deliveryOpen = partitionByClass(deliverableRows, classifyDeliverable).real.length;
-  const pendingOrders = partitionByClass(orderRows, classifyOrder).real.length;
-  const domainsPending = partitionByClass(domainRows, classifyDomain).real.length;
-  const followUpsDue = partitionByClass(followUpRows, classifyLead).real.length;
-  const expiringSoon = new Set(
-    expiringRows.filter((s) => classifyEmail(s.user.email) === "real").map((s) => s.userId),
-  ).size;
+  const newLeads = leadRows.length;
+  const openTickets = ticketRows.length;
+  const deliveryOpen = deliverableRows.length;
+  const pendingOrders = orderRows.length;
+  const domainsPending = domainRows.length;
+  const followUpsDue = followUpRows.length;
+  const expiringSoon = new Set(expiringRows.map((s) => s.userId)).size;
+  // Notification Center + fuzzy-search records (permission-gated:
+  // a role only ever receives records it may already open).
+  const [ownNotifications, unread, paletteLeads, paletteClients] = await Promise.all([
+    db.notification.findMany({
+      where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 8,
+      select: { id: true, title: true, body: true, href: true, readAt: true, createdAt: true },
+    }).catch(() => []),
+    db.notification.count({ where: { userId: user.id, readAt: null } }).catch(() => 0),
+    can(role, "leads:view")
+      ? db.lead.findMany({ orderBy: { createdAt: "desc" }, take: 25, select: { id: true, name: true, business: true, status: true } })
+      : Promise.resolve([]),
+    can(role, "clients:view")
+      ? db.user.findMany({ where: { role: "CLIENT" }, orderBy: { createdAt: "desc" }, take: 25, select: { id: true, name: true, email: true } })
+      : Promise.resolve([]),
+  ]);
+  const queues = [
+    ...(newLeads ? [{ label: "New leads to contact", count: newLeads, href: "/admin/crm?tab=leads&view=new#leads" }] : []),
+    ...(followUpsDue ? [{ label: "Follow-ups due", count: followUpsDue, href: "/admin/crm?tab=leads&view=overdue#leads" }] : []),
+    ...(pendingOrders ? [{ label: "Orders pending payment", count: pendingOrders, href: "/admin/crm?tab=orders&os=PENDING_PAYMENT#orders" }] : []),
+    ...(deliveryOpen ? [{ label: "Delivery items open", count: deliveryOpen, href: "/admin/delivery" }] : []),
+    ...(openTickets ? [{ label: "Support tickets open", count: openTickets, href: "/admin/support" }] : []),
+    ...(domainsPending ? [{ label: "Domains pending setup", count: domainsPending, href: "/admin/crm?tab=domains&ds=pending#domains" }] : []),
+    ...(expiringSoon ? [{ label: "Plans expiring in 7 days", count: expiringSoon, href: "/admin/clients" }] : []),
+    ...(deadJobs ? [{ label: "Background jobs failed", count: deadJobs, href: "/admin/audit" }] : []),
+  ];
   return (
     <div className="admin-shell py-3 sm:py-4 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-4">
       <AdminNav
@@ -92,8 +111,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         allowed={allowed}
         userName={user.name}
         role={role}
+        bell={<NotificationCenter queues={queues} unread={unread}
+          notifications={ownNotifications.map((n) => ({
+            id: n.id, title: n.title, body: n.body, href: n.href,
+            read: !!n.readAt, when: fmtDate(n.createdAt),
+          }))} />}
       />
       <div className="min-w-0 pb-24 lg:pb-8">
+        <div className="mb-3 flex items-start gap-2 lg:mb-4">
         <CommandPalette items={[
           { href: "/admin", label: "Overview — today's queues" },
           ...(can(role, "analytics:view") ? [{ href: "/admin/analytics", label: "Analytics — revenue, leads, plans" }] : []),
@@ -108,7 +133,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           ...(can(role, "team:view") || can(role, "clients:view") ? [{ href: "/admin/users", label: "Users & roles" }] : []),
           ...(can(role, "settings:view") || can(role, "team:view") ? [{ href: "/admin/settings", label: "Settings" }] : []),
           { href: "/site/demo", label: "Sample website", hint: "public" },
+          ...paletteLeads.map((l) => ({ href: `/admin/crm/leads/${l.id}`, label: l.business ? `${l.name} · ${l.business}` : l.name, hint: `Lead · ${l.status.toLowerCase()}` })),
+          ...paletteClients.map((c) => ({ href: `/admin/clients/${c.id}`, label: c.name, hint: `Client · ${c.email}` })),
         ]} />
+        <span className="hidden lg:block">
+          <NotificationCenter queues={queues} unread={unread}
+            notifications={ownNotifications.map((n) => ({
+              id: n.id, title: n.title, body: n.body, href: n.href,
+              read: !!n.readAt, when: fmtDate(n.createdAt),
+            }))} />
+        </span>
+        </div>
         <Suspense fallback={null}><NoticeToast /></Suspense>
         <div id="content" tabIndex={-1} className="min-w-0 outline-none">{children}</div>
       </div>

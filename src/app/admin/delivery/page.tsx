@@ -7,7 +7,7 @@ import { adminTaskAction, adminDeliverableWrapAction } from "@/lib/admin-actions
 import { Badge, Notice, inputCls, btnGhost, MetaLabel } from "@/components/ui";
 import { AdminSearch } from "@/components/admin-controls";
 import { ci } from "@/lib/search";
-import { partitionByClass, classifyTask, classifyDeliverable, classNote, assigneeLabel } from "@/lib/revenue";
+import { assigneeLabel, serviceLabel } from "@/lib/revenue";
 import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-select";
 export const metadata = { title: "Delivery — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
@@ -54,29 +54,45 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
     db.serviceDeliverable.count(),
     db.user.count({ where: { role: "CLIENT" } }),
     db.user.count({ where: clientWhere }),
-    // Minimal rows for the one real/demo/test partition (doc 152):
-    // the summary headline counts below are REAL only, matching
-    // Overview; the boards themselves still show every record.
+    // Minimal rows for the summary headline counts: they count the
+    // same records the boards below show (visible-record rule), so
+    // the header can never say "0 open" above a full board.
     db.serviceTask.findMany({ select: { status: true, assignee: true, dueAt: true, user: { select: { email: true } } } }),
     db.serviceDeliverable.findMany({ select: { status: true, title: true, user: { select: { email: true } } } }),
   ]);
   // Assignee dropdown options: staff who can actually work delivery items.
   const staff = editable ? await loadAssignableStaff("delivery:edit") : [];
-  const taskParts = partitionByClass(taskClassRows, classifyTask);
-  const delParts = partitionByClass(delClassRows, classifyDeliverable);
-  const realOpenTasks = taskParts.real.filter((t) => t.status !== "LIVE");
-  const openTasks = realOpenTasks.length;
-  const overdueTasks = realOpenTasks.filter((t) => t.dueAt && t.dueAt < now).length;
-  const unassignedTasks = realOpenTasks.filter((t) => t.assignee === "").length;
+  const openTaskRows = taskClassRows.filter((t) => t.status !== "LIVE");
+  const openTasks = openTaskRows.length;
+  const overdueTasks = openTaskRows.filter((t) => t.dueAt && t.dueAt < now).length;
+  const unassignedTasks = openTaskRows.filter((t) => t.assignee === "").length;
   const openDelStatuses = ["QUEUED", "IN_PROGRESS", "CHANGES_REQUESTED"];
-  const openDeliverables = delParts.real.filter((d) => openDelStatuses.includes(d.status)).length;
+  const openDeliverables = delClassRows.filter((d) => openDelStatuses.includes(d.status)).length;
   const overdue = (d: Date | null, done: boolean) => !!d && !done && d < new Date();
   const match = (text: string) => !q || text.toLowerCase().includes(q);
-  const shownTasks = tasks.filter((t) => match(`${t.service} ${t.user.name} ${t.user.email} ${t.assignee} ${t.note}`));
-  const shownDeliverables = deliverables.filter((d) => match(`${d.title} ${d.service} ${d.user.name} ${d.user.email}`));
+  // Kanban/List toggle + queue saved views, state in the URL.
+  const mode = sp.mode === "list" ? "list" : "board";
+  const queue = ["overdue", "unassigned"].includes(sp.queue ?? "") ? sp.queue : "";
+  const inQueue = (t: (typeof tasks)[number]) =>
+    queue === "overdue" ? overdue(t.dueAt, t.status === "LIVE")
+    : queue === "unassigned" ? t.assignee === "" && t.status !== "LIVE" : true;
+  const searchedTasks = tasks.filter((t) => match(`${serviceLabel(t.service)} ${t.service} ${t.user.name} ${t.user.email} ${t.assignee} ${t.note}`));
+  const shownTasks = searchedTasks.filter(inQueue);
+  const shownDeliverables = deliverables.filter((d) => match(`${d.title} ${serviceLabel(d.service)} ${d.service} ${d.user.name} ${d.user.email}`));
+  const queueCounts = {
+    overdue: searchedTasks.filter((t) => overdue(t.dueAt, t.status === "LIVE")).length,
+    unassigned: searchedTasks.filter((t) => t.assignee === "" && t.status !== "LIVE").length,
+  };
+  const deliveryHref = (patch: Record<string, string>) => {
+    const next: Record<string, string> = { ...(q ? { q } : {}), ...(cq ? { cq } : {}),
+      ...(mode === "list" ? { mode } : {}), ...(queue ? { queue } : {}), ...patch };
+    for (const k of Object.keys(next)) if (!next[k]) delete next[k];
+    const qs = new URLSearchParams(next).toString();
+    return `/admin/delivery${qs ? `?${qs}` : ""}`;
+  };
 
   return (
-    <div className="rise min-w-0 max-w-full">
+    <div className="rise min-w-0 max-w-full pb-4 lg:pb-0">
       <div className="mt-2 border-b border-line pb-3">
         <h1 className="display-md">Delivery</h1>
         <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">Assign owners and due dates; send deliverables for approval.</p>
@@ -90,9 +106,27 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         <span><strong className="font-semibold text-ink">{delTotal}</strong> deliverables total</span>
       </p>
 
-      <div className="mt-3">
-        <AdminSearch action="/admin/delivery" q={q} placeholder="Service, client name or email, assignee…"
-          hidden={cq ? { cq } : undefined} />
+      <div className="mt-3 [&_label]:hidden max-sm:[&_form>button]:hidden max-sm:[&_input]:min-h-11 sm:[&_label]:block">
+        <AdminSearch action="/admin/delivery" q={q} placeholder="Service, client or assignee"
+          hidden={{ ...(cq ? { cq } : {}), ...(mode === "list" ? { mode } : {}), ...(queue ? { queue } : {}) }} />
+      </div>
+
+      <div className="mt-2.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="group" aria-label="Delivery view and queues">
+        <div className="inline-flex shrink-0 rounded-full border border-line-strong bg-surface p-0.5" role="group" aria-label="Delivery view">
+          {([["board", "Board"], ["list", "List"]] as [string, string][]).map(([v, labelText]) => (
+            <Link key={v} href={deliveryHref({ mode: v === "board" ? "" : v })} aria-current={mode === v ? "true" : undefined}
+              className={`inline-flex min-h-10 max-sm:min-h-11 items-center rounded-full px-3.5 text-note font-semibold whitespace-nowrap transition-colors ${mode === v ? "bg-accent text-white" : "text-ink-soft hover:text-accent-deep"}`}>{labelText}</Link>
+          ))}
+        </div>
+        {([["", "All work", searchedTasks.length], ["overdue", "Overdue", queueCounts.overdue], ["unassigned", "Unassigned", queueCounts.unassigned]] as [string, string, number][]).map(([v, labelText, count]) => (
+          <Link key={v || "all"} href={deliveryHref({ queue: v })} aria-current={queue === v ? "true" : undefined}
+            className={`inline-flex min-h-10 max-sm:min-h-11 shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors ${queue === v
+              ? "border-accent bg-accent text-white"
+              : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
+            {labelText}
+            <span className={`text-micro font-semibold tabular-nums ${queue === v ? "text-white/85" : "text-ink-faint"}`}>{count}</span>
+          </Link>
+        ))}
       </div>
 
       {q && shownTasks.length === 0 && shownDeliverables.length === 0 && (
@@ -104,11 +138,33 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       )}
 
       <h2 className="mt-4 text-body font-semibold tracking-tight">
-        Service tasks <span className="text-ink-soft tabular-nums">(showing {shownTasks.length} of {taskTotal} all records)</span>
+        Service tasks <span className="text-ink-soft tabular-nums">({shownTasks.length} of {taskTotal})</span>
       </h2>
       {tasks.length < taskTotal && (
-        <p className="mt-0.5 text-xs text-ink-soft">Loaded: latest {tasks.length} of {taskTotal} tasks (all records; column counts = shown); search covers loaded.</p>
+        <p className="mt-0.5 text-xs text-ink-soft">Showing the latest {tasks.length} of {taskTotal} tasks; search covers these.</p>
       )}
+      {mode === "list" ? (
+        shownTasks.length ? (
+          <ul className="panel mt-2 divide-y divide-line overflow-hidden">
+            {shownTasks.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 transition-colors hover:bg-surface-2">
+                <span className="min-w-0 flex-1 basis-48">
+                  <span className="block truncate text-sm font-semibold">{serviceLabel(t.service)}</span>
+                  <Link href={`/admin/clients/${t.user.id}`} className="text-note font-medium text-accent-deep hover:underline">{t.user.name}</Link>
+                </span>
+                <Badge tone={t.status === "LIVE" ? "active" : t.status === "WAITING_CLIENT" ? "pending" : undefined}>{label(TASK_LABEL, t.status)}</Badge>
+                <span className="text-note whitespace-nowrap text-ink-soft">{t.assignee ? `Owner: ${assigneeLabel(t.assignee)}` : "Unassigned"}</span>
+                {t.dueAt && <span className={`text-note whitespace-nowrap tabular-nums ${overdue(t.dueAt, t.status === "LIVE") ? "font-semibold text-danger" : "text-ink-soft"}`}>Due {fmtDate(t.dueAt)}{overdue(t.dueAt, t.status === "LIVE") ? " · overdue" : ""}</span>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-2 rounded-2xl border border-dashed border-line-strong px-6 py-6 text-center">
+            <p className="text-note text-ink-soft">No service tasks match this view.</p>
+            <Link href={deliveryHref({ queue: "", q: "" })} className={`${btnGhost} mt-2 inline-flex min-h-10 items-center`}>Clear filters</Link>
+          </div>
+        )
+      ) : (
       <div className="mt-2 grid items-start gap-2.5 md:grid-cols-2 xl:grid-cols-4">
         {TASK_COLS.map((col) => {
           const colTasks = shownTasks.filter((t) => t.status === col);
@@ -121,7 +177,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
               <div className="max-h-[68dvh] space-y-1.5 overflow-y-auto overscroll-contain p-1.5 md:max-h-[max(16rem,calc(100dvh-20rem))]">
                 {colTasks.map((t) => (
                   <article key={t.id} className="min-w-0 rounded-xl border border-line bg-surface px-2.5 py-2">
-                    <p className="truncate text-sm font-semibold capitalize" title={t.service}>{t.service}</p>
+                    <p className="truncate text-sm font-semibold">{serviceLabel(t.service)}</p>
                     <p className="mt-0.5 truncate text-note text-ink-soft" title={t.user.email}>
                       <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
                       {t.dueAt && <span className={overdue(t.dueAt, col === "LIVE") ? "font-semibold text-danger" : ""}>
@@ -162,12 +218,13 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
           );
         })}
       </div>
+      )}
 
       <h2 className="mt-4 text-body font-semibold tracking-tight">
-        Deliverables for client approval <span className="text-ink-soft tabular-nums">(showing {shownDeliverables.length} of {delTotal} all records)</span>
+        Deliverables for client approval <span className="text-ink-soft tabular-nums">({shownDeliverables.length} of {delTotal})</span>
       </h2>
       {deliverables.length < delTotal && (
-        <p className="mt-0.5 text-xs text-ink-soft">Loaded: latest {deliverables.length} of {delTotal} deliverables (all records; column counts = shown); search covers loaded.</p>
+        <p className="mt-0.5 text-xs text-ink-soft">Showing the latest {deliverables.length} of {delTotal} deliverables; search covers these.</p>
       )}
       {editable && (
         <form method="get" action="/admin/delivery" className="mt-2 flex min-w-0 max-w-lg items-end gap-2" role="search">
@@ -234,6 +291,30 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
         </form>
         </details>
       )}
+      {mode === "list" ? (
+        shownDeliverables.length ? (
+          <ul className="panel mt-2.5 divide-y divide-line overflow-hidden">
+            {shownDeliverables.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 transition-colors hover:bg-surface-2">
+                <span className="min-w-0 flex-1 basis-56">
+                  <span className="block truncate text-sm font-semibold" title={d.title}>{d.title}</span>
+                  <Link href={`/admin/clients/${d.user.id}`} className="text-note font-medium text-accent-deep hover:underline">{d.user.name}</Link>
+                  <span className="text-note text-ink-soft"> · {serviceLabel(d.service)}</span>
+                </span>
+                <Badge tone={d.status === "DELIVERED" || d.status === "APPROVED" ? "active" : d.status === "WAITING_APPROVAL" ? "pending" : undefined}>{label(DELIVERABLE_LABEL, d.status)}</Badge>
+                <span className="text-note whitespace-nowrap text-ink-soft">{d.assignee ? `Owner: ${assigneeLabel(d.assignee)}` : "Unassigned"}</span>
+                {d.dueAt && <span className={`text-note whitespace-nowrap tabular-nums ${overdue(d.dueAt, d.status === "DELIVERED") ? "font-semibold text-danger" : "text-ink-soft"}`}>Due {fmtDate(d.dueAt)}</span>}
+                {d.previewUrl && <a href={d.previewUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center text-note font-semibold whitespace-nowrap text-accent-deep underline underline-offset-2">Preview</a>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-2.5 rounded-2xl border border-dashed border-line-strong px-6 py-6 text-center">
+            <p className="text-note text-ink-soft">No deliverables match this view.</p>
+            <Link href={deliveryHref({ q: "" })} className={`${btnGhost} mt-2 inline-flex min-h-10 items-center`}>Clear search</Link>
+          </div>
+        )
+      ) : (
       <div className="mt-2.5 grid items-start gap-2.5 md:grid-cols-2 xl:grid-cols-3">
         {DEL_COLS.map((col) => {
           const colItems = shownDeliverables.filter((d) => d.status === col);
@@ -249,7 +330,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
                     <p className="truncate text-sm font-semibold" title={d.title}>{d.title}</p>
                     <p className="mt-0.5 truncate text-note text-ink-soft" title={d.user.email}>
                       <Link href={`/admin/clients/${d.user.id}`} className="font-medium text-accent-deep hover:underline">{d.user.name}</Link>
-                      {" · "}{d.service} · {fmtDate(d.createdAt)}
+                      {" · "}{serviceLabel(d.service)} · {fmtDate(d.createdAt)}
                       {d.dueAt && <span className={overdue(d.dueAt, col === "DELIVERED") ? "font-semibold text-danger" : ""}>
                         {" · Due "}{fmtDate(d.dueAt)}{overdue(d.dueAt, col === "DELIVERED") ? " · overdue" : ""}</span>}
                       <span>{" · "}{d.assignee ? `Owner: ${assigneeLabel(d.assignee)}` : "Unassigned"}</span>
@@ -291,6 +372,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
           );
         })}
       </div>
+      )}
     </div>
   );
 }

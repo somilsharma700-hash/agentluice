@@ -136,9 +136,12 @@ guard("/templates category chips wrap on laptop (no clipped chip)",
   const crm = src("src/app/admin/crm/page.tsx");
   const preview = src("src/components/site-preview.tsx");
   const plans = src("src/app/plans/page.tsx");
-  guard("counts: nav badge partitions real-only like Overview",
-    layout.includes("partitionByClass") && layout.includes("classifyLead") &&
-    layout.includes("classifyDeliverable") && !layout.includes("db.lead.count"));
+  // Pattern-round audit fix: bell/nav/Overview/delivery counts count
+  // the records the destination screens show (visible-record rule) —
+  // a partitioned count read as "all caught up" above a full CRM.
+  guard("counts: nav badge counts visible records like Overview",
+    !layout.includes("partitionByClass") && layout.includes("leadRows.length") &&
+    layout.includes("deliverableRows.length") && delivery.includes("openTaskRows"));
   guard("counts: delivery/CRM no real/demo/test labels (founder 2026-12-21)",
     !delivery.includes("open real") && !crm.includes("all records`") && !crm.includes("\"all records\"") &&
     !crm.includes("Demo") && true);

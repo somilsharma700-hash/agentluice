@@ -180,7 +180,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
 .admin-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-paper-muted); }
 .admin-shell table th, .admin-shell table td { padding-block: .375rem; }
 .admin-shell .eyebrow { font-size: 11px; }
-.admin-shell details > summary { min-height: 36px; display: flex; align-items: center; }
+.admin-shell details > summary { min-height: 40px; display: flex; align-items: center; }
+@media (max-width: 1023px) { .admin-shell details > summary { min-height: 44px; } }
 /* Chevron affordance instead of "tap to open" text (founder 2026-12-21) */
 .admin-shell details > summary::after { content: "›"; margin-left: auto; padding-left: 8px; font-size: 18px; line-height: 1; color: var(--color-ink-faint); transition: transform .18s ease; }
 .admin-shell details[open] > summary::after { transform: rotate(90deg); }
@@ -242,6 +243,14 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
   /* Cells holding forms/selects need full card width, not half (founder hunt 2026-12-21) */
   .crm-cards td:has(form), .crm-cards td:has(select) { grid-column: 1 / -1; }
   .crm-cards td:first-child::before { content: none; }
+  /* Lead card: checkbox beside the name, interest under it — no
+     empty checkbox row, no badge row floating opposite. */
+  .crm-cards.lead-cards tr { grid-template-columns: 2.75rem minmax(0, 1fr); }
+  .crm-cards.lead-cards td:nth-child(1) { grid-column: 1; grid-row: 1; }
+  .crm-cards.lead-cards td:nth-child(2) { grid-column: 2; grid-row: 1; }
+  .crm-cards.lead-cards td:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .crm-cards.lead-cards td:nth-child(4) { grid-column: 2; grid-row: 3; }
+  .crm-cards.lead-cards td:nth-child(5) { grid-column: 1 / -1; grid-row: 4; }
 }
 
 /* Smoothness: one transition timing everywhere (B Minimal SaaS).
@@ -310,8 +319,23 @@ img { transition: opacity .25s ease; }
 .admin-action{background:var(--color-surface-2);border:1px solid var(--color-line);border-radius:12px;transition:border-color .18s ease,background-color .18s ease}
 .admin-action:hover{border-color:var(--color-accent);background:var(--color-accent-soft)}
 /* Mobile bottom nav */
+/* Collapsible sidebar icon mode (desktop only): the shell grid
+   narrows via :has, labels/badges hide, icons centre. Phone drawer
+   keeps full labels regardless of the stored preference. */
+@media (min-width:1024px){
+  .admin-shell:has(> .admin-side[data-collapsed="true"]){grid-template-columns:84px minmax(0,1fr)}
+  .admin-side[data-collapsed="true"] .side-brand{display:none !important}
+  .admin-side[data-collapsed="true"] .side-head{justify-content:center;padding-inline:8px}
+  .admin-side[data-collapsed="true"] .side-head button{margin-left:0}
+  .admin-side[data-collapsed="true"] .side-text,
+  .admin-side[data-collapsed="true"] .side-label,
+  .admin-side[data-collapsed="true"] .side-badge{display:none !important}
+  .admin-side[data-collapsed="true"] a.side-link{justify-content:center;padding-inline:0}
+  .admin-side[data-collapsed="true"] .side-foot{padding-inline:8px;text-align:center}
+  .admin-side[data-collapsed="true"] .side-foot button{justify-content:center;width:100%}
+}
 .admin-bottomnav{background:color-mix(in srgb,var(--color-surface) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--color-line);padding-bottom:env(safe-area-inset-bottom)}
-@media (max-width:1023px){.admin-shell{padding-bottom:84px}}
+@media (max-width:1023px){.admin-shell{padding-bottom:84px} html{scroll-padding-bottom:96px}}
 
 /* ===== Public marketing (reference placements, own blue/white) ===== */
 .pub-hero{background:radial-gradient(720px 360px at 85% -10%,var(--color-accent-wash) 0%,transparent 60%),radial-gradient(560px 320px at -10% 0%,var(--color-accent-soft) 0%,transparent 55%),linear-gradient(180deg,var(--color-surface) 0%,var(--color-paper) 100%)}

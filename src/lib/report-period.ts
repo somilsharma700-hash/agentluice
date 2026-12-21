@@ -33,6 +33,16 @@ export function reportPeriod(range: ReportRange, now = new Date()): ReportPeriod
   return { range, start, end, prevStart, prevEnd: start };
 }
 
+/** Start of a CRM date preset in IST: "today" = IST midnight today,
+ *  "7d" = IST midnight 6 days ago (today + previous 6 IST days),
+ *  "30d" = IST midnight 29 days ago. Server timezone never shifts
+ *  the boundary — a lead at 1am IST belongs to that IST date. */
+export function istRangeStart(range: string, now = new Date()): Date | null {
+  if (range !== "today" && range !== "7d" && range !== "30d") return null;
+  const daysBack = range === "today" ? 0 : range === "7d" ? 6 : 29;
+  return new Date(istDayStart(now).getTime() - daysBack * DAY_MS);
+}
+
 export const fmtIstDate = (d: Date) =>
   d.toLocaleDateString("en-IN", {
     timeZone: "Asia/Kolkata",

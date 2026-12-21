@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
+import { istDayStart } from "@/lib/report-period";
 import { label, ORDER_LABEL, TASK_LABEL, DELIVERABLE_LABEL, fmtDate } from "@/lib/status";
 import { Badge, Notice, buttonVariants } from "@/components/ui";
 import { AssigneeSelect, loadAssignableStaff, type AssignableStaff } from "@/components/assignee-select";
@@ -14,21 +15,20 @@ import {
   classifyLead, classifyOrder, classifyEmail, assigneeLabel, interestLabel, serviceLabel,
 } from "@/lib/revenue";
 
-export const metadata = { title: "My work — AgentLuice Admin" };
+export const metadata = { title: "Today's work — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 
-/* C-01 "My work": one home for a staff member's assigned work.
-   Assignment is stored as a staff email string ("" = unassigned, legacy
-   "Team" on demo rows) on Lead / ServiceTask / ServiceDeliverable /
-   SupportTicket; orders have no assignee, so the orders section is
-   honestly "pending orders you created" (Order.createdBy, manual
-   orders only). RBAC deny-by-default: a section renders only with its
-   module view permission, and rows are filtered to the signed-in
-   member's own email. OWNER/ADMIN (full matrix) may switch to
-   ?scope=all to see everyone's open work including unassigned, clearly
-   labelled; the parameter is ignored for every other role. Demo/test
-   rows assigned to you stay visible but carry their Demo/Test badge —
-   this is a work list, not a headline count, so nothing is hidden. */
+/* "Today's work": one home for a team member's open work.
+   Assignment is stored as a staff email string ("" = unassigned,
+   legacy "Team" rows count as unassigned) on Lead / ServiceTask /
+   ServiceDeliverable / SupportTicket; orders have no assignee, so
+   My work shows pending orders you created and Everyone counts
+   every pending order, matching the bell and CRM. Every team
+   member gets My work and may open Everyone (?scope=all, grouped
+   by person, unassigned included); sections render only with the
+   module view permission, and assigning from Everyone stays
+   Owner/Admin only, enforced again in the assign actions. No
+   record carries a demo/test label on screen. */
 
 const CAP = 50;
 
@@ -36,12 +36,12 @@ const LEAD_NEXT: Record<string, string> = {
   NEW: "Make first contact",
   CONTACTED: "Follow up and qualify",
   QUALIFIED: "Send the proposal",
-  PROPOSAL: "Chase the decision",
+  PROPOSAL: "Follow up on the decision",
 };
 const TASK_NEXT: Record<string, string> = {
   SETUP: "Start the setup",
   IN_PROGRESS: "Finish and take it live",
-  WAITING_CLIENT: "Waiting on the client — nudge if stale",
+  WAITING_CLIENT: "Waiting for the client — follow up if there is no response",
 };
 const DELIVERABLE_NEXT: Record<string, string> = {
   QUEUED: "Start this deliverable",
@@ -114,7 +114,11 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const now = new Date();
   const isOwnerTier = admin.role === "OWNER" || admin.role === "ADMIN";
-  const scopeAll = isOwnerTier && sp.scope === "all";
+  // Today's work: every team member gets their own list, and every
+  // member can open the Everyone view (grouped by person). Sections
+  // stay module-permission gated; assigning from Everyone remains
+  // Owner/Admin only, enforced again in the assign actions.
+  const scopeAll = sp.scope === "all";
   // Own-work filter: assignee stores the staff email (dropdown value).
   // Match the session email and its lowercase form; legacy free-text
   // values ("Team") belong to nobody and appear only in scope=all.
@@ -132,7 +136,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
   const canSupport = can(admin.role, "support:view");
   const canOrders = can(admin.role, "orders:view");
 
-  const [leadStaff, deliveryStaff, supportStaff] = scopeAll
+  const [leadStaff, deliveryStaff, supportStaff] = scopeAll && isOwnerTier
     ? await Promise.all([
         loadAssignableStaff("leads:edit"),
         loadAssignableStaff("delivery:edit"),
@@ -170,8 +174,10 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
       : Promise.resolve([]),
     canOrders
       ? db.order.findMany({
+          // Everyone counts every pending order, matching the bell
+          // and CRM; My work counts pending orders you created.
           where: scopeAll
-            ? { status: "PENDING_PAYMENT", createdBy: { not: "" } }
+            ? { status: "PENDING_PAYMENT" }
             : { status: "PENDING_PAYMENT", createdBy: { in: mine } },
           orderBy: { createdAt: "desc" }, take: CAP + 1,
           select: { id: true, itemName: true, amountPaise: true, status: true, createdBy: true, testMode: true, paymentRef: true, idemKey: true, createdAt: true, user: { select: { id: true, name: true, email: true } } },
@@ -222,7 +228,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         <Badge tone={l.status === "NEW" ? "warn" : "info"}>{l.status.charAt(0) + l.status.slice(1).toLowerCase()}</Badge>
         {classBadge(cls)}
       </>,
-      next: LEAD_NEXT[l.status] ?? "Work this lead",
+      next: LEAD_NEXT[l.status] ?? "Review this lead",
       right: <DuePill due={l.followUpAt} now={now} verb="follow-up" />,
     }; }),
     ...tasks.map((t): WorkItem => { const cls = classifyEmail(t.user.email); return {
@@ -235,7 +241,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         <Badge tone={t.status === "WAITING_CLIENT" ? "warn" : "info"}>{t.status === "WAITING_CLIENT" ? "Waiting for client" : label(TASK_LABEL, t.status)}</Badge>
         {classBadge(cls)}
       </>,
-      next: TASK_NEXT[t.status] ?? "Work this task",
+      next: TASK_NEXT[t.status] ?? "Review this task",
       right: <DuePill due={t.dueAt} now={now} verb="due" />,
     }; }),
     ...deliverables.map((d): WorkItem => { const cls = classifyEmail(d.user.email); return {
@@ -250,7 +256,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         </Badge>
         {classBadge(cls)}
       </>,
-      next: DELIVERABLE_NEXT[d.status] ?? "Work this deliverable",
+      next: DELIVERABLE_NEXT[d.status] ?? "Review this deliverable",
       right: <DuePill due={d.dueAt} now={now} verb="due" />,
     }; }),
     ...tickets.map((t): WorkItem => {
@@ -267,7 +273,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         {t.priority === "HIGH" && <Badge tone="danger">High priority</Badge>}
         {classBadge(cls)}
       </>,
-      next: TICKET_NEXT[t.status] ?? "Work this ticket",
+      next: TICKET_NEXT[t.status] ?? "Review this ticket",
       right: null,
     }; }),
     ...orders.map((o): WorkItem => { const cls = classifyOrder(o); return {
@@ -319,7 +325,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
     <Row key={it.key} href={it.href} title={it.title}
       meta={scopeAll && it.kind !== "delivery" ? `${KIND_LABEL[it.kind]} · ${it.meta}` : it.meta}
       badges={it.badges} next={it.next} right={it.right}
-      assign={scopeAll && it.assign ? (
+      assign={scopeAll && isOwnerTier && it.assign ? (
         <form action={it.assign.action}
           className="flex items-center gap-1.5 border-t border-line/60 bg-surface-2/40 px-3.5 py-1.5">
           <input type="hidden" name="id" value={it.assign.id} />
@@ -364,21 +370,40 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
       .join(" · ");
   const cappedAny = leadRows.length > CAP || taskRows.length > CAP
     || deliverableRows.length > CAP || ticketRows.length > CAP || orderRows.length > CAP;
+  // Today focus (IST): follow-ups and delivery due today or overdue,
+  // from the same rows listed below. Renewal reminders stay visible
+  // here as well as in the notification bell and Overview.
+  const todayStart = istDayStart(now);
+  const todayEnd = new Date(todayStart.getTime() + 86400000);
+  const dueDates = [
+    ...leads.map((l) => l.followUpAt),
+    ...tasks.map((t) => t.dueAt),
+    ...deliverables.map((d) => d.dueAt),
+  ].filter((d): d is Date => !!d);
+  const overdueCount = dueDates.filter((d) => d < todayStart).length;
+  const dueTodayCount = dueDates.filter((d) => d >= todayStart && d < todayEnd).length;
+  const canClients = can(admin.role, "clients:view");
+  const renewalsDue = canClients
+    ? new Set((await db.subscription.findMany({
+        where: { status: "ACTIVE", currentPeriodEnd: { gt: now, lte: new Date(now.getTime() + 7 * 86400000) } },
+        select: { userId: true },
+      })).map((sub) => sub.userId)).size
+    : 0;
 
   return (
     <div className="rise min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 pb-1">
         <div className="min-w-0">
-          <h1 className="display-md">My work</h1>
+          <h1 className="display-md">Today&apos;s work</h1>
           <p className="mt-0.5 text-note text-ink-soft">
-            {scopeAll ? "Everyone · grouped by person" : "Assigned to you · due first"}
+            {scopeAll ? "Everyone on the team, grouped by person." : "Your open work, most urgent first."}
           </p>
         </div>
-        {isOwnerTier && (
+        {(
           <div className="flex rounded-full border border-line-strong bg-surface p-0.5" role="group" aria-label="Whose work to show">
             <Link href="/admin/my-work" aria-current={!scopeAll ? "page" : undefined}
               className={`inline-flex min-h-11 items-center rounded-full px-3.5 text-note font-semibold sm:min-h-9 ${!scopeAll ? "bg-accent text-white" : "text-ink-soft hover:text-accent-deep"}`}>
-              Mine
+              My work
             </Link>
             <Link href="/admin/my-work?scope=all" aria-current={scopeAll ? "page" : undefined}
               className={`inline-flex min-h-11 items-center rounded-full px-3.5 text-note font-semibold sm:min-h-9 ${scopeAll ? "bg-accent text-white" : "text-ink-soft hover:text-accent-deep"}`}>
@@ -390,6 +415,17 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
 
       {sp.error && <div className="mt-2"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-2"><Notice>{sp.notice}</Notice></div>}
+
+      <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft tabular-nums" aria-label="Today summary">
+        <span><strong className="font-semibold text-danger">{overdueCount}</strong> overdue</span>
+        <span><strong className="font-semibold text-ink">{dueTodayCount}</strong> due today</span>
+        <span><strong className="font-semibold text-ink">{total}</strong> open {scopeAll ? "across the team" : "assigned to you"}</span>
+        {canClients && (
+          <Link href="/admin/clients?f=expiring" className="font-semibold text-accent-deep hover:underline">
+            {renewalsDue} renewal{renewalsDue === 1 ? "" : "s"} due in 7 days
+          </Link>
+        )}
+      </p>
 
       {summary.length > 0 && (
         <ul className={`mt-3 grid grid-cols-2 gap-2 sm:gap-3 ${summary.length >= 4 ? "sm:grid-cols-4" : summary.length === 3 ? "sm:grid-cols-3" : ""}`} aria-label="Open work by type">
@@ -427,7 +463,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
             {scopeAll ? "Nothing open across the team." : "New assignments will appear here."}
           </p>
           <p className="mt-3 flex flex-wrap justify-center gap-2">
-            {canLeads && <Link href="/admin/crm?view=unassigned#leads" className={buttonVariants({ variant: "outline", size: "sm" })}>Pick up an unassigned lead</Link>}
+            {canLeads && <Link href="/admin/crm?view=unassigned#leads" className={buttonVariants({ variant: "outline", size: "sm" })}>View unassigned leads</Link>}
             <Link href="/admin" className={buttonVariants({ variant: "outline", size: "sm" })}>Back to Overview</Link>
           </p>
         </div>
@@ -466,7 +502,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
               </div>
               {!g.key && (
                 <p className="border-b border-line px-3.5 py-1.5 text-xs text-ink-soft">
-                  Nobody owns these yet — assign each item below (orders have no assignee; they group by who created them).
+                  {isOwnerTier ? "Nobody owns these yet — assign each item below." : "Nobody owns these yet."} Orders have no assignee; they group by who created them.
                   {g.legacyTeam ? " Includes older rows assigned to \u201CTeam\u201D." : ""}
                 </p>
               )}
@@ -492,25 +528,25 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         ) : (
         <div className="mt-3 grid items-start gap-3 xl:grid-cols-2">
           {canLeads && (
-            <Section id="my-leads" title="My leads" count={leads.length}
-              capped={leadRows.length > CAP} href="/admin/crm#leads" hrefLabel="Open CRM leads"
+            <Section id="my-leads" title="Leads assigned to you" count={leads.length}
+              capped={leadRows.length > CAP} href="/admin/crm#leads" hrefLabel="Open leads in CRM"
               empty="No open leads assigned to you.">
               {items.filter((i) => i.kind === "leads").map(renderItem)}
             </Section>
           )}
           {canDelivery && (
-            <Section id="my-delivery" title="My delivery work"
+            <Section id="my-delivery" title="Delivery work assigned to you"
               count={tasks.length + deliverables.length}
               capped={taskRows.length > CAP || deliverableRows.length > CAP}
-              href="/admin/delivery" hrefLabel="Open delivery board"
+              href="/admin/delivery" hrefLabel="Open the delivery board"
               empty="No delivery tasks or deliverables assigned to you.">
               {items.filter((i) => i.kind === "delivery").map(renderItem)}
             </Section>
           )}
           {canSupport && (
-            <Section id="my-support" title="My support tickets"
+            <Section id="my-support" title="Support tickets assigned to you"
               count={tickets.length} capped={ticketRows.length > CAP}
-              href="/admin/support" hrefLabel="Open support queue"
+              href="/admin/support" hrefLabel="Open the support queue"
               empty="No support tickets assigned to you.">
               {items.filter((i) => i.kind === "support").map(renderItem)}
             </Section>
@@ -518,7 +554,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
           {canOrders && (
             <Section id="my-orders" title="Pending orders you created"
               count={orders.length} capped={orderRows.length > CAP}
-              href="/admin/crm?os=PENDING_PAYMENT#orders" hrefLabel="Open orders"
+              href="/admin/crm?os=PENDING_PAYMENT#orders" hrefLabel="Open orders in CRM"
               empty="No pending orders created by you.">
               {items.filter((i) => i.kind === "orders").map(renderItem)}
             </Section>

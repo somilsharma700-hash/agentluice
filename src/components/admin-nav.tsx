@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutDashboard, Users, LifeBuoy, ScrollText, Briefcase, LayoutTemplate, LayoutGrid,
-  SquareKanban, ContactRound, Settings, LogOut, X,
+  SquareKanban, ContactRound, Settings, LogOut, X, PanelLeftClose, PanelLeftOpen,
   ShoppingBag, Globe, BarChart3, ClipboardList,
 } from "lucide-react";
 import { cn } from "@/components/cn";
@@ -28,7 +28,7 @@ type Item = {
 const SECTIONS: { title: string; items: Item[] }[] = [
   { title: "Owner Workspace", items: [
     { href: "/admin", label: "Overview", icon: LayoutDashboard, keywords: "overview today home metrics revenue queues" },
-    { href: "/admin/my-work", label: "My work", icon: ClipboardList, keywords: "my work assigned tasks leads delivery support due" },
+    { href: "/admin/my-work", label: "Today's work", icon: ClipboardList, keywords: "today work my work assigned tasks leads delivery support due everyone team" },
     { href: "/admin/analytics", label: "Analytics", icon: BarChart3, keywords: "analytics revenue leads funnel clients plans" },
   ]},
   { title: "Operations", items: [
@@ -53,16 +53,18 @@ const SECTIONS: { title: string; items: Item[] }[] = [
 
 // ONE counting rule (also in admin/layout.tsx + admin/page.tsx): the
 // mobile badge total below = sum of exactly the Overview Action
-// Centre queue counts, REAL records only (demo/test partitioned out
-// server-side, doc 152), each already RBAC-scrubbed to 0 when the
-// role lacks that queue's view permission.
+// Centre queue counts, counting the records each destination screen
+// shows, each already RBAC-scrubbed to 0 when the role lacks that
+// queue's view permission.
 export type AdminNavCounts = {
   newLeads: number; openTickets: number; deliveryOpen: number; pendingOrders: number;
   domainsPending: number; followUpsDue: number; deadJobs: number; expiringSoon: number;
 };
 
-export function AdminNav({ counts, allowed, userName, role }: {
+export function AdminNav({ counts, allowed, userName, role, bell }: {
   counts?: AdminNavCounts; allowed?: string[]; userName?: string; role?: string;
+  /** Notification Center bell, rendered in the phone top bar. */
+  bell?: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -70,6 +72,15 @@ export function AdminNav({ counts, allowed, userName, role }: {
   const [tab, setTab] = useState("");
   const [synced, setSynced] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  // Desktop icon-mode collapse (persisted); phone drawer unaffected.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    setCollapsed(window.localStorage.getItem("agentluice-admin-sidebar") === "collapsed");
+  }, []);
+  const toggleCollapsed = () => setCollapsed((v) => {
+    window.localStorage.setItem("agentluice-admin-sidebar", v ? "expanded" : "collapsed");
+    return !v;
+  });
   // Light blue/white only (founder order 2026-12-21): clear any
   // stored dark preference from before dark-mode removal so users
   // who had it on land on light with no stale state.
@@ -161,11 +172,17 @@ export function AdminNav({ counts, allowed, userName, role }: {
 
   const body = (
     <>
-      <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
-        <p className="flex items-center gap-2.5">
-          <span aria-hidden className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white font-display text-lg font-bold text-navy">A</span>
-          <span className="font-display text-lg font-semibold tracking-tight text-white">AgentLuice</span>
+      <div className={`side-head flex items-center justify-between gap-2 px-3.5 pt-3 pb-2 ${collapsed ? "lg:justify-center lg:px-2" : ""}`}>
+        <p className={`flex items-center gap-2.5 ${collapsed ? "lg:hidden" : ""}`}>
+          <span aria-hidden className="side-brand inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white font-display text-lg font-bold text-navy">A</span>
+          <span className="side-text font-display text-lg font-semibold tracking-tight text-white">AgentLuice</span>
         </p>
+        <button type="button" onClick={toggleCollapsed}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar to icons"}
+          aria-expanded={!collapsed} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className={`hidden min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:inline-flex ${collapsed ? "" : "ml-auto"}`}>
+          {collapsed ? <PanelLeftOpen size={17} aria-hidden /> : <PanelLeftClose size={17} aria-hidden />}
+        </button>
         <button ref={closeRef} type="button" onClick={closeDrawer} aria-label="Close admin menu"
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:hidden">
           <X size={18} aria-hidden />
@@ -184,13 +201,14 @@ export function AdminNav({ counts, allowed, userName, role }: {
                   <li key={`${item.href}-${item.label}`}>
                     <Link href={item.href} onClick={() => { setOpen(false); setPendingHref(item.href); }}
                       aria-current={active ? "page" : undefined}
-                      aria-label={count > 0 ? `${item.label} ${count}` : undefined}
+                      aria-label={count > 0 ? `${item.label}, ${count} need attention` : item.label}
+                      title={collapsed ? item.label : undefined}
                       data-active={active}
                       className={cn(
                         "side-link flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-note whitespace-nowrap transition-colors lg:min-h-10",
                         active ? "font-semibold" : "font-medium")}>
                       <Icon size={16} aria-hidden className="shrink-0 opacity-90" />
-                      <span className="flex-1">{item.label}</span>
+                      <span className="side-text flex-1">{item.label}</span>
                       {count > 0 && (
                         <span aria-hidden className="side-badge inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-micro leading-none font-semibold tabular-nums">
                           {count}
@@ -205,11 +223,11 @@ export function AdminNav({ counts, allowed, userName, role }: {
         ))}
       </nav>
       <div className="side-foot px-3.5 py-2.5">
-        <p className="text-note leading-snug font-semibold break-words text-white" title={userName || undefined}>{userName || "Admin"}<span className="side-label block text-micro font-medium">{role === "OWNER" ? "Owner" : role === "ADMIN" ? "Admin" : role ? role.charAt(0) + role.slice(1).toLowerCase() : "Admin"}</span></p>
+        <p className="side-text text-note leading-snug font-semibold break-words text-white" title={userName || undefined}>{userName || "Admin"}<span className="side-label block text-micro font-medium">{role === "OWNER" ? "Owner" : role === "ADMIN" ? "Admin" : role ? role.charAt(0) + role.slice(1).toLowerCase() : "Admin"}</span></p>
         <div className="mt-1 flex items-center gap-1">
           <form action={logoutAction}>
             <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-1.5 text-note font-medium whitespace-nowrap text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:min-h-9">
-              <LogOut size={15} aria-hidden /> Log out
+              <LogOut size={15} aria-hidden /> <span className="side-text">Log out</span>
             </button>
           </form>
         </div>
@@ -227,18 +245,19 @@ export function AdminNav({ counts, allowed, userName, role }: {
             pending count only (no duplicate Menu button). */}
         <span className="pl-2 font-display text-body font-semibold tracking-tight">AgentLuice</span>
         {pendingTotal > 0 && (
-          <span className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-2 text-note font-medium text-ink-soft">
+          <span className="ml-auto inline-flex items-center gap-1.5 px-1 py-2 text-note font-medium text-ink-soft">
             <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-micro leading-none font-semibold text-white tabular-nums">{pendingTotal > 99 ? "99+" : pendingTotal}</span>
             need attention
           </span>
         )}
+        {bell && <span className={pendingTotal > 0 ? "shrink-0" : "ml-auto shrink-0"}>{bell}</span>}
       </header>
       {/* Mobile drawer */}
       {open && (
         <button type="button" aria-hidden="true" tabIndex={-1} onClick={closeDrawer}
           className="fixed inset-0 z-40 bg-ink/45 lg:hidden" />
       )}
-      <aside ref={drawerRef} id="admin-drawer" aria-label="Admin sidebar" role={open ? "dialog" : undefined} aria-modal={open || undefined}
+      <aside ref={drawerRef} id="admin-drawer" aria-label="Admin sidebar" data-collapsed={collapsed || undefined} role={open ? "dialog" : undefined} aria-modal={open || undefined}
         className={cn(
           "admin-side admin-side-navy flex flex-col overflow-hidden shadow-xl",
           "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:h-dvh max-lg:w-[min(84vw,300px)] max-lg:rounded-none max-lg:shadow-2xl max-lg:transition-[transform,visibility] max-lg:duration-200",
@@ -246,9 +265,9 @@ export function AdminNav({ counts, allowed, userName, role }: {
           "lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:self-start")}>
         {body}
       </aside>
-      {/* C-20: Support gets its own slot and each queue shows the same
-          RBAC-scrubbed real-only count as the sidebar badge (counts
-          prop — no new queries). Column count follows the role-filtered
+      {/* Support gets its own slot and each queue shows the same
+          RBAC-scrubbed visible-record count as the sidebar badge
+          (counts prop — no new queries). Column count follows the role-filtered
           items + Menu, so a scoped role gets no empty tracks. */}
       <nav aria-label="Admin quick navigation" className="admin-bottomnav fixed inset-x-0 bottom-0 z-40 grid lg:hidden"
         style={{ gridTemplateColumns: `repeat(${[

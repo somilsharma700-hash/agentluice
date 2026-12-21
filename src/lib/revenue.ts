@@ -202,3 +202,20 @@ export const mrrPaise = (subs: SubLike[]) =>
  *  "excluded" note next to MRR — never added into it. */
 export const demoMrrPaise = (subs: SubLike[]) =>
   subs.filter(isDemoPaidSub).reduce((sum, s) => sum + monthlyPaiseOf(s), 0);
+
+/** Paid total over the records screens show: PAID and not a
+ *  test-mode payment. This is the Analytics revenue definition;
+ *  Overview uses the same one so the two screens cannot disagree.
+ *  Test-mode money is never revenue, in any mode. */
+export const paidTotal = (orders: PaidOrderLike[]) =>
+  orders.filter((o) => o.status === "PAID" && !o.testMode)
+    .reduce((sum, o) => sum + o.amountPaise, 0);
+
+/** Subscription activated by a paid, non-test-mode order. */
+export const isPaidSub = (s: SubLike) =>
+  Boolean(s.order && s.order.status === "PAID" && !s.order.testMode);
+
+/** MRR over paid, non-test-mode subscriptions (visible-record rule,
+ *  same basis as Analytics active subscriptions). */
+export const paidMrrPaise = (subs: SubLike[]) =>
+  subs.filter(isPaidSub).reduce((sum, s) => sum + monthlyPaiseOf(s), 0);
