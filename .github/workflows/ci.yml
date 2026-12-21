@@ -92,6 +92,7 @@ jobs:
           BASE=http://localhost:3100 node scripts/a11y-check.mjs
           npm run test:edge
           npm run test:pdf-flow
+          npm run test:lead-convert
 
       - name: Upload server log on failure
         if: failure()
