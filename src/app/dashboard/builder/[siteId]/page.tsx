@@ -15,7 +15,7 @@ import { Badge, Notice, inputCls, Eyebrow, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { type SiteContent } from "@/components/site-preview";
 import { NoticeToast } from "./notice-toast";
-import { AutosaveWatcher, MediaUpload, BuilderPreview, MediaDelete, MediaMakeMain, MediaMove, MediaRename, ClickToEdit, LiveSitePreview, SeoScore, EditorTabs, OpenEditorTabButton } from "./builder-tools";
+import { AutosaveWatcher, MediaUpload, BuilderPreview, MediaDelete, MediaMakeMain, MediaMove, MediaRename, ClickToEdit, LiveSitePreview, SeoScore, EditorTabs, OpenEditorTabButton, FullscreenPreviewButton } from "./builder-tools";
 import { fmtDate } from "@/lib/status";
 export const dynamic = "force-dynamic";
 
@@ -520,11 +520,14 @@ Restore a version to your draft, or roll back your live website.
       </div>
 
       <aside aria-label="Your website, draft preview" className="order-1 min-w-0 [&_nav]:gap-3.5 xl:sticky xl:top-[5.5rem] xl:order-2 xl:flex xl:h-[calc(100vh-6.5rem)] xl:flex-col">
-      <div className="flex flex-wrap items-end justify-between gap-2 xl:shrink-0">
-        <h2 className="display-md">Draft preview</h2>
-        <p className="text-sm text-ink-soft">Updates as you type. Scroll inside the frame to see the full page. Visitors see the last published version.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 xl:shrink-0">
+        <div>
+          <h2 className="display-md">Draft preview</h2>
+          <p className="text-sm text-ink-soft">Updates as you type · visitors see the last published version.</p>
+        </div>
+        <FullscreenPreviewButton />
       </div>
-      <div id="preview" className="browser-frame mt-4 scroll-mt-64 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:scroll-mt-44">
+      <div id="preview" className="browser-frame mt-4 scroll-mt-64 [&:fullscreen]:mt-0 [&:fullscreen]:flex [&:fullscreen]:h-full [&:fullscreen]:flex-col [&:fullscreen]:rounded-none [&:fullscreen]:bg-paper xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:scroll-mt-44">
         <div className="browser-bar shrink-0" style={{ flexWrap: "wrap" }}>
           <span className="browser-dot" aria-hidden />
           <span className="browser-dot" aria-hidden />
@@ -536,7 +539,7 @@ Restore a version to your draft, or roll back your live website.
             <Badge tone={published ? "active" : "neutral"}>{published ? "Published" : "Draft"}</Badge>
           </span>
         </div>
-        <div className="preview-scroll max-h-[75vh] overflow-y-auto bg-paper-deep/50 p-3 sm:p-5 xl:max-h-none xl:min-h-0 xl:flex-1 xl:p-3" tabIndex={0} role="region" aria-label="Draft preview of your website — scroll inside to see the full page">
+        <div className="preview-scroll max-h-[75vh] overflow-y-auto bg-paper-deep/50 p-3 sm:p-5 [.fixed_&]:max-h-none [.fixed_&]:min-h-0 [.fixed_&]:flex-1 [:fullscreen_&]:max-h-none [:fullscreen_&]:min-h-0 [:fullscreen_&]:flex-1 xl:max-h-none xl:min-h-0 xl:flex-1 xl:p-3" tabIndex={0} role="region" aria-label="Draft preview of your website — scroll inside to see the full page">
           {media.length === 0 ? (
             <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm leading-relaxed">
               <p className="min-w-0 flex-1">

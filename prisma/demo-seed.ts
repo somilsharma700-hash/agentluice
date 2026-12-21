@@ -14,6 +14,19 @@
 // - Prices come from the DB plan rows (final catalogue prices).
 // - Seeded client passwords are random and unknown; reset from admin
 //   to view a client dashboard.
+// - PHONES (Guardian 2026-12-21): India has NO regulator-reserved
+//   fictional mobile range, so every valid 6-9-starting 10-digit
+//   number may belong to a real subscriber — the old sequential
+//   9829x/9414x numbers could WhatsApp/call strangers. Seeded phones
+//   therefore use the +91 500xx series: 5-starting numbers are not
+//   valid Indian mobiles (and no STD 500 was found in numbering
+//   lists), so tel:/wa.me taps cannot reach a mobile subscriber,
+//   while the 5+5 grouping still reads normally at a glance.
+//   TRADEOFF: close inspection sees the shared 500 prefix, and the
+//   builder's publish check (6-9 rule) will ask for a real number
+//   before a seeded site is re-published. Safety over perfect
+//   realism. The 500 prefix doubles as a cleanup marker: no real
+//   client can register it through the UI's own validation.
 // INTERNAL HONESTY (reports only, never UI): these are seed records,
 // not real customers or real revenue. Do not present seeded counts,
 // revenue or names externally as real business proof.
@@ -22,65 +35,111 @@ import { randomBytes } from "crypto";
 import type { PrismaClient } from "../src/generated/prisma/client";
 
 const day = 86400000;
-const ago = (d: number) => new Date(Date.now() - d * day);
-const ahead = (d: number) => new Date(Date.now() + d * day);
+// Deterministic per-row time jitter: seeded rows must not all share
+// the seed-run clock time (the old ago(d) gave every row the exact
+// same time of day, and related rows the identical instant — an
+// obvious seed tell in CRM/orders/tickets). Same key -> same offset
+// on every run, so re-seeding a fresh DB reproduces the same shape.
+const hash = (key: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+};
+// A past moment `d` days ago at a varied business-hours time
+// (04:xx-13:xx UTC = 09:30-18:30 IST). d=0 -> earlier today.
+const stamp = (d: number, key: string) => {
+  const h = hash(key);
+  if (d <= 0) return new Date(Date.now() - (17 + (h % 383)) * 60000);
+  const t = new Date(Date.now() - d * day);
+  t.setUTCHours(4 + (h % 10), (h >> 4) % 60, (h >> 10) % 60, 0);
+  return t;
+};
+const aheadAt = (d: number, key: string) => {
+  const h = hash(key);
+  if (d <= 0) return businessClamp(new Date(Date.now() + (47 + (h % 293)) * 60000), key);
+  const t = new Date(Date.now() + d * day);
+  t.setUTCHours(4 + (h % 10), (h >> 4) % 60, (h >> 10) % 60, 0);
+  return t;
+};
+const plusMin = (t: Date, key: string, lo: number, span: number) =>
+  new Date(t.getTime() + (lo + (hash(key) % span)) * 60000 + ((hash(key) >> 8) % 60) * 1000);
+// Keep derived moments inside plausible IST business hours: an
+// order "placed" at 02:47 IST or a follow-up due 01:42 IST reads
+// as generated. Night moments move to the next morning.
+const businessClamp = (t: Date, key: string) => {
+  const ist = new Date(t.getTime() + 330 * 60000);
+  const h = ist.getUTCHours();
+  if (h >= 8 && h < 21) return t;
+  if (h >= 21) ist.setUTCDate(ist.getUTCDate() + 1);
+  ist.setUTCHours(9 + (hash(key) % 3), (hash(key) >> 4) % 60, (hash(key) >> 10) % 60, 0);
+  return new Date(ist.getTime() - 330 * 60000);
+};
+const capPast = (t: Date, key: string) => {
+  const latest = Date.now() - (47 + (hash(key) % 240)) * 60000;
+  return t.getTime() > latest ? new Date(latest) : t;
+};
 
 const CLIENTS = [
-  { slug: "glow-studio-salon", name: "Glow Studio Salon", owner: "Priya Meena", email: "priya@glowstudiosalon.in", phone: "+91 98290 12345", category: "Salon & Spa", city: "Jaipur", area: "Malviya Nagar", plans: ["website", "social"], joinedDaysAgo: 26 },
-  { slug: "spice-route-cafe", name: "Spice Route Café", owner: "Rohit Jain", email: "rohit@spiceroutecafe.in", phone: "+91 98291 23456", category: "Restaurant & Café", city: "Jaipur", area: "C-Scheme", plans: ["website", "whatsapp"], joinedDaysAgo: 21 },
-  { slug: "smile-dental-clinic", name: "Smile Dental Clinic", owner: "Dr. Neha Gupta", email: "neha@smiledentaljaipur.in", phone: "+91 98292 34567", category: "Clinic & Dental", city: "Jaipur", area: "Vaishali Nagar", plans: ["website", "geo"], joinedDaysAgo: 17 },
-  { slug: "iron-house-gym", name: "Iron House Gym", owner: "Vikram Singh", email: "vikram@ironhousegym.in", phone: "+91 98293 45678", category: "Gym & Fitness", city: "Jaipur", area: "Mansarovar", plans: ["social", "ads"], joinedDaysAgo: 13 },
-  { slug: "thread-and-lace", name: "Thread & Lace Boutique", owner: "Anjali Verma", email: "anjali@threadandlace.in", phone: "+91 98294 56789", category: "Boutique & Fashion", city: "Jaipur", area: "Raja Park", plans: ["website"], joinedDaysAgo: 9 },
-  { slug: "bright-future-coaching", name: "Bright Future Coaching", owner: "Sanjay Yadav", email: "sanjay@brightfuturecoaching.in", phone: "+91 98295 67890", category: "Coaching & Classes", city: "Jaipur", area: "Jhotwara", plans: ["ads", "whatsapp"], joinedDaysAgo: 6 },
-  { slug: "shree-kirana-bhandar", name: "Shree Kirana Bhandar", owner: "Mohan Lal Agarwal", email: "mohan@shreekirana.in", phone: "+91 98296 78901", category: "Kirana & Grocery", city: "Jaipur", area: "Sodala", plans: ["whatsapp"], joinedDaysAgo: 4 },
-  { slug: "lotus-spa-wellness", name: "Lotus Spa & Wellness", owner: "Kavita Rathore", email: "kavita@lotusspajaipur.in", phone: "+91 98297 89012", category: "Salon & Spa", city: "Jaipur", area: "Bani Park", plans: ["website", "social", "geo"], joinedDaysAgo: 2 },
+  { slug: "glow-studio-salon", name: "Glow Studio Salon", owner: "Priya Meena", email: "priya@glowstudiosalon.in", phone: "+91 50047 39218", category: "Salon & Spa", city: "Jaipur", area: "Malviya Nagar", plans: ["website", "social"], joinedDaysAgo: 26 },
+  { slug: "spice-route-cafe", name: "Spice Route Café", owner: "Rohit Jain", email: "rohit@spiceroutecafe.in", phone: "+91 50083 61724", category: "Restaurant & Café", city: "Jaipur", area: "C-Scheme", plans: ["website", "whatsapp"], joinedDaysAgo: 21 },
+  { slug: "smile-dental-clinic", name: "Smile Dental Clinic", owner: "Dr. Neha Gupta", email: "neha@smiledentaljaipur.in", phone: "+91 50029 84561", category: "Clinic & Dental", city: "Jaipur", area: "Vaishali Nagar", plans: ["website", "geo"], joinedDaysAgo: 17 },
+  { slug: "iron-house-gym", name: "Iron House Gym", owner: "Vikram Singh", email: "vikram@ironhousegym.in", phone: "+91 50064 27395", category: "Gym & Fitness", city: "Jaipur", area: "Mansarovar", plans: ["social", "ads"], joinedDaysAgo: 13 },
+  { slug: "thread-and-lace", name: "Thread & Lace Boutique", owner: "Anjali Verma", email: "anjali@threadandlace.in", phone: "+91 50018 73942", category: "Boutique & Fashion", city: "Jaipur", area: "Raja Park", plans: ["website"], joinedDaysAgo: 9 },
+  { slug: "bright-future-coaching", name: "Bright Future Coaching", owner: "Sanjay Yadav", email: "sanjay@brightfuturecoaching.in", phone: "+91 50092 48167", category: "Coaching & Classes", city: "Jaipur", area: "Jhotwara", plans: ["ads", "whatsapp"], joinedDaysAgo: 6 },
+  { slug: "shree-kirana-bhandar", name: "Shree Kirana Bhandar", owner: "Mohan Lal Agarwal", email: "mohan@shreekirana.in", phone: "+91 50036 95824", category: "Kirana & Grocery", city: "Jaipur", area: "Sodala", plans: ["whatsapp"], joinedDaysAgo: 4 },
+  { slug: "lotus-spa-wellness", name: "Lotus Spa & Wellness", owner: "Kavita Rathore", email: "kavita@lotusspajaipur.in", phone: "+91 50071 26483", category: "Salon & Spa", city: "Jaipur", area: "Bani Park", plans: ["website", "social", "geo"], joinedDaysAgo: 2 },
 ];
 
 const LEADS = [
-  { name: "Kavita Sharma", business: "Kavita Beauty Parlour", email: "kavita.sharma@gmail.com", phone: "+91 94140 11223", interest: "Website", status: "NEW", source: "Website", daysAgo: 0, followUpIn: 0, message: "I need a website for my salon in Jagatpura. Please share the price and how much time it takes." },
-  { name: "Amit Patel", business: "Patel Electronics", email: "amit.patel@patel-electronics.in", phone: "+91 94141 22334", interest: "Ads", status: "NEW", source: "WhatsApp", daysAgo: 0, followUpIn: 0, message: "We want to run ads for our winter offer on room heaters. Shop is on Tonk Road." },
-  { name: "Sunita Rao", business: "Sunita Tiffin Service", email: "sunita.rao@gmail.com", phone: "+91 94142 33445", interest: "WhatsApp", status: "CONTACTED", source: "Website", daysAgo: 1, followUpIn: 1, message: "We want to take monthly tiffin orders on WhatsApp for PG students near Malviya Nagar." },
-  { name: "Manoj Kumar", business: "MK Mobile Repair", email: "manoj@mk-mobilerepair.in", phone: "+91 94143 44556", interest: "Website", status: "CONTACTED", source: "Referral", daysAgo: 2, followUpIn: 1, message: "A website for the shop, and our name should come on Google when people search mobile repair near me." },
-  { name: "Rekha Singh", business: "Rekha Boutique", email: "rekha.singh@gmail.com", phone: "+91 94144 55667", interest: "Social Media", status: "QUALIFIED", source: "Instagram", daysAgo: 3, followUpIn: 2, message: "We need a team for Instagram posts and reels. New kurti collection is coming next week." },
-  { name: "Deepak Joshi", business: "Joshi Sweets", email: "deepak@joshisweets.in", phone: "+91 94145 66778", interest: "Website", status: "QUALIFIED", source: "Website", daysAgo: 5, followUpIn: 2, message: "A site with our menu, prices and order enquiries for weddings and bulk orders." },
-  { name: "Farhan Khan", business: "FK Fitness Studio", email: "farhan@fkfitness.in", phone: "+91 94146 77889", interest: "Ads", status: "PROPOSAL", source: "WhatsApp", daysAgo: 6, followUpIn: 2, message: "We need leads for trial classes. January batch ke liye campaign chahiye." },
-  { name: "Pooja Agarwal", business: "Pooja Makeover Studio", email: "pooja.agarwal@gmail.com", phone: "+91 94147 88990", interest: "Social Media", status: "PROPOSAL", source: "Referral", daysAgo: 8, followUpIn: 3, message: "Reels for the bridal season. February ki dates already book ho rahi hain." },
-  { name: "Harsh Vardhan", business: "Vardhan Properties", email: "harsh@vardhanproperties.in", phone: "+91 94148 99001", interest: "GEO / AI", status: "CONTACTED", source: "Website", daysAgo: 9, followUpIn: 4, message: "When people ask ChatGPT for property dealers in Jaipur, our name should come. Is that possible?" },
-  { name: "Meera Nair", business: "Meera Yoga Studio", email: "meera.nair@gmail.com", phone: "+91 94149 10112", interest: "Website", status: "QUALIFIED", source: "Instagram", daysAgo: 11, followUpIn: 3, message: "Morning and evening batch timings ke saath ek simple website chahiye." },
-  { name: "Ramesh Chandra", business: "Chandra Kirana Store", email: "ramesh.chandra@gmail.com", phone: "+91 94150 21223", interest: "General", status: "LOST", source: "Website", daysAgo: 15, followUpIn: -1, message: "Abhi budget nahi hai, maybe next month. Please call after salary week." },
-  { name: "Nisha Gupta", business: "Nisha Yoga Classes", email: "nisha@nishayoga.in", phone: "+91 94151 32334", interest: "Website", status: "CONVERTED", source: "Website", daysAgo: 19, followUpIn: -1, message: "Our classes website is ready. Thank you, students are enquiring from the site." },
+  { name: "Kavita Sharma", business: "Kavita Beauty Parlour", email: "kavita.sharma@gmail.com", phone: "+91 50054 81736", interest: "Website", status: "NEW", source: "Website", daysAgo: 0, followUpIn: 0, note: "", message: "I need a website for my salon in Jagatpura. Please share the price and how much time it takes." },
+  { name: "Amit Patel", business: "Patel Electronics", email: "amit.patel@patel-electronics.in", phone: "+91 50027 49385", interest: "Ads", status: "NEW", source: "WhatsApp", daysAgo: 0, followUpIn: 0, note: "", message: "We want to run ads for our winter offer on room heaters. Shop is on Tonk Road." },
+  { name: "Sunita Rao", business: "Sunita Tiffin Service", email: "sunita.rao@gmail.com", phone: "+91 50088 16249", interest: "WhatsApp", status: "CONTACTED", source: "Website", daysAgo: 1, followUpIn: 1, note: "Called in the evening. Wants the WhatsApp catalogue price first, website later.", message: "We want to take monthly tiffin orders on WhatsApp for PG students near Malviya Nagar." },
+  { name: "Manoj Kumar", business: "MK Mobile Repair", email: "manoj@mk-mobilerepair.in", phone: "+91 50043 72598", interest: "Website", status: "CONTACTED", source: "Referral", daysAgo: 2, followUpIn: 1, note: "Shop photos will come on WhatsApp. Asked for Google listing help also.", message: "A website for the shop, and our name should come on Google when people search mobile repair near me." },
+  { name: "Rekha Singh", business: "Rekha Boutique", email: "rekha.singh@gmail.com", phone: "+91 50069 31472", interest: "Social Media", status: "QUALIFIED", source: "Instagram", daysAgo: 3, followUpIn: 2, note: "Kurti collection shoot is on Sunday. Wants reels from the same day.", message: "We need a team for Instagram posts and reels. New kurti collection is coming next week." },
+  { name: "Deepak Joshi", business: "Joshi Sweets", email: "deepak@joshisweets.in", phone: "+91 50015 98643", interest: "Website", status: "QUALIFIED", source: "Website", daysAgo: 5, followUpIn: 2, note: "Menu PDF received. Wedding order enquiry form is the main requirement.", message: "A site with our menu, prices and order enquiries for weddings and bulk orders." },
+  { name: "Farhan Khan", business: "FK Fitness Studio", email: "farhan@fkfitness.in", phone: "+91 50076 24819", interest: "Ads", status: "PROPOSAL", source: "WhatsApp", daysAgo: 6, followUpIn: 2, note: "Trial class offer finalised. Ad budget discussed, proposal shared.", message: "We need leads for trial classes. January batch ke liye campaign chahiye." },
+  { name: "Pooja Agarwal", business: "Pooja Makeover Studio", email: "pooja.agarwal@gmail.com", phone: "+91 50031 65784", interest: "Social Media", status: "PROPOSAL", source: "Referral", daysAgo: 8, followUpIn: 3, note: "Bridal dates filling fast. Shared reel examples and monthly price.", message: "Reels for the bridal season. February ki dates already book ho rahi hain." },
+  { name: "Harsh Vardhan", business: "Vardhan Properties", email: "harsh@vardhanproperties.in", phone: "+91 50095 42917", interest: "GEO / AI", status: "CONTACTED", source: "Website", daysAgo: 9, followUpIn: 4, note: "Explained GEO basics on call. Will decide after seeing a sample report.", message: "When people ask ChatGPT for property dealers in Jaipur, our name should come. Is that possible?" },
+  { name: "Meera Nair", business: "Meera Yoga Studio", email: "meera.nair@gmail.com", phone: "+91 50058 17396", interest: "Website", status: "QUALIFIED", source: "Instagram", daysAgo: 11, followUpIn: 3, note: "Batch timings and fees received. Wants online enquiry form.", message: "Morning and evening batch timings ke saath ek simple website chahiye." },
+  { name: "Ramesh Chandra", business: "Chandra Kirana Store", email: "ramesh.chandra@gmail.com", phone: "+91 50024 86451", interest: "General", status: "LOST", source: "Website", daysAgo: 15, followUpIn: -1, note: "Budget issue this month. Asked to call after the 7th.", message: "Abhi budget nahi hai, maybe next month. Please call after salary week." },
+  { name: "Nisha Gupta", business: "Nisha Yoga Classes", email: "nisha@nishayoga.in", phone: "+91 50087 53928", interest: "Website", status: "CONVERTED", source: "Website", daysAgo: 19, followUpIn: -1, note: "Website live, enquiries coming. Happy with the setup.", message: "Our classes website is ready. Thank you, students are enquiring from the site." },
 ];
 
-const SITE_COPY: Record<string, { services: string; headline: string; about: string; status: string }> = {
+const SITE_COPY: Record<string, { services: string; headline: string; about: string; status: string; timings: string }> = {
   "glow-studio-salon": {
     services: "Haircut & styling — ₹499\nHair colour — ₹1,999\nFacial & clean-up — ₹999\nHair spa — ₹1,299\nBridal makeup — ₹7,999",
     headline: "Hair, skin and bridal — done calmly, priced clearly",
     about: "A neighbourhood salon in Malviya Nagar for haircuts, colour, facials and bridal work. Prices are listed before you book and walk-ins are welcome when a chair is free.",
     status: "PUBLISHED",
+    timings: "Mon–Sat · 10 am – 8 pm\nSunday · 11 am – 6 pm",
   },
   "spice-route-cafe": {
     services: "Masala dosa — ₹149\nPaneer butter masala — ₹269\nVeg biryani — ₹219\nCold coffee — ₹129\nFamily thali — ₹349",
     headline: "C-Scheme ka apna café — fresh, fast, full of flavour",
     about: "North Indian, South Indian and café favourites in the heart of C-Scheme. Family seating, quick lunch thalis and takeaway on WhatsApp.",
     status: "PUBLISHED",
+    timings: "Open daily · 9 am – 10:30 pm",
   },
   "smile-dental-clinic": {
     services: "Consultation & X-ray — ₹300\nCleaning & polishing — ₹899\nRoot canal treatment — ₹3,499\nBraces consultation — ₹500\nTeeth whitening — ₹4,999",
     headline: "Gentle dental care for the whole family",
     about: "Vaishali Nagar clinic for painless root canals, braces, implants and routine cleaning. Evening appointments available for working patients.",
     status: "PUBLISHED",
+    timings: "Mon–Sat · 10 am – 2 pm, 5 – 8 pm\nSunday · 11 am – 2 pm",
   },
   "thread-and-lace": {
     services: "Kurti collection — ₹999 onwards\nSaree draping & blouse stitching — ₹599\nBridal lehenga — ₹9,999 onwards\nAlteration — ₹199",
     headline: "New season kurtis, sarees and bridal wear in Raja Park",
     about: "Boutique for everyday kurtis, festive sarees and bridal lehengas, with in-house stitching and alteration.",
     status: "DRAFT",
+    timings: "Mon–Sat · 11 am – 8:30 pm\nSunday · 12 – 6 pm",
   },
   "lotus-spa-wellness": {
     services: "Swedish massage 60 min — ₹1,499\nDeep tissue 60 min — ₹1,799\nFoot reflexology 45 min — ₹899\nBody polish — ₹1,299",
     headline: "Slow down. Breathe. Lotus Spa, Bani Park",
     about: "Calm therapy rooms, trained therapists and honest pricing for massage and wellness treatments in Bani Park.",
     status: "DRAFT",
+    timings: "Open daily · 10 am – 9 pm",
   },
 };
 
@@ -104,19 +163,30 @@ export async function seedDemoData(db: PrismaClient) {
         data: {
           name: c.name, email: c.email, role: "CLIENT", phone: c.phone,
           passwordHash: await bcrypt.hash(randomBytes(24).toString("base64url"), 10),
-          createdAt: ago(c.joinedDaysAgo),
+          createdAt: stamp(c.joinedDaysAgo, `user-${c.slug}`),
         },
       });
       created++;
     }
     users.set(c.slug, user);
+    const joinedAt = stamp(c.joinedDaysAgo, `user-${c.slug}`);
 
     for (const [j, planSlug] of c.plans.entries()) {
       const plan = planBySlug.get(planSlug);
       if (!plan) continue;
       const yearly = c.slug === "smile-dental-clinic" && planSlug === "website";
       const amountPaise = yearly ? plan.yearlyPaise : plan.monthlyPaise;
-      const orderDaysAgo = Math.max(1, c.joinedDaysAgo - j * 2);
+      // Orders land hours-to-days after signup, never at the signup
+      // instant and never in the future for the newest client.
+      const orderAt = capPast(businessClamp(
+        plusMin(joinedAt, `order-${c.slug}-${planSlug}`, [131, 1567, 3311][j] ?? 4000, [397, 1439, 1187][j] ?? 900),
+        `order-${c.slug}-${planSlug}`), `ordercap-${c.slug}-${planSlug}`);
+      const paidAt = plusMin(orderAt, `paid-${c.slug}-${planSlug}`, 4, 43);
+      const method = hash(`method-${c.slug}-${planSlug}`) % 5 < 3 ? "UPI" : "RAZORPAY";
+      const paymentRef = method === "UPI"
+        ? [0, 1, 2].map((k) => String(1000 + (hash(`upi${k}-${c.slug}-${planSlug}`) % 9000))).join("")
+        : "pay_" + Array.from({ length: 14 }, (_, k) =>
+            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"[hash(`ref${k}-${c.slug}-${planSlug}`) % 55]).join("");
       const idemKey = `seedv2-order-${c.slug}-${planSlug}`;
       let order = await db.order.findFirst({ where: { userId: user.id, idemKey } });
       if (!order) {
@@ -125,10 +195,10 @@ export async function seedDemoData(db: PrismaClient) {
             userId: user.id, kind: "PLAN", itemSlug: plan.slug,
             itemName: `${plan.name} plan`, billing: yearly ? "YEARLY" : "MONTHLY",
             amountPaise, subtotalPaise: amountPaise, status: "PAID",
-            testMode: false, paymentMethod: j % 2 ? "UPI" : "RAZORPAY",
-            paymentRef: `pay_${c.slug.replace(/-/g, "").slice(0, 8)}${String(4200 + i * 37 + j * 11)}`,
-            paidAt: ago(orderDaysAgo),
-            idemKey, createdAt: ago(orderDaysAgo),
+            testMode: false, paymentMethod: method,
+            paymentRef, paymentReference: method === "UPI" ? paymentRef : "",
+            paidAt,
+            idemKey, createdAt: orderAt,
           },
         });
         created++;
@@ -142,7 +212,8 @@ export async function seedDemoData(db: PrismaClient) {
           data: {
             orderId: order.id, number,
             amountPaise, subtotalPaise: amountPaise, status: "PAID",
-            buyerName: c.name, buyerEmail: c.email, createdAt: ago(orderDaysAgo),
+            buyerName: c.name, buyerEmail: c.email,
+            createdAt: plusMin(paidAt, `invoice-${c.slug}-${planSlug}`, 2, 17),
           },
         });
       }
@@ -154,17 +225,24 @@ export async function seedDemoData(db: PrismaClient) {
           data: {
             userId: user.id, planId: plan.id, orderId: order.id,
             billing: yearly ? "YEARLY" : "MONTHLY", status: "ACTIVE",
-            currentPeriodEnd: c.slug === "iron-house-gym" && planSlug === "social"
-              ? ahead(5)
-              : ahead(yearly ? 340 : Math.max(6, 30 - orderDaysAgo)),
-            createdAt: ago(orderDaysAgo),
+            // Real billing-cycle arithmetic from the paid instant;
+            // the oldest monthly plans then naturally fall due
+            // within days (renewal-soon state without faking it).
+            currentPeriodEnd: new Date(paidAt.getTime() + (yearly ? 365 : 30) * day),
+            createdAt: plusMin(paidAt, `sub-${c.slug}-${planSlug}`, 1, 9),
           },
         });
         created++;
       }
       const task = await db.serviceTask.findFirst({ where: { userId: user.id, service: planSlug, orderId: order.id } });
       if (!task) {
-        const statuses = ["LIVE", "IN_PROGRESS", "WAITING_CLIENT", "SETUP"];
+        // Delivery state follows order age, not a rotation: old
+        // services are live, this week's are still in setup.
+        const ageDays = (Date.now() - orderAt.getTime()) / day;
+        const taskStatus = ageDays >= 12 ? "LIVE"
+          : ageDays >= 7 ? (planSlug === "website" || planSlug === "whatsapp" ? "LIVE" : "IN_PROGRESS")
+          : ageDays >= 3 ? (hash(`task-${c.slug}-${planSlug}`) % 2 ? "IN_PROGRESS" : "WAITING_CLIENT")
+          : (hash(`task-${c.slug}-${planSlug}`) % 2 ? "SETUP" : "WAITING_CLIENT");
         const notes: Record<string, string> = {
           website: "Homepage copy approved by client. Photos received on WhatsApp.",
           social: "This month's post calendar shared for approval.",
@@ -175,10 +253,12 @@ export async function seedDemoData(db: PrismaClient) {
         await db.serviceTask.create({
           data: {
             userId: user.id, orderId: order.id, service: planSlug,
-            status: statuses[(i + j) % statuses.length],
-            assignee: "Team", dueAt: ahead(2 + ((i + j) % 5)),
+            status: taskStatus,
+            assignee: "Team",
+            dueAt: aheadAt(taskStatus === "LIVE" ? 6 + (hash(`due-${c.slug}-${planSlug}`) % 9)
+              : 1 + (hash(`due-${c.slug}-${planSlug}`) % 5), `due-${c.slug}-${planSlug}`),
             note: notes[planSlug] ?? "Delivery in progress.",
-            createdAt: ago(orderDaysAgo),
+            createdAt: plusMin(paidAt, `taskat-${c.slug}-${planSlug}`, 23, 180),
           },
         });
         created++;
@@ -187,13 +267,13 @@ export async function seedDemoData(db: PrismaClient) {
   }
 
   // Pending + cancelled orders so the CRM queue looks worked, not empty.
-  const pending: Array<[string, string, string]> = [
-    ["thread-and-lace", "social", "PENDING_PAYMENT"],
-    ["bright-future-coaching", "website", "PENDING_PAYMENT"],
-    ["shree-kirana-bhandar", "website", "PENDING_PAYMENT"],
-    ["iron-house-gym", "whatsapp", "CANCELLED"],
+  const pending: Array<[string, string, string, number]> = [
+    ["thread-and-lace", "social", "PENDING_PAYMENT", 0],
+    ["bright-future-coaching", "website", "PENDING_PAYMENT", 1],
+    ["shree-kirana-bhandar", "website", "PENDING_PAYMENT", 2],
+    ["iron-house-gym", "whatsapp", "CANCELLED", 6],
   ];
-  for (const [slug, planSlug, status] of pending) {
+  for (const [slug, planSlug, status, daysAgo] of pending) {
     const user = users.get(slug)!;
     const plan = planBySlug.get(planSlug)!;
     const idemKey = `seedv2-order-${slug}-${planSlug}-${status.toLowerCase()}`;
@@ -203,7 +283,8 @@ export async function seedDemoData(db: PrismaClient) {
           userId: user.id, kind: "PLAN", itemSlug: plan.slug,
           itemName: `${plan.name} plan`, billing: "MONTHLY",
           amountPaise: plan.monthlyPaise, subtotalPaise: plan.monthlyPaise,
-          status, testMode: false, idemKey, createdAt: ago(1),
+          status, testMode: false, idemKey,
+          createdAt: stamp(daysAgo, `pending-${slug}-${planSlug}`),
         },
       });
       created++;
@@ -218,11 +299,12 @@ export async function seedDemoData(db: PrismaClient) {
           name: l.name, email: l.email, phone: l.phone,
           business: l.business, interest: l.interest, message: l.message,
           status: l.status, source: l.source,
-          assignee: i % 3 === 0 ? "" : "Team",
-          notes: l.status === "NEW" ? "" : "Spoke on call. Price shared on WhatsApp.",
-          followUpAt: l.followUpIn >= 0 ? ahead(l.followUpIn) : null,
-          convertedAt: l.status === "CONVERTED" ? ago(17) : null,
-          idemKey, createdAt: ago(l.daysAgo),
+          assignee: l.status === "NEW" && hash(`assign-${l.email}`) % 2 ? "" : "Team",
+          notes: l.note,
+          followUpAt: l.followUpIn >= 0 ? aheadAt(l.followUpIn, `follow-${l.email}`) : null,
+          convertedAt: l.status === "CONVERTED"
+            ? plusMin(stamp(l.daysAgo, `lead-${l.email}`), `conv-${l.email}`, 1877, 1180) : null,
+          idemKey, createdAt: stamp(l.daysAgo, `lead-${l.email}`),
         },
       });
       created++;
@@ -239,7 +321,7 @@ export async function seedDemoData(db: PrismaClient) {
       headline: copy.headline, about: copy.about,
       servicesIntro: "Services & prices",
       offers: "", cta: "Book on WhatsApp",
-      faq: [], blocks: { "Timings & location": `Mon–Sat · 10 am – 8 pm\nSunday · 11 am – 6 pm\n${c.area}, ${c.city}` },
+      faq: [], blocks: { "Timings & location": `${copy.timings}\n${c.area}, ${c.city}` },
     };
     const basics = { name: c.name, category: c.category, city: c.city, phone: c.phone, whatsapp: c.phone };
     if (templates[i % templates.length] && !(await db.site.findFirst({ where: { userId: user.id, idemKey } }))) {
@@ -253,7 +335,7 @@ export async function seedDemoData(db: PrismaClient) {
           publishedServices: copy.status === "PUBLISHED" ? copy.services : "",
           publishedBasics: copy.status === "PUBLISHED" ? JSON.stringify(basics) : "",
           publishedVersion: copy.status === "PUBLISHED" ? 1 : 0,
-          createdAt: ago(Math.max(1, c.joinedDaysAgo - 1)),
+          createdAt: capPast(businessClamp(plusMin(stamp(c.joinedDaysAgo, `user-${slug}`), `site-${slug}`, 1093, 1320), `site-${slug}`), `sitecap-${slug}`),
         },
       });
       created++;
@@ -265,7 +347,7 @@ export async function seedDemoData(db: PrismaClient) {
           userId: user.id, host, kind: "SUBDOMAIN",
           status: copy.status === "PUBLISHED" ? "ACTIVE" : "PENDING_DNS",
           checkNote: copy.status === "PUBLISHED" ? "Website is live on this address." : "Waiting for the website to be published.",
-          createdAt: ago(Math.max(1, c.joinedDaysAgo - 1)),
+          createdAt: capPast(businessClamp(plusMin(stamp(c.joinedDaysAgo, `user-${slug}`), `domain-${slug}`, 1517, 1320), `domain-${slug}`), `domaincap-${slug}`),
         },
       });
       created++;
@@ -284,13 +366,24 @@ export async function seedDemoData(db: PrismaClient) {
     ["lotus-spa-wellness", "social", "Opening-week post set", "QUEUED"],
     ["shree-kirana-bhandar", "whatsapp", "Monthly ration list on WhatsApp", "IN_PROGRESS"],
   ];
+  const deliverableNotes: Record<string, string[]> = {
+    WAITING_APPROVAL: ["Please approve or tell us what to change.", "Shared for your approval — one tap if it looks right."],
+    IN_PROGRESS: ["Work is in progress. We will share the next update here.", "Our team is on it. Next update in a day or two."],
+    DELIVERED: ["Delivered. Tell us if any price or item needs a change."],
+    APPROVED: ["Approved by you. Thank you!"],
+    QUEUED: ["In the queue. We will start this week."],
+    CHANGES_REQUESTED: ["We noted your changes and are updating it."],
+  };
   for (const [slug, service, title, status] of deliverables) {
     const user = users.get(slug)!;
     if (!(await db.serviceDeliverable.findFirst({ where: { userId: user.id, title } }))) {
+      const variants = deliverableNotes[status] ?? deliverableNotes.IN_PROGRESS;
       await db.serviceDeliverable.create({
         data: {
-          userId: user.id, service, title, status, assignee: "Team", dueAt: ahead(3),
-          clientNote: status === "WAITING_APPROVAL" ? "Please approve or tell us what to change." : "Work is in progress. We will share the next update here.",
+          userId: user.id, service, title, status, assignee: "Team",
+          dueAt: aheadAt(1 + (hash(`ddue-${title}`) % 6), `ddue-${title}`),
+          clientNote: variants[hash(`dnote-${title}`) % variants.length],
+          createdAt: stamp(1 + (hash(`dat-${title}`) % 9), `dat-${title}`),
         },
       });
       created++;
@@ -305,21 +398,28 @@ export async function seedDemoData(db: PrismaClient) {
     ["bright-future-coaching", "New batch page", "Class 10 ka new batch add karna hai, 1 February se start hai.", "REPLIED"],
     ["lotus-spa-wellness", "Photos for the website", "Spa ki photos bhej di hain WhatsApp par. Website me lag jayengi?", "OPEN"],
   ];
+  const ticketDays = [0, 1, 2, 5, 3, 7];
+  const replyBodies = [
+    "Done from our side. Please check once and tell us if anything else needs a change.",
+    "Updated. Ek baar check kar lijiye, kuch aur change ho to bata dijiye.",
+    "Ho gaya hai. Agar koi aur item add karna ho to yahin likh dijiye.",
+  ];
   for (const [i, [slug, subject, body, status]] of tickets.entries()) {
     const user = users.get(slug)!;
     const idemKey = `seedv2-ticket-${i + 1}`;
     let ticket = await db.supportTicket.findFirst({ where: { userId: user.id, idemKey } });
     if (!ticket) {
+      const ticketAt = stamp(ticketDays[i] ?? i + 1, `ticket-${i}`);
       ticket = await db.supportTicket.create({
-        data: { userId: user.id, subject, body, status, idemKey, createdAt: ago(i + 1) },
+        data: { userId: user.id, subject, body, status, idemKey, createdAt: ticketAt },
       });
       created++;
       if (status !== "OPEN") {
         await db.supportReply.create({
           data: {
             ticketId: ticket.id, authorId: user.id, authorRole: "ADMIN",
-            body: "Done from our side. Please check once and tell us if anything else needs a change.",
-            createdAt: ago(i),
+            body: replyBodies[hash(`reply-${i}`) % replyBodies.length],
+            createdAt: capPast(plusMin(ticketAt, `replyat-${i}`, 173, 1490), `replycap-${i}`),
           },
         });
       }
@@ -333,22 +433,32 @@ export async function seedDemoData(db: PrismaClient) {
   ];
   for (const [i, c] of CLIENTS.entries()) {
     const user = users.get(c.slug)!;
-    const [title, body] = notices[i % notices.length];
-    if (!(await db.notification.findFirst({ where: { userId: user.id, title } }))) {
-      await db.notification.create({
-        data: { userId: user.id, type: "update", title, body, href: "/dashboard", createdAt: ago(1 + (i % 3)) },
-      });
-      created++;
+    const mine = c.joinedDaysAgo >= 13 ? [notices[i % 3], notices[(i + 1) % 3]] : [notices[i % 3]];
+    for (const [k, [title, body]] of mine.entries()) {
+      if (!(await db.notification.findFirst({ where: { userId: user.id, title } }))) {
+        const at = stamp(k === 0 ? hash(`notif-${c.slug}`) % 3 : 5 + (hash(`notif2-${c.slug}`) % 6),
+          `notif-${c.slug}-${k}`);
+        await db.notification.create({
+          data: {
+            userId: user.id, type: "update", title, body, href: "/dashboard", createdAt: at,
+            readAt: hash(`read-${c.slug}-${k}`) % 2
+              ? capPast(plusMin(at, `readat-${c.slug}-${k}`, 37, 900), `readcap-${c.slug}-${k}`) : null,
+          },
+        });
+        created++;
+      }
     }
   }
 
-  const eventTypes = ["signup", "order", "payment", "inquiry", "pageview", "pageview", "publish", "support"];
+  // Irregular daily volume (hash-gated, not a fixed grid) at varied
+  // times of day, so the analytics trend does not read as a pattern.
+  const eventTypes = ["signup", "order", "payment", "inquiry", "pageview", "pageview", "pageview", "publish", "support"];
   for (let d = 13; d >= 0; d--) {
     for (const [k, type] of eventTypes.entries()) {
-      if ((d + k) % 3 !== 0) continue;
+      if (hash(`event-${d}-${k}`) % 5 >= 2) continue;
       const detail = `seedv2:${type}:${d}:${k}`;
       if (!(await db.event.findFirst({ where: { detail } }))) {
-        await db.event.create({ data: { type, detail, createdAt: ago(d) } });
+        await db.event.create({ data: { type, detail, createdAt: stamp(d, `eventat-${d}-${k}`) } });
         created++;
       }
     }

@@ -28,7 +28,17 @@ import {
   assigneeLabel, interestLabel, serviceLabel,
 } from "@/lib/revenue";
 import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-select";
-export const metadata = { title: "CRM — AgentLuice Admin" };
+// Tab-aware title: the Domains tab (and every other tab) names
+// itself in the browser tab instead of always reading "CRM".
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const sp = await searchParams;
+  const titles: Record<string, string> = {
+    leads: "Leads", orders: "Orders & invoices", delivery: "Delivery",
+    deliverables: "Deliverables", domains: "Domains", clients: "Clients",
+  };
+  const name = titles[sp.tab ?? ""] ?? "CRM";
+  return { title: `${name} — AgentLuice Admin` };
+}
 export const dynamic = "force-dynamic";
 const sel = "max-w-full min-w-0 min-h-10 max-sm:min-h-11 rounded-lg border border-line-strong bg-surface px-2 py-1 text-note font-medium";
 const dense = "crm-cards mt-1.5 text-note leading-snug [&_td]:py-1 [&_th]:py-1";
@@ -311,10 +321,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <HashScroll tabs={["leads", "orders", "delivery", "deliverables", "domains", "clients"]} />
       <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line pb-2">
         <h1 className="display-md">CRM</h1>
-        <p className="min-w-0 text-note text-ink-soft tabular-nums" >
-          {navLeads} leads · {navOrders} orders · {navTasks} delivery · {navDeliverables} deliverables · {navDomains} domains · {navClients} clients
-          
-        </p>
       </div>
       {sp.error && <div className="mt-2"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-2"><Notice>{sp.notice}</Notice></div>}
@@ -343,7 +349,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       <div className="relative max-sm:mt-1.5 sm:contents">
       <nav aria-label="CRM sections"
-        className="mt-2 grid grid-cols-3 gap-1 max-sm:mt-0 lg:grid-cols-6">
+        className="mt-3 grid grid-cols-3 gap-2 max-sm:mt-0 lg:grid-cols-6">
         {([
           ["leads", "Leads", navLeads, "leads:view"], ["orders", "Orders", navOrders, "orders:view"],
           ["delivery", "Delivery", navTasks, "delivery:view"], ["deliverables", "Deliverables", navDeliverables, "delivery:view"],
@@ -353,7 +359,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           .map(([id, labelText, count]) => (
           <a key={id} href={`/admin/crm?${new URLSearchParams({ tab: String(id), ...(q ? { q } : {}) })}`}
             aria-current={tab === id ? "page" : undefined}
-            className={`panel flex min-h-10 max-sm:min-h-11 items-center gap-1.5 px-2.5 py-1 max-sm:px-2 whitespace-nowrap transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
+            className={`panel flex min-h-10 max-sm:min-h-11 items-center gap-1.5 px-3 py-2 max-sm:px-2.5 whitespace-nowrap transition-colors hover:border-accent ${tab === id ? "border-accent ring-1 ring-accent" : ""}`}>
             <span className="text-body leading-none font-semibold tabular-nums">{count}</span>
             <span className="min-w-0 text-xs font-medium whitespace-nowrap text-ink-soft">{labelText} </span>
           </a>
@@ -520,7 +526,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           unit="records" />
       </section>)}
 
-      {tab === "orders" && (<section id="orders" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+      {tab === "orders" && (<section id="orders" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3 sm:p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight">Orders & invoices <span className="text-ink-soft tabular-nums">({sectionLabel(orderTotal, shownClassRows)})</span></h2>
         <FilterChips param="os" current={os} params={params} anchor="orders" options={[
           ["", "All", totalOf(orderByStatus)],
@@ -596,7 +602,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="op" page={op} total={orderTotal} params={params} anchor="orders" />
       </section>)}
 
-      {tab === "delivery" && (<section id="delivery" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+      {tab === "delivery" && (<section id="delivery" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3 sm:p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight">Service delivery queue <Link href="/admin/delivery" className="text-note font-semibold text-accent-deep hover:underline">Open Delivery board →</Link> <span className="text-ink-soft tabular-nums">({sectionLabel(taskTotal, shownClassRows)})</span></h2>
         <FilterChips param="ts" current={ts} params={params} anchor="delivery" options={[
           ["", "All", totalOf(taskByStatus)],
@@ -643,7 +649,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="tp" page={tp} total={taskTotal} params={params} anchor="delivery" />
       </section>)}
 
-      {tab === "deliverables" && (<section id="deliverables" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+      {tab === "deliverables" && (<section id="deliverables" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3 sm:p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight">Deliverables for client approval <Link href="/admin/delivery" className="text-note font-semibold text-accent-deep hover:underline">Open Delivery board →</Link> <span className="text-ink-soft tabular-nums">({sectionLabel(deliverableTotal, shownClassRows)})</span></h2>
         {can(admin.role, "delivery:edit") && (
         <form action={adminDeliverableAction} className="mt-2 flex min-w-0 flex-wrap items-end gap-1.5">
@@ -712,7 +718,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Pager param="delp" page={delp} total={deliverableTotal} params={params} anchor="deliverables" />
       </section>)}
 
-      {tab === "domains" && (<section id="domains" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+      {tab === "domains" && (<section id="domains" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3 sm:p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight">Domains <span className="text-ink-soft tabular-nums">({sectionLabel(domainTotal, shownClassRows)})</span></h2>
         {domains.length ? (
           <ul className="divide-y divide-line">
@@ -763,12 +769,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </li>
             ))}
           </ul>
-        ) : <EmptyState text={q ? "No domains match that search." : "No domains yet. A domain appears here when a client sets one up."}
+        ) : <EmptyState text={q ? "No domains match that search." : "No domains yet."}
           actions={[...(q ? [["/admin/crm?tab=domains#domains", "Clear search"] as [string, string]] : []), ["/admin/crm?tab=clients#clients", "View clients"]]} />}
         <Pager param="dp" page={dp} total={domainTotal} params={params} anchor="domains" />
       </section>)}
 
-      {tab === "clients" && (<section id="clients" className="panel mt-2 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-2.5">
+      {tab === "clients" && (<section id="clients" className="panel mt-3 min-w-0 scroll-mt-44 sm:scroll-mt-36 p-3 sm:p-4">
         <h2 className="flex flex-wrap items-baseline gap-2 border-b border-line pb-1.5 text-body font-semibold tracking-tight">Clients <Link href="/admin/clients" className="text-note font-semibold text-accent-deep hover:underline">Open Clients page →</Link> <span className="text-ink-soft tabular-nums">({sectionLabel(clientTotal, shownClassRows)})</span></h2>
         {clients.length ? (
           <div className="mt-1.5 min-w-0 max-w-full text-note leading-snug [&_td]:py-1 [&_th]:py-1">

@@ -106,7 +106,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
       {/* ---------- Plan builder rows ---------- */}
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 sm:mt-8">
         <h2 className="display-md">Choose your services</h2>
-        <p className="text-sm text-ink-soft">Tap “Add service” on several plans to buy them together, or “Buy only” for one.</p>
+        <p className="text-sm text-ink-soft">Add several, or buy one.</p>
       </div>
       <div className="pub-card mt-2.5 p-3 sm:mt-5 sm:p-5">
         <p className="text-sm font-semibold">Start from your goal <span className="hidden font-normal text-ink-soft sm:inline">— we select the matching services; change any of them.</span></p>
@@ -178,14 +178,14 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
       </div>
 
       {/* ---------- Counter total (sticky) ---------- */}
-      <div className={`band-ink mt-8 ${picked.length ? "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 min-h-24 py-4" : "min-h-24 py-3"} flex items-center rounded-2xl px-5 shadow-[0_20px_44px_-16px_rgba(15,23,42,.45)] sm:px-6`} aria-live="polite">
+      <div className={`band-ink mt-8 ${picked.length ? "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 py-4 sm:min-h-24" : "min-h-24 py-3"} flex items-center rounded-3xl px-4 shadow-[0_24px_48px_-16px_rgba(15,23,42,.55)] sm:px-6`} aria-live="polite">
         {picked.length ? (
-          <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-3 max-sm:gap-y-2.5">
             <div className="min-w-0">
-              <p className="meta-label" style={{ color: "var(--color-accent-soft)" }}>
+              <p className="meta-label max-w-[calc(100vw-3rem)] truncate sm:max-w-none" style={{ color: "var(--color-accent-soft)" }}>
                 Your selection · {picked.map((p) => p.name).join(" + ")}
               </p>
-              <p className="mt-1 text-2xl leading-none font-bold tracking-tight tabular-nums">
+              <p className="mt-1 text-[2.35rem] leading-none font-bold tracking-tight tabular-nums sm:text-3xl" style={{ color: "var(--color-paper-band)" }}>
                 {rupees(total)} <span className="text-sm font-medium text-paper-soft">/ {yearly ? "year" : "month"} total</span>
                 {yearly && yearlySaving > 0 && (
                   <span className="ml-2 align-middle text-note font-semibold text-accent-border">saves {rupees(yearlySaving)} a year</span>
@@ -202,7 +202,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
                 : `${displayPlanName(picked[0].name)} shows as Active in your dashboard once bought.`}
             </p>
             <Link href={planCtaHref(`/checkout?plan=${picked[0].slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}${picked.length > 1 ? `&queue=${picked.slice(1).map((p) => p.slug).join(",")}` : ""}`, signedIn)}
-              className="ml-auto inline-flex min-h-12 items-center gap-2 rounded-xl bg-paper px-6 py-3 text-body font-semibold whitespace-nowrap text-ink transition-colors hover:bg-accent-soft">
+              className="ml-auto inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-paper px-6 py-3 text-body font-semibold whitespace-nowrap text-ink transition-colors hover:bg-accent-soft max-sm:w-full sm:min-h-12">
               <span className="sm:hidden">{signedIn ? "Start checkout" : "Create account"}{picked.length > 1 ? ` (1 of ${picked.length})` : ""}</span>
               <span className="hidden sm:inline">{signedIn ? `Start checkout — ${displayPlanName(picked[0].name)}` : `Create account — start with ${displayPlanName(picked[0].name)}`}{picked.length > 1 ? ` (1 of ${picked.length})` : ""}</span> <ArrowRight size={16} aria-hidden />
             </Link>
@@ -210,7 +210,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
         ) : (
           <div className="min-w-0">
             <p className="text-sm font-medium sm:text-body">No service selected yet — add one above to see your total.</p>
-            <p className="mt-1 text-note leading-relaxed text-paper-soft">Not sure where to start? Pick a goal at the top and we select the matching services — you can change any of them before checkout. Nothing is charged until you review checkout.</p>
+            <p className="mt-1 text-note leading-relaxed text-paper-soft">Pick a goal at the top, or add a service. Nothing is charged until you review checkout.</p>
           </div>
         )}
       </div>

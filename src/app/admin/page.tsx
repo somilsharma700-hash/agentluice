@@ -248,10 +248,10 @@ export default async function AdminOverview() {
   const activeQueues = queues.filter((q) => q.count > 0);
   const clearQueues = queues.filter((q) => q.count === 0);
   const queueTiles = (list: typeof queues) => (
-    <ul className="grid grid-cols-2 gap-1.5 p-2 sm:grid-cols-4 xl:grid-cols-8">
+    <ul className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4 xl:grid-cols-8">
       {list.map((q) => (
         <li key={q.label}>
-          <Link href={q.href} className="admin-action group flex h-full min-h-11 items-center gap-1 px-2 py-2">
+          <Link href={q.href} className="admin-action group flex h-full min-h-11 items-center gap-1.5 px-3 py-2.5">
             <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${q.count > 0 ? "bg-warn" : "bg-line-strong"}`} />
             <span className={`text-body leading-none font-semibold tracking-tight tabular-nums ${q.count === 0 ? "text-ink-faint" : ""}`}>{q.count}</span>
             <span className="min-w-0 flex-1 text-micro leading-tight font-medium break-words">{q.label}</span>
@@ -282,7 +282,7 @@ export default async function AdminOverview() {
         <div className="min-w-0">
           <h1 className="display-md">Overview</h1>
           <p className="mt-0.5 text-note text-ink-soft">
-            Welcome back{admin.name ? `, ${admin.name.split(" ")[0]}` : ""} — today at AgentLuice.
+            Welcome back{admin.name ? `, ${admin.name.split(" ")[0]}` : ""}.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -297,8 +297,8 @@ export default async function AdminOverview() {
           )}
         </div>
       </div>
-            <section aria-label="Today's work queues" className="panel mt-2 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 border-b border-line px-3.5 py-2">
+            <section aria-label="Today's work queues" className="panel mt-3 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 border-b border-line px-4 py-3">
           <h2 className="text-body font-semibold tracking-tight">Action Centre</h2>
           <p className="text-xs text-ink-soft tabular-nums">
             {canSettings ? (
@@ -335,10 +335,10 @@ export default async function AdminOverview() {
           : visibleStats.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
         const kpiIcon = (t: string) => t.startsWith("Leads") ? Users : t.startsWith("Orders") ? ShoppingBag : t.startsWith("Clients") ? ContactRound : Wallet;
         return (
-      <ul className={`mt-2 grid grid-cols-2 gap-2 ${cols}`}>
+      <ul className={`mt-3 grid grid-cols-2 gap-3 ${cols}`}>
         {visibleStats.map(({ title, value, sub, href, delta: d }, i) => (
           <li key={title} className="contents">
-          <Link href={href} className={`admin-kpi group block cursor-pointer px-3 py-2.5 ${i === visibleStats.length - 1 && visibleStats.length % 2 === 1 ? "max-lg:col-span-2" : ""}  focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none`}>
+          <Link href={href} className={`admin-kpi group block cursor-pointer px-4 py-3.5 ${i === visibleStats.length - 1 && visibleStats.length % 2 === 1 ? "max-lg:col-span-2" : ""}  focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none`}>
             <span className="flex items-center gap-2">
               <span className="admin-icon-chip !h-7 !w-7 !rounded-lg">{(() => { const I = kpiIcon(title); return <I size={15} aria-hidden />; })()}</span>
               <MetaLabel className="min-w-0 flex-1 !text-micro leading-tight break-words !tracking-[.05em] text-ink-soft">{title}</MetaLabel>
@@ -359,16 +359,24 @@ export default async function AdminOverview() {
       </ul>
         );
       })()}
-      {/* Trends/delivery/activity render expanded (M3): collapsed behind
-          a details bar they left the lower half of a 1440 laptop empty.
-          Decision order is unchanged — Action Centre and KPIs stay
-          first, so phone users still see queues before charts. */}
-      {(canLeads || canMoney || canDelivery) && (
-      <div className={`mt-2 grid items-start gap-2 ${(canLeads || canMoney) && canDelivery ? "lg:grid-cols-[1.55fr_1fr]" : ""}`}>
+      {/* Trends behind one expand (founder premium-feel order): the
+          summary carries the 14-day totals, detail opens on tap.
+          Action Centre, KPIs and Delivery Queue stay visible. */}
       {(canLeads || canMoney) && (
-      <section aria-label="14 day trend" className="panel p-3.5">
+      <details className="panel group mt-3 overflow-hidden">
+        <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-3">
+          <span className="text-body font-semibold tracking-tight">Trends</span>
+          <span className="text-xs text-ink-soft tabular-nums">
+            Last 14 days{canLeads && ` · ${leadByDay.reduce((a, b) => a + b, 0)} leads`}{canMoney && ` · ${rupees(revByDay.reduce((a, b) => a + b, 0))} revenue`}
+          </span>
+          <span className="ml-auto text-note font-semibold text-accent-deep group-open:hidden">Show</span>
+          <span className="ml-auto hidden text-note font-semibold text-accent-deep group-open:inline">Hide</span>
+        </summary>
+      <div className={`grid items-start gap-4 border-t border-line p-4 ${canLeads && canMoney ? "lg:grid-cols-[1.55fr_1fr]" : ""}`}>
+      {(canLeads || canMoney) && (
+      <section aria-label="14 day trend" className="min-w-0">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-body font-semibold">{canLeads && canMoney ? "Leads & revenue" : canLeads ? "Leads" : "Revenue"} — last 14 days incl. today (IST)</h2>
+          <h2 className="text-body font-semibold">{canLeads && canMoney ? "Leads & revenue" : canLeads ? "Leads" : "Revenue"}</h2>
           <p className="text-xs text-ink-soft">
             {canLeads && <span className="inline-flex items-center gap-1.5 font-semibold text-accent-deep"><span aria-hidden className="h-2.5 w-2.5 rounded-full bg-accent" />Leads</span>}
             {canLeads && canMoney && " · "}
@@ -438,11 +446,6 @@ export default async function AdminOverview() {
         </div>
           );
         })()}
-        <p className="text-xs text-ink-soft tabular-nums">
-          {fmtIstDate(dayDates[0])} → {fmtIstDate(dayDates[13])} (today, IST)
-          {canLeads && ` · ${leadByDay.reduce((a,b)=>a+b,0)} leads`}
-          {canMoney && ` · ${rupees(revByDay.reduce((a,b)=>a+b,0))} revenue`}
-        </p>
       </section>
       )}
       {canLeads && (() => {
@@ -450,11 +453,11 @@ export default async function AdminOverview() {
         const rows: [string, number][] = [["New leads", stage("NEW")], ["Contacted", stage("CONTACTED")], ["Qualified", stage("QUALIFIED")], ["Proposal", stage("PROPOSAL")], ["Converted", stage("CONVERTED")], ["Lost", stage("LOST")]];
         const total = rows.reduce((a, [, n]) => a + n, 0);
         return (
-          <section aria-label="Leads by stage" className="panel p-3.5">
-            <div className="flex items-center justify-between gap-2"><h2 className="text-body font-semibold tracking-tight">Leads by current stage <span className="text-xs font-medium text-ink-soft">all time</span></h2><Link href="/admin/crm#leads" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
+          <section aria-label="Leads by stage" className="min-w-0">
+            <div className="flex items-center justify-between gap-2"><h2 className="text-body font-semibold tracking-tight">Leads by stage</h2><Link href="/admin/crm#leads" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
             {!total ? (
               <p className="mt-2.5 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-note text-ink-soft">
-                No leads yet — stages fill as enquiries arrive.{" "}
+                No leads yet.{" "}
                 <Link href="/admin/crm#leads" className="font-semibold text-accent-deep hover:underline">Open CRM leads</Link>
               </p>
             ) : (<>
@@ -471,30 +474,30 @@ export default async function AdminOverview() {
                 </span>
                 <span className="w-10 shrink-0 text-right text-ink-soft tabular-nums">{pct}%</span>
               </li>);})}</ul>
-            <p className="mt-1.5 text-xs text-ink-soft">Current stage of each of the {total} leads — every lead is in exactly one stage, so stages add up to {total}. Bars show share of all leads, not a conversion rate.</p>
             </>)}
           </section>
         );
       })()}
-        {canDelivery && (
-        <section className="panel overflow-hidden lg:col-span-2">
-          <div className="border-b border-line px-3.5 py-2.5">
+      </div>
+      </details>
+      )}
+      {canDelivery && (
+        <section className="panel mt-3 overflow-hidden">
+          <div className="border-b border-line px-4 py-3">
             <div className="flex items-center justify-between gap-2"><h2 className="text-body font-semibold">Delivery Queue</h2><Link href="/admin/delivery" className="text-note font-semibold text-accent-deep hover:underline">Open board</Link></div>
             <p className="mt-0.5 text-xs text-ink-soft tabular-nums" title="Service tasks and deliverables are different records, so the two numbers need not match.">
-              {todayTasks.length} of {openTasksReal} open tasks · Separate count: {deliveryOpen} open deliverables
+              {openTasksReal} open tasks · {deliveryOpen} deliverables
             </p>
           </div>
-          {todayTasks.length ? <ul className="grid gap-x-6 px-3.5 lg:grid-cols-2">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-1.5 text-note break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{serviceLabel(t.service)} · {label(TASK_LABEL, t.status)}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtIstDate(t.dueAt)} IST` : "No due date"}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : " · Unassigned"}</span></li>)}</ul> : <p className="px-3.5 py-3 text-note text-ink-soft">No open delivery tasks. Queue is clear.</p>}
+          {todayTasks.length ? <ul className="grid gap-x-6 px-4 lg:grid-cols-2">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-1.5 text-note break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{serviceLabel(t.service)} · {label(TASK_LABEL, t.status)}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtIstDate(t.dueAt)} IST` : "No due date"}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : " · Unassigned"}</span></li>)}</ul> : <p className="px-4 py-3.5 text-note text-ink-soft">Queue is clear.</p>}
         </section>
-        )}
-      </div>
       )}
-      <div className="mt-2 grid items-start gap-2 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
         {canOrders && (
         <section className="panel overflow-hidden">
-          <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5"><h2 className="text-body font-semibold tracking-tight">Recent orders</h2><Link href="/admin/crm#orders" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
+          <div className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-body font-semibold tracking-tight">Recent orders</h2><Link href="/admin/crm#orders" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
           {recentOrders.length ? (<>
-            <ul className="divide-y divide-line px-3.5">
+            <ul className="divide-y divide-line px-4">
               {recentOrders.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-note">
                   <span className="min-w-0">
@@ -510,14 +513,14 @@ export default async function AdminOverview() {
                 </li>
               ))}
             </ul>
-          </>) : <p className="px-4 py-5 text-note text-ink-soft">No orders yet — orders appear here when a client buys a plan.</p>}
+          </>) : <p className="px-4 py-5 text-note text-ink-soft">No orders yet.</p>}
         </section>
         )}
         {canLeads && (
         <section className="panel overflow-hidden">
-          <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5"><h2 className="text-body font-semibold tracking-tight">Recent leads</h2><Link href="/admin/crm#leads" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
+          <div className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-body font-semibold tracking-tight">Recent leads</h2><Link href="/admin/crm#leads" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
           {recentLeads.length ? (<>
-            <ul className="divide-y divide-line px-3.5">
+            <ul className="divide-y divide-line px-4">
               {recentLeads.map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-note">
                   {l.userId ? <Link href={`/admin/clients/${l.userId}`} className="font-semibold text-accent-deep hover:underline">{l.name}</Link> : <Link href="/admin/crm#leads" className="font-medium hover:underline">{l.name}</Link>}
@@ -527,7 +530,7 @@ export default async function AdminOverview() {
                 </li>
               ))}
             </ul>
-          </>) : <p className="px-4 py-5 text-note text-ink-soft">No leads yet — enquiries from the contact page land here.</p>}
+          </>) : <p className="px-4 py-5 text-note text-ink-soft">No leads yet.</p>}
           {duplicateNewLeads > 0 && (
             <p className="border-t border-line px-4 py-2.5 text-xs leading-relaxed text-warn">
               {duplicateNewLeads} duplicate new lead{duplicateNewLeads === 1 ? "" : "s"} (same email) — check in CRM before contacting twice.
@@ -536,10 +539,10 @@ export default async function AdminOverview() {
         </section>
         )}
         {canAudit && (
-        <section className="panel overflow-hidden"><div className="flex items-center justify-between border-b border-line px-3.5 py-2.5"><h2 className="text-body font-semibold">Recent activity</h2><Link href="/admin/audit" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
+        <section className="panel overflow-hidden"><div className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-body font-semibold">Recent activity</h2><Link href="/admin/audit" className="text-note font-semibold text-accent-deep hover:underline">View all</Link></div>
           {recentAudit.length ? (<>
-            <ul className="divide-y divide-line px-3.5">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-note break-words"><span className="font-medium">{eventLabel(a.action)}</span><span className="text-ink-soft">{assigneeLabel(a.actor)}</span><span className="ml-auto text-xs text-ink-soft tabular-nums">{fmtIstDateTime(a.createdAt)} IST</span></li>)}</ul>
-          </>) : <p className="px-4 py-5 text-note text-ink-soft">No admin activity recorded yet.</p>}
+            <ul className="divide-y divide-line px-4">{recentAudit.map((a) => <li key={a.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-note break-words"><span className="font-medium">{eventLabel(a.action)}</span><span className="text-ink-soft">{assigneeLabel(a.actor)}</span><span className="ml-auto text-xs text-ink-soft tabular-nums">{fmtIstDateTime(a.createdAt)} IST</span></li>)}</ul>
+          </>) : <p className="px-4 py-5 text-note text-ink-soft">No activity yet.</p>}
         </section>
         )}
       </div>

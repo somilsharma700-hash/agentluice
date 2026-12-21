@@ -18,10 +18,10 @@ export const metadata = pageMetadata({
 });
 
 const POINTS = [
-  "Choose a template from the library first — basic templates are included, premium templates can be seen in full before buying.",
-  "Answer a few business questions, then use ready-made suggestions made for your template.",
-  "Review and refine it, then publish on your website link.",
-  "Your website service shows as Active in your dashboard, ready to edit and republish.",
+  "Pick a template — basic included, premium seen in full first.",
+  "Add your details, use ready-made suggestions.",
+  "Review, refine, publish on your website link.",
+  "Shows Active in your dashboard. Edit and republish anytime.",
 ];
 
 export default async function Page() {
@@ -78,7 +78,7 @@ export default async function Page() {
           <p className="eyebrow">Template library</p>
           <h2 className="display-md mt-2.5">Start from a designed template</h2>
           <p className="mt-2 max-w-xl leading-relaxed text-ink-soft">
-            Every template is a complete one-page website — navigation, services with your prices, and WhatsApp booking built in.
+            Complete one-page websites — services, prices and WhatsApp booking built in. Tap one for the full preview.
           </p>
         </div>
         <Link href="/templates" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-deep underline tap-inline underline-offset-4">
@@ -96,7 +96,7 @@ export default async function Page() {
                 <span className="browser-dot" aria-hidden />
                 <span className="browser-url">templates/{t.slug}</span>
               </div>
-              <div className="bg-paper-deep/50 p-2.5">
+              <div className="bg-paper-deep/50 p-1.5">
                 <SitePreviewThumb template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
               </div>
             </div>
@@ -106,7 +106,7 @@ export default async function Page() {
                 {t.tier === "PAID" ? `Premium · ${rupees(t.pricePaise)} one-time` : "Included with Website plan"}
               </Badge>
               <span className="inline-flex items-center gap-1 font-semibold text-accent-deep">
-                View template <ArrowRight size={14} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+                Full preview <ArrowRight size={14} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
               </span>
             </p>
             </Link>
@@ -135,8 +135,8 @@ export default async function Page() {
               ))}
             </ul>
           </section>
-          <section className="pub-card p-6 sm:p-8">
-            <h2 className="display-md">Before you publish</h2>
+          <details className="group pub-card px-6 py-2 sm:px-8">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden"><span className="display-md">Before you publish</span><span aria-hidden className="text-xl leading-none text-accent-deep transition-transform group-open:rotate-45">+</span></summary>
             <ul className="mt-5 space-y-4">
               {[
                 ["Your address", "Publish on an AgentLuice website link (/site/yourbusiness). Custom-domain setup is assisted by our team — buy a domain or connect your own, and it stays in your name."],
@@ -151,7 +151,8 @@ export default async function Page() {
                 </li>
               ))}
             </ul>
-          </section>
+            <div className="pb-4" />
+          </details>
         </div>
 
         <aside className="band-ink rounded-2xl p-6 sm:p-8 lg:sticky lg:top-24">

@@ -397,6 +397,45 @@ export function MediaUpload({ siteId }: { siteId: string }) {
 }
 
 // Responsive preview with persisted mode (desktop/mobile survives reload).
+// Full-screen draft preview: native Fullscreen API on the preview
+// frame; where the browser has no element fullscreen (iPhone Safari),
+// the frame becomes a fixed full-viewport overlay instead. Either way
+// Esc / the same button exits, and the live preview stays mounted.
+const OVERLAY = ["fixed", "inset-0", "z-50", "flex", "flex-col", "rounded-none", "bg-paper"];
+export function FullscreenPreviewButton() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const sync = () => setOn(Boolean(document.fullscreenElement) || Boolean(document.getElementById("preview")?.classList.contains("fixed")));
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  const toggle = async () => {
+    const el = document.getElementById("preview");
+    if (!el) return;
+    if (document.fullscreenElement) { await document.exitFullscreen().catch(() => {}); return; }
+    if (el.classList.contains("fixed")) {
+      el.classList.remove(...OVERLAY); document.body.style.overflow = ""; setOn(false); return;
+    }
+    try {
+      if (!el.requestFullscreen) throw new Error("unsupported");
+      await el.requestFullscreen();
+    } catch {
+      el.classList.add(...OVERLAY); document.body.style.overflow = "hidden"; setOn(true);
+    }
+  };
+  return (
+    <button type="button" onClick={toggle} aria-pressed={on}
+      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent-deep">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {on
+          ? <path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5" />
+          : <path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5" />}
+      </svg>
+      {on ? "Exit full screen" : "Full screen"}
+    </button>
+  );
+}
+
 export function BuilderPreview({ siteId, initialMobile, children }: {
   siteId: string; initialMobile: boolean; children: React.ReactNode;
 }) {

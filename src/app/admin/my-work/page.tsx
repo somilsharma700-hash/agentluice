@@ -55,7 +55,7 @@ const TICKET_NEXT: Record<string, string> = {
 };
 
 function DuePill({ due, now, verb }: { due: Date | null; now: Date; verb: string }) {
-  if (!due) return <span className="text-xs text-ink-faint">No {verb} date set</span>;
+  if (!due) return <span className="text-xs text-ink-faint">No date</span>;
   const overdue = due.getTime() < now.getTime();
   const today = fmtDate(due) === fmtDate(now);
   if (overdue && !today)
@@ -70,7 +70,7 @@ function Section({ id, title, count, capped, href, hrefLabel, empty, children }:
 }) {
   return (
     <section id={id} aria-label={title} className="panel scroll-mt-24 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b border-line px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b border-line px-4 py-3">
         <h2 className="text-body font-semibold tracking-tight">
           {title} <span className="text-xs font-medium text-ink-soft tabular-nums">({count}{capped ? `+, showing first ${CAP}` : ""} open)</span>
         </h2>
@@ -93,7 +93,7 @@ function Row({ href, title, meta, badges, next, right, assign }: {
 }) {
   return (
     <li>
-      <Link href={href} className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-2 transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">
+      <Link href={href} className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1 px-4 py-2.5 transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">
         <span className="min-w-0 flex-1 basis-52">
           <span className="block text-note font-semibold break-words text-accent-deep">{title}</span>
           <span className="block text-xs break-words text-ink-soft [overflow-wrap:anywhere]">{meta}</span>
@@ -268,7 +268,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         {classBadge(cls)}
       </>,
       next: TICKET_NEXT[t.status] ?? "Work this ticket",
-      right: <span className="text-xs text-ink-faint">No due date on tickets</span>,
+      right: null,
     }; }),
     ...orders.map((o): WorkItem => { const cls = classifyOrder(o); return {
       key: `order-${o.id}`, kind: "orders", person: o.createdBy, cls, assign: null,
@@ -280,7 +280,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         {classBadge(cls)}
       </>,
       next: "Confirm payment with the client",
-      right: <span className="text-xs text-ink-faint">No due date on orders</span>,
+      right: null,
     }; }),
   ];
   const demoTestCount = items.filter((i) => i.cls !== "real").length;
@@ -371,13 +371,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         <div className="min-w-0">
           <h1 className="display-md">My work</h1>
           <p className="mt-0.5 text-note text-ink-soft">
-            {scopeAll
-              ? filterActive
-                ? "Everyone's open work — filtered below."
-                : groups.length === 1 && !groups[0].key
-                ? "Everyone's open work — all unassigned right now."
-                : "Everyone's open work, grouped by person."
-              : "Open work assigned to you — due first."}
+            {scopeAll ? "Everyone · grouped by person" : "Assigned to you · due first"}
           </p>
         </div>
         {isOwnerTier && (
@@ -398,7 +392,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
       {sp.notice && <div className="mt-2"><Notice>{sp.notice}</Notice></div>}
 
       {summary.length > 0 && (
-        <ul className={`mt-2 grid grid-cols-2 gap-1.5 sm:gap-2 ${summary.length >= 4 ? "sm:grid-cols-4" : summary.length === 3 ? "sm:grid-cols-3" : ""}`} aria-label="Open work by type">
+        <ul className={`mt-3 grid grid-cols-2 gap-2 sm:gap-3 ${summary.length >= 4 ? "sm:grid-cols-4" : summary.length === 3 ? "sm:grid-cols-3" : ""}`} aria-label="Open work by type">
           {summary.map(([name, n, href, active]) => (
             <li key={name} className="contents">
               {/* Phone: count + label on one compact line (0-count tiles
@@ -407,7 +401,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
                   tile is ringed and clicking it clears the filter. */}
               <a href={href} aria-current={active ? "page" : undefined}
                 title={scopeAll ? (active ? `Showing ${name.toLowerCase()} only — tap to show all types` : `Show ${name.toLowerCase()} only`) : undefined}
-                className={`admin-kpi flex min-h-11 items-center gap-2 px-2.5 py-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:block sm:px-3 sm:py-2.5 ${active ? "border-accent ring-1 ring-accent" : ""}`}>
+                className={`admin-kpi flex min-h-11 items-center gap-2 px-3 py-2.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:block sm:px-4 sm:py-3.5 ${active ? "border-accent ring-1 ring-accent" : ""}`}>
                 <span className="block text-xl leading-none font-semibold tracking-tight tabular-nums sm:text-display-sm">{n}</span>
                 <span className="block text-micro leading-tight font-semibold tracking-[.05em] text-ink-soft uppercase sm:mt-1">{name} open</span>
               </a>
@@ -424,15 +418,13 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
       )}
 
       {total === 0 ? (
-        <div className="panel mt-2 px-4 py-8 text-center">
+        <div className="panel mt-3 px-4 py-10 text-center">
           <CircleCheckBig size={28} aria-hidden className="mx-auto text-success" />
           <h2 className="mt-2 text-body font-semibold tracking-tight">
             {scopeAll ? "No open assigned work" : "Nothing assigned to you right now"}
           </h2>
           <p className="mx-auto mt-1 max-w-md text-note leading-relaxed text-ink-soft">
-            {scopeAll
-              ? "No open leads, delivery items, tickets or staff-created pending orders — assigned or unassigned."
-              : "When a lead, delivery task or support ticket is assigned to you, it will appear here with its status and due date."}
+            {scopeAll ? "Nothing open across the team." : "New assignments will appear here."}
           </p>
           <p className="mt-3 flex flex-wrap justify-center gap-2">
             {canLeads && <Link href="/admin/crm?view=unassigned#leads" className={buttonVariants({ variant: "outline", size: "sm" })}>Pick up an unassigned lead</Link>}
@@ -440,7 +432,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
           </p>
         </div>
       ) : scopeAll && visibleItems.length === 0 ? (
-        <div className="panel mt-2 px-4 py-8 text-center">
+        <div className="panel mt-3 px-4 py-10 text-center">
           <h2 className="text-body font-semibold tracking-tight">No items match this filter</h2>
           <p className="mx-auto mt-1 max-w-md text-note leading-relaxed text-ink-soft">
             {total} open item{total === 1 ? " is" : "s are"} hidden by the current
@@ -454,7 +446,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         </div>
       ) : (
         scopeAll ? (
-        <div className={`mt-2 grid items-start gap-2 ${groups.length > 1 ? "xl:grid-cols-2" : ""}`}>
+        <div className={`mt-3 grid items-start gap-3 ${groups.length > 1 ? "xl:grid-cols-2" : ""}`}>
           {groups.map((g) => (
             <section key={g.key || "unassigned"} aria-label={`${g.label}: ${g.rows.length} open`}
               className={`panel scroll-mt-24 overflow-hidden ${!g.key && groups.length > 1 ? "xl:col-span-2" : ""}`}>
@@ -498,7 +490,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
           )}
         </div>
         ) : (
-        <div className="mt-2 grid items-start gap-2 xl:grid-cols-2">
+        <div className="mt-3 grid items-start gap-3 xl:grid-cols-2">
           {canLeads && (
             <Section id="my-leads" title="My leads" count={leads.length}
               capped={leadRows.length > CAP} href="/admin/crm#leads" hrefLabel="Open CRM leads"
@@ -527,18 +519,13 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
             <Section id="my-orders" title="Pending orders you created"
               count={orders.length} capped={orderRows.length > CAP}
               href="/admin/crm?os=PENDING_PAYMENT#orders" hrefLabel="Open orders"
-              empty="No pending orders created by you. Orders have no assignee — this list tracks manual orders you raised.">
+              empty="No pending orders created by you.">
               {items.filter((i) => i.kind === "orders").map(renderItem)}
             </Section>
           )}
         </div>
         )
       )}
-      <p className="mt-2 text-micro leading-snug text-ink-faint">
-        {scopeAll
-          ? "Assign or reassign any lead, delivery item or support ticket from its row; pending orders have no assignee and group by who created them. Unassigned items are included so they can be picked up."
-          : "Assignment comes from the assignee dropdowns in CRM, Delivery and Support. Unassigned work is not shown here — pick it up from the CRM saved views."}
-      </p>
     </div>
   );
 }

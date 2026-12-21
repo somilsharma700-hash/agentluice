@@ -93,7 +93,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         userName={user.name}
         role={role}
       />
-      <div className="min-w-0 pb-10 lg:pb-6">
+      <div className="min-w-0 pb-24 lg:pb-8">
         <CommandPalette items={[
           { href: "/admin", label: "Overview — today's queues" },
           ...(can(role, "analytics:view") ? [{ href: "/admin/analytics", label: "Analytics — revenue, leads, plans" }] : []),

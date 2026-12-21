@@ -122,8 +122,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const nextRenewal = activeSubs.length
     ? [...activeSubs].sort((a, b) => a.currentPeriodEnd.getTime() - b.currentPeriodEnd.getTime())[0]
     : undefined;
-  // Setup ring geometry (real % only).
-  const ringC = 2 * Math.PI * 30;
   // B-03 declutter order: next step → purchased services → setup
   // checklist → upgrade (one price, on the button) → summaries.
   // Empty blocks are absent, not empty cards; one CTA per action
@@ -231,14 +229,29 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
       {sp.error && <div className="mt-3"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-3"><Notice>{sp.notice}</Notice></div>}
-      <section aria-label="Your next step" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-line bg-accent-soft px-3.5 py-2">
-        <div className="min-w-0">
-          <MetaLabel className="text-accent-deep">Your next step</MetaLabel>
-          <p className="mt-0.5 text-body font-semibold tracking-tight">{nextEntry.text}</p>
+      {/* The ONE next-step card: the single thing to do now, big and
+          unmissable. Setup progress rides inside it as segments; the
+          full checklist is behind an expand below. */}
+      <section aria-label="Your next step" className="band-ink mt-3 rounded-3xl px-5 py-5 shadow-[0_20px_44px_-20px_rgba(15,23,42,.5)] sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="min-w-0 flex-1 basis-64">
+            <MetaLabel style={{ color: "var(--color-accent-soft)" }}>Your next step</MetaLabel>
+            <p className="mt-1.5 text-lg leading-snug font-semibold tracking-tight sm:text-xl" style={{ color: "var(--color-paper-band)" }}>{nextEntry.text}</p>
+            {nextStep && (
+              <div className="mt-3.5 flex items-center gap-3">
+                <span className="flex gap-1.5" role="progressbar" aria-valuenow={setupPct} aria-valuemin={0} aria-valuemax={100} aria-label={`Setup ${setupPct}% done`}>
+                  {steps.map((s) => (
+                    <span key={s.label} aria-hidden className={`h-1.5 w-9 rounded-full ${s.done ? "bg-accent-border" : "bg-white/20"}`} />
+                  ))}
+                </span>
+                <span className="text-xs font-medium text-paper-soft tabular-nums">Setup {stepsDone} of {steps.length} done</span>
+              </div>
+            )}
+          </div>
+          <Link href={nextEntry.href} className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-paper px-6 text-body font-semibold text-ink transition hover:bg-accent-soft max-sm:w-full max-sm:justify-center">
+            {nextEntry.action} <ArrowRight size={16} aria-hidden />
+          </Link>
         </div>
-        <Link href={nextEntry.href} className={`${buttonVariants({ size: "sm" })} ml-auto`}>
-          {nextEntry.action} <ArrowRight size={14} aria-hidden />
-        </Link>
       </section>
 
       {/* Purchased services first. Absent entirely for a new client —
@@ -356,37 +369,28 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
       )}
 
-      {/* Setup checklist — only while steps remain. The next-step
-          banner above is the single Continue CTA; steps are doors. */}
+      {/* Setup checklist — detail behind an expand; progress itself
+          is already visual in the next-step card above. */}
       {nextStep && (
-        <section id="setup" aria-label="Setup progress" className="panel mt-2 scroll-mt-20 lg:scroll-mt-6 p-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-body font-semibold tracking-tight">Setup checklist</h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{stepsDone} of {steps.length} steps done. Tap a step to do it.</p>
-            </div>
-            <div className="relative h-14 w-14 shrink-0" role="progressbar" aria-valuenow={setupPct} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
-              <svg viewBox="0 0 72 72" className="h-full w-full -rotate-90" aria-hidden>
-                <circle cx="36" cy="36" r="30" fill="none" stroke="var(--color-line)" strokeWidth="7" />
-                <circle cx="36" cy="36" r="30" fill="none" stroke="var(--color-accent)" strokeWidth="7" strokeLinecap="round"
-                  strokeDasharray={ringC} strokeDashoffset={ringC - (ringC * setupPct) / 100} />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-note font-bold tabular-nums">{setupPct}%</span>
-            </div>
-          </div>
-          <ol className="mt-1 grid gap-x-4 sm:grid-cols-2">
+        <details id="setup" className="group panel mt-2 scroll-mt-20 px-4 lg:scroll-mt-6">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-1 [&::-webkit-details-marker]:hidden">
+            <span className="text-body font-semibold tracking-tight">Setup checklist</span>
+            <span className="text-xs text-ink-soft tabular-nums">{stepsDone} of {steps.length} done</span>
+            <ChevronRight size={15} aria-hidden className="ml-auto shrink-0 text-ink-faint transition-transform group-open:rotate-90" />
+          </summary>
+          <ol className="grid gap-x-4 border-t border-line py-2 sm:grid-cols-2">
             {steps.map((step, i) => (
               <li key={step.label}>
-                <Link href={step.href} className="group flex min-h-11 items-center gap-2.5 rounded-lg px-1 text-note hover:bg-accent-soft">
+                <Link href={step.href} className="group/step flex min-h-11 items-center gap-2.5 rounded-lg px-1 text-note hover:bg-accent-soft">
                   {step.done
                     ? <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success"><Check size={12} className="text-white" aria-label="Done" /></span>
                     : <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line-strong font-mono text-micro text-ink-soft">{i + 1}</span>}
-                  <span className={step.done ? "text-ink-soft line-through decoration-line-strong" : "font-medium group-hover:text-accent-deep"}>{step.label}</span>
+                  <span className={step.done ? "text-ink-soft line-through decoration-line-strong" : "font-medium group-hover/step:text-accent-deep"}>{step.label}</span>
                 </Link>
               </li>
             ))}
           </ol>
-        </section>
+        </details>
       )}
 
       {/* Upgrade: everything not purchased, price on the button.

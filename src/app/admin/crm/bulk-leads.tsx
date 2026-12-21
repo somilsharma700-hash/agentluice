@@ -40,11 +40,11 @@ export function BulkLeadBar() {
           onChange={(e) => toggleAll(e.target.checked)} />
         Select new leads
       </label>
-      <span className={`text-note whitespace-nowrap text-ink-soft tabular-nums ${ids.length ? "" : "max-sm:sr-only"}`} aria-live="polite">
+      <span className="text-note whitespace-nowrap text-ink-soft tabular-nums" aria-live="polite">
         {ids.length ? `${ids.length} selected` : "None selected"}
       </span>
       <button type="submit" disabled={!ids.length}
-        className={`ml-auto inline-flex min-h-10 max-sm:min-h-11 items-center justify-center rounded-full bg-accent px-3.5 py-1.5 text-note font-semibold whitespace-nowrap text-white transition hover:bg-accent-deep disabled:pointer-events-none disabled:opacity-40 ${ids.length ? "" : "max-sm:hidden"}`}>
+        className="ml-auto inline-flex min-h-10 max-sm:min-h-11 items-center justify-center rounded-full bg-accent px-3.5 py-1.5 text-note font-semibold whitespace-nowrap text-white transition hover:bg-accent-deep disabled:pointer-events-none disabled:opacity-40 max-sm:ml-0 max-sm:basis-full">
         Mark selected as contacted
       </button>
     </form>

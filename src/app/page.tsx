@@ -67,10 +67,10 @@ const inclusionLead: Record<string, number[]> = {
 const planOrder = ["website", "whatsapp", "social", "ads", "geo"];
 
 const steps: [string, string][] = [
-  ["Pick one service to start", "Most businesses start with the Website plan. Monthly or yearly — add WhatsApp, posts or ads later, only if you want them."],
+  ["Pick one service to start", "Most start with Website. Monthly or yearly — add the rest later, only if you want."],
   ["Add your details", "Choose a template and add your services, prices and photos."],
-  ["Approve everything", "For posts and ads, our team prepares the work and nothing goes live without your approval."],
-  ["Share your link, manage in one dashboard", "Your website link goes on your Google profile, Instagram and shop board. Services you have bought show Active; the rest show Upgrade."],
+  ["Approve everything", "Our team prepares posts and ads. Nothing goes live without your approval."],
+  ["Share your link, manage in one dashboard", "Put your link on Google, Instagram and your shop board. Bought = Active, rest = Upgrade."],
 ];
 
 const homeFaqs: [string, string][] = [
@@ -168,7 +168,7 @@ export default async function Home() {
           <div>
             {heroTemplate && (
               <Link href={`/templates/${heroTemplate.slug}`} className="group block">
-                <div className={`${card} overflow-hidden p-2.5`}>
+                <div className={`${card} overflow-hidden p-1.5 shadow-[0_18px_40px_-18px_rgba(15,23,42,.35)] transition duration-300 group-hover:-translate-y-1`}>
                   <SitePreviewThumb priority template={heroTemplate} name={sampleBusiness(heroTemplate.category, heroTemplate.slug).name} services={sampleServices(heroTemplate.category, heroTemplate.slug)} content={demoContent(heroTemplate)} />
                 </div>
                 <p className="mt-2.5 flex flex-wrap items-center gap-x-2 text-note text-ink-faint">
@@ -180,10 +180,7 @@ export default async function Home() {
               </Link>
             )}
             <div className={`${card} mt-3 px-4 py-3`}>
-              <p className="text-note leading-relaxed text-ink-soft">
-                <span className="font-semibold text-ink">Example dashboard — 1 of 5 active.</span>{" "}
-                After you buy, you always see what you own and what you can add:
-              </p>
+              <p className="text-note font-semibold text-ink">Example dashboard — 1 of 5 active</p>
               <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Example: Website active, other services available as upgrades">
                 {orderedPlans.map((p) => (
                   <li key={p.id} className={p.slug === "website"
@@ -206,7 +203,7 @@ export default async function Home() {
         <div className="mx-auto max-w-6xl py-10 lg:py-12">
           <SectionHead
             title="Services and prices"
-            sub="Five services, each priced separately — start with one, you never have to buy all five. Yearly is 10× the monthly price. Our team does the setup and delivery; you approve before anything goes live."
+            sub="Start with one — never forced to buy all five. Yearly = 10× monthly. You approve before anything goes live."
             href="/plans"
             linkLabel="Full plans and inclusions"
           />
@@ -275,9 +272,9 @@ export default async function Home() {
           <p className="mt-3 text-note font-medium text-ink-faint md:hidden">Swipe to see more templates →</p>
           <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:mt-5 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pb-0">
             {strip.map((t) => (
-              <article key={t.id} className="w-[82%] shrink-0 snap-start sm:w-[46%] md:w-auto">
+              <article key={t.id} className="w-[88%] shrink-0 snap-start sm:w-[46%] md:w-auto">
                 <Link href={`/templates/${t.slug}`} className="group block">
-                  <div className={`${card} overflow-hidden p-2.5`}>
+                  <div className={`${card} overflow-hidden p-1.5 shadow-[0_18px_40px_-18px_rgba(15,23,42,.35)] transition duration-300 group-hover:-translate-y-1`}>
                     <SitePreviewThumb template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
                   </div>
                   <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-note">
@@ -296,11 +293,8 @@ export default async function Home() {
               <p className="inline-flex w-fit max-w-full items-center rounded-full border border-white/30 bg-white/10 px-3 py-1 text-micro font-bold tracking-[0.08em] text-white uppercase">Website builder</p>
               <h3 className="display-md mt-3">Build it yourself, review it, then publish</h3>
               <p className="mt-2 max-w-xl text-body leading-relaxed text-accent-soft">
-                Start from a designed template for your trade, add your services,
-                prices and photos, then review the draft before it goes live.
-                A chat tool can write words for you — it cannot publish your site,
-                set up your domain and WhatsApp, or deliver your posts every month.
-                That is the work this plan covers.
+                Pick a template for your trade, add your services, prices and
+                photos, review the draft, publish. Domain and WhatsApp setup included.
               </p>
             </div>
             <div className="lg:justify-self-end">
@@ -339,7 +333,7 @@ export default async function Home() {
         <div className="mx-auto max-w-6xl py-10 lg:py-12">
           <SectionHead
             title="Clear rules, before you pay"
-            sub="We are a new company, so we will not show you invented reviews or customer numbers. Judge us by the templates above, the prices on this page, and these rules."
+            sub="No invented reviews or customer numbers. Judge us by the templates, prices and these rules."
           />
           <ul className="mt-6 grid gap-3.5 text-body sm:grid-cols-2">
             {[

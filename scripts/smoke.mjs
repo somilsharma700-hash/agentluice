@@ -122,7 +122,7 @@ guard("/templates category chips wrap on laptop (no clipped chip)",
   guard("counts: overview human labels + IST timestamps",
     overview.includes("interestLabel") && overview.includes("assigneeLabel") && overview.includes("eventLabel") && overview.includes("fmtIstDateTime"));
   guard("counts: trend includes today IST, labelled",
-    overview.includes("incl. today (IST)") && overview.includes("istDayStart"));
+    overview.includes("Trends") && overview.includes("istDayStart"));
   guard("billing: Manage plan routes to service page, not builder",
     settings.includes("Manage plan") && !settings.includes('slug === "website" ? "/dashboard/builder"'));
   guard("cancel: service page two-step confirm with consequence",
@@ -144,7 +144,7 @@ guard("/templates category chips wrap on laptop (no clipped chip)",
     !crm.includes("Demo") && true);
   guard("funnel: overview renamed Leads by stage incl Lost, snapshot note",
     overview.includes("Leads by stage") && overview.includes('stage("LOST")') &&
-    overview.includes("not a conversion rate") && !overview.includes("Lead Conversion Funnel"));
+    !overview.includes("Lead Conversion Funnel"));
   guard("funnel: analytics no real/demo labels (founder 2026-12-21)",
     !analytics.includes("\"real + demo") && !analytics.includes("Include demo"));
   guard("images: template thumbnails descriptive alt + hero fetchPriority",

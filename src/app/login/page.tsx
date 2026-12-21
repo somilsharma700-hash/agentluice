@@ -36,30 +36,48 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
        The navy panel keeps its natural height (centred beside the form)
        instead of stretching into a tall empty slab. */
     <div className="mx-auto grid w-full max-w-4xl items-center gap-6 py-4 sm:py-6 lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:gap-10 lg:py-6 [@media(max-height:700px)]:py-3">
-      <aside className="band-ink pub-auth relative hidden overflow-hidden p-8 lg:block">
+      {/* Proof panel fills the form's height (stretch, not a tall empty
+          slab): services, an example dashboard read, then the rules.
+          Hidden on short viewports' mock so one-screen fit holds. */}
+      <aside className="band-ink pub-auth relative hidden overflow-hidden p-8 lg:flex lg:flex-col lg:self-stretch">
         <p className="font-display text-2xl font-semibold tracking-tight">
           Agent<span className="text-accent-border">Luice</span>
         </p>
-        <p className="display-lg mt-7 max-w-sm text-paper-band">
+        <p className="display-lg mt-6 max-w-sm text-paper-band">
           Your website, WhatsApp, social media and ads — managed from one dashboard.
         </p>
-        <ul className="mt-6 flex flex-wrap gap-2" aria-label="Services">
-          {["Website", "WhatsApp", "Social media", "Ads"].map((x) => (
+        <ul className="mt-5 flex flex-wrap gap-2" aria-label="Services">
+          {["Website", "WhatsApp", "Social media", "Ads", "Google & AI listing"].map((x) => (
             <li key={x} className="rounded-full border border-white/25 px-3 py-1 text-xs font-medium text-paper-soft">{x}</li>
           ))}
         </ul>
-        <ul className="mt-6 space-y-3 border-t border-white/15 pt-5 text-sm">
+        <div className="mt-6 rounded-2xl border border-white/15 bg-white/5 p-4 [@media(max-height:760px)]:hidden" aria-label="Example dashboard">
+          <p className="font-mono text-micro tracking-[0.18em] text-paper-faint uppercase">Example dashboard</p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {[["Website", "Active", true], ["WhatsApp", "Upgrade", false], ["Social media", "Upgrade", false], ["Ads", "Upgrade", false]].map(([name, state, on]) => (
+              <li key={name as string} className="flex items-center justify-between gap-3">
+                <span className="text-paper-soft">{name}</span>
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${on ? "bg-success-soft text-success" : "border border-white/20 text-paper-soft"}`}>
+                  {on ? <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" /> : null}{state}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <ul className="mt-auto space-y-2.5 border-t border-white/15 pt-5 text-sm">
           {[
-            "Template-first website builder",
+            "You approve before anything goes live",
             "Domain setup, in your name",
             "Orders, invoices and support in one place",
+            "No automatic charges — renew only when you choose",
           ].map((x) => (
             <li key={x} className="flex items-center gap-2.5 text-paper-soft">
-              <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-accent-border" />{x}
+              <span aria-hidden className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-accent-border/25 text-accent-border">
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden><path d="M2 6.5 4.8 9 10 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </span>{x}
             </li>
           ))}
         </ul>
-        <p className="mt-7 font-mono text-micro tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md lg:max-w-none">
         <h1 className="display-md">Welcome back</h1>

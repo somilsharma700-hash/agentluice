@@ -225,13 +225,13 @@ export function AdminNav({ counts, allowed, userName, role }: {
       <header className="panel sticky top-2 z-40 mb-3 flex items-center gap-1 px-2 py-1.5 shadow-md lg:hidden">
         {/* One menu door on phone: bottom-nav Menu. Top bar shows brand +
             pending count only (no duplicate Menu button). */}
+        <span className="pl-2 font-display text-body font-semibold tracking-tight">AgentLuice</span>
         {pendingTotal > 0 && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-2 text-note font-medium text-ink-soft">
-            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-micro leading-none font-semibold text-white tabular-nums">{pendingTotal}</span>
+          <span className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-2 text-note font-medium text-ink-soft">
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-micro leading-none font-semibold text-white tabular-nums">{pendingTotal > 99 ? "99+" : pendingTotal}</span>
             need attention
           </span>
         )}
-        <span className="ml-auto pr-2 font-display text-body font-semibold tracking-tight">AgentLuice</span>
       </header>
       {/* Mobile drawer */}
       {open && (
@@ -267,10 +267,10 @@ export function AdminNav({ counts, allowed, userName, role }: {
             <Link key={i.href} href={i.href} onClick={() => setPendingHref(i.href)} aria-current={active ? "page" : undefined}
               aria-label={count > 0 ? `${i.label} ${count}` : undefined}
               className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-micro", active ? "font-semibold text-accent-deep" : "font-medium text-ink-soft")}>
-              <span className="relative">
+              <span className={`relative rounded-full px-3 py-0.5 ${active ? "bg-accent-soft" : ""}`}>
                 <Icon size={19} aria-hidden />
                 {count > 0 && (
-                  <span aria-hidden className="absolute -top-1.5 -right-3 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1 py-0.5 text-micro leading-none font-semibold text-white tabular-nums">
+                  <span aria-hidden className="absolute -top-1.5 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1 py-0.5 text-micro leading-none font-semibold text-white tabular-nums">
                     {count > 99 ? "99+" : count}
                   </span>
                 )}
@@ -281,7 +281,15 @@ export function AdminNav({ counts, allowed, userName, role }: {
         })}
         <button ref={menuRef} type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="admin-drawer" aria-haspopup="dialog" aria-label={pendingTotal > 0 ? `Open admin menu, ${pendingTotal} items need attention` : "Open admin menu"}
           className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-micro font-medium text-ink-soft">
-          <LayoutGrid size={19} aria-hidden />Menu
+          <span className="relative rounded-full px-3 py-0.5">
+            <LayoutGrid size={19} aria-hidden />
+            {pendingTotal > 0 && (
+              <span aria-hidden className="absolute -top-1.5 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1 py-0.5 text-micro leading-none font-semibold text-white tabular-nums">
+                {pendingTotal > 99 ? "99+" : pendingTotal}
+              </span>
+            )}
+          </span>
+          Menu
         </button>
       </nav>
     </>
