@@ -10,6 +10,7 @@ import {
   safeNext, currentUser, assertStepUp,
 } from "./auth";
 import { appUrl, emailConfigured, sendEmail, notifyTeam } from "./integrations";
+import { indianMobile } from "./phone";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 // Passwords are never trimmed: the password set is the password checked.
@@ -55,6 +56,12 @@ export async function signupAction(fd: FormData) {
       : "Please use a password of at least 8 characters."));
   }
   const { name, email, password } = parsed.data;
+  // Optional at signup (existing flows omit it); validated when given
+  // and stored normalised on User.phone for WhatsApp updates.
+  const phoneRaw = str(fd, "phone");
+  const phone = phoneRaw ? indianMobile(phoneRaw) : null;
+  if (phoneRaw && !phone)
+    redirect(signupErr("Please enter a valid 10-digit mobile number starting with 6-9 (with or without +91), or leave it blank."));
   if (await rateLimited(email, "SIGNUP", 5, 60)) redirect(signupErr("Too many attempts. Please try again in an hour."));
   if (await signupIpCapped()) redirect(signupErr("Too many accounts created from this connection today. Please try again tomorrow or contact support."));
   const exists = await db.user.findUnique({ where: { email }, select: { id: true } });
@@ -65,7 +72,7 @@ export async function signupAction(fd: FormData) {
     redirect(signupErr("We could not create an account with those details. If you already have an account, log in instead."));
   }
   const user = await db.user.create({
-    data: { name, email, passwordHash: await hashPassword(password), role: "CLIENT" }, // never ADMIN
+    data: { name, email, phone, passwordHash: await hashPassword(password), role: "CLIENT" }, // never ADMIN
   }).catch(() => null);
   if (!user) {
     await recordAttempt(email, "SIGNUP", false);
@@ -111,7 +118,7 @@ export async function loginAction(fd: FormData) {
   if (await rateLimited(email, "LOGIN", 8, 15)) redirect(err("/login", "Too many failed attempts. Please try again in 15 minutes.") + (next ? `&next=${encodeURIComponent(next)}` : ""));
   const user = await db.user.findUnique({
     where: { email },
-    select: { id: true, email: true, role: true, disabled: true, passwordHash: true, mfaEnabledAt: true, mfaGraceUntil: true },
+    select: { id: true, email: true, role: true, disabled: true, passwordHash: true },
   });
   // Always run a bcrypt comparison (dummy hash for unknown emails) so the
   // response time does not reveal whether the account exists.
@@ -122,38 +129,10 @@ export async function loginAction(fd: FormData) {
     : (await verifyPassword(password.slice(0, 128), DUMMY_PASSWORD_HASH), false);
   if (!user || user.disabled || !passwordOk) {
     await recordAttempt(email, "LOGIN", false);
-    redirect(err("/login", "Email or password is incorrect.") + (next ? `&next=${encodeURIComponent(next)}` : ""));
+    redirect(err("/login", "Email or password is incorrect.") + `&email=${encodeURIComponent(email)}` + (next ? `&next=${encodeURIComponent(next)}` : ""));
   }
   await recordAttempt(email, "LOGIN", true);
   await audit(email, "login", "", user!.id);
-  // MFA for OWNER/ADMIN/FINANCE/MANAGER: enrolled accounts owe a second
-  // factor before the session grants anything. Not-yet-enrolled accounts
-  // get a grace window to enroll from Settings; after it, sign-in lands on
-  // the enrollment screen only — never a hard lockout.
-  const { mfaRequiredForRole, MFA_GRACE_DAYS, mfaConfigured } = await import("./mfa");
-  if (mfaRequiredForRole(user!.role)) {
-    if (user!.mfaEnabledAt) {
-      await createSession(user!.id, user!.role, { mfaPending: true, remember: fd.get("remember")==="on" });
-      redirect("/login/mfa");
-    }
-    if (!user!.mfaGraceUntil) {
-      const graceUntil = new Date(Date.now() + MFA_GRACE_DAYS * 86400000);
-      await db.user.update({ where: { id: user!.id }, data: { mfaGraceUntil: graceUntil } }).catch(() => {});
-      user!.mfaGraceUntil = graceUntil;
-    }
-    // Only restrict once enrollment is actually possible (key set);
-    // otherwise the grace login continues — never lock the owner out
-    // because of a missing server setting.
-    if (user!.mfaGraceUntil < new Date() && mfaConfigured()) {
-      await createSession(user!.id, user!.role, { mfaPending: true, remember: fd.get("remember")==="on" });
-      redirect("/login/mfa");
-    }
-    await createSession(user!.id, user!.role, { remember: fd.get("remember")==="on" });
-    // Land on Overview like every other staff login; the MFA setup
-    // reminder shows as a banner there (admin/page.tsx) instead of
-    // hijacking the landing screen to Settings.
-    redirect(next || "/admin");
-  }
   await createSession(user!.id, user!.role, { remember: fd.get("remember")==="on" });
   redirect(next || (user!.role !== "CLIENT" ? "/admin" : "/dashboard"));
 }
@@ -431,11 +410,6 @@ export async function changePasswordAction(fd: FormData) {
     db.session.deleteMany({ where: { userId: user.id } }),
   ]);
   await audit(user.email, "password-changed", "", user.id);
-  const { mfaRequiredForRole } = await import("./mfa");
-  if (mfaRequiredForRole(user.role) && user.mfaEnabledAt) {
-    await createSession(user.id, user.role, { mfaPending: true });
-    redirect("/login/mfa");
-  }
   await createSession(user.id, user.role);
   redirect(note("/dashboard", "Password changed. Other sessions were signed out."));
 }

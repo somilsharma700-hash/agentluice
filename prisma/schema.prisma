@@ -351,8 +351,12 @@ model Lead {
   followUpAt DateTime?
   assignee String @default("")
   notes String @default("")
+  // Set only when a lead-linked order is actually paid (activateOrder);
+  // a pending manual order leaves the lead at PROPOSAL, never converted.
+  convertedAt DateTime?
   createdAt DateTime @default(now())
   user User? @relation(fields:[userId], references:[id], onDelete:SetNull)
+  orders Order[]
   @@index([status, createdAt])
 }
 model Order {
@@ -380,13 +384,26 @@ model Order {
   amountPaise Int
   status String @default("PENDING_PAYMENT") // PENDING_PAYMENT | PAID | CANCELLED | REFUNDED
   testMode Boolean @default(false) // true = one-click test payment, excluded from revenue
+  // Lead conversion / manual offline orders (additive). leadId links the
+  // order back to the CRM lead it came from; paymentMethod/Reference are
+  // the offline channel + UTR/cheque/etc. reference (paymentRef stays the
+  // unique gateway/manual claim id); source says where the order was
+  // created; createdBy is the staff email for manual orders ("" = client).
+  leadId String?
+  paymentMethod String @default("") // UPI | BANK_TRANSFER | CASH | CARD_OFFLINE | RAZORPAY | TEST | MANUAL | OTHER
+  paymentReference String @default("")
+  paidAt DateTime?
+  source String @default("CHECKOUT") // CHECKOUT | LEAD_CONVERSION
+  createdBy String @default("")
   createdAt DateTime @default(now())
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  lead Lead? @relation(fields:[leadId], references:[id], onDelete:SetNull)
   invoice Invoice?
   subscription Subscription?
   templatePurchase TemplatePurchase?
   serviceTasks ServiceTask[]
   @@index([userId, createdAt])
+  @@index([leadId])
 }
 model Invoice {
   id String @id @default(cuid())

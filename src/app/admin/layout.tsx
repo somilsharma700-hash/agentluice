@@ -18,6 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Nav doors follow the docs/48 permission matrix for this staff role.
   const allowed = [
     "/admin",
+    "/admin/my-work", // every staff role: own assigned work (sections RBAC-gated on the page)
     ...(can(role, "analytics:view") ? ["/admin/analytics"] : []),
     ...(can(role, "leads:view") ? ["/admin/crm#leads"] : []),
     ...(can(role, "orders:view") ? ["/admin/crm#orders"] : []),
@@ -101,7 +102,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           ...(can(role, "domains:view") ? [{ href: "/admin/crm#domains", label: "Domains" }] : []),
           ...(can(role, "clients:view") ? [{ href: "/admin/clients", label: "Clients" }] : []),
           ...(can(role, "delivery:view") ? [{ href: "/admin/delivery", label: "Delivery" }] : []),
-          ...(can(role, "catalog:view") ? [{ href: "/admin/catalog", label: "Catalog — plans & templates" }] : []),
+          ...(can(role, "catalog:view") ? [{ href: "/admin/catalog", label: "Catalogue — plans & templates" }] : []),
           ...(can(role, "support:view") ? [{ href: "/admin/support", label: "Support tickets" }] : []),
           ...(can(role, "audit:view") ? [{ href: "/admin/audit", label: "Audit log" }] : []),
           ...(can(role, "team:view") || can(role, "clients:view") ? [{ href: "/admin/users", label: "Users & roles" }] : []),
@@ -109,7 +110,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           { href: "/site/demo", label: "Demo website", hint: "public" },
         ]} />
         <Suspense fallback={null}><NoticeToast /></Suspense>
-        {children}
+        <div id="content" tabIndex={-1} className="min-w-0 outline-none">{children}</div>
       </div>
     </div>
   );

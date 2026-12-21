@@ -77,7 +77,7 @@ export function RazorpayCheckout(p: {
       <button
         type="button" onClick={pay} disabled={busy}
         aria-busy={busy}
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-accent px-6 py-3 text-base font-semibold text-white hover:bg-accent-deep disabled:opacity-50"
+        className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-accent px-6 py-3 text-base font-semibold text-white hover:bg-accent-deep disabled:opacity-50"
       >
         {state === "opening" ? "Opening secure payment…"
           : state === "confirming" ? "Confirming payment…"
@@ -90,11 +90,11 @@ export function RazorpayCheckout(p: {
         </p>
       )}
       {state === "dismissed" && !error && (
-        <p role="status" className="mt-3 rounded-xl border border-marigold/40 bg-warn-soft px-4 py-3 text-sm leading-relaxed text-marigold">
+        <p role="status" className="mt-3 rounded-xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm leading-relaxed text-warn">
           Payment window closed before paying. Your order is still <strong>pending payment</strong> and nothing was charged — retry whenever you are ready.
         </p>
       )}
-      {error && <p role="alert" className="mt-3 rounded-xl border border-brick/40 bg-brick-soft px-4 py-3 text-sm leading-relaxed text-brick">{error}</p>}
+      {error && <p role="alert" className="mt-3 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm leading-relaxed text-danger">{error}</p>}
       <p className="mt-3 text-center text-xs text-ink-soft">UPI, cards and netbanking via Razorpay.</p>
     </div>
   );

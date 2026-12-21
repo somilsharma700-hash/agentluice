@@ -32,19 +32,19 @@ export function BulkLeadBar() {
 
   return (
     <form action={adminBulkLeadContactedAction}
-      className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5">
+      className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface-2/60 px-3 py-1.5 max-sm:order-1 max-sm:mt-0 max-sm:min-w-0 max-sm:flex-1 max-sm:gap-x-2 max-sm:px-2 max-sm:py-0.5">
       {ids.map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
-      <label className="inline-flex items-center gap-2 text-[13px] font-medium">
-        <input type="checkbox" className="h-4 w-4 accent-[#2563eb]"
+      <label className="inline-flex min-h-10 max-sm:min-h-11 cursor-pointer items-center gap-2 text-note font-medium whitespace-nowrap">
+        <input type="checkbox" className="h-5 w-5 accent-accent"
           aria-label="Select all new leads on this page"
           onChange={(e) => toggleAll(e.target.checked)} />
         Select new leads
       </label>
-      <span className="text-[13px] text-ink-soft tabular-nums" aria-live="polite">
+      <span className={`text-note whitespace-nowrap text-ink-soft tabular-nums ${ids.length ? "" : "max-sm:sr-only"}`} aria-live="polite">
         {ids.length ? `${ids.length} selected` : "None selected"}
       </span>
       <button type="submit" disabled={!ids.length}
-        className="ml-auto inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-4 py-1.5 text-[13px] font-semibold text-white transition hover:bg-accent-deep disabled:pointer-events-none disabled:opacity-40">
+        className={`ml-auto inline-flex min-h-10 max-sm:min-h-11 items-center justify-center rounded-full bg-accent px-3.5 py-1.5 text-note font-semibold whitespace-nowrap text-white transition hover:bg-accent-deep disabled:pointer-events-none disabled:opacity-40 ${ids.length ? "" : "max-sm:hidden"}`}>
         Mark selected as contacted
       </button>
     </form>

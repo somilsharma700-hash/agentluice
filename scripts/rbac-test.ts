@@ -108,8 +108,8 @@ t("step-up: MARK_PAID + REFUND", pdf.includes('["REFUND", "MARK_PAID"].includes(
 // template create (adminTemplateCreateAction) — all catalog:edit + step-up.
 t("step-up: catalog plan+template edit+create", (pdf.match(/assertStepUp\(admin, fd, "\/admin\/catalog"\)/g) ?? []).length === 3);
 t("step-up: toggle user + reset user password", (act.match(/assertStepUp\(admin, fd, "\/admin\/users"\)/g) ?? []).length === 2);
-// Role change revokes sessions + MFA grace ends
-t("role change revokes sessions", adminAct.includes("db.session.deleteMany({ where: { userId: target!.id } })") && adminAct.includes("mfaGraceUntil: new Date()"));
+// Role change revokes sessions
+t("role change revokes sessions", adminAct.includes("db.session.deleteMany({ where: { userId: target!.id } })"));
 // CRM invoice scrub + overview scrub + users minimisation + media audit
 const crm = readFileSync("src/app/admin/crm/page.tsx", "utf8");
 t("CRM invoice scrubbed without invoices:view", crm.includes("if (!canInvoices) orders = orders.map"));

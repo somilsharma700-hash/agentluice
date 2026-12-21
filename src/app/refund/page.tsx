@@ -25,7 +25,7 @@ export default function Page() {
           <div className="lg:sticky lg:top-28">
             <Eyebrow rule className="rise">Refunds</Eyebrow>
             <h1 className="display-lg rise rise-1 mt-6">Refunds, <em className="not-italic">in plain words</em></h1>
-            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-ink-soft">
+            <p className="mt-5 max-w-sm text-body leading-relaxed text-ink-soft">
               No fine print tricks. If we cannot deliver what you paid for, you get your money back.
             </p>
             <p className="mt-6 text-sm">
@@ -40,7 +40,7 @@ export default function Page() {
             <section key={t} className="border-t border-line py-7 first:border-t-0 first:pt-0">
               <p className="section-index">{String(i + 1).padStart(2, "0")}</p>
               <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">{t}</h2>
-              <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">{body}</p>
+              <p className="mt-2 max-w-2xl text-body leading-relaxed text-ink-soft">{body}</p>
             </section>
           ))}
         </div>

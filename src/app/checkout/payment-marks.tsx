@@ -11,7 +11,7 @@ export function PaymentMarks({ configured }: { configured: boolean }) {
       <ul aria-label="Payment methods" className="flex flex-wrap gap-1.5">
         {["UPI", "Cards", "NetBanking"].map((m) => (
           <li key={m}
-            className="rounded-md border border-line-strong bg-surface px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wide text-ink">
+            className="rounded-lg border border-line-strong bg-surface px-2.5 py-1 font-mono text-micro font-semibold tracking-wide text-ink">
             {m}
           </li>
         ))}

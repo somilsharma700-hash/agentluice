@@ -10,15 +10,15 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-accent text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,.55)] hover:bg-accent-deep hover:-translate-y-px",
-        ink: "bg-ink text-paper shadow-[0_8px_20px_-8px_rgba(15,23,42,.5)] hover:-translate-y-px",
+        primary: "bg-accent text-white shadow-accent hover:bg-accent-deep hover:-translate-y-px",
+        ink: "bg-ink text-paper shadow-lift hover:-translate-y-px",
         outline: "border border-line-strong bg-surface text-ink hover:border-ink hover:-translate-y-px",
         ghost: "text-ink-soft hover:bg-paper-deep hover:text-ink",
       },
       size: {
         sm: "min-h-11 px-4 py-2",
         md: "min-h-11 px-5 py-2.5",
-        lg: "min-h-12 px-7 py-3 text-[15px]",
+        lg: "min-h-12 px-7 py-3 text-body",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },
@@ -26,14 +26,22 @@ export const buttonVariants = cva(
 );
 
 const badgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide whitespace-nowrap",
+  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-micro font-semibold tracking-wide whitespace-nowrap",
   {
     variants: {
       tone: {
-        active: "bg-accent-soft text-accent-deep",
-        premium: "bg-brass-soft text-brass ring-1 ring-brass/40",
-        pending: "bg-warn-soft text-marigold",
-        expired: "bg-brick-soft text-brick",
+        /* §I tone map: Active/Paid/Live = success, Pending/Test =
+           warn, Expired/Failed = danger, Premium = accent ring,
+           Info = accent-soft. Old tone names kept for existing
+           callers; semantic names preferred in new code. */
+        active: "bg-success-soft text-success",
+        success: "bg-success-soft text-success",
+        premium: "bg-accent-soft text-accent-deep ring-1 ring-accent-border",
+        pending: "bg-warn-soft text-warn",
+        warn: "bg-warn-soft text-warn",
+        expired: "bg-danger-soft text-danger",
+        danger: "bg-danger-soft text-danger",
+        info: "bg-accent-soft text-accent-deep",
         neutral: "bg-paper-deep text-ink-soft",
         ink: "bg-ink text-paper",
       },
@@ -50,7 +58,7 @@ export function Badge({
 
 
 export const inputCls =
-  "w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-ink-faint";
+  "w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink shadow-field transition placeholder:text-ink-faint";
 export const btnCls = buttonVariants({ variant: "primary", size: "md" });
 export const btnGhost = buttonVariants({ variant: "outline", size: "sm" });
 
@@ -125,7 +133,7 @@ export function Th({ className, ...props }: React.ThHTMLAttributes<HTMLTableCell
   return (
     <th
       scope="col"
-      className={cn("border-b border-line-strong py-2.5 pr-4 text-[11px] font-semibold tracking-[0.08em] text-ink-faint uppercase", className)}
+      className={cn("border-b border-line-strong py-2.5 pr-4 text-micro font-semibold tracking-[0.08em] text-ink-faint uppercase", className)}
       {...props}
     />
   );
@@ -137,10 +145,10 @@ export function Td({ className, ...props }: React.TdHTMLAttributes<HTMLTableCell
 export function Notice({ children, tone = "ok" }: { children: React.ReactNode; tone?: "ok" | "err" | "warn" }) {
   const cls =
     tone === "ok"
-      ? "border-accent/40 bg-accent-soft text-accent-deep"
+      ? "border-success/40 bg-success-soft text-success"
       : tone === "warn"
-        ? "border-marigold/40 bg-warn-soft text-marigold"
-        : "border-brick/40 bg-brick-soft text-brick";
+        ? "border-warn/40 bg-warn-soft text-warn"
+        : "border-danger/40 bg-danger-soft text-danger";
   return (
     <p role={tone === "err" ? "alert" : "status"} className={cn("rounded-xl border px-4 py-3 text-sm font-medium", cls)}>
       {children}
@@ -162,14 +170,14 @@ export function EmptyState({ title, children, action }: { title: string; childre
   );
 }
 
-/** Page/section kicker. `rule` adds the brass rule used on public heroes.
+/** Page/section kicker. `rule` adds the accent rule used on public heroes.
     Canonical eyebrow — do not hand-roll mono-uppercase clones. */
 export function Eyebrow({
   rule = false, className, style, children,
 }: { rule?: boolean; className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
   return (
     <p className={cn("eyebrow", rule && "flex items-center gap-3", className)} style={style}>
-      {rule && <span className="inline-block h-px w-10 bg-brass" aria-hidden />}
+      {rule && <span className="inline-block h-px w-10 bg-accent" aria-hidden />}
       {children}
     </p>
   );
@@ -188,7 +196,7 @@ export function MetaLabel({
   return <Tag className={cn("meta-label", className)} {...props}>{children}</Tag>;
 }
 
-/** Numbered public section heading: top rule + brass index + serif title.
+/** Numbered public section heading: top rule + accent index + display title.
     One pattern for service, template and marketing sections. */
 export function SectionHeading({
   index, title, children,

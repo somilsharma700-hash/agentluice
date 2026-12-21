@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
 });
 
 const steps: [string, string][] = [
-  ["Choose a plan", "Website, WhatsApp, Social Media, Ads or GEO / AI — monthly or yearly. You can start with one service and upgrade the rest later."],
+  ["Choose a plan", "Website, WhatsApp, Social Media, Ads or Google & AI listing (GEO) — monthly or yearly. You can start with one service and upgrade the rest later."],
   ["Confirm your order", "Our team confirms your order and sets up your service. Your invoice appears in your dashboard."],
   ["Set up your address", "In your dashboard: publish on an AgentLuice website link (/site/yourbusiness), ask us to register a domain in your name, or connect a domain you already own — custom-domain setup is assisted by our team."],
   ["Build your website", "Pick a template first. Add your business details, use the suggestion cards made for that template, then review and refine the draft before publishing."],

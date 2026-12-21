@@ -23,10 +23,10 @@ function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
         const active = n === current;
         return (
           <li key={stepLabel} className="flex items-center gap-2" aria-current={active ? "step" : undefined}>
-            <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${done ? "bg-accent text-white" : active ? "bg-ink text-paper" : "border border-line-strong text-ink-faint"}`}>
+            <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-micro font-semibold tabular-nums ${done ? "bg-accent text-white" : active ? "bg-ink text-paper" : "border border-line-strong text-ink-faint"}`}>
               {done ? <Check size={12} /> : n}
             </span>
-            <span className={`text-[13px] whitespace-nowrap ${active ? "font-semibold text-ink" : done ? "font-medium text-ink-soft" : "text-ink-faint"} ${active ? "" : "max-sm:hidden"}`}>{stepLabel}</span>
+            <span className={`text-note whitespace-nowrap ${active ? "font-semibold text-ink" : done ? "font-medium text-ink-soft" : "text-ink-faint"} ${active ? "" : "max-sm:hidden"}`}>{stepLabel}</span>
             {n < steps.length && <span aria-hidden className={`mx-1 h-px w-6 sm:w-10 ${done ? "bg-accent" : "bg-line-strong"}`} />}
           </li>
         );
@@ -68,7 +68,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <div className="rise mx-auto max-w-md py-10 sm:py-14">
       <Suspense fallback={null}><NoticeToast /></Suspense>
       <h1 className="display-md">Complete payment</h1>
-      <p role="status" className="mt-3 rounded-xl border border-marigold/40 bg-warn-soft px-4 py-3 text-sm leading-relaxed text-marigold">
+      <p role="status" className="mt-3 rounded-xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm leading-relaxed text-warn">
         <strong>Pending payment:</strong> this order is saved and awaiting payment. Your service activates
         only after payment succeeds — if you close this page, resume any time from Orders &amp; invoices.
       </p>
@@ -77,10 +77,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <div className="border-b border-line px-5 py-4">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm font-medium">{order!.itemName}</span>
-            <span className="text-[26px] leading-none font-semibold tracking-tight tabular-nums">{rupees(order!.amountPaise)}</span>
+            <span className="kpi-num">{rupees(order!.amountPaise)}</span>
           </div>
           {order!.taxPaise > 0 && (
-            <dl className="mt-3 space-y-1 text-[13px] text-ink-soft tabular-nums">
+            <dl className="mt-3 space-y-1 text-note text-ink-soft tabular-nums">
               <div className="flex justify-between"><dt>Subtotal</dt><dd>{rupees(order!.subtotalPaise)}</dd></div>
               <div className="flex justify-between font-semibold text-ink"><dt>Total payable</dt><dd>{rupees(order!.amountPaise)}</dd></div>
             </dl>
@@ -112,7 +112,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </div>
       </section>
       <PaymentMarks configured />
-      <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-ink-soft">
+      <p className="mt-4 flex items-start gap-2 text-note leading-relaxed text-ink-soft">
         <ShieldCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
         <span>Payment is processed securely by Razorpay — your card details never touch AgentLuice. Your service activates and the invoice appears in your dashboard once payment is confirmed.</span>
       </p>

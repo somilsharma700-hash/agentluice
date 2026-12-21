@@ -12,8 +12,8 @@ export default async function Reset({ params, searchParams }: { params: Promise<
   return (
     <div className="mx-auto grid max-w-4xl gap-5 py-5 lg:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-stretch">
       <aside className="band-ink relative hidden overflow-hidden rounded-2xl p-6 lg:flex lg:flex-col">
-        <p className="font-display text-[22px] font-semibold tracking-tight">
-          Agent<span className="text-mint">Luice</span>
+        <p className="font-display text-2xl font-semibold tracking-tight">
+          Agent<span className="text-accent-border">Luice</span>
         </p>
         <div className="mt-auto">
           <p className="display-md max-w-sm text-paper-band">
@@ -26,12 +26,12 @@ export default async function Reset({ params, searchParams }: { params: Promise<
               "Orders, invoices and support in one place",
             ].map((x) => (
               <li key={x} className="flex items-center gap-2.5 text-paper-soft">
-                <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-mint" />{x}
+                <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-accent-border" />{x}
               </li>
             ))}
           </ul>
         </div>
-        <p className="mt-6 font-mono text-[11px] tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
+        <p className="mt-6 font-mono text-micro tracking-[0.18em] text-paper-faint uppercase">AgentLuice</p>
       </aside>
       <div className="rise mx-auto w-full max-w-md self-center lg:max-w-none">
         <p className="eyebrow">Password</p>

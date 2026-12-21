@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { supportAction, supportReplyAction } from "@/lib/pdf-actions";
+import { reopenOwnTicketAction } from "./actions";
 import { fmtDate, label } from "@/lib/status";
 import { Badge, EmptyState, Notice, inputCls, MetaLabel } from "@/components/ui";
 import { IdemField, SubmitButton } from "@/components/client-bits";
@@ -18,27 +19,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <div className="rise">
       <div className="border-b border-line pb-3">
         <h1 className="display-md">Support</h1>
-        <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-soft">Message our team — replies land here.</p>
+        <p className="mt-1 max-w-xl text-note leading-relaxed text-ink-soft">Message our team — replies land here.</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
+      {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <section className="panel p-5 lg:sticky lg:top-20">
-          <h2 className="text-[15px] font-semibold tracking-tight">New message</h2>
+          <h2 className="text-body font-semibold tracking-tight">New message</h2>
           <form action={supportAction} className="mt-4 space-y-4">
             <IdemField />
             <div>
-              <label htmlFor="sup-sub" className="block text-[13px] font-semibold">Subject</label>
+              <label htmlFor="sup-sub" className="block text-note font-semibold">Subject</label>
               <input id="sup-sub" name="subject" required className={`${inputCls} mt-1.5`} placeholder="What do you need help with?" />
             </div>
             <div>
-              <label htmlFor="sup-body" className="block text-[13px] font-semibold">Message</label>
+              <label htmlFor="sup-body" className="block text-note font-semibold">Message</label>
               <textarea id="sup-body" name="body" rows={3} required className={`${inputCls} mt-1.5`} placeholder="Tell us what happened, and what you expected." />
             </div>
             <SubmitButton className="w-full rounded-full" pendingLabel="Sending…">Send to our team</SubmitButton>
           </form>
         </section>
         <div className="space-y-3">
-          <h2 className="flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">
+          <h2 className="flex items-baseline gap-2 text-body font-semibold tracking-tight">
             Your tickets
             <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{tickets.length}</span>
           </h2>
@@ -65,13 +67,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </div>
                 ))}
                 {t.status === "RESOLVED" ? (
-                  <p className="border-t border-line pt-4 text-sm text-ink-soft">Resolved. Need help again? Use the New message form to contact our team.</p>
+                  <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+                    <p className="min-w-0 flex-1 basis-56 text-sm text-ink-soft">Resolved. Still need help with this? Reopen it and the same conversation continues — no need to start again.</p>
+                    <form action={reopenOwnTicketAction}>
+                      <input type="hidden" name="id" value={t.id} />
+                      <SubmitButton className="rounded-full" pendingLabel="Reopening…">Reopen this ticket</SubmitButton>
+                    </form>
+                  </div>
                 ) : (
                 <form action={supportReplyAction} className="flex flex-wrap items-end gap-2 border-t border-line pt-4">
                   <input type="hidden" name="id" value={t.id} />
                   <div className="min-w-0 flex-1 basis-56">
                     <label htmlFor={`reply-${t.id}`} className="block text-xs font-semibold text-ink-soft">Reply</label>
-                    <input id={`reply-${t.id}`} name="body" required className={`${inputCls} mt-1 py-2`} placeholder="Write a reply…" />
+                    <textarea id={`reply-${t.id}`} name="body" rows={3} required maxLength={2000} className={`${inputCls} mt-1`} placeholder="Write a reply…" />
                   </div>
                   <SubmitButton className="rounded-full" pendingLabel="Sending…">Send reply</SubmitButton>
                 </form>

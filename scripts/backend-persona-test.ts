@@ -3,7 +3,7 @@
 // Throwaway SQLite DB; never touches dev/production data.
 // Run: npx tsx scripts/backend-persona-test.ts
 import { execSync } from "node:child_process";
-import { readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 
 const DB_FILE = "/tmp/louis-backend-persona.db";
 rmSync(DB_FILE, { force: true });
@@ -178,7 +178,7 @@ async function main() {
   const subExp = await db.subscription.findUnique({ where: { userId_planId: { userId: user.id, planId: plan2.id } } });
   ok("grace end expires subscription", sweep3.expired === 1 && subExp!.status === "EXPIRED");
 
-  /* ---- Wiring assertions: domain, settings keys, MFA drill ---- */
+  /* ---- Wiring assertions: domain, settings keys ---- */
   const pdf = readFileSync("src/lib/pdf-actions.ts", "utf8");
   ok("domain buy creates no order/invoice", !pdf.includes('makeOrder(tx, user.id, "DOMAIN"'));
   ok("pending resume/cancel actions exist",
@@ -201,12 +201,7 @@ async function main() {
   ok("both migrations present + legacy zero domain cleanup",
     mig.includes("AppSetting") && migPg.includes("AppSetting") &&
     mig.includes("'DOMAIN'") && migPg.includes("'DOMAIN'"));
-  const mfaActions = readFileSync("src/lib/mfa-actions.ts", "utf8");
-  ok("MFA recovery drill wired (non-consuming)",
-    mfaActions.includes("mfaRecoveryDrillAction") && mfaActions.includes("mfaRecoveryDrillAt"));
-  const cli = readFileSync("scripts/mfa-owner-recovery.ts", "utf8");
-  ok("owner break-glass requires exact confirm + revokes sessions",
-    cli.includes("CONFIRM_MFA_RESET") && cli.includes("session.deleteMany"));
+  ok("no two-factor code remains", !existsSync("src/lib/mfa-actions.ts") && !existsSync("src/app/login/mfa/page.tsx"));
 
   console.log(`\n${passed} passed, ${failed} failed`);
   await db.$disconnect();

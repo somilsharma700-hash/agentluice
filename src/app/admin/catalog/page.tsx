@@ -6,9 +6,10 @@ import { rupees, monthlyEquivalent } from "@/lib/catalog";
 import { adminPlanPriceAction, adminTemplateAction, adminTemplateCreateAction } from "@/lib/pdf-actions";
 import { Badge, Notice, inputCls, btnCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
 // Compact category chips (40px tap target); btnCls/btnGhost are min-h-11.
-const chipOn = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-3 py-1 text-[13px] font-semibold text-white";
-const chipOff = "inline-flex min-h-10 items-center justify-center rounded-full border border-line-strong bg-surface px-3 py-1 text-[13px] font-semibold text-ink hover:border-accent hover:text-accent-deep";
-import { StepUpField } from "@/components/mfa-bits";
+const chipOn = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-3 py-1 text-note font-semibold text-white";
+const chipOff = "inline-flex min-h-10 items-center justify-center rounded-full border border-line-strong bg-surface px-3 py-1 text-note font-semibold text-ink hover:border-accent hover:text-accent-deep";
+import { StepUpField } from "@/components/step-up-field";
+import { PriceConfirmButton } from "./price-confirm-button";
 import { AdminSearch } from "@/components/admin-controls";
 export const metadata = { title: "Plans & templates — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
@@ -37,10 +38,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <div className="rise">
       <div className="mt-1 border-b border-line pb-2">
-        <Eyebrow>Admin · Catalog</Eyebrow>
+        <Eyebrow>Admin · Catalogue</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Catalogue</h1>
-          <p className="min-w-0 truncate text-[13px] text-ink-soft" title="Changes go live on the website immediately and are preserved across deploys.">
+          <p className="min-w-0 truncate text-note text-ink-soft" title="Changes go live on the website immediately and are preserved across deploys.">
             Changes go live immediately and are preserved across deploys.{editable ? "" : " View only for your role."}
           </p>
         </div>
@@ -52,13 +53,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {q && shownPlans.length === 0 && shownTemplates.length === 0 && (
         <p className="panel mt-2.5 p-3 text-sm text-ink-soft">No plan or template matches “{sp.q}”.</p>
       )}
-      <h2 className="mt-3.5 flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">Plans <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{plans.length}</span></h2>
+      <h2 className="mt-3.5 flex items-baseline gap-2 text-body font-semibold tracking-tight">Plans <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">{plans.length}</span></h2>
       <div className="mt-2 grid items-start gap-2.5 sm:grid-cols-2 xl:grid-cols-5">
         {shownPlans.map((p) => (
           <details key={p.id} className="panel min-w-0 overflow-hidden open:sm:col-span-2 open:xl:col-span-5">
             <summary className="flex min-h-11 cursor-pointer flex-col items-start gap-1 px-3 py-2.5">
               <span className="flex w-full min-w-0 items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold" title={p.name}>{p.name}</span>
+                <span className="min-w-0 flex-1 truncate text-body font-semibold" title={p.name}>{p.name}</span>
                 <Badge tone={p.active ? "active" : "neutral"}>{p.active ? "Selling" : "Hidden"}</Badge>
               </span>
               <span className="text-sm font-semibold tabular-nums">{rupees(p.monthlyPaise)}<span className="font-normal text-ink-soft">/month</span></span>
@@ -79,10 +80,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     defaultValue={Math.round(p.yearlyPaise / 100)} className={`${inputCls} mt-1 min-h-10 w-32 px-2.5 py-1 tabular-nums`} />
                 </div>
                 <label className="flex min-h-11 items-center gap-1.5 text-sm font-medium">
-                  <input type="checkbox" name="active" defaultChecked={p.active} className="h-4 w-4 accent-[#2563eb]" /> Selling
+                  <input type="checkbox" name="active" defaultChecked={p.active} className="h-4 w-4 accent-accent" /> Selling
                 </label>
                 {editable && <StepUpField id={`stepup-plan-${p.slug}`} />}
-                <button className={btnGhost} disabled={!editable}>Save plan</button>
+                <PriceConfirmButton name={p.name} oldMonthly={Math.round(p.monthlyPaise / 100)} oldYearly={Math.round(p.yearlyPaise / 100)} className={btnGhost} disabled={!editable}>Save plan</PriceConfirmButton>
               </div>
               <div>
                 <MetaLabel as="label" htmlFor={`tag-${p.slug}`} className="block text-ink-soft">Tagline</MetaLabel>
@@ -103,7 +104,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         ))}
       </div>
 
-      <h2 id="templates" className="mt-6 flex scroll-mt-28 flex-wrap items-baseline gap-2 text-[15px] font-semibold tracking-tight">
+      <h2 id="templates" className="mt-6 flex scroll-mt-28 flex-wrap items-baseline gap-2 text-body font-semibold tracking-tight">
         Template library
         <span className="font-mono text-xs font-medium text-ink-faint tabular-nums">
           {cat || q ? `${shownTemplates.length} of ${templates.length}` : templates.length}
@@ -123,7 +124,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       {editable && (
         <details className="panel mt-2.5 overflow-hidden">
-          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-3 py-2 text-[15px] font-semibold">
+          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-3 py-2 text-body font-semibold">
             + Add a template
             <span className="text-xs font-normal text-ink-faint">Name, category, price — sections copy from that category so the builder works at once.</span>
           </summary>
@@ -146,7 +147,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <div>
                 <MetaLabel as="label" htmlFor="new-template-tier" className="block text-ink-soft">Tier</MetaLabel>
                 <select id="new-template-tier" name="tier" defaultValue="BASIC"
-                  className="mt-1 min-h-10 rounded-md border border-line-strong bg-surface px-2 py-1 text-sm font-medium">
+                  className="mt-1 min-h-10 rounded-lg border border-line-strong bg-surface px-2 py-1 text-sm font-medium">
                   <option value="BASIC">Included</option>
                   <option value="PAID">Premium</option>
                 </select>
@@ -157,7 +158,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   className={`${inputCls} mt-1 min-h-10 w-32 px-2.5 py-1 tabular-nums`} />
               </div>
               <label className="flex min-h-11 items-center gap-1.5 text-sm font-medium">
-                <input type="checkbox" name="active" defaultChecked className="h-4 w-4 accent-[#2563eb]" /> Selling
+                <input type="checkbox" name="active" defaultChecked className="h-4 w-4 accent-accent" /> Selling
               </label>
             </div>
             <div>
@@ -186,8 +187,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <details key={t.id} className="panel min-w-0 overflow-hidden open:sm:col-span-2 open:xl:col-span-3">
             <summary className="flex min-h-11 cursor-pointer flex-col items-start gap-1 px-3 py-2.5">
               <span className="flex w-full min-w-0 items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold" title={t.name}>{t.name}</span>
-                <span className="shrink-0 text-[13px] font-semibold text-ink-soft">{t.tier === "PAID" ? `Premium · ${rupees(t.pricePaise)}` : "Included"}</span>
+                <span className="min-w-0 flex-1 truncate text-body font-semibold" title={t.name}>{t.name}</span>
+                <span className="shrink-0 text-note font-semibold text-ink-soft">{t.tier === "PAID" ? `Premium · ${rupees(t.pricePaise)}` : "Included"}</span>
               </span>
               <span className="flex flex-wrap items-center gap-1.5">
                 <Badge>{t.category}</Badge>
@@ -197,7 +198,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </summary>
             <form action={adminTemplateAction} className="space-y-3 border-t border-line p-3.5">
               <input type="hidden" name="slug" value={t.slug} />
-              <p className="flex flex-wrap items-center gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight">
+              <p className="flex flex-wrap items-center gap-2 border-b border-line pb-2.5 text-body font-semibold tracking-tight">
                 {t.name}
                 <Badge>{t.category}</Badge>
                 <Badge tone={t.tier === "PAID" ? "premium" : "active"}>
@@ -222,7 +223,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <div>
                   <MetaLabel as="label" htmlFor={`tier-${t.slug}`} className="block text-ink-soft">Tier</MetaLabel>
                   <select id={`tier-${t.slug}`} name="tier" defaultValue={t.tier}
-                    className="mt-1 min-h-10 rounded-md border border-line-strong bg-surface px-2 py-1 text-sm font-medium">
+                    className="mt-1 min-h-10 rounded-lg border border-line-strong bg-surface px-2 py-1 text-sm font-medium">
                     <option value="BASIC">Included</option>
                     <option value="PAID">Premium</option>
                   </select>
@@ -233,10 +234,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     defaultValue={Math.round(t.pricePaise / 100)} className={`${inputCls} mt-1 min-h-10 w-32 px-2.5 py-1 tabular-nums`} />
                 </div>
                 <label className="flex min-h-11 items-center gap-1.5 text-sm font-medium">
-                  <input type="checkbox" name="active" defaultChecked={t.active} className="h-4 w-4 accent-[#2563eb]" /> Selling
+                  <input type="checkbox" name="active" defaultChecked={t.active} className="h-4 w-4 accent-accent" /> Selling
                 </label>
                 {editable && <StepUpField id={`stepup-template-${t.slug}`} />}
-                <button className={btnGhost} disabled={!editable}>Save template</button>
+                <PriceConfirmButton name={t.name} oldPrice={Math.round(t.pricePaise / 100)} className={btnGhost} disabled={!editable}>Save template</PriceConfirmButton>
               </div>
               <div>
                 <MetaLabel as="label" htmlFor={`tdesc-${t.slug}`} className="block text-ink-soft">Description</MetaLabel>

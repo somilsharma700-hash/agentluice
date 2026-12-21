@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
           <h1 className="display-md">Orders &amp; invoices</h1>
-          <p className="mt-1 text-[13px] text-ink-soft">Every order and invoice for your account.</p>
+          <p className="mt-1 text-note text-ink-soft">Every order and invoice for your account.</p>
         </div>
         <a href="/dashboard/orders/export" className={buttonVariants({ variant: "outline", size: "sm" })}>Download CSV</a>
       </div>
@@ -52,14 +52,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <div key={dt} className="px-4 py-3.5">
               <dt className="text-xs font-medium text-ink-soft">{dt}</dt>
               <dd className="mt-1 text-2xl leading-none font-semibold tracking-tight tabular-nums">{dd}</dd>
-              {note ? <dd className="mt-1 text-[11px] font-medium text-marigold">{note}</dd> : null}
+              {note ? <dd className="mt-1 text-micro font-medium text-warn">{note}</dd> : null}
             </div>
           ))}
         </dl>
       )}
       {activePlans.length > 0 && (
         <section className="panel mt-4 overflow-hidden" aria-label="Your plans">
-          <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold tracking-tight">Your plans</h2>
+          <h2 className="border-b border-line px-4 py-3 text-body font-semibold tracking-tight">Your plans</h2>
           <ul className="divide-y divide-line px-4">
             {activePlans.map((s) => {
               const grace = inGrace(s);
@@ -73,9 +73,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         : grace
                           ? <Badge tone="pending">Active · renew soon</Badge>
                           : <Badge tone="active">Active</Badge>}
-                      {s.order?.testMode && <span className="text-xs font-medium text-marigold">test payment — no money taken</span>}
+                      {s.order?.testMode && <span className="text-xs font-medium text-warn">test payment — no money taken</span>}
                     </p>
-                    <p className="mt-0.5 text-[13px] text-ink-soft tabular-nums">
+                    <p className="mt-0.5 text-note text-ink-soft tabular-nums">
                       {s.billing === "YEARLY" ? "Yearly" : "Monthly"} ·{" "}
                       {s.cancelAtPeriodEnd
                         ? `service stays active until ${fmtDate(s.currentPeriodEnd)}, then stops — it will not renew`
@@ -91,8 +91,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     </form>
                   ) : (
                     <details className="group">
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-medium text-ink-soft hover:text-brick [&::-webkit-details-marker]:hidden">Cancel plan <span aria-hidden className="ml-1 text-ink-faint">▾</span></summary>
-                      <form action={cancelSubscriptionAction} className="mt-2 max-w-sm rounded-xl border border-brick/30 bg-brick-soft/40 p-3">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-medium text-ink-soft hover:text-danger [&::-webkit-details-marker]:hidden">Cancel plan <span aria-hidden className="ml-1 text-ink-faint">▾</span></summary>
+                      <form action={cancelSubscriptionAction} className="mt-2 max-w-sm rounded-xl border border-danger/30 bg-danger-soft/40 p-3">
                         <input type="hidden" name="plan" value={s.plan.slug} />
                         <p className="mb-2 text-xs leading-relaxed text-ink-soft">
                           Cancel {s.plan.name}?{" "}
@@ -119,7 +119,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id} className="transition-colors hover:bg-surface-2">
-                    <Td className="font-medium">{o.itemName}{o.testMode && <span className="block text-xs font-medium text-marigold">test payment — no money taken</span>}</Td>
+                    <Td className="font-medium">{o.itemName}{o.testMode && <span className="block text-xs font-medium text-warn">test payment — no money taken</span>}</Td>
                     <Td className="text-ink-soft">{o.billing === "ONE_TIME" ? "One-time" : o.billing === "YEARLY" ? "Yearly" : "Monthly"}</Td>
                     <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}
                     </Td>

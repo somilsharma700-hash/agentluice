@@ -12,7 +12,7 @@ import { Badge, Table, Th, Td, Notice, inputCls, Eyebrow } from "@/components/ui
 // Compact row action (tap target stays 40px); btnGhost is min-h-11 px-4
 // and stacked long labels made rows ~170px tall.
 const actBtn = "inline-flex min-h-10 max-w-full items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs leading-tight font-semibold whitespace-nowrap text-ink hover:border-accent hover:text-accent-deep";
-import { StepUpField } from "@/components/mfa-bits";
+import { StepUpField } from "@/components/step-up-field";
 import { ConfirmButton } from "@/components/admin-confirm";
 export const metadata = { title: "Users — AgentLuice Admin" };
 
@@ -61,8 +61,8 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         <Eyebrow>Admin · Users</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="display-md">Users &amp; Roles</h1>
-          <p className="min-w-0 truncate text-[13px] text-ink-soft">Client and team accounts · roles in Settings.</p>
-          <details className="text-[13px] text-ink-soft">
+          <p className="min-w-0 text-note text-ink-soft">Client and team accounts{can(admin.role, "team:view") && <> · team roles are managed in <Link href="/admin/settings#team" className="font-semibold text-accent-deep hover:underline">Settings → Team &amp; roles</Link></>}.</p>
+          <details className="text-note text-ink-soft">
             <summary className="inline-flex min-h-10 cursor-pointer items-center font-medium text-accent-deep">Locked-out client?</summary>
             <p className="max-w-2xl pb-1">Email them a reset link — nobody on the team should know a client&apos;s password. Only the Owner/Admin can set a temporary password directly.</p>
           </details>
@@ -73,11 +73,11 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         <AdminSearch action="/admin/users" q={q} placeholder="Name or email…" />
       </div>
       <section className="panel mt-2.5 min-w-0 overflow-hidden px-3 py-1">
-        <Table className="text-[13px] [&_td]:py-1 [&_td]:pr-2.5 [&_th]:py-1 [&_th]:pr-2.5 lg:table-fixed">
+        <Table className="text-note [&_td]:py-1 [&_td]:pr-2.5 [&_th]:py-1 [&_th]:pr-2.5 lg:table-fixed">
           <thead>
             <tr>
-              <Th className="lg:w-[20%]">User</Th><Th className="lg:w-[8%]">Role</Th><Th className="lg:w-[11%]">Active services</Th><Th className="pr-2 lg:w-[5%]">Orders</Th>
-              <Th className="pr-2 lg:w-[6%]">Websites</Th><Th className="pr-2 lg:w-[5%]">Tickets</Th><Th className="lg:w-[8%]">Joined</Th><Th className="lg:w-[10%]">Last login</Th><Th className="pr-0 lg:w-[27%]">Actions</Th>
+              <Th className="lg:w-[20%]">User</Th><Th className="lg:w-[8%]">Role</Th><Th className="lg:w-[11%]">Active services</Th><Th className="hidden pr-2 md:table-cell lg:w-[5%]">Orders</Th>
+              <Th className="hidden pr-2 md:table-cell lg:w-[6%]">Websites</Th><Th className="hidden pr-2 md:table-cell lg:w-[5%]">Tickets</Th><Th className="hidden md:table-cell lg:w-[8%]">Joined</Th><Th className="hidden lg:table-cell lg:w-[10%]">Last login</Th><Th className="pr-0 lg:w-[27%]">Actions</Th>
             </tr>
           </thead>
           <tbody>
@@ -89,19 +89,22 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                 </Td>
                 <Td>
                   <span className="flex flex-wrap gap-1.5">
-                    <Badge tone={["ADMIN","OWNER"].includes(u.role) ? "ink" : "neutral"}>{u.role}</Badge>
+                    <Badge tone="neutral">{u.role}</Badge>
                     {u.disabled && <Badge tone="expired">Disabled</Badge>}
                   </span>
                 </Td>
                 <Td><span className="block truncate" title={u.subscriptions.filter((s) => isActive(s)).map((s) => s.plan.name).join(", ") || undefined}>{u.subscriptions.filter((s) => isActive(s)).map((s) => s.plan.name).join(", ") || "—"}</span></Td>
-                <Td className="pr-2 text-center font-mono text-xs tabular-nums">{u._count.orders}</Td>
-                <Td className="pr-2 text-center font-mono text-xs tabular-nums">{u._count.sites}</Td>
-                <Td className="pr-2 text-center font-mono text-xs tabular-nums">{u._count.tickets}</Td>
-                <Td className="whitespace-nowrap text-ink-soft tabular-nums">{fmtDate(u.createdAt)}</Td>
-                <Td className="text-ink-soft tabular-nums">{u.sessions[0]
+                <Td className="hidden pr-2 text-center font-mono text-xs tabular-nums md:table-cell">{u._count.orders}</Td>
+                <Td className="hidden pr-2 text-center font-mono text-xs tabular-nums md:table-cell">{u._count.sites}</Td>
+                <Td className="hidden pr-2 text-center font-mono text-xs tabular-nums md:table-cell">{u._count.tickets}</Td>
+                <Td className="hidden whitespace-nowrap text-ink-soft tabular-nums md:table-cell">{fmtDate(u.createdAt)}</Td>
+                <Td className="hidden text-ink-soft tabular-nums lg:table-cell">{u.sessions[0]
                   ? <span className="block truncate" title={`${fmtIstDateTime(u.sessions[0].createdAt)} IST (${fmtIstDate(u.sessions[0].createdAt)})`}>{fmtIstDateTime(u.sessions[0].createdAt)} IST</span>
                   : "No login recorded"}</Td>
                 <Td className="pr-0">
+                  {u.role !== "CLIENT" && can(admin.role, "team:view") && (
+                    <Link href="/admin/settings#team" className="inline-flex min-h-10 items-center text-xs font-semibold whitespace-nowrap text-accent-deep hover:underline">Manage in Settings →</Link>
+                  )}
                   {u.role === "CLIENT" && (can(admin.role, "team:edit") || can(admin.role, "support:edit")) && (
                     <div className="flex min-w-0 flex-wrap items-center gap-1">
                       {can(admin.role, "team:edit") && (
@@ -125,7 +128,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                           <input
                             name="password" type="password" required minLength={8} autoComplete="new-password"
                             placeholder="New password" aria-label={`New password for ${u.email}`}
-                            className={`${inputCls} min-h-10 w-32 max-w-full px-2.5 py-1 text-[13px]`}
+                            className={`${inputCls} min-h-10 w-32 max-w-full px-2.5 py-1 text-note`}
                           />
                           <StepUpField id={`stepup-reset-${u.id}`} />
                           <ConfirmButton className={actBtn} message={`Set a new password for ${u.name} (${u.email})? Their current password stops working.`}>Set password</ConfirmButton>
@@ -137,7 +140,10 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
               </tr>
             ))}
             {users.length === 0 && (
-              <tr><Td colSpan={9} className="py-5 text-center text-ink-soft">No users match{q ? ` “${q}”` : ""}.</Td></tr>
+              <tr><Td colSpan={9} className="py-6 text-center">
+                <span className="block font-medium text-ink">No users match{q ? ` “${q}”` : ""}.</span>
+                {q && <Link href="/admin/users" className="mt-1 inline-flex min-h-10 items-center font-semibold text-accent-deep hover:underline">Clear search</Link>}
+              </Td></tr>
             )}
           </tbody>
         </Table>

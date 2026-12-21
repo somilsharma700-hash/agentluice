@@ -103,7 +103,7 @@ export function IntegrationStatus({ slug }: { slug: string }) {
   if (!rows.length) return null;
   return (
     <section className="panel mt-4 overflow-hidden" aria-label="How this service is delivered">
-      <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">
+      <h2 className="border-b border-line px-5 py-3.5 text-body font-semibold tracking-tight">
         How this service is delivered
       </h2>
       <ul className="divide-y divide-line">

@@ -8,7 +8,7 @@ export const metadata = pageMetadata({
 });
 
 const rows: [string, string][] = [
-  ["The service", "AgentLuice provides monthly and yearly Website, WhatsApp, Social Media, Ads and GEO / AI services for businesses, a template-based website builder, a client dashboard and team delivery through our admin system. The exact deliverables, quantities, limits and turnaround for each plan are shown on the Plans page and in your dashboard; those limits are part of these terms."],
+  ["The service", "AgentLuice provides monthly and yearly Website, WhatsApp, Social Media, Ads and Google & AI listing (GEO) services for businesses, a template-based website builder, a client dashboard and team delivery through our admin system. The exact deliverables, quantities, limits and turnaround for each plan are shown on the Plans page and in your dashboard; those limits are part of these terms."],
   ["Plans and prices", "Prices shown are in Indian rupees. Advertising spend, WhatsApp message charges and domain charges, where they apply, are shown separately before payment. The price on your order and invoice is the price that applies to that order, even if plan prices change later."],
   ["Payments", "The total is shown before you confirm your order. If no payment is taken at checkout, our team confirms payment with you first and your service starts after that. Your invoice appears in your dashboard."],
   ["Renewal and cancellation", "Plans stay active until the end of the paid period. Nothing renews or charges automatically. Cancel any time from your dashboard; cancellation takes effect at the end of the paid period and your published website is unpublished when the Website plan ends."],
@@ -49,7 +49,7 @@ export default function Page() {
         <div className="lg:col-span-8">
           {rows.map(([t, b], i) => (
             <section key={t} id={`terms-${i + 1}`} className="scroll-mt-28 border-t border-line py-8 first:border-line-strong">
-              <p className="font-mono text-xs font-semibold tracking-[0.2em] text-brass">{String(i + 1).padStart(2, "0")}</p>
+              <p className="font-mono text-xs font-semibold tracking-[0.2em] text-accent">{String(i + 1).padStart(2, "0")}</p>
               <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">{t}</h2>
               <p className="mt-3 max-w-2xl leading-relaxed text-ink-soft">{b}</p>
             </section>

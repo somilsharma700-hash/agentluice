@@ -141,45 +141,47 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
       <div className="mt-1 border-b border-line pb-2">
         <Eyebrow>Admin · Analytics</Eyebrow>
         <h1 className="display-md mt-0.5">Analytics</h1>
-        <p className="mt-0.5 truncate text-[13px] text-ink-soft" title="Revenue counts real payments only; demo and test/QA payments are excluded and labelled. Times are India time (IST).">Buyers, revenue and renewals — revenue is real payments only; demo/test excluded and labelled. IST.</p>
+        <p className="mt-0.5 truncate text-note text-ink-soft" title="Revenue counts real payments only; demo and test/QA payments are excluded and labelled. Times are India time (IST).">Buyers, revenue and renewals — revenue is real payments only; demo/test excluded and labelled. IST.</p>
         <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Analytics range and data">
           {[7, 30, 90].map((d) => (
-            <Link key={d} href={`/admin/analytics?days=${d}${includeDemo ? "&demo=include" : ""}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-[13px] font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
+            <Link key={d} href={`/admin/analytics?days=${d}${includeDemo ? "&demo=include" : ""}`} aria-current={days === d ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-note font-semibold ${days === d ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>Last {d} days</Link>
           ))}
-          <span className="ml-2 text-[13px] font-medium text-ink-soft">Data:</span>
+          <span className="ml-2 text-note font-medium text-ink-soft">Data:</span>
           {([["exclude", "Real only"], ["include", "Include demo data"]] as const).map(([v, labelText]) => (
-            <Link key={v} href={`/admin/analytics?days=${days}${v === "include" ? "&demo=include" : ""}`} aria-current={(v === "include") === includeDemo ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-[13px] font-semibold ${(v === "include") === includeDemo ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>{labelText}</Link>
+            <Link key={v} href={`/admin/analytics?days=${days}${v === "include" ? "&demo=include" : ""}`} aria-current={(v === "include") === includeDemo ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-note font-semibold ${(v === "include") === includeDemo ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent"}`}>{labelText}</Link>
           ))}
-          <span className="min-w-0 flex-1 basis-48 text-[11px] leading-snug text-ink-faint">{includeDemo ? "Demo included in counts and badged; test/QA excluded; revenue still real-only." : "Demo and test/QA excluded from every count, labelled on each card."}</span>
+          <span className="min-w-0 flex-1 basis-48 text-micro leading-snug text-ink-faint">{includeDemo ? "Demo included in counts and badged; test/QA excluded; revenue still real-only." : "Demo and test/QA excluded from every count, labelled on each card."}</span>
         </div>
       </div>
-      <dl className={`mt-2.5 grid grid-cols-2 gap-2 ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+      {/* KPI cards are links, not a definition list: <dl> may only contain
+          dt/dd (optionally div-wrapped), so <dl><a><dt> was invalid nesting. */}
+      <div className={`mt-2.5 grid grid-cols-2 gap-2 ${cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
         {cards.map(([t, v, s, href]) => {
           const inner = (<>
-            <MetaLabel as="dt" className="flex items-center justify-between gap-2 text-ink-soft">{t}{href && <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />}</MetaLabel>
-            <dd className="mt-1 text-2xl leading-none font-semibold tracking-tight tabular-nums">{v}</dd>
-            <dd className="mt-1 text-xs leading-snug text-ink-soft">{s}</dd>
+            <MetaLabel as="p" className="flex items-center justify-between gap-2 text-ink-soft">{t}{href && <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />}</MetaLabel>
+            <p className="mt-1 text-2xl leading-none font-semibold tracking-tight tabular-nums">{v}</p>
+            <p className="mt-1 text-xs leading-snug text-ink-soft">{s}</p>
           </>);
           const cls = "admin-kpi px-3 py-2.5";
           return href ? (
             <Link key={t} href={href} className={`group block cursor-pointer transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${cls}`}>{inner}</Link>
           ) : (<div key={t} className={cls}>{inner}</div>);
         })}
-      </dl>
+      </div>
       <div className="mt-2.5 grid items-start gap-2.5 lg:grid-cols-2">
         <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-3 py-2 text-[15px] font-semibold">What sold ({days} days){includeDemo ? " · demo included" : " · real only"}</h2>
+          <h2 className="border-b border-line px-3 py-2 text-body font-semibold">What sold ({days} days){includeDemo ? " · demo included" : " · real only"}</h2>
           {byItem.length ? <ul className="divide-y divide-line px-3">{byItem.map((r) => (
             <li key={r.itemName} className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 py-2 text-sm">
               <span className="flex-1 font-medium">{r.itemName}</span>
               {r.demoCount > 0 && <Badge tone="pending">Demo × {r.demoCount}</Badge>}
               <span className="tabular-nums text-ink-soft">{r.count} orders</span>
-              {canMoney && <span className="font-semibold tabular-nums">{rupees(r.sum)}{r.demoSum > 0 ? <span className="block text-right text-xs font-medium text-marigold">+ {rupees(r.demoSum)} demo (not revenue)</span> : null}</span>}
+              {canMoney && <span className="font-semibold tabular-nums">{rupees(r.sum)}{r.demoSum > 0 ? <span className="block text-right text-xs font-medium text-warn">+ {rupees(r.demoSum)} demo (not revenue)</span> : null}</span>}
             </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No {includeDemo ? "real or demo" : "real"} paid orders in the last {days} days.</p>}
         </section>
         <section className="panel overflow-hidden">
-          <h2 className="border-b border-line px-3 py-2 text-[15px] font-semibold">Recent buyers — open full profile{includeDemo ? " · demo included" : " · real only"}</h2>
-          {buyers.length && canMoney ? <ul className="divide-y divide-line px-3">{buyers.map((o) => (
+          <h2 className="border-b border-line px-3 py-2 text-body font-semibold">Recent buyers — open full profile{includeDemo ? " · demo included" : " · real only"}</h2>
+          {buyers.length ? <ul className="divide-y divide-line px-3">{buyers.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-2 text-sm">
               <Link href={`/admin/clients/${o.user.id}`} className="font-semibold text-accent-deep hover:underline">{o.user.name}</Link>
               {isDemoPaid(o) && <Badge tone="pending">Demo</Badge>}
@@ -190,7 +192,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
         </section>
       </div>
       <section className="panel mt-2.5 px-3 py-2.5" aria-label="Subscriptions and renewals">
-        <h2 className="text-[15px] font-semibold">Subscriptions &amp; renewals{includeDemo ? " · demo included" : " · real only"}</h2>
+        <h2 className="text-body font-semibold">Subscriptions &amp; renewals{includeDemo ? " · demo included" : " · real only"}</h2>
         <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-ink-soft tabular-nums">
           <span><strong className="font-semibold text-ink">{activeSubs}</strong> active</span>
           <span><strong className="font-semibold text-ink">{renewing30}</strong> renewing in 30 days</span>
@@ -204,17 +206,17 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
       </section>
       {canLeads && canClients && (
         <section aria-label="Lead funnel" className="panel mt-2.5 p-3">
-          <h2 className="text-[15px] font-semibold tracking-tight">Lead funnel <span className="text-xs font-medium text-ink-soft">(different periods — read carefully)</span></h2>
+          <h2 className="text-body font-semibold tracking-tight">Lead funnel <span className="text-xs font-medium text-ink-soft">(different periods — read carefully)</span></h2>
           <div className="mt-2.5 space-y-1.5">
             {([
               [`Leads · last ${days} days`, leads, "100%"],
               [`Converted of those`, converted, `${conv}%`],
               [`Clients · all time`, clients, `${realClientsInRange} joined in ${days}d`],
             ] as const).map(([label, n, side], i) => (
-              <div key={label} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-2 text-[13px] sm:grid-cols-[10rem_minmax(0,1fr)_8rem]">
+              <div key={label} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-2 text-note sm:grid-cols-[10rem_minmax(0,1fr)_8rem]">
                 <span className="min-w-0 font-medium leading-tight">{label}</span>
-                <span className="h-7 min-w-0 overflow-hidden rounded-md bg-surface-2" role="img" aria-label={`${label}: ${n}`}>
-                  <span className="block h-full rounded-md" style={{ width: `${Math.round((n / Math.max(leads, converted, clients, 1)) * 100)}%`, background: `color-mix(in srgb, var(--color-accent) ${100 - i * 18}%, white)` }} />
+                <span className="h-7 min-w-0 overflow-hidden rounded-lg bg-surface-2" role="img" aria-label={`${label}: ${n}`}>
+                  <span className="block h-full rounded-lg" style={{ width: `${Math.round((n / Math.max(leads, converted, clients, 1)) * 100)}%`, background: `color-mix(in srgb, var(--color-accent) ${100 - i * 18}%, white)` }} />
                 </span>
                 <span className="text-right font-semibold tabular-nums">{n} <span className="font-normal text-ink-soft">· {side}</span></span>
               </div>

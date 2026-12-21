@@ -1,9 +1,17 @@
 @import "tailwindcss";
 
+/* ===== AgentLuice design tokens (Milestone 2 Slice A, audit §I) =====
+   One blue/white system for public, dashboard and admin. Surface
+   differences are density + shell only, never separate token sets.
+   Hex lives here (and in src/components/tokens.ts, the documented
+   mirror for SVG/ImageResponse/recharts) — chrome tsx uses token
+   classes. Client-template palettes stay in template data only. */
 @theme {
   --color-paper: #f8fafc;
   --color-paper-deep: #eef2f7;
   --color-surface: #ffffff;
+  /* Muted raised fill. Equals paper in the light-only system; kept
+     as its own token so raised fills can diverge from page paper. */
   --color-surface-2: #f8fafc;
   --color-ink: #0b1220;
   --color-ink-soft: #475569;
@@ -13,24 +21,43 @@
   --color-accent: #2563eb;
   --color-accent-deep: #1d4ed8;
   --color-accent-soft: #eff6ff;
-  --color-brass: #2563eb; /* AA: >=4.5:1 small text incl. on brass-soft */
-  --color-brass-soft: #eff6ff;
-  --color-marigold: #b45309;
-  --color-brick: #b91c1c;
-  --color-brick-soft: #fef2f2;
+  --color-accent-border: #bfdbfe; /* tinted borders/rings only — 1.42:1 on white, never text */
+  --color-accent-wash: #dbeafe; /* hero/sidebar wash only */
+  --color-navy: #0a2540; /* admin + dashboard sidebar, dark bands */
+  --color-success: #15803d; /* Active/Paid/Live only, always with text. 4.79:1 on success-soft, 5.02:1 on white */
+  --color-success-soft: #f0fdf4;
+  --color-warn: #b45309; /* Pending/Test/attention. 4.84:1 on warn-soft */
   --color-warn-soft: #fffbeb;
-  --color-paper-muted: #94a3b8;
-  /* Dark ink band (footer + auth brand panel) */
+  --color-danger: #b91c1c; /* Expired/failed/destructive. 5.91:1 on danger-soft */
+  --color-danger-soft: #fef2f2;
+  /* Dark ink band (footer + auth brand panel): constant brand-band
+     tokens, separate from the light paper/line tokens. */
   --color-ink-band: #0b1220;
   --color-paper-band: #f8fafc;
   --color-paper-soft: #cbd5e1;
   --color-paper-faint: #94a3b8;
-  --color-mint: #bfdbfe;
+  --color-paper-muted: #94a3b8; /* decorative only — fails AA for small text */
+  /* Type scale (audit §I): 11 micro / 12 xs / 13 note / 15 body /
+     20 xl / 28 display-sm. Named utilities only — no arbitrary
+     text-[Npx] in chrome (M6 codemod, grep gate = 0). */
+  --text-micro: 0.6875rem;
+  --text-note: 0.8125rem;
+  --text-body: 0.9375rem;
+  --text-display-sm: 1.75rem;
   --font-display: var(--font-inter), system-ui, -apple-system, sans-serif;
   --font-body: var(--font-inter), system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --shadow-card: 0 1px 2px rgba(15,23,42,.05), 0 8px 24px -12px rgba(15,23,42,.14);
-  --shadow-lift: 0 2px 4px rgba(15,23,42,.06), 0 20px 44px -16px rgba(15,23,42,.24);
+  /* Radius scale: 8 / 12 / 16 / full only (px-exact, root-independent).
+     rounded-lg=8, rounded-xl=12 (app cards/buttons/inputs),
+     rounded-2xl=16 (public feature cards, dialogs, sidebars). */
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  /* Elevation: e1 resting raised, e2 hover/dialog. One value each. */
+  --shadow-card: 0 1px 2px rgba(11,18,32,.05), 0 8px 24px -12px rgba(11,18,32,.14);
+  --shadow-lift: 0 2px 4px rgba(11,18,32,.06), 0 20px 44px -16px rgba(11,18,32,.24);
+  --shadow-accent: 0 8px 20px -8px color-mix(in srgb, var(--color-accent) 55%, transparent);
+  --shadow-field: inset 0 1px 2px color-mix(in srgb, var(--color-ink) 4%, transparent);
   /* Spacing tokens: one section rhythm for public pages.
      Usage: mt-section / py-section / gap-section (Tailwind spacing namespace). */
   --spacing-section: 3.25rem;
@@ -51,7 +78,7 @@ body { background: var(--color-paper); color: var(--color-ink); font-family: var
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
 /* Accent outline is ~2:1 on the ink band / dark site bands — light ring there. */
 .band-ink :focus-visible, .focus-on-dark :focus-visible, .focus-on-dark:focus-visible { outline-color: var(--color-paper-band); }
-input:focus, select:focus, textarea:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(37,99,235,.16); outline: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent); outline: none; }
 /* Skip link: hidden until keyboard focus, then a real 44px target.
    Target <main id="main" tabIndex={-1}> receives focus on activation. */
 .skip-link { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -67,25 +94,43 @@ details > summary::-webkit-details-marker { display: none; }
 html { scroll-behavior: smooth; scroll-padding-top: 112px; }
 @media (min-width: 1024px) { html { scroll-padding-top: 96px; } }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
-.display-xl { font-family: var(--font-display); font-size: clamp(1.65rem,5vw,2.5rem); line-height: 1.04; letter-spacing: -0.02em; font-weight: 700; }
-.display-lg { font-family: var(--font-display); font-size: clamp(1.4rem,4vw,1.95rem); line-height: 1.1; letter-spacing: -0.018em; font-weight: 700; }
-.display-md { font-family: var(--font-display); font-size: clamp(1.15rem,1.8vw,1.35rem); line-height: 1.18; letter-spacing: -0.012em; font-weight: 700; }
+
+/* Type scale (§I): Display XL 28→40, L 24→32, M 20, KPI 28,
+   body 15, body-small 13, label 12, micro 11. Nothing below 11px. */
+.display-xl { font-family: var(--font-display); font-size: clamp(1.75rem,5vw,2.5rem); line-height: 1.05; letter-spacing: -0.02em; font-weight: 700; }
+.display-lg { font-family: var(--font-display); font-size: clamp(1.5rem,4vw,2rem); line-height: 1.12; letter-spacing: -0.018em; font-weight: 700; }
+.display-md { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.012em; font-weight: 700; }
+.kpi-num { font-family: var(--font-display); font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .eyebrow { font-family: var(--font-body); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-accent); }
 .lede { font-size: 1rem; line-height: 1.55; color: var(--color-ink-soft); }
-.panel { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 12px; box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255,255,255,.7); }
-.panel-hover { transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s, border-color .25s; }
-.panel-hover:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--color-line-strong); }
+
+/* Card anatomy — one system. App cards radius 12, public feature
+   cards radius 16; same surface/border/shadow tokens everywhere. */
+.panel, .pub-card, .pub-chip, .dash-card, .admin-kpi, .dash-kpi, .pub-faq {
+  background: var(--color-surface); border: 1px solid var(--color-line); box-shadow: var(--shadow-card);
+}
+.panel, .dash-card, .admin-kpi, .dash-kpi { border-radius: 12px; }
+.pub-card, .pub-chip, .pub-faq { border-radius: 16px; }
+.panel-hover, .pub-card-hover, .dash-card-hover, .admin-kpi, .dash-kpi {
+  transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s, border-color .25s;
+}
+.panel-hover:hover, .pub-card-hover:hover, .dash-card-hover:hover, .admin-kpi:hover, .dash-kpi:hover {
+  transform: translateY(-2px); box-shadow: var(--shadow-lift); border-color: var(--color-accent-border);
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-hover:hover, .pub-card-hover:hover, .dash-card-hover:hover, .admin-kpi:hover, .dash-kpi:hover { transform: none; }
+}
 .band-ink { background: var(--color-ink-band); color: var(--color-paper-band); }
 .band-ink p { color: var(--color-paper-soft); }
-.texture-dots { background-image: radial-gradient(rgba(37,99,235,.10) 1px, transparent 1px); background-size: 22px 22px; }
-.browser-frame { border: 1px solid var(--color-line-strong); border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--shadow-lift); }
-.browser-bar { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: var(--color-surface-2); border-bottom: 1px solid var(--color-line); }
+.texture-dots { background-image: radial-gradient(color-mix(in srgb, var(--color-accent) 10%, transparent) 1px, transparent 1px); background-size: 22px 22px; }
+.browser-frame { border: 1px solid var(--color-line-strong); border-radius: 12px; overflow: hidden; background: var(--color-surface); box-shadow: var(--shadow-lift); }
+.browser-bar { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: var(--color-paper); border-bottom: 1px solid var(--color-line); }
 .browser-dot { width: 9px; height: 9px; border-radius: 999px; background: var(--color-line-strong); }
-.browser-url { margin-left: 8px; flex: 1; max-width: 320px; border: 1px solid var(--color-line); background: #fff; border-radius: 999px; padding: 2px 12px; font-family: var(--font-mono); font-size: 11px; color: var(--color-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.browser-url { margin-left: 8px; flex: 1; max-width: 320px; border: 1px solid var(--color-line); background: var(--color-surface); border-radius: 999px; padding: 2px 12px; font-family: var(--font-mono); font-size: 11px; color: var(--color-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @keyframes rise { from { opacity: 1; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .45s cubic-bezier(.22,1,.36,1) both; }
 .rise-1 { animation-delay: .08s; } .rise-2 { animation-delay: .16s; } .rise-3 { animation-delay: .24s; }
-@media print { header, footer, .no-print { display: none !important; } body { background: #fff; } main { max-width: none !important; padding: 0 !important; } }
+@media print { header, footer, .no-print { display: none !important; } body { background: var(--color-surface); } main { max-width: none !important; padding: 0 !important; } }
 
 /* Loading skeleton (leaf-segment loading.tsx files, Skeleton primitive) */
 @keyframes skeleton-pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
@@ -95,22 +140,22 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
    .stamp — rotated rubber-stamp label (borders + mono caps, no fill).
    .ledger — ruled register lines behind a panel section.
    .rule-double — the double rule under a register heading. */
-.stamp { display: inline-flex; align-items: center; gap: .35rem; border: 1.5px solid currentColor; border-radius: 4px; padding: .18rem .55rem; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;  }
+.stamp { display: inline-flex; align-items: center; gap: .35rem; border: 1.5px solid currentColor; border-radius: 4px; padding: .18rem .55rem; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;  }
 .ledger { background-image: none; }
 .rule-double { border-bottom: 3px double var(--color-line-strong); }
 .numeral { font-family: var(--font-display); font-style: normal; font-weight: 700; line-height: .9; letter-spacing: -0.02em; }
 
-/* Design-system canonical labels (docs/51 eyebrow/system debt).
+/* Design-system canonical labels.
    In @layer components so Tailwind utilities (text-ink-soft, mt-4, …)
    can still override colour/spacing at the call site.
-   - .eyebrow      page/section kicker (accent, .2em) — defined above
+   - .eyebrow      page/section kicker (accent) — defined above
    - .meta-label   small mono label for chips, table-ish rows, captions
-   - .section-index  numbered section marker (01 / 02 …) in brass
+   - .section-index  numbered section marker (01 / 02 …) in accent
    Do not hand-roll font-mono text-[11px] tracking-[…] uppercase clones;
    use these (or <Eyebrow>/<MetaLabel> from components/ui). */
 @layer components {
   .meta-label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--color-ink-faint); }
-  .section-index { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: .2em; color: var(--color-brass); }
+  .section-index { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: .2em; color: var(--color-accent); }
   .card-pad { padding: var(--spacing-card); }
   /* 44px tap targets for inline links (Shopify/WCAG pattern):
      .tap-link for standalone links, .tap-inline expands the hit
@@ -133,12 +178,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
 .admin-scroll::-webkit-scrollbar-track { background: transparent; }
 .admin-scroll::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 999px; }
 .admin-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-paper-muted); }
-.admin-shell .display-md { font-size: clamp(1.15rem, 1.6vw, 1.35rem); line-height: 1.2; }
-.admin-shell .display-lg { font-size: clamp(1.3rem, 2vw, 1.6rem); line-height: 1.15; }
 .admin-shell table th, .admin-shell table td { padding-block: .375rem; }
 .admin-shell .eyebrow { font-size: 11px; }
 .admin-shell details > summary { min-height: 36px; display: flex; align-items: center; }
-.admin-shell .panel { border-radius: 10px; }
 
 /* Tablet range (768-1279px, docs/59: tablet was neglected).
    Grids engage at md in the page files; these rules keep type,
@@ -162,7 +204,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 112px; }
   .crm-cards tbody { display: block; width: 100%; }
   /* Compact 2-column card: label/value pairs sit side by side instead of
      one tall stack with an empty right half (user screenshot 2026-12-20). */
-  .crm-cards tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 2px; border: 1px solid var(--color-line); border-radius: 14px; padding: 10px 14px; margin-top: 10px; background: var(--color-surface); }
+  .crm-cards tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 2px; border: 1px solid var(--color-line); border-radius: 12px; padding: 10px 14px; margin-top: 10px; background: var(--color-surface); }
   .crm-cards td { display: block; min-width: 0; border-bottom: 0; padding: 3px 0; overflow-wrap: break-word; text-align: left; }
   .crm-cards td:first-child { grid-column: 1 / -1; font-size: 15px; }
   .crm-cards td[data-label="Invoice"], .crm-cards td[data-label="Actions"], .crm-cards td[data-label="Status / assign"],
@@ -215,98 +257,78 @@ img { transition: opacity .25s ease; }
    the whole form fits one laptop viewport. */
 @media (min-width: 1024px) { html { font-size: 15px; } }
 
-/* ===== Owner Admin redesign (reference 2026-12-21) =====
-   Placement/UI-UX from reference; colours/design stay AgentLuice's own
-   B Minimal SaaS white/blue (user correction 2026-12-21).
-   Dark theme via [data-admin-theme="dark"] on the shell. */
+/* ===== Owner Admin (reference placement 2026-12-21, own blue/white) =====
+   Light blue/white only — dark mode removed by founder order
+   2026-12-21. The navy sidebar below is brand design, not a theme. */
 .admin-shell{
-  --admin-side:#ffffff; --admin-side-2:#f8fafc; --admin-side-ink:#0b1220; --admin-side-soft:#52657d;
-  --shadow-card:0 1px 2px rgba(11,18,32,.05),0 10px 28px -14px rgba(11,18,32,.14);
-  --shadow-lift:0 2px 6px rgba(11,18,32,.07),0 22px 44px -18px rgba(11,18,32,.22);
+  --admin-side:var(--color-surface); --admin-side-2:var(--color-paper);
+  --admin-side-ink:var(--color-ink); --admin-side-soft:var(--color-ink-faint);
   background:var(--color-paper); color:var(--color-ink);
-  border-radius:20px; padding-inline:14px;
+  border-radius:16px; padding-inline:14px;
 }
-.admin-shell[data-admin-theme="dark"]{
-  --color-paper:#0b1220; --color-paper-deep:#111a2e; --color-surface:#131e33; --color-surface-2:#182642;
-  --color-ink:#eef2f7; --color-ink-soft:#b6c2d4; --color-ink-faint:#93a5bd;
-  --color-line:#24334d; --color-line-strong:#334763;
-  --color-accent:#60a5fa; --color-accent-deep:#93c5fd; --color-accent-soft:#172a4a;
-  --color-brass:#60a5fa; --color-brass-soft:#172a4a;
-  --admin-side:#0f1930; --admin-side-2:#131e33; --admin-side-ink:#eef2f7; --admin-side-soft:#93a5bd;
-  --color-warn-soft:#2c2410; --color-brick-soft:#2e1616;
-  --shadow-card:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.55);
-  color-scheme:dark;
-}
-.admin-shell .panel{border-radius:16px}
+/* Single admin page-title size (app H1 between Display M and L). */
 .admin-shell h1.display-md,.admin-shell h1.display-lg{font-size:clamp(1.45rem,2.4vw,1.9rem);letter-spacing:-.02em}
 .admin-shell input,.admin-shell select,.admin-shell textarea{background:var(--color-surface);color:var(--color-ink);border-radius:12px}
 .admin-shell input:focus,.admin-shell select:focus,.admin-shell textarea:focus{border-color:var(--color-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 22%,transparent)}
 .admin-shell table th{font-size:11px;letter-spacing:.07em}
 .admin-shell tbody tr{transition:background-color .15s ease}
 .admin-shell tbody tr:hover{background:var(--color-surface-2)}
-.admin-shell details{border-radius:14px}
+.admin-shell details{border-radius:12px}
 .admin-shell .skeleton{background:var(--color-paper-deep)}
 /* Sidebar */
-.admin-side{background:linear-gradient(180deg,var(--admin-side-2),var(--admin-side) 55%);color:var(--admin-side-ink);border:1px solid var(--color-line);border-radius:18px}
+.admin-side{background:linear-gradient(180deg,var(--admin-side-2),var(--admin-side) 55%);color:var(--admin-side-ink);border:1px solid var(--color-line);border-radius:16px}
 .admin-side .side-label{color:var(--admin-side-soft)}
 .admin-side a.side-link{color:var(--color-ink-soft)}
 .admin-side a.side-link:hover{background:var(--color-accent-soft);color:var(--color-ink)}
 .admin-side a.side-link[data-active="true"]{background:var(--color-accent-soft);color:var(--color-accent-deep);box-shadow:inset 0 0 0 1px var(--color-line)}
 .admin-side .side-badge{background:var(--color-accent-soft);color:var(--color-accent-deep)}
 .admin-side .side-foot{border-top:1px solid var(--color-line)}
-/* KPI + action cards */
-.admin-kpi{background:var(--color-surface);border:1px solid var(--color-line);border-radius:16px;box-shadow:var(--shadow-card);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
-.admin-kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-lift);border-color:var(--color-line-strong)}
+/* Navy sidebar variant (brand design; text in admin-nav is white).
+   Gradient derives from --color-navy. */
+.admin-side.admin-side-navy{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--color-navy) 82%,var(--color-accent)) 0%,var(--color-navy) 55%,color-mix(in srgb,var(--color-navy) 78%,black) 100%);
+  color:white;border-color:color-mix(in srgb,white 14%,transparent);
+}
+.admin-side.admin-side-navy .side-label{color:color-mix(in srgb,var(--color-accent-border) 75%,transparent)}
+.admin-side.admin-side-navy a.side-link{color:color-mix(in srgb,var(--color-accent-wash) 90%,transparent)}
+.admin-side.admin-side-navy a.side-link:hover{background:color-mix(in srgb,white 10%,transparent);color:white}
+.admin-side.admin-side-navy a.side-link[data-active="true"]{background:white;color:var(--color-navy);box-shadow:none}
+.admin-side.admin-side-navy a.side-link:focus-visible{outline:2px solid var(--color-accent-border);outline-offset:2px}
+.admin-side.admin-side-navy .side-badge{background:var(--color-accent);color:white}
+.admin-side.admin-side-navy .side-foot{border-top-color:color-mix(in srgb,white 16%,transparent)}
+/* KPI + action cards (card anatomy above) */
 .admin-icon-chip{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:var(--color-accent-soft);color:var(--color-accent-deep);flex-shrink:0}
-.admin-action{background:var(--color-surface-2);border:1px solid var(--color-line);border-radius:14px;transition:border-color .18s ease,background-color .18s ease}
+.admin-action{background:var(--color-surface-2);border:1px solid var(--color-line);border-radius:12px;transition:border-color .18s ease,background-color .18s ease}
 .admin-action:hover{border-color:var(--color-accent);background:var(--color-accent-soft)}
 /* Mobile bottom nav */
 .admin-bottomnav{background:color-mix(in srgb,var(--color-surface) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--color-line);padding-bottom:env(safe-area-inset-bottom)}
-@media (max-width:1023px){.admin-shell{padding-bottom:84px;border-radius:14px}}
+@media (max-width:1023px){.admin-shell{padding-bottom:84px}}
 
-/* ===== Public marketing redesign (reference placements, 2026-12-21) =====
-   Colours/design stay AgentLuice own blue/white (user decision):
-   paper #f8fafc, surface #ffffff, ink #0b1220, accent #2563eb.
-   Reference board = placement/UI-UX only (editorial hero, 5-service
-   strip, solutions split, pricing cards + toggle, templates row,
-   builder band, numbered steps, FAQ/contact). No green/ivory tokens.
-   All classes .pub-* scoped to public pages; .admin-shell untouched. */
-.pub-hero{background:radial-gradient(720px 360px at 85% -10%,#dbeafe 0%,transparent 60%),radial-gradient(560px 320px at -10% 0%,#eff6ff 0%,transparent 55%),linear-gradient(180deg,#ffffff 0%,#f8fafc 100%)}
-.pub-chip,.pub-card,.dash-card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:18px;box-shadow:0 1px 2px rgba(11,18,32,.05),0 12px 32px -18px rgba(11,18,32,.18)}
-.pub-card-hover,.dash-card-hover{transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s,border-color .25s}
-.pub-card-hover:hover,.dash-card-hover:hover{transform:translateY(-3px);border-color:#bfdbfe;box-shadow:0 2px 6px rgba(11,18,32,.06),0 24px 48px -20px rgba(37,99,235,.28)}
-.pub-icon,.pub-band{background:linear-gradient(135deg,#eff6ff 0%,#ffffff 55%,#eff6ff 100%);border:1px solid #bfdbfe;border-radius:24px;box-shadow:0 18px 44px -24px rgba(37,99,235,.35)}
-.pub-faq{background:var(--color-surface);border:1px solid var(--color-line);border-radius:16px;padding-inline:1.1rem;box-shadow:0 1px 2px rgba(11,18,32,.04)}
-.pub-faq[open]{border-color:#bfdbfe}
-.pub-step-num{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:var(--color-accent);color:#fff;font-weight:700;font-size:15px;box-shadow:0 8px 18px -8px rgba(37,99,235,.7)}
-.pub-header{background:color-mix(in srgb,#ffffff 92%,transparent);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--color-line),0 10px 30px -22px rgba(11,18,32,.35)}
-.pub-footer{background:linear-gradient(180deg,#ffffff,#f8fafc);border-top:1px solid var(--color-line)}
-.pub-auth{background:radial-gradient(480px 300px at 90% 0%,rgba(37,99,235,.55) 0%,transparent 60%),linear-gradient(160deg,#0b1220,#12275c);border-radius:24px}
-.pub-frame{border-radius:20px}
-.pub-toggle{box-shadow:0 10px 26px -16px rgba(11,18,32,.35)}
-@media (prefers-reduced-motion:reduce){.pub-card-hover:hover{transform:none}}
+/* ===== Public marketing (reference placements, own blue/white) ===== */
+.pub-hero{background:radial-gradient(720px 360px at 85% -10%,var(--color-accent-wash) 0%,transparent 60%),radial-gradient(560px 320px at -10% 0%,var(--color-accent-soft) 0%,transparent 55%),linear-gradient(180deg,var(--color-surface) 0%,var(--color-paper) 100%)}
+.pub-icon,.pub-band{background:linear-gradient(135deg,var(--color-accent-soft) 0%,var(--color-surface) 55%,var(--color-accent-soft) 100%);border:1px solid var(--color-accent-border);border-radius:16px;box-shadow:var(--shadow-card)}
+.pub-faq{padding-inline:1.1rem}
+.pub-faq[open]{border-color:var(--color-accent-border)}
+.pub-step-num{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:var(--color-accent);color:white;font-weight:700;font-size:15px;box-shadow:0 8px 18px -8px color-mix(in srgb,var(--color-accent) 70%,transparent)}
+.pub-header{background:color-mix(in srgb,var(--color-surface) 92%,transparent);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--color-line),0 10px 30px -22px color-mix(in srgb,var(--color-ink) 35%,transparent)}
+.pub-footer{background:linear-gradient(180deg,var(--color-surface),var(--color-paper));border-top:1px solid var(--color-line)}
+.pub-auth{background:radial-gradient(480px 300px at 90% 0%,color-mix(in srgb,var(--color-accent) 55%,transparent) 0%,transparent 60%),linear-gradient(160deg,var(--color-ink),var(--color-navy));border-radius:16px}
+.pub-frame{border-radius:16px}
+.pub-toggle{box-shadow:0 10px 26px -16px color-mix(in srgb,var(--color-ink) 35%,transparent)}
 
-/* ===== Client dashboard redesign (reference placements, 2026-12-21) =====
-   Colours/design stay AgentLuice own blue/white (user decision):
-   paper #f8fafc, surface #ffffff, ink #0b1220, accent #2563eb.
-   Reference board = placement/UI-UX only (welcome header, 5 service
-   status cards, Your Website preview, Quick Actions, Service Delivery
-   progress, Recent Activity, mobile bottom nav). No green/ivory.
-   All classes .dash-* scoped; admin/public sections untouched.
-   Light theme only — client dashboard has no dark toggle to extend. */
-.dash-shell .panel{border-radius:18px}
+/* ===== Client dashboard (reference placements, own blue/white) =====
+   Light blue/white only, same system as public and admin. */
 .dash-shell h1.display-md{font-size:clamp(1.45rem,2.4vw,1.9rem);letter-spacing:-.02em}
-.dash-welcome{background:radial-gradient(640px 300px at 90% -20%,#dbeafe 0%,transparent 60%),linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);border:1px solid var(--color-line);border-radius:20px;box-shadow:0 1px 2px rgba(11,18,32,.05),0 12px 32px -18px rgba(11,18,32,.18)}
-.dash-chip{display:inline-flex;align-items:center;gap:.45rem;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:999px;padding:.35rem .8rem;font-size:12.5px;font-weight:600}
-.dash-icon{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;background:var(--color-accent-soft);color:var(--color-accent-deep);flex-shrink:0}
+.dash-welcome{background:radial-gradient(640px 300px at 90% -20%,var(--color-accent-wash) 0%,transparent 60%),linear-gradient(180deg,var(--color-surface) 0%,var(--color-paper) 100%);border:1px solid var(--color-line);border-radius:16px;box-shadow:var(--shadow-card)}
+.dash-chip{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--color-accent-border);background:var(--color-accent-soft);color:var(--color-accent-deep);border-radius:999px;padding:.35rem .8rem;font-size:12px;font-weight:600}
+.dash-icon{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px;background:var(--color-accent-soft);color:var(--color-accent-deep);flex-shrink:0}
 .dash-icon-muted{background:var(--color-paper-deep);color:var(--color-ink-soft)}
-.dash-next{background:linear-gradient(135deg,#eff6ff 0%,#ffffff 60%,#eff6ff 100%);border:1px solid #bfdbfe;border-radius:18px;box-shadow:0 14px 36px -22px rgba(37,99,235,.45)}
-.dash-kpi{background:var(--color-surface);border:1px solid var(--color-line);border-radius:18px;box-shadow:0 1px 2px rgba(11,18,32,.05),0 12px 32px -18px rgba(11,18,32,.18);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
-.dash-kpi:hover{transform:translateY(-2px);border-color:#bfdbfe;box-shadow:0 2px 6px rgba(11,18,32,.06),0 20px 40px -20px rgba(37,99,235,.3)}
-.dash-quick{background:var(--color-surface);border:1px solid var(--color-line);border-radius:16px;transition:border-color .18s ease,background-color .18s ease,transform .18s ease}
+.dash-next{background:linear-gradient(135deg,var(--color-accent-soft) 0%,var(--color-surface) 60%,var(--color-accent-soft) 100%);border:1px solid var(--color-accent-border);border-radius:16px;box-shadow:var(--shadow-card)}
+.dash-quick{background:var(--color-surface);border:1px solid var(--color-line);border-radius:12px;transition:border-color .18s ease,background-color .18s ease,transform .18s ease}
 .dash-quick:hover{border-color:var(--color-accent);background:var(--color-accent-soft)}
-.dash-preview{border:1px solid var(--color-line-strong);border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 18px 40px -24px rgba(11,18,32,.35)}
-.dash-preview-body{background:radial-gradient(420px 220px at 85% 0%,#dbeafe 0%,transparent 60%),linear-gradient(180deg,#ffffff,#f8fafc)}
-.dash-side{background:linear-gradient(180deg,#f8fafc,#ffffff 55%);border:1px solid var(--color-line);border-radius:18px;box-shadow:0 1px 2px rgba(11,18,32,.05),0 12px 32px -18px rgba(11,18,32,.18)}
-.dash-bottomnav{background:color-mix(in srgb,#ffffff 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--color-line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -12px 32px -24px rgba(11,18,32,.4)}
-@media (prefers-reduced-motion:reduce){.dash-card-hover:hover,.dash-kpi:hover{transform:none}}
+.dash-preview{border:1px solid var(--color-line-strong);border-radius:12px;overflow:hidden;background:var(--color-surface);box-shadow:var(--shadow-lift)}
+.dash-preview-body{background:radial-gradient(420px 220px at 85% 0%,var(--color-accent-wash) 0%,transparent 60%),linear-gradient(180deg,var(--color-surface),var(--color-paper))}
+.dash-side{background:linear-gradient(180deg,var(--color-paper),var(--color-surface) 55%);border:1px solid var(--color-line);border-radius:16px;box-shadow:var(--shadow-card)}
+/* Navy dashboard sidebar (brand design; white text in layout/nav). */
+.dash-side-navy{background:linear-gradient(180deg,color-mix(in srgb,var(--color-navy) 88%,var(--color-accent)) 0%,color-mix(in srgb,var(--color-navy) 82%,black) 60%)}
+.dash-bottomnav{background:color-mix(in srgb,var(--color-surface) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--color-line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -12px 32px -24px color-mix(in srgb,var(--color-ink) 40%,transparent)}

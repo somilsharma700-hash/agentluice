@@ -70,8 +70,8 @@ function NotIncluded({ lines }: { lines: string[] }) {
   return (
     <ul className="mt-5 space-y-2">
       {lines.map((x) => (
-        <li key={x} className="flex gap-2.5 rounded-xl border border-brick/25 bg-brick-soft/60 px-4 py-3 text-sm leading-relaxed text-ink-soft">
-          <X size={16} className="mt-0.5 shrink-0 text-brick" aria-hidden />
+        <li key={x} className="flex gap-2.5 rounded-xl border border-danger/25 bg-danger-soft/60 px-4 py-3 text-sm leading-relaxed text-ink-soft">
+          <X size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden />
           <span>{x}</span>
         </li>
       ))}
@@ -98,8 +98,8 @@ function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
         </div>
         {/* Phone-shaped chat, the product itself as the hero visual */}
         <div className="rise rise-2 mx-auto w-full max-w-[400px] md:col-span-5">
-          <div className="rounded-[2rem] border border-line-strong bg-ink p-2.5 shadow-[var(--shadow-lift)]">
-            <div className="overflow-hidden rounded-[1.6rem]">
+          <div className="rounded-2xl border border-line-strong bg-ink p-2.5 shadow-[var(--shadow-lift)]">
+            <div className="overflow-hidden rounded-2xl">
               <WhatsAppProof bare />
             </div>
           </div>
@@ -114,7 +114,7 @@ function WhatsAppLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <ol className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 md:grid-cols-4">
           {points.map((x, i) => (
             <li key={x} className="bg-surface p-6">
-              <span className="numeral text-4xl text-brass">{i + 1}</span>
+              <span className="numeral text-4xl text-accent">{i + 1}</span>
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">{x}</p>
             </li>
           ))}
@@ -238,8 +238,8 @@ function AdsLayout({ plan, points }: { plan: Plan; points: string[] }) {
         <div className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
           <div className="bg-surface p-7">
             <MetaLabel>Paid to AgentLuice</MetaLabel>
-            <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">
-              {rupees(plan.monthlyPaise)} <span className="text-base font-medium text-ink-soft">/ month plan fee</span>
+            <p className="mt-3 text-3xl font-bold tracking-tight">
+              Monthly plan fee <span className="text-base font-medium text-ink-soft">(priced above)</span>
             </p>
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">
               Setup, creatives, weekly checks and the monthly summary — the work in the list below.
@@ -299,7 +299,6 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
             the DB tagline is updated in admin/catalog to match. */}
         <h1 className="display-xl mt-6">Be found correctly on Google and in AI answers</h1>
         <p className="lede mt-6 max-w-xl">{plan.description.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
-        <p className="mt-6 text-lg font-semibold tabular-nums">{rupees(plan.monthlyPaise)}<span className="text-sm font-medium text-ink-soft"> / month · or {rupees(plan.yearlyPaise)} / year</span></p>
         <BillingStrip className="mt-6 border-t border-line pt-5 text-ink-faint" />
         <IntegrationHonestLine slug="geo" className="mt-4" />
       </div>
@@ -410,15 +409,15 @@ const bubble = "max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed sh
 function WhatsAppProof({ bare = false }: { bare?: boolean }) {
   const chat = (
     <div className="space-y-2.5" aria-hidden>
-      <p className={`${bubble} rounded-bl-md bg-surface-2 text-ink`}>Hello, do you have a slot for a haircut tomorrow morning?</p>
-      <p className={`${bubble} ml-auto rounded-br-md bg-accent-deep text-white`}>
+      <p className={`${bubble} rounded-bl-lg bg-surface-2 text-ink`}>Hello, do you have a slot for a haircut tomorrow morning?</p>
+      <p className={`${bubble} ml-auto rounded-br-lg bg-accent-deep text-white`}>
         Yes — 11:00 AM is open. Shall I book it for you?
-        <span className="mt-1 flex items-center justify-end gap-1 text-[11px] font-medium text-white">11:02 <CheckCheck size={13} /></span>
+        <span className="mt-1 flex items-center justify-end gap-1 text-micro font-medium text-white">11:02 <CheckCheck size={13} /></span>
       </p>
-      <p className={`${bubble} rounded-bl-md bg-surface-2 text-ink`}>Yes please. See you at 11.</p>
-      <p className={`${bubble} ml-auto rounded-br-md bg-accent-deep text-white`}>
+      <p className={`${bubble} rounded-bl-lg bg-surface-2 text-ink`}>Yes please. See you at 11.</p>
+      <p className={`${bubble} ml-auto rounded-br-lg bg-accent-deep text-white`}>
         Booked. We will keep your time ready.
-        <span className="mt-1 flex items-center justify-end gap-1 text-[11px] font-medium text-white">11:03 <CheckCheck size={13} /></span>
+        <span className="mt-1 flex items-center justify-end gap-1 text-micro font-medium text-white">11:03 <CheckCheck size={13} /></span>
       </p>
     </div>
   );
@@ -451,8 +450,8 @@ function AdsProof() {
         <div className="flex items-end gap-2" role="presentation">
           {bars.map((h, i) => (
             <div key={i} className="flex flex-1 flex-col items-center gap-2">
-              <div className="w-full rounded-t-md bg-accent/75" style={{ height: `${h * 1.1}px` }} />
-              <span className="font-mono text-[10px] text-ink-faint">W{i + 1}</span>
+              <div className="w-full rounded-t-lg bg-accent/75" style={{ height: `${h * 1.1}px` }} />
+              <span className="font-mono text-micro text-ink-faint">W{i + 1}</span>
             </div>
           ))}
         </div>
@@ -479,8 +478,8 @@ function SocialProof() {
             const post = posts[day];
             return (
               <div key={day} className={`min-h-12 rounded-lg border px-1.5 py-1 ${post ? "border-accent/40 bg-accent-soft/60" : "border-line bg-surface-2/60"}`}>
-                <span className="font-mono text-[10px] font-semibold text-ink-faint tabular-nums">{day}</span>
-                {post && <span className="mt-0.5 block text-[11px] leading-tight font-semibold text-accent-deep">{post}</span>}
+                <span className="font-mono text-micro font-semibold text-ink-faint tabular-nums">{day}</span>
+                {post && <span className="mt-0.5 block text-micro leading-tight font-semibold text-accent-deep">{post}</span>}
               </div>
             );
           })}
@@ -509,7 +508,7 @@ function GeoProof() {
           </p>
           <ul className="mt-3.5 flex flex-wrap gap-1.5">
             {["Your website", "Business listing", "Services & FAQ"].map((x) => (
-              <li key={x} className="rounded-full border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-soft">
+              <li key={x} className="rounded-full border border-line-strong bg-surface px-2.5 py-1 text-micro font-medium text-ink-soft">
                 Source: {x}
               </li>
             ))}
@@ -542,7 +541,7 @@ export function WebsiteProof() {
                 </li>
               ))}
             </ul>
-            <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-white">
+            <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-note font-semibold text-white">
               <MessageCircle size={13} /> Book on WhatsApp
             </span>
           </div>

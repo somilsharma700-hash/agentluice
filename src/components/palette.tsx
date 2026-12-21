@@ -8,7 +8,7 @@ import { useScrollLock } from "@/components/use-scroll-lock";
 
 const NAV: [string, string][] = [
   ["/", "Home"], ["/plans", "Plans"], ["/templates", "Templates"], ["/builder", "Website Builder"],
-  ["/whatsapp", "WhatsApp"], ["/social-media", "Social Media"], ["/ads", "Ads"], ["/geo", "GEO / AI"],
+  ["/whatsapp", "WhatsApp"], ["/social-media", "Social Media"], ["/ads", "Ads"], ["/geo", "Google & AI listing (GEO)"],
   ["/how-it-works", "How it works"], ["/faq", "FAQ"], ["/contact", "Contact"],
   ["/dashboard", "Client dashboard"], ["/dashboard/domain", "Domain setup"], ["/dashboard/orders", "Orders and invoices"],
 ];
@@ -64,7 +64,7 @@ export function CommandPalette() {
     if (e.key === "Escape") { e.preventDefault(); close(); return; }
     if (e.key !== "Tab") return;
     const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(
-      'input, button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+      'input, button:not([disabled]):not([tabindex="-1"]), [href], [tabindex]:not([tabindex="-1"])');
     if (!focusables?.length) return;
     const first = focusables[0], last = focusables[focusables.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -87,7 +87,7 @@ export function CommandPalette() {
             placeholder="Go to a page…" className="w-full bg-transparent py-3.5 text-base outline-none placeholder:text-ink-faint" aria-label="Search pages"
             role="combobox" aria-expanded="true" aria-controls="palette-results"
             aria-activedescendant={results[active] ? `palette-item-${active}` : undefined} />
-          <kbd className="rounded-full border border-line px-1.5 font-mono text-[10px] text-ink-faint">ESC</kbd>
+          <kbd className="rounded-full border border-line px-1.5 font-mono text-micro text-ink-faint">ESC</kbd>
         </div>
         <ul id="palette-results" role="listbox" aria-label="Pages" className="max-h-80 overflow-y-auto p-2">
           {results.length === 0 && <li className="px-3 py-6 text-center text-sm text-ink-soft">No page matches.</li>}

@@ -130,8 +130,8 @@ export const assigneeLabel = (v?: string | null) => {
 const EVENT_LABEL: Record<string, string> = {
   signup: "New signup", inquiry: "New enquiry", order: "Order placed",
   payment: "Payment received", publish: "Website published", support: "Support ticket",
-  pageview: "Page view", login: "Signed in", "mfa-login-ok": "Signed in (2FA)",
-  "login-failed": "Failed sign-in", "mfa-login-failed": "Failed sign-in (2FA)",
+  pageview: "Page view", login: "Signed in", "mfa-login-ok": "Signed in",
+  "login-failed": "Failed sign-in", "mfa-login-failed": "Failed sign-in",
 };
 export const eventLabel = (v?: string | null) => {
   const raw = (v ?? "").trim();
@@ -150,10 +150,12 @@ export const isDemoOrder = (o: DemoMarkers) =>
 export const isRealPaid = (o: PaidOrderLike) =>
   o.status === "PAID" && classifyOrder(o) === "real";
 
-/** Paid demo orders (test-mode rows stay in the test bucket, so the
- *  real / demo / test partitions never double-count). */
+/** Paid demo orders. Classification is one bucket per order
+ *  (classifyOrder checks demo markers first), so a demo order paid in
+ *  test mode is demo — never real, and never dropped from every
+ *  bucket. real + demo + test paid totals always sum to all paid. */
 export const isDemoPaid = (o: PaidOrderLike) =>
-  o.status === "PAID" && !o.testMode && isDemoOrder(o);
+  o.status === "PAID" && classifyOrder(o) === "demo";
 
 export const realPaidTotal = (orders: PaidOrderLike[]) =>
   orders.filter(isRealPaid).reduce((s, o) => s + o.amountPaise, 0);

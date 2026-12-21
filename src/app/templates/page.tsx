@@ -59,13 +59,13 @@ export default async function Templates({ searchParams }: { searchParams: Promis
   return (
     <div className="py-10 sm:py-14">
       <div className="rise max-w-3xl">
-        <h1 className="font-display text-[32px] leading-tight font-bold tracking-tight sm:text-[40px]">Website templates</h1>
-        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Pick the template for your trade and see exactly what your website will look like — full preview is free, no account needed. Included templates come with the Website plan; premium templates are one-time, paid only when you publish.</p>
+        <h1 className="display-xl">Website templates</h1>
+        <p className="mt-2 max-w-2xl text-body leading-relaxed text-ink-soft">Pick the template for your trade and see exactly what your website will look like — full preview is free, no account needed. Included templates come with the Website plan; premium templates are one-time, paid only when you publish.</p>
       </div>
 
 
 
-      <div className="sticky top-[60px] z-30 mt-6 flex flex-nowrap md:flex-wrap md:top-[76px] items-center gap-x-4 gap-y-2 overflow-x-auto md:overflow-visible pub-card px-3 py-1.5 md:py-2.5 shadow-[0_12px_28px_-18px_rgba(15,23,42,.35)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="sticky top-[60px] z-30 mt-6 flex flex-nowrap md:flex-wrap md:top-[76px] items-center gap-x-4 gap-y-2 overflow-x-auto md:overflow-visible pub-card px-3 py-1.5 md:py-2.5 shadow-lift [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="flex shrink-0 flex-nowrap items-center gap-2" role="group" aria-label="Template tier">
           <span className="meta-label mr-1">Tier</span>
           <Link href="/templates" aria-current={!sp.category&&!sp.tier?"page":undefined} className={`${buttonVariants({variant:!sp.category&&!sp.tier?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>All · {all.length}</Link>
@@ -91,7 +91,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
       <div className="mt-8 grid items-start gap-x-6 gap-y-12 md:grid-cols-2 lg:gap-x-8 ">
         {visible.map((t, i)=>(
           <article key={t.id} className="rise group" style={{ animationDelay: `${Math.min(i, 3) * 0.07}s` }}>
-            <div className="browser-frame pub-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[0_28px_56px_-24px_rgba(15,23,42,.35)]">
+            <div className="browser-frame pub-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-lift">
               <div className="browser-bar">
                 <span className="browser-dot" aria-hidden />
                 <span className="browser-dot" aria-hidden />
@@ -102,7 +102,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
               </div>
               <div className="bg-paper-deep/50 p-3 sm:p-4">
                 <ExpandablePreview template={{ palette: t.palette, surface: t.surface, name: t.name, category: t.category, layout: t.layout, sections: t.sections, slug: t.slug }}>
-                  <SitePreviewThumb priority={i < 2} template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
+                  <SitePreviewThumb priority={i < 1} template={t} name={sampleBusiness(t.category, t.slug).name} services={sampleServices(t.category, t.slug)} content={demoContent(t)} />
                 </ExpandablePreview>
               </div>
             </div>
@@ -125,7 +125,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
             </div>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">{t.description}{t.tier==="PAID" ? " Bought once, it stays on your account permanently." : ""}</p>
             {(() => { let secs: string[] = []; try { secs = JSON.parse(t.sections) as string[]; } catch { secs = []; } return (
-              <p className="mt-2 text-[13px] leading-relaxed font-medium text-ink-soft">
+              <p className="mt-2 text-note leading-relaxed font-medium text-ink-soft">
                 {t.styleName} layout · {secs.length} sections{secs.length > 0 ? `: ${secs.slice(0, 4).join(", ")}${secs.length > 4 ? ` + ${secs.length - 4} more` : ""}` : ""}
               </p> ); })()}
           </article>

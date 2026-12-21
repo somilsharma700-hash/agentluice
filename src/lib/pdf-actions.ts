@@ -3,20 +3,22 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "crypto";
 import { promises as dns } from "dns";
-import { db, audit, emitEvent, safeJson } from "./db";
-import { requireUser, requirePermission, clientIp, assertStepUp } from "./auth";
+import { db, audit, emitEvent, safeJson, isPostgres } from "./db";
+import { requireUser, requirePermission, clientIp, assertStepUp, hashPassword, hashToken } from "./auth";
+import { can, isStaff, normalizeRole } from "./rbac";
 import { isActive } from "./status";
 import {
   activateOrder, cancelPendingOrder, refundOrder, invoiceTransitionError,
+  createOrderTx, nextInvoiceNumber,
 } from "./orders";
-import { getSettings, computeTax, sellerSnapshot, type BusinessSettings } from "./settings";
+import { getSettings, computeTax, sellerSnapshot } from "./settings";
 import { snapshotSite, validateForPublish, basicsOf } from "./site-versions";
 import { notifyUser } from "./notify";
 import { parseQueue, queueParam, nextCheckoutPath } from "./checkout-queue";
 import { queueTeamEmail } from "./jobs";
 import { indianMobile } from "./phone";
 import {
-  appUrl, aiDraftCopy, razorpayFetchPayment, razorpayVerifyPayment, registrarRegister, razorpayConfigured, razorpayRefund, testPaymentsAllowed, emailConfigured,
+  appUrl, aiDraftCopy, razorpayFetchPayment, razorpayVerifyPayment, registrarRegister, razorpayConfigured, razorpayRefund, testPaymentsAllowed, emailConfigured, sendEmail,
 } from "./integrations";
 
 // When an email provider is connected, money/publish/domain actions need a
@@ -49,54 +51,6 @@ const cleanHost = (raw: string) =>
   raw.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/\.$/, "");
 
 /* ---------- Orders: transactional, idempotent, pending until paid ---------- */
-
-type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
-
-async function nextInvoiceNumber(tx: Tx) {
-  const c = await tx.counter.upsert({
-    where: { id: "invoice" }, update: { value: { increment: 1 } },
-    create: { id: "invoice", value: 1 },
-  });
-  return `AL-${new Date().getFullYear()}-${String(c.value).padStart(4, "0")}`;
-}
-
-async function makeOrder(
-  tx: Tx, userId: string, kind: string, itemSlug: string, itemName: string,
-  billing: string, pricePaise: number, idemKey: string | null,
-  settings: BusinessSettings // fetched BEFORE the transaction by callers
-) {
-  // Zero-amount "orders" are how fake domain invoices happened (doc59).
-  // A domain request is a request, not an order — it never reaches here.
-  if (pricePaise <= 0) throw new Error("zero-amount order refused");
-  // Parallel double-submit guard: reuse an existing pending order for the
-  // same item instead of creating a second one (unique idemKey only
-  // catches the same form; two tabs have different keys).
-  const dup = await tx.order.findFirst({ where: { userId, kind, itemSlug, billing, status: "PENDING_PAYMENT" }, orderBy: { createdAt: "asc" } });
-  if (dup) return dup;
-  const tax = computeTax(pricePaise, settings);
-  const buyer = await tx.user.findUnique({
-    where: { id: userId }, select: { name: true, email: true },
-  });
-  const order = await tx.order.create({
-    data: {
-      userId, kind, itemSlug, itemName, billing,
-      amountPaise: tax.totalPaise, subtotalPaise: tax.subtotalPaise,
-      taxPaise: tax.taxPaise, taxRateBps: tax.taxRateBps,
-      status: "PENDING_PAYMENT", testMode: false, idemKey,
-    },
-  });
-  await tx.invoice.create({
-    data: {
-      orderId: order.id, number: await nextInvoiceNumber(tx),
-      amountPaise: tax.totalPaise, subtotalPaise: tax.subtotalPaise,
-      taxPaise: tax.taxPaise, taxRateBps: tax.taxRateBps, taxLabel: tax.taxLabel,
-      ...sellerSnapshot(settings),
-      buyerName: buyer?.name ?? "", buyerEmail: buyer?.email ?? "",
-      status: "ISSUED",
-    },
-  });
-  return order;
-}
 
 /* ---------- Enquiry ---------- */
 
@@ -195,7 +149,7 @@ export async function checkoutPlanAction(fd: FormData) {
   });
   const renewing = isActive(existing);
   const order = await db.$transaction(async (tx) => {
-    const o = await makeOrder(tx, user.id, "PLAN", plan!.slug, `${plan!.name} plan`, billing, amount, key, settings);
+    const o = await createOrderTx(tx, user.id, "PLAN", plan!.slug, `${plan!.name} plan`, billing, amount, key, settings, { reusePending: true });
     if (!existing)
       await tx.subscription.create({
         data: { userId: user.id, planId: plan!.id, orderId: o.id, billing, status: "PENDING_PAYMENT", currentPeriodEnd: new Date() },
@@ -254,7 +208,7 @@ export async function buyTemplateAction(fd: FormData) {
     if (!c?.ok) redirect(err("/dashboard/orders", "Your earlier unpaid template order could not be closed, so no new order was placed. Cancel it in Orders & invoices, then try again — nothing was charged."));
   }
   const order = await db.$transaction((tx) =>
-    makeOrder(tx, user.id, "TEMPLATE", t!.slug, `${t!.name} template`, "ONE_TIME", t!.pricePaise, key, settings)
+    createOrderTx(tx, user.id, "TEMPLATE", t!.slug, `${t!.name} template`, "ONE_TIME", t!.pricePaise, key, settings, { reusePending: true })
   ).catch(async () => (key ? db.order.findFirst({ where: { idemKey: key, userId: user.id } }) : null));
   if (!order) redirect(err(back, "We could not place the order. Please try again."));
   await audit(user.email, "order-template", order!.id, user.id);
@@ -1168,18 +1122,257 @@ const allow = (v: string, list: string[], fallback: string) => (list.includes(v)
 export async function adminLeadStatusAction(fd: FormData) {
   const admin = await requirePermission("leads:edit");
   const lead = await db.lead.findUnique({ where: { id: str(fd, "id") } });
-  if (!lead) redirect(err("/admin/crm", "Lead not found."));
+  const backRaw = str(fd, "back");
+  const back = backRaw.startsWith("/admin/") && !backRaw.startsWith("//") ? backRaw : "/admin/crm";
+  if (!lead) redirect(err(back, "Lead not found."));
+  const requested = str(fd, "status");
+  // CONVERTED is a money fact, not a dropdown choice: only a paid
+  // lead-linked order sets it (activateOrder). Manual attempts and
+  // downgrades of a converted lead are refused, nothing is saved.
+  if (requested === "CONVERTED" && lead!.status !== "CONVERTED")
+    redirect(err(back, "A lead becomes Converted only when its order is paid. Use Convert to client on the lead page to create the client, order and invoice."));
+  if (lead!.status === "CONVERTED" && requested && requested !== "CONVERTED")
+    redirect(err(back, "This lead is already converted with a paid order, so its status cannot be moved back."));
   await db.lead.update({
     where: { id: lead!.id },
     data: {
-      status: allow(str(fd, "status"), ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "CONVERTED", "LOST"], lead!.status),
+      status: allow(requested, ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "LOST"], lead!.status),
       source: str(fd, "source").slice(0, 60) || lead!.source,
       followUpAt: str(fd, "followUpAt") && !Number.isNaN(Date.parse(str(fd, "followUpAt"))) ? new Date(str(fd, "followUpAt")) : null,
       assignee: str(fd, "assignee").slice(0, 60), notes: str(fd, "notes").slice(0, 500),
     },
   });
   await audit(admin.email, "lead-update", lead!.id, admin.id);
-  revalidatePath("/admin/crm"); redirect(note("/admin/crm", "Lead updated."));
+  revalidatePath("/admin/crm"); revalidatePath(`/admin/crm/leads/${lead!.id}`);
+  redirect(note(back, "Lead updated."));
+}
+
+/* ---------- Lead conversion: lead -> client -> order -> invoice ---------- */
+
+const PAYMENT_METHODS = ["UPI", "BANK_TRANSFER", "CASH", "CARD_OFFLINE", "OTHER"] as const;
+
+/**
+ * Convert a lead into a client with a real order + invoice (manual /
+ * offline sale). Rules, enforced server-side:
+ * - OWNER/ADMIN only: conversion creates a client account, so MANAGER /
+ *   SALES (who work leads daily) cannot do it.
+ * - Catalogue price only, resolved here from the Plan row. There is no
+ *   custom-price field: a discount is a pricing decision for later,
+ *   with step-up + reason + audit, not a silent form value.
+ * - Paid offline = money claimed: refunds:approve + step-up, exactly
+ *   like Mark paid. Activation goes through activateOrder, the only
+ *   mark-paid path.
+ * - Honest states: the lead becomes CONVERTED (convertedAt set) only
+ *   when the order is paid. A pending order leaves the lead at
+ *   PROPOSAL with the client linked and the pending order visible.
+ * - New client accounts get a random unusable password; the client
+ *   claims the account via a single-use reset link emailed to them.
+ *   Staff never know or choose the client's password. An existing
+ *   client account with the lead's email is linked, never duplicated;
+ *   a staff email is hard-blocked.
+ */
+export async function adminConvertLeadAction(fd: FormData) {
+  const admin = await requirePermission("leads:edit");
+  const leadId = str(fd, "id");
+  const back = `/admin/crm/leads/${leadId}`;
+  if (!["OWNER", "ADMIN"].includes(normalizeRole(admin.role)))
+    redirect(err(back, "Only the Owner or an Admin can convert a lead into a client account. Ask them to run the conversion from this page."));
+  const lead = await db.lead.findUnique({ where: { id: leadId } });
+  if (!lead) redirect(err("/admin/crm?tab=leads", "Lead not found."));
+  const plan = await db.plan.findUnique({ where: { slug: str(fd, "plan") } });
+  if (!plan || !plan.active) redirect(err(back, "Choose an active plan to convert this lead."));
+  const billing = str(fd, "billing") === "YEARLY" ? "YEARLY" : "MONTHLY";
+  const amount = billing === "YEARLY" ? plan!.yearlyPaise : plan!.monthlyPaise;
+  const paidOffline = str(fd, "paymentMode") === "PAID_OFFLINE";
+  const paymentMethod = allow(str(fd, "paymentMethod"), [...PAYMENT_METHODS], "UPI");
+  const paymentReference = str(fd, "paymentReference").slice(0, 80);
+  let paidAt: Date | undefined;
+  if (paidOffline && str(fd, "paidAt")) {
+    const parsed = new Date(`${str(fd, "paidAt")}T12:00:00Z`);
+    if (Number.isNaN(parsed.getTime()) || parsed.getTime() > Date.now() + 86400000
+        || parsed.getTime() < Date.now() - 366 * 86400000)
+      redirect(err(back, "Payment date must be within the last year and not in the future."));
+    paidAt = parsed;
+  }
+  if (paidOffline && ["UPI", "BANK_TRANSFER", "CARD_OFFLINE"].includes(paymentMethod) && !paymentReference)
+    redirect(err(back, "Add the payment reference (UTR / transaction id) so this offline payment can be traced."));
+  const key = idem(fd);
+
+  // Double-submit / retry: the same form key returns the same order.
+  const replay = key
+    ? await db.order.findFirst({ where: { leadId: lead!.id, idemKey: key }, include: { invoice: true } })
+    : null;
+  if (replay && replay.status === "PAID")
+    redirect(note(back, "Already converted — this order is paid and the service is active. Nothing was charged or created twice."));
+  if (replay && replay.status === "PENDING_PAYMENT" && !paidOffline)
+    redirect(note(back, "This conversion order is already created and awaiting payment. Mark it paid below when the money arrives."));
+  if (lead!.status === "CONVERTED")
+    redirect(err(back, "This lead is already converted. Open the client profile for new orders or renewals."));
+  const pendingExisting = replay ?? await db.order.findFirst({
+    where: { leadId: lead!.id, status: "PENDING_PAYMENT" }, include: { invoice: true },
+  });
+  if (pendingExisting && !replay)
+    redirect(err(back, "A pending order already exists for this lead. Mark it paid or cancel it below before creating another."));
+
+  if (paidOffline) {
+    if (!can(admin.role, "refunds:approve"))
+      redirect(err(back, "You do not have permission to record an offline payment."));
+    await assertStepUp(admin, fd, back);
+  }
+
+  // Retry of a paid-offline submit whose activation did not complete:
+  // the order exists, so just run the one mark-paid path again.
+  if (replay && replay.status === "PENDING_PAYMENT" && paidOffline) {
+    const r = await activateOrder(replay.id, admin.email, `manual-${replay.id}`, false,
+      { paymentMethod, paymentReference, paidAt });
+    if (!r.ok) redirect(err(back, `This order is ${r.reason} and cannot be marked paid.`));
+    revalidatePath("/admin/crm"); revalidatePath(back);
+    redirect(note(back, "Offline payment recorded. The lead is converted and the service is active for the client."));
+  }
+
+  const email = lead!.email.toLowerCase();
+  const settings = await getSettings();
+  // Random unusable password + single-use claim token, prepared before
+  // the transaction (bcrypt is slow); used only if a new account is made.
+  const claimToken = randomBytes(32).toString("hex");
+  const unusableHash = await hashPassword(randomBytes(32).toString("hex"));
+
+  type ConvertResult = {
+    orderId: string; userId: string; createdUser: boolean; invoiceNumber: string;
+  };
+  let result: ConvertResult;
+  try {
+    result = await db.$transaction(async (tx) => {
+      // Serialize conversions of the same lead on Postgres; SQLite write
+      // transactions already serialize. Checks below then cannot race.
+      if (isPostgres)
+        await tx.$queryRaw`SELECT "id" FROM "Lead" WHERE "id" = ${lead!.id} FOR UPDATE`;
+      const freshLead = await tx.lead.findUnique({ where: { id: lead!.id } });
+      if (!freshLead) throw new Error("lead-gone");
+      if (freshLead.status === "CONVERTED") throw new Error("already-converted");
+      const pending = await tx.order.findFirst({
+        where: { leadId: freshLead.id, status: "PENDING_PAYMENT" }, select: { id: true },
+      });
+      if (pending) throw new Error("pending-exists");
+
+      // Resolve-or-create the client account.
+      const byEmail = await tx.user.findUnique({ where: { email } });
+      const byLink = freshLead.userId
+        ? await tx.user.findUnique({ where: { id: freshLead.userId } }) : null;
+      if (byEmail && byLink && byEmail.id !== byLink.id) throw new Error("account-mismatch");
+      const existing = byLink ?? byEmail;
+      if (existing && isStaff(existing.role)) throw new Error("staff-email");
+      if (existing && existing.disabled) throw new Error("account-disabled");
+      let userId: string;
+      let createdUser = false;
+      if (existing) {
+        userId = existing.id;
+      } else {
+        const created = await tx.user.create({
+          data: {
+            name: freshLead.name, email, phone: freshLead.phone || null,
+            role: "CLIENT", passwordHash: unusableHash, mustChangePassword: true,
+          },
+        });
+        userId = created.id;
+        createdUser = true;
+        // Single-use claim link (7 days: a manual sale may be claimed
+        // after the weekend; the token is hashed, never stored raw).
+        await tx.passwordReset.create({
+          data: {
+            userId, tokenHash: hashToken(claimToken),
+            expiresAt: new Date(Date.now() + 7 * 86400000),
+          },
+        });
+      }
+
+      // Claim the lead conditionally: a concurrent conversion that
+      // already moved it rolls this whole transaction back.
+      const claimed = await tx.lead.updateMany({
+        where: { id: freshLead.id, status: { not: "CONVERTED" }, convertedAt: null },
+        data: { userId, status: "PROPOSAL" },
+      });
+      if (claimed.count !== 1) throw new Error("already-converted");
+
+      const order = await createOrderTx(
+        tx, userId, "PLAN", plan!.slug, `${plan!.name} plan`, billing, amount,
+        key, settings,
+        { reusePending: false, leadId: freshLead.id, source: "LEAD_CONVERSION", createdBy: admin.email },
+      );
+      const invoice = await tx.invoice.findUnique({
+        where: { orderId: order.id }, select: { number: true },
+      });
+      // Pending subscription mirrors checkout; an active subscription
+      // (renewal/extension sale) is left alone until payment lands.
+      const sub = await tx.subscription.findUnique({
+        where: { userId_planId: { userId, planId: plan!.id } },
+      });
+      if (!sub)
+        await tx.subscription.create({
+          data: { userId, planId: plan!.id, orderId: order.id, billing, status: "PENDING_PAYMENT", currentPeriodEnd: new Date() },
+        });
+      else if (!isActive(sub))
+        await tx.subscription.update({
+          where: { id: sub.id },
+          data: { status: "PENDING_PAYMENT", billing, orderId: order.id, cancelAtPeriodEnd: false },
+        });
+      await tx.auditLog.create({
+        data: {
+          actor: admin.email, actorId: admin.id,
+          action: createdUser ? "lead-client-created" : "lead-client-linked",
+          detail: freshLead.id,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actor: admin.email, actorId: admin.id,
+          action: paidOffline ? "lead-order-created-paid-offline" : "lead-order-created-pending",
+          detail: freshLead.id,
+        },
+      });
+      return { orderId: order.id, userId, createdUser, invoiceNumber: invoice?.number ?? "" };
+    });
+  } catch (e) {
+    const code = e instanceof Error ? e.message : "";
+    const messages: Record<string, string> = {
+      "already-converted": "This lead is already converted. Refresh to see the client and order.",
+      "pending-exists": "A pending order already exists for this lead. Mark it paid or cancel it below before creating another.",
+      "staff-email": "This lead's email belongs to a staff account, so it cannot become a client. Correct the lead email first.",
+      "account-disabled": "A disabled client account exists for this email. Enable it from Admin, Users before converting.",
+      "account-mismatch": "This lead is linked to a different account than its email. Fix the link before converting.",
+      "lead-gone": "Lead not found.",
+    };
+    if (messages[code]) redirect(err(back, messages[code]));
+    // Unique email/idem race with another lead: nothing was half-created
+    // (the transaction rolled back); a retry links the now-existing account.
+    redirect(err(back, "Conversion could not be completed and nothing was created. Please try again."));
+  }
+
+  await emitEvent("order", result!.userId, `LEAD:${plan!.slug}`);
+  let claimNote = "";
+  if (result!.createdUser) {
+    const sent = emailConfigured()
+      ? await sendEmail(email, "Your AgentLuice account is ready",
+          `Welcome to AgentLuice. Set your password and open your dashboard with this single-use link (valid 7 days):\n${appUrl()}/reset/${claimToken}\n\nNobody on our team knows your password. If you did not expect this, ignore this email.`).catch(() => false)
+      : false;
+    claimNote = sent
+      ? " A single-use account claim link was emailed to the client."
+      : " Email is not connected, so no claim link was sent: the client can use Forgot password once email is connected, or the Owner can set a temporary password from Admin, Users.";
+  }
+  if (paidOffline) {
+    const r = await activateOrder(result!.orderId, admin.email, `manual-${result!.orderId}`, false,
+      { paymentMethod, paymentReference, paidAt });
+    revalidatePath("/admin/crm"); revalidatePath(back);
+    if (!r.ok)
+      redirect(err(back, `Client, order and invoice ${result!.invoiceNumber} were created, but marking paid failed (${r.reason}). The lead stays at Proposal; use Mark paid below to finish. Nothing was charged twice.${claimNote}`));
+    redirect(note(back, `Converted. Offline payment recorded, invoice ${result!.invoiceNumber} is paid and ${plan!.name} is active for the client.${claimNote}`));
+  }
+  await notifyUser(result!.userId, "order-pending",
+    `Order created: ${plan!.name} plan`,
+    `Invoice ${result!.invoiceNumber} is awaiting payment. Your service starts once payment is confirmed.`,
+    "/dashboard/orders");
+  revalidatePath("/admin/crm"); revalidatePath(back);
+  redirect(note(back, `Client account ${result!.createdUser ? "created" : "linked"} and invoice ${result!.invoiceNumber} raised. The lead stays at Proposal until payment is confirmed, then it becomes Converted.${claimNote}`));
 }
 
 export async function adminTaskStatusAction(fd: FormData) {
@@ -1208,24 +1401,39 @@ export async function adminTaskStatusAction(fd: FormData) {
 export async function adminOrderAction(fd: FormData) {
   const admin = await requirePermission(["REFUND", "MARK_PAID"].includes(str(fd, "action")) ? "refunds:approve" : "orders:edit");
   // Refund (money out) and Mark-paid (money claimed) both need step-up
-  // re-auth (password/TOTP, 5-minute window).
-  if (["REFUND", "MARK_PAID"].includes(str(fd, "action"))) await assertStepUp(admin, fd, "/admin/crm");
+  // password re-auth (5-minute window).
+  const backRaw = str(fd, "back");
+  const back = backRaw.startsWith("/admin/") && !backRaw.startsWith("//") ? backRaw : "/admin/crm";
+  if (["REFUND", "MARK_PAID"].includes(str(fd, "action"))) await assertStepUp(admin, fd, back);
   const order = await db.order.findUnique({ where: { id: str(fd, "orderId") }, include: { invoice: true } });
-  if (!order) redirect(err("/admin/crm", "Order not found."));
+  if (!order) redirect(err(back, "Order not found."));
   const action = str(fd, "action");
   if (action === "MARK_PAID") {
     if (order!.status === "PAID")
-      redirect(note("/admin/crm", "Already paid — nothing changed. The service is active."));
+      redirect(note(back, "Already paid — nothing changed. The service is active."));
     if (order!.amountPaise <= 0)
-      redirect(err("/admin/crm", "A zero-amount request cannot be marked paid. Confirm a real price and raise a real order first."));
-    const r = await activateOrder(order!.id, admin.email, `manual-${order!.id}`);
-    if (!r.ok) redirect(err("/admin/crm", `This order is ${r.reason} and cannot be marked paid.`));
-    redirect(note("/admin/crm", "Payment confirmed. The service is now active for the client."));
+      redirect(err(back, "A zero-amount request cannot be marked paid. Confirm a real price and raise a real order first."));
+    // Optional offline details from the lead/client page; the CRM row
+    // form sends none and keeps the plain manual confirmation.
+    const paymentMethod = allow(str(fd, "paymentMethod"), [...PAYMENT_METHODS], "");
+    const paymentReference = str(fd, "paymentReference").slice(0, 80);
+    let paidAt: Date | undefined;
+    if (str(fd, "paidAt")) {
+      const parsed = new Date(`${str(fd, "paidAt")}T12:00:00Z`);
+      if (Number.isNaN(parsed.getTime()) || parsed.getTime() > Date.now() + 86400000
+          || parsed.getTime() < Date.now() - 366 * 86400000)
+        redirect(err(back, "Payment date must be within the last year and not in the future."));
+      paidAt = parsed;
+    }
+    const r = await activateOrder(order!.id, admin.email, `manual-${order!.id}`, false,
+      { paymentMethod: paymentMethod || undefined, paymentReference: paymentReference || undefined, paidAt });
+    if (!r.ok) redirect(err(back, `This order is ${r.reason} and cannot be marked paid.`));
+    redirect(note(back, order!.leadId ? "Payment confirmed. The lead is converted and the service is now active for the client." : "Payment confirmed. The service is now active for the client."));
   }
   if (action === "CANCEL") {
     const r = await cancelPendingOrder(order!.id, admin.email);
-    if (!r.ok) redirect(err("/admin/crm", "Only an unpaid order can be cancelled. Use Refund for a paid order."));
-    redirect(note("/admin/crm", r.already ? "Already cancelled — nothing changed." : "Order cancelled and its invoice voided. The client sees the updated status."));
+    if (!r.ok) redirect(err(back, "Only an unpaid order can be cancelled. Use Refund for a paid order."));
+    redirect(note(back, r.already ? "Already cancelled — nothing changed." : "Order cancelled and its invoice voided. The client sees the updated status."));
   }
   if (action === "REFUND") {
     // Claimed + idempotent core (lib/orders): gateway money first, credit
@@ -1235,18 +1443,18 @@ export async function adminOrderAction(fd: FormData) {
       razorpayConfigured() ? (paymentRef, amount) => razorpayRefund(paymentRef, amount) : undefined);
     if (!r.ok) {
       if (r.reason === "in-progress" || r.reason === "gateway-unknown")
-        redirect(err("/admin/crm", "A refund for this order is already in progress or its gateway result is not confirmed yet. Nothing new was sent — check the Razorpay dashboard / wait for the webhook before trying again."));
+        redirect(err(back, "A refund for this order is already in progress or its gateway result is not confirmed yet. Nothing new was sent — check the Razorpay dashboard / wait for the webhook before trying again."));
       if (r.reason === "gateway-failed")
-        redirect(err("/admin/crm", "Razorpay refund failed — nothing was changed and access was not revoked. Check the Razorpay dashboard and try again."));
-      redirect(err("/admin/crm", "Only a paid order can be refunded."));
+        redirect(err(back, "Razorpay refund failed — nothing was changed and access was not revoked. Check the Razorpay dashboard and try again."));
+      redirect(err(back, "Only a paid order can be refunded."));
     }
-    redirect(note("/admin/crm", r.already
+    redirect(note(back, r.already
       ? "Already refunded — no second refund was sent."
       : r.manual
         ? "Refund recorded and access revoked; a credit note was issued. No gateway payment existed (test/offline), so return any offline money through the same channel."
         : "Refund sent to the original payment method, access revoked, credit note issued."));
   }
-  redirect(err("/admin/crm", "Unknown order action."));
+  redirect(err(back, "Unknown order action."));
 }
 
 export async function adminInvoiceAction(fd: FormData) {

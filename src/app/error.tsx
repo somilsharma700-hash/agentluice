@@ -17,13 +17,13 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       <div className="rise rise-3 mt-9 flex flex-wrap justify-center gap-3">
         <button
           onClick={reset}
-          className="inline-flex min-h-11 items-center rounded-md bg-accent px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-accent-deep"
+          className="inline-flex min-h-11 items-center rounded-lg bg-accent px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-accent-deep"
         >
           Try again
         </button>
         <Link
           href="/contact"
-          className="inline-flex min-h-11 items-center rounded-md border border-line-strong bg-surface px-6 py-3 text-base font-semibold text-ink transition-colors hover:border-accent hover:text-accent-deep"
+          className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-6 py-3 text-base font-semibold text-ink transition-colors hover:border-accent hover:text-accent-deep"
         >
           Contact support
         </Link>

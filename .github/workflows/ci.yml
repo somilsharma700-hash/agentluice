@@ -1,0 +1,178 @@
+# Louis Agent CI — runs with NO repository secrets.
+#
+# The build uses the SQLite preview-seed path (scripts/prepare-db.mjs):
+# DATABASE_URL is a throwaway /tmp file, never PostgreSQL, so CI can never
+# touch production data. The admin account seeded into that throwaway DB
+# gets a random password generated per run (masked, never committed).
+#
+# Deliberately NOT run here:
+# - test:mfa and test:backup-restore copy ./dev.db, which is gitignored
+#   and absent on a fresh checkout. They stay local-only until they create
+#   their own throwaway DB like test:acceptance does.
+# - Anything needing Razorpay/Resend/AI/registrar keys: those integrations
+#   are env-gated and the suites below pass without them. Test payments
+#   are enabled explicitly (ALLOW_TEST_PAYMENTS=1) for the checkout flow,
+#   against the throwaway CI database only.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: "file:/tmp/agentluice-ci.db"
+  APP_URL: "http://localhost:3100"
+  BASE_URL: "http://localhost:3100"
+  ALLOW_TEST_PAYMENTS: "1"
+  ALLOW_SQLITE_PREVIEW: "1"
+  ADMIN_SEED_EMAIL: "admin@agentluice.in"
+  FLOW_ADMIN_EMAIL: "admin@agentluice.in"
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Random per-run password for the admin seeded into the throwaway
+      # CI database; pdf-flow uses the same value to log in as admin.
+      - name: Generate throwaway CI admin password
+        run: |
+          PW="$(openssl rand -base64 24)"
+          echo "::add-mask::$PW"
+          echo "ADMIN_SEED_PASSWORD=$PW" >> "$GITHUB_ENV"
+          echo "FLOW_ADMIN_PASSWORD=$PW" >> "$GITHUB_ENV"
+
+      # npm run build = prepare-db (prisma generate + preview seed) + next build.
+      # Must run before tsc: tsconfig includes .next/types and the generated
+      # Prisma client in src/generated, both produced by the build.
+      - name: Build
+        run: npm run build
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Unit and static suites (no server, no secrets)
+        run: |
+          npm run test:security
+          npm run test:rbac
+          npm run test:acceptance
+          npm run test:live-preview
+
+      - name: Start server
+        run: |
+          nohup npx next start -p 3100 > /tmp/next-server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:3100/ && exit 0
+            sleep 2
+          done
+          echo "server never became reachable"
+          cat /tmp/next-server.log
+          exit 1
+
+      - name: Smoke, accessibility, edge and full PDF flow
+        run: |
+          npm run test:smoke
+          BASE=http://localhost:3100 node scripts/a11y-check.mjs
+          npm run test:edge
+          npm run test:pdf-flow
+          npm run test:lead-convert
+
+      - name: Upload server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: next-server-log
+          path: /tmp/next-server.log
+          if-no-files-found: ignore
+
+  # Screenshot QA (docs/screenshots/README.md): no launchable browser exists
+  # in the local dev environment, but a GitHub runner can install Playwright
+  # Chromium. Non-blocking until its first green run is reviewed; remove
+  # continue-on-error after that so visual regressions gate merges.
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate throwaway CI admin password
+        run: |
+          PW="$(openssl rand -base64 24)"
+          echo "::add-mask::$PW"
+          echo "ADMIN_SEED_PASSWORD=$PW" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      # The script spawns `next start` itself when nothing listens on :3100.
+      - name: Capture screenshots
+        env:
+          BASE_URL: ""
+        run: npm run test:screenshots
+
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-qa
+          path: docs/screenshots/
+          if-no-files-found: ignore
+
+  postgres-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: pgtest
+          POSTGRES_DB: agentluice_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: PostgreSQL migration + concurrency test
+        env:
+          PG_TEST_URL: postgresql://postgres:pgtest@localhost:5432/agentluice_test
+          PG_TEST_DESTRUCTIVE_CONFIRM: yes-disposable-test-db
+        run: npm run test:pg-migration

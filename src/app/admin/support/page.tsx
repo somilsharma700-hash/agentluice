@@ -7,6 +7,7 @@ import { can } from "@/lib/rbac";
 import { adminSupportReplyAction, adminResolveTicketWrapAction, adminReopenTicketWrapAction, adminTicketTriageAction } from "@/lib/admin-actions";
 import { AdminSearch } from "@/components/admin-controls";
 import { inputCls, btnGhost, Badge, Notice, Eyebrow, MetaLabel } from "@/components/ui";
+import { assigneeLabel } from "@/lib/revenue";
 export const metadata = { title: "Support — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 
@@ -23,13 +24,14 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
     ...(prio ? { priority: prio } : {}),
     ...(q ? { OR: [{ subject: ci(q) }, { body: ci(q) }, { user: { email: ci(q) } }, { user: { name: ci(q) } }] } : {}),
   };
-  const [tickets, byStatus, staff] = await Promise.all([
+  const [tickets, totalInFilter, byStatus, staff] = await Promise.all([
     db.supportTicket.findMany({
       where,
       orderBy: { createdAt: "asc" }, // oldest first: the queue is worked in waiting order
       take: 100,
       include: { user: { select: { id: true, name: true, email: true } }, workspace: { select: { title: true } }, replies: { orderBy: { createdAt: "asc" } } },
     }),
+    db.supportTicket.count({ where }),
     db.supportTicket.groupBy({ by: ["status"], _count: { status: true } }),
     db.user.findMany({ where: { role: { in: ["OWNER", "ADMIN", "MANAGER", "DELIVERY", "SUPPORT", "SALES", "FINANCE"] }, disabled: false }, select: { name: true, email: true, role: true }, orderBy: { name: "asc" } })
       // Only staff who can actually work a ticket (support:edit) are assignable;
@@ -79,8 +81,8 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
             <Link key={v}
               href={`/admin/support?${new URLSearchParams({ ...(v !== "ACTIVE" ? { s: v } : {}), ...(q ? { q } : {}), ...(prio ? { p: prio } : {}) })}`}
               aria-current={status === v ? "true" : undefined}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium ${status === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
-              {l}<span className={`text-[11px] font-semibold tabular-nums ${status === v ? "text-white/85" : "text-ink-faint"}`}>{n}</span>
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-note font-medium ${status === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
+              {l}<span className={`text-micro font-semibold tabular-nums ${status === v ? "text-white/85" : "text-ink-faint"}`}>{n}</span>
             </Link>
           ))}
         </div>
@@ -89,9 +91,13 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
         {[["", "All priorities"], ["HIGH", "High"], ["MEDIUM", "Medium"], ["LOW", "Low"]].map(([v, l]) => (
           <Link key={v || "all"} href={`/admin/support?${new URLSearchParams({ ...(status !== "ACTIVE" ? { s: status } : {}), ...(q ? { q } : {}), ...(v ? { p: v } : {}) })}`}
             aria-current={prio === v ? "true" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1 text-[13px] font-medium ${prio === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>{l}</Link>
+            className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1 text-note font-medium ${prio === v ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>{l}</Link>
         ))}
       </div>
+      <p className="mt-2 text-xs text-ink-faint">
+        Chip counts cover all ticket records, including demo/test accounts (Overview headlines are real only).
+        {totalInFilter > tickets.length && <> Showing {tickets.length} of {totalInFilter} tickets in this filter — oldest first; narrow the search or filter to see the rest. The past-target count above covers the shown tickets only.</>}
+      </p>
       <div className="mt-2.5 space-y-2">
         {sorted.map((t) => (
           <article key={t.id} className="panel min-w-0 overflow-hidden">
@@ -100,16 +106,16 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
                 <h2 className="min-w-0 flex-1 basis-52 break-words text-sm font-semibold">{t.subject}</h2>
                 <Badge tone={t.status === "RESOLVED" ? "active" : "pending"}>{t.status}</Badge>
                 <Badge tone={t.priority === "HIGH" ? "expired" : t.priority === "LOW" ? "neutral" : "pending"}>{t.priority}</Badge>
-                <span className={`text-xs font-medium tabular-nums ${waitLabel(t).includes("past") ? "text-brick" : "text-ink-faint"}`}>{waitLabel(t)}</span>
+                <span className={`text-xs font-medium tabular-nums ${waitLabel(t).includes("past") ? "text-danger" : "text-ink-faint"}`}>{waitLabel(t)}</span>
               </div>
               <p className="mt-0.5 truncate text-xs text-ink-faint tabular-nums" title={t.user.email}>
                 <Link href={`/admin/clients/${t.user.id}`} className="font-medium text-accent-deep hover:underline">{t.user.name}</Link>
-                {" · "}{t.assignee ? `Assigned: ${t.assignee}` : "Unassigned"}{t.workspace ? ` · ${t.workspace.title}` : ""} · {t.createdAt.toLocaleString("en-IN")}{t.replies.length ? ` · ${t.replies.length} ${t.replies.length === 1 ? "reply" : "replies"}` : ""}
+                {" · "}{t.assignee ? `Assigned: ${assigneeLabel(t.assignee)}` : "Unassigned"}{t.workspace ? ` · ${t.workspace.title}` : ""} · {t.createdAt.toLocaleString("en-IN")}{t.replies.length ? ` · ${t.replies.length} ${t.replies.length === 1 ? "reply" : "replies"}` : ""}
               </p>
               <p className="mt-1 line-clamp-2 text-sm leading-snug text-ink-soft">{t.body}</p>
             </div>
             <details className="px-3 pb-1">
-              <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-medium text-accent-deep">{editable ? "Reply / triage" : "Read full conversation"}</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center text-note font-medium text-accent-deep">{editable ? "Reply / triage" : "Read full conversation"}</summary>
             <div className="pb-2.5">
             <MetaLabel as="p" className="text-ink-faint">Customer</MetaLabel>
             <p className="mt-0.5 break-words text-xs text-ink-faint">{t.user.email}</p>
@@ -137,7 +143,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
                   <select id={`asg-${t.id}`} name="assignee" defaultValue={t.assignee} className={`${inputCls} mt-1 min-h-11 py-2`}>
                     <option value="">Unassigned</option>
                     {t.assignee && !staff.some((u) => u.email === t.assignee) && (
-                      <option value={t.assignee}>{t.assignee} (no support access — reassign)</option>
+                      <option value={t.assignee}>{assigneeLabel(t.assignee)} (no support access — reassign)</option>
                     )}
                     {staff.map((u) => <option key={u.email} value={u.email}>{u.name} ({u.role})</option>)}
                   </select>

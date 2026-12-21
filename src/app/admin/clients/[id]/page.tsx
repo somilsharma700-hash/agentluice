@@ -21,15 +21,16 @@ import {
   PROFILE_PURPOSES, PROFILE_PURPOSE_LABELS, isProfilePurpose, recordClientProfileView,
   groupsForPurpose, PROFILE_PURPOSE_COOKIE,
 } from "@/lib/client-profile";
-import { realPaidTotal, testPaidTotal } from "@/lib/revenue";
-import { StepUpField } from "@/components/mfa-bits";
+import { realPaidTotal, demoPaidTotal, testPaidTotal, classifyOrder, assigneeLabel, serviceLabel } from "@/lib/revenue";
+import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-select";
+import { StepUpField } from "@/components/step-up-field";
 import { ConfirmButton } from "@/components/admin-confirm";
 export const dynamic = "force-dynamic";
 
-const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-[13px] font-medium";
-const dense = "mt-2 text-[13px] [&_td]:py-1.5 [&_th]:py-1.5";
-const h2 = "flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-[15px] font-semibold tracking-tight";
-const empty = "mt-3 rounded-xl border border-dashed border-line-strong px-4 py-4 text-center text-sm text-ink-soft";
+const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-note font-medium";
+const dense = "mt-2 text-note [&_td]:py-1.5 [&_th]:py-1.5";
+const h2 = "flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 text-body font-semibold tracking-tight";
+const empty = "mt-3 rounded-xl border border-dashed border-line-strong px-4 py-4 text-center text-note text-ink-soft";
 
 export default async function ClientProfile({
   params, searchParams,
@@ -58,7 +59,7 @@ export default async function ClientProfile({
         <div className="mt-2 border-b border-line pb-3">
           <Eyebrow><Link href="/admin/clients" className="hover:underline">Admin · Clients</Link> · Profile</Eyebrow>
           <h1 className="display-md mt-0.5">Open client profile</h1>
-          <p className="mt-0.5 text-sm text-ink-soft">Pick a reason — opening is recorded in the audit log. Your choice is remembered on this device for 7 days (Account review is asked every time); change it any time from the profile header.</p>
+          <p className="mt-0.5 text-note text-ink-soft">Pick a reason — opening is recorded in the audit log. Your choice is remembered on this device for 7 days (Account review is asked every time); change it any time from the profile header.</p>
         </div>
         {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
         <ul className="panel mt-3 divide-y divide-line overflow-hidden">
@@ -67,7 +68,7 @@ export default async function ClientProfile({
               <form action={chooseClientProfilePurposeAction}>
                 <input type="hidden" name="id" value={id} />
                 <input type="hidden" name="purpose" value={pp} />
-                <button className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left text-[15px] font-medium transition-colors hover:bg-surface-2">
+                <button className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left text-body font-medium transition-colors hover:bg-surface-2">
                   {PROFILE_PURPOSE_LABELS[pp]}
                   <span aria-hidden className="text-ink-faint">→</span>
                 </button>
@@ -132,12 +133,19 @@ export default async function ClientProfile({
   ]);
 
   const activeSubs = c.subscriptions.filter((s) => isActive(s));
-  const [realAgg, testAgg] = await Promise.all([
-    db.order.aggregate({ where: { userId: c.id, status: "PAID", testMode: false }, _sum: { amountPaise: true } }),
-    db.order.aggregate({ where: { userId: c.id, status: "PAID", testMode: true }, _sum: { amountPaise: true } }),
+  const paidRows = await db.order.findMany({
+    where: { userId: c.id, status: "PAID" },
+    select: { status: true, testMode: true, amountPaise: true, paymentRef: true, idemKey: true },
+  }).then((rows) => rows.map((o) => ({ ...o, user: { email: c.email } })));
+  // Assignee dropdown options (Support pattern): only staff who can work
+  // that item type; loaded only when this viewer can edit it.
+  const [deliveryStaff, leadStaff] = await Promise.all([
+    can(role, "delivery:edit") ? loadAssignableStaff("delivery:edit") : Promise.resolve([]),
+    can(role, "leads:edit") ? loadAssignableStaff("leads:edit") : Promise.resolve([]),
   ]);
-  const paidTotal = realAgg._sum.amountPaise ?? 0;
-  const testTotal = testAgg._sum.amountPaise ?? 0;
+  const paidTotal = realPaidTotal(paidRows);
+  const demoTotal = demoPaidTotal(paidRows);
+  const testTotal = testPaidTotal(paidRows);
   const openTickets = openTicketsTotal;
   // Timeline is scrubbed like every other section: order entries need
   // orders group+permission, notes need the notes group, raw events are
@@ -151,14 +159,18 @@ export default async function ClientProfile({
       ? c.orders.map((o) => ({ at: o.createdAt, text: `Order ${o.itemName} · ${rupees(o.amountPaise)} · ${label(ORDER_LABEL, o.status)}${o.testMode ? " · test payment" : ""}` }))
       : []),
     ...(groups.has("notes")
-      ? notes.map((n) => ({ at: n.createdAt, text: `Team note by ${n.actor}: ${n.detail.slice(c.id.length + 2)}` }))
+      ? notes.map((n) => ({ at: n.createdAt, text: `Team note by ${assigneeLabel(n.actor)}: ${n.detail.slice(c.id.length + 2)}` }))
       : []),
   ].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 30);
 
   const allStats: [string, string, string][] = [
     ["Active services", String(activeSubs.length), activeSubs.map((s) => s.plan.name).join(", ") || "No active plan"],
-    ["Paid total (real payments)", rupees(paidTotal),
-      testTotal > 0 ? `${rupees(testTotal)} in test payments excluded · ${c._count.orders} orders` : `${c._count.orders} orders in total`],
+    ["Paid total (real only)", rupees(paidTotal),
+      [
+        demoTotal > 0 ? `${rupees(demoTotal)} demo excluded` : "",
+        testTotal > 0 ? `${rupees(testTotal)} test excluded` : "",
+        `${c._count.orders} orders in total`,
+      ].filter(Boolean).join(" · ")],
     ["Websites", String(c.sites.length), `${c.sites.filter((s) => s.status === "PUBLISHED").length} published`],
     ["Open tickets", String(openTickets), `${c._count.tickets} tickets in total`],
   ];
@@ -178,7 +190,7 @@ export default async function ClientProfile({
           {c.emailVerifiedAt ? <Badge tone="active">Email verified</Badge> : <Badge tone="pending">Email not verified</Badge>}
           {c.mustChangePassword && <Badge tone="pending">Must change password</Badge>}
         </div>
-        <p className="mt-0.5 text-sm text-ink-soft">
+        <p className="mt-0.5 text-note text-ink-soft">
           <a className="underline" href={`mailto:${c.email}`}>{c.email}</a>
           {c.phone && <> · <a className="underline" href={`tel:${c.phone}`}>{c.phone}</a>
             {" · "}<a className="underline" href={`https://wa.me/${c.phone.replace(/[^0-9]/g, "")}`}>WhatsApp</a></>}
@@ -207,14 +219,14 @@ export default async function ClientProfile({
           ...(groups.has("notes") ? [["Notes", "#notes"]] : []),
           ["Timeline", "#timeline"],
         ] as [string, string][]).map(([label,href]) => (
-          <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink-soft hover:border-accent hover:text-accent-deep">{label}</a>
+          <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-3.5 py-2 text-note font-semibold text-ink-soft hover:border-accent hover:text-accent-deep">{label}</a>
         ))}
       </nav>
       <dl className="panel mt-3 grid grid-cols-2 overflow-hidden divide-line max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
         {stats.map(([t, v, sub], i) => (
           <div key={t} className={`px-4 py-3 ${i >= 2 ? "border-t border-line lg:border-t-0" : ""}`}>
             <MetaLabel as="dt" className="text-ink-soft">{t}</MetaLabel>
-            <dd className="mt-1 text-[24px] leading-none font-semibold tracking-tight tabular-nums">{v}</dd>
+            <dd className="mt-1 text-display-sm leading-none font-semibold tracking-tight tabular-nums">{v}</dd>
             <dd className="mt-1.5 text-xs text-ink-soft">{sub}</dd>
           </div>
         ))}
@@ -232,7 +244,7 @@ export default async function ClientProfile({
                 <div>
                   <MetaLabel as="label" htmlFor="cp-password" className="block text-ink-soft">New password</MetaLabel>
                   <input id="cp-password" name="password" type="password" required minLength={8} autoComplete="new-password"
-                    placeholder="New password" className={`${inputCls} mt-1.5 w-44 py-1.5 text-[13px]`} />
+                    placeholder="New password" className={`${inputCls} mt-1.5 w-44 py-1.5 text-note`} />
                 </div>
                 <StepUpField id="stepup-reset-password" />
                 <button className={`${btnGhost} whitespace-nowrap`}>Set password</button>
@@ -283,7 +295,7 @@ export default async function ClientProfile({
                           <option value="RESUME">Resume</option>
                         </select>
                         <input name="days" type="number" min="1" max="365" defaultValue="30"
-                          className={`${inputCls} w-20 py-1.5 text-[13px]`} aria-label="Extension days" />
+                          className={`${inputCls} w-20 py-1.5 text-note`} aria-label="Extension days" />
                         <StepUpField id={`stepup-sub-${s.id}`} />
                         <ConfirmButton className={btnGhost}
                           message="Apply this subscription change? The client is notified and it is written to the audit log.">
@@ -297,14 +309,14 @@ export default async function ClientProfile({
             </Table>
           ) : <p className={empty}>No plan purchased yet.</p>}
           {c.templatePurchases.length > 0 && (
-            <p className="mt-3 text-sm text-ink-soft">Premium templates owned: {c.templatePurchases.map((t) => t.template.name).join(", ")}</p>
+            <p className="mt-3 text-note text-ink-soft">Premium templates owned: {c.templatePurchases.map((t) => t.template.name).join(", ")}</p>
           )}
           {c.serviceTasks.length > 0 && (
             <Table className={dense}>
               <thead><tr><Th>Service task</Th><Th>Status / assign / client note</Th></tr></thead>
               <tbody>{c.serviceTasks.map((t) => (
                 <tr key={t.id}>
-                  <Td className="font-medium">{t.service}<br />
+                  <Td className="font-medium">{serviceLabel(t.service)}<br />
                     <span className="text-xs text-ink-soft">{t.deliveryMode.replaceAll("_", " ").toLowerCase()}{t.dueAt ? ` · due ${fmtDate(t.dueAt)}` : ""}</span></Td>
                   <Td>
                     {can(role, "delivery:edit") ? (
@@ -314,15 +326,15 @@ export default async function ClientProfile({
                           <option value="SETUP">Setting up</option><option value="IN_PROGRESS">In progress</option>
                           <option value="WAITING_CLIENT">Waiting for client</option><option value="LIVE">Live</option>
                         </select>
-                        <input name="assignee" defaultValue={t.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
+                        <AssigneeSelect staff={deliveryStaff} value={t.assignee} className={`${sel} w-44 max-w-full min-h-10`} />
                         <select name="deliveryMode" defaultValue={t.deliveryMode} className={sel} aria-label="Who delivers this service">
                           <option value="TEAM">Our team delivers</option><option value="OWNER">Owner delivers</option>
                           <option value="PARTNER">Partner delivers</option><option value="SELF_SERVE">Client self-serve</option>
                         </select>
-                        <input name="note" defaultValue={t.note} className={`${inputCls} w-64 py-1.5 text-[13px]`} aria-label="Note the client sees" />
+                        <input name="note" defaultValue={t.note} className={`${inputCls} w-64 py-1.5 text-note`} aria-label="Note the client sees" />
                         <button className={btnGhost}>Save</button>
                       </form>
-                    ) : <span>{label(TASK_LABEL, t.status)}{t.assignee ? ` · ${t.assignee}` : ""} · {t.note}</span>}
+                    ) : <span>{label(TASK_LABEL, t.status)}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : ""} · {t.note}</span>}
                   </Td>
                 </tr>))}
               </tbody>
@@ -331,12 +343,12 @@ export default async function ClientProfile({
           {c.deliverables.length > 0 && (
             <>
               <MetaLabel as="h3" className="mt-5 text-ink-soft">Deliverables ({c._count.deliverables})</MetaLabel>
-              {c._count.deliverables > c.deliverables.length && <p className="mt-1 text-[13px] text-ink-soft">Showing the latest {c.deliverables.length} of {c._count.deliverables} deliverables.</p>}
+              {c._count.deliverables > c.deliverables.length && <p className="mt-1 text-note text-ink-soft">Showing the latest {c.deliverables.length} of {c._count.deliverables} deliverables.</p>}
               <Table className={dense}>
                 <thead><tr><Th>Deliverable</Th><Th>Status</Th><Th>Move</Th></tr></thead>
                 <tbody>{c.deliverables.map((d) => (
                   <tr key={d.id}>
-                    <Td>{d.title}<br /><span className="text-ink-soft">{d.service} · {fmtDate(d.createdAt)}{d.assignee ? ` · ${d.assignee}` : ""}{d.clientNote ? ` · client: “${d.clientNote}”` : ""}</span></Td>
+                    <Td>{d.title}<br /><span className="text-ink-soft">{serviceLabel(d.service)} · {fmtDate(d.createdAt)}{d.assignee ? ` · ${assigneeLabel(d.assignee)}` : ""}{d.clientNote ? ` · client: “${d.clientNote}”` : ""}</span></Td>
                     <Td><Badge tone={d.status === "APPROVED" || d.status === "DELIVERED" ? "active" : "pending"}>{label(DELIVERABLE_LABEL, d.status)}</Badge></Td>
                     <Td>
                       {can(role, "delivery:edit") && (
@@ -370,7 +382,7 @@ export default async function ClientProfile({
       {groups.has("orders") && can(role, "orders:view") && (
         <section className="panel mt-3 p-3">
           <h2 id="orders" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Orders & invoices <span className="text-ink-soft tabular-nums">({c._count.orders})</span></h2>
-          {c._count.orders > c.orders.length && <p className="mt-2 text-[13px] text-ink-soft">Showing the latest {c.orders.length} of {c._count.orders} orders.</p>}
+          {c._count.orders > c.orders.length && <p className="mt-2 text-note text-ink-soft">Showing the latest {c.orders.length} of {c._count.orders} orders.</p>}
           {c.orders.length ? (
             <Table className={dense}>
               <thead><tr><Th>Item</Th><Th className="text-right">Amount</Th><Th>Status</Th><Th>Invoice</Th><Th>Actions</Th></tr></thead>
@@ -379,7 +391,11 @@ export default async function ClientProfile({
                   <Td>{o.itemName} · {o.billing === "ONE_TIME" ? "One-time" : o.billing.toLowerCase()}
                     <br /><span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}{o.testMode ? " · test payment" : ""}{o.paymentRef ? ` · ${o.paymentRef}` : ""}{o.refundedPaise ? ` · refunded ${rupees(o.refundedPaise)}` : ""}</span></Td>
                   <Td className="text-right font-semibold tabular-nums">{rupees(o.amountPaise)}</Td>
-                  <Td><Badge tone={o.status === "PAID" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge></Td>
+                  <Td><span className="flex flex-wrap items-center gap-1">
+                      <Badge tone={o.status === "PAID" && classifyOrder({ ...o, user: { email: c.email } }) === "real" ? "active" : o.status === "PENDING_PAYMENT" ? "pending" : "expired"}>{label(ORDER_LABEL, o.status)}</Badge>
+                      {classifyOrder({ ...o, user: { email: c.email } }) === "demo" && <Badge tone="pending">Demo</Badge>}
+                      {classifyOrder({ ...o, user: { email: c.email } }) === "test" && <Badge tone="pending">Test</Badge>}
+                    </span></Td>
                   <Td>
                     {o.invoice ? (
                       <span className="flex flex-wrap items-center gap-2">
@@ -392,9 +408,10 @@ export default async function ClientProfile({
                           <form action={adminInvoiceWrapAction} className="flex items-center gap-1.5">
                             <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="returnTo" value={back} />
                             <select name="status" defaultValue={o.invoice.status} className={sel} aria-label="Invoice status">
-                              <option value="ISSUED">Issued</option><option value="PAID">Paid</option><option value="VOID">Void</option>
+                              <option value="ISSUED">Issued</option><option value="PAID">Paid</option><option value="VOID">Void invoice</option>
                             </select>
-                            <button className={btnGhost}>Save</button>
+                            <ConfirmButton className={btnGhost} confirmWhenSelect={{ name: "status", value: "VOID" }}
+                              message={`Void invoice ${o.invoice.number}? It will no longer count as payable. This cannot be undone here.`}>Save</ConfirmButton>
                           </form>
                         )}
                       </span>
@@ -464,7 +481,7 @@ export default async function ClientProfile({
               <thead><tr><Th>Domain</Th><Th>Status</Th><Th>Manage</Th></tr></thead>
               <tbody>{c.domains.map((d) => (
                 <tr key={d.id}>
-                  <Td><span className="font-mono text-[13px] font-medium">{d.host}</span>
+                  <Td><span className="font-mono text-note font-medium">{d.host}</span>
                     <br /><span className="text-ink-soft">{d.kind}{d.provider ? ` · ${d.provider}` : ""}{d.checkNote ? ` · ${d.checkNote}` : ""}</span></Td>
                   <Td><Badge tone={d.status === "ACTIVE" ? "active" : "pending"}>{label(DOMAIN_LABEL, d.status)}</Badge></Td>
                   <Td>
@@ -479,7 +496,8 @@ export default async function ClientProfile({
                         {d.status === "ACTIVE" && d.kind !== "SUBDOMAIN" && (
                           <form action={adminDomainWrapAction}>
                             <input type="hidden" name="id" value={d.id} /><input type="hidden" name="returnTo" value={back} />
-                            <button name="action" value="PENDING_DNS" className={btnGhost}>Deactivate</button>
+                            <ConfirmButton name="action" value="PENDING_DNS" className={btnGhost}
+                              message={`Deactivate ${d.host}? The client's website will stop answering on this domain until it is activated again.`}>Deactivate</ConfirmButton>
                           </form>
                         )}
                         {can(role, "domains:delete") && (
@@ -501,15 +519,15 @@ export default async function ClientProfile({
       {groups.has("support") && can(role, "support:view") && (
         <section className="panel mt-3 p-3">
           <h2 id="support" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Support <span className="text-ink-soft tabular-nums">({c._count.tickets})</span></h2>
-          {c._count.tickets > c.tickets.length && <p className="mt-2 text-[13px] text-ink-soft">Showing the latest {c.tickets.length} of {c._count.tickets} tickets.</p>}
+          {c._count.tickets > c.tickets.length && <p className="mt-2 text-note text-ink-soft">Showing the latest {c.tickets.length} of {c._count.tickets} tickets.</p>}
           {c.tickets.length ? c.tickets.map((t) => (
             <article key={t.id} className="mt-3 rounded-xl border border-line px-4 py-3">
-              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{t.subject}
+              <p className="flex flex-wrap items-center gap-2 text-note font-semibold">{t.subject}
                 <Badge tone={t.status === "RESOLVED" ? "active" : "pending"}>{t.status}</Badge>
                 <span className="ml-auto text-xs font-normal text-ink-faint tabular-nums">{fmtDate(t.createdAt)}</span></p>
-              <p className="mt-1.5 text-sm whitespace-pre-wrap text-ink-soft">{t.body}</p>
+              <p className="mt-1.5 text-note whitespace-pre-wrap text-ink-soft">{t.body}</p>
               {t.replies.map((r) => (
-                <p key={r.id} className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap">
+                <p key={r.id} className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-note whitespace-pre-wrap">
                   <MetaLabel className="text-ink-faint">
                     {r.authorRole === "ADMIN" ? "Support team" : "Customer"} · {fmtDate(r.createdAt)}
                   </MetaLabel><br />{r.body}
@@ -539,7 +557,7 @@ export default async function ClientProfile({
       {can(role, "leads:view") && (purpose === "sales" || purpose === "account-review") && (
         <section className="panel mt-3 p-3">
           <h2 id="leads" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Leads & enquiries <span className="text-ink-soft tabular-nums">({leadsTotal})</span></h2>
-          {leadsTotal > leads.length && <p className="mt-2 text-[13px] text-ink-soft">Showing the latest {leads.length} of {leadsTotal} leads.</p>}
+          {leadsTotal > leads.length && <p className="mt-2 text-note text-ink-soft">Showing the latest {leads.length} of {leadsTotal} leads.</p>}
           {leads.length ? (
             <Table className={dense}>
               <thead><tr><Th>Lead</Th><Th>Message</Th><Th>Status / assign / notes</Th></tr></thead>
@@ -556,11 +574,11 @@ export default async function ClientProfile({
                           <option value="NEW">New</option><option value="CONTACTED">Contacted</option>
                           <option value="CONVERTED">Converted</option><option value="LOST">Lost</option>
                         </select>
-                        <input name="assignee" defaultValue={l.assignee} placeholder="Assignee" className={`${inputCls} w-28 py-1.5 text-[13px]`} />
-                        <input name="notes" defaultValue={l.notes} placeholder="Notes" className={`${inputCls} w-36 py-1.5 text-[13px]`} />
+                        <AssigneeSelect staff={leadStaff} value={l.assignee} className={`${sel} w-44 max-w-full min-h-10`} />
+                        <input name="notes" defaultValue={l.notes} placeholder="Notes" className={`${inputCls} w-36 py-1.5 text-note`} />
                         <button className={btnGhost}>Save</button>
                       </form>
-                    ) : <span>{l.status}{l.assignee ? ` · ${l.assignee}` : ""}{l.notes ? ` · ${l.notes}` : ""}</span>}
+                    ) : <span>{l.status}{l.assignee ? ` · ${assigneeLabel(l.assignee)}` : ""}{l.notes ? ` · ${l.notes}` : ""}</span>}
                   </Td>
                 </tr>))}
               </tbody>
@@ -573,13 +591,13 @@ export default async function ClientProfile({
         {groups.has("notes") && (
           <section className="panel p-4">
             <h2 id="notes" className={`${h2} scroll-mt-44 sm:scroll-mt-36`}>Team notes <span className="text-ink-soft tabular-nums">({notesTotal})</span></h2>
-            {notesTotal > notes.length && <p className="mt-2 text-[13px] text-ink-soft">Showing the latest {notes.length} of {notesTotal} notes.</p>}
+            {notesTotal > notes.length && <p className="mt-2 text-note text-ink-soft">Showing the latest {notes.length} of {notesTotal} notes.</p>}
             {can(role, "clients:edit") && (
               <form action={adminClientNoteAction} className="mt-3 flex items-end gap-2">
                 <input type="hidden" name="clientId" value={c.id} /><input type="hidden" name="returnTo" value={back} />
                 <div className="flex-1">
                   <MetaLabel as="label" htmlFor="cp-note" className="block text-ink-soft">Add a note</MetaLabel>
-                  <input id="cp-note" name="note" required maxLength={480} className={`${inputCls} mt-1.5 py-1.5 text-[13px]`}
+                  <input id="cp-note" name="note" required maxLength={480} className={`${inputCls} mt-1.5 py-1.5 text-note`}
                     placeholder="For example: prefers WhatsApp updates" />
                 </div>
                 <button className={btnGhost}>Add note</button>
@@ -588,9 +606,9 @@ export default async function ClientProfile({
             {notes.length ? (
               <ul className="mt-3 divide-y divide-line">
                 {notes.map((n) => (
-                  <li key={n.id} className="py-2.5 text-sm">
+                  <li key={n.id} className="py-2.5 text-note">
                     {n.detail.slice(c.id.length + 2)}
-                    <span className="block text-xs text-ink-faint">{n.actor} · {n.createdAt.toLocaleString("en-IN")}</span>
+                    <span className="block text-xs text-ink-faint">{assigneeLabel(n.actor)} · {n.createdAt.toLocaleString("en-IN")}</span>
                   </li>
                 ))}
               </ul>
@@ -607,7 +625,7 @@ export default async function ClientProfile({
           )}
           <ol className="mt-3 space-y-2.5">
             {timeline.map((t, i) => (
-              <li key={i} className="flex gap-3 text-sm">
+              <li key={i} className="flex gap-3 text-note">
                 <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
                 <span className="flex-1">{t.text}
                   <span className="block text-xs text-ink-faint tabular-nums">{t.at.toLocaleString("en-IN")}</span></span>

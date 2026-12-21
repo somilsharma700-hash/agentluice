@@ -3,7 +3,7 @@ import { currentUser, mustChangePasswordBlocked } from "@/lib/auth";
 import { db } from "@/lib/db";
 export const dynamic = "force-dynamic";
 // Self-serve data export: everything we hold about the signed-in client,
-// as one JSON download. Secrets (password hash, MFA, tokens) never leave.
+// as one JSON download. Secrets (password hash, tokens) never leave.
 export async function GET() {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });

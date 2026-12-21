@@ -61,7 +61,7 @@ check("rollback restores publishedBasics/Media", read("src/lib/pdf-actions.ts").
 check("no legacy publish fallback", !read("src/app/site/[subdomain]/page.tsx").includes("publishedContent || site") && !read("src/app/api/site-media/[id]/route.ts").includes("keep serving until"));
 check("jobs stale email expiry + parked cap", read("src/lib/jobs.ts").includes("expireStaleEmailJobs") && read("src/lib/jobs.ts").includes("PARKED_JOB_CAP"));
 check("migrations sqlite+postgres present", existsSync("prisma/migrations/20261219030000_security_fix_round/migration.sql") && existsSync("prisma-postgres/migrations/20261219030000_security_fix_round/migration.sql"));
-check("break-glass doc exists, no key value in it", read("docs/52-mfa-break-glass-and-key.md").includes("break-glass") && !/[0-9a-f]{64}/.test(read("docs/52-mfa-break-glass-and-key.md")));
+check("no two-factor login page", !existsSync("src/app/login/mfa/page.tsx"));
 check("mustChangePassword API guard", read("src/lib/auth.ts").includes("mustChangePasswordBlocked") && read("src/app/api/builder/autosave/route.ts").includes("mustChangePasswordBlocked") && read("src/app/api/admin/clients/[id]/route.ts").includes("mustChangePasswordBlocked"));
 check("csv export dedicated permission", read("src/app/admin/export/route.ts").includes('requirePermission("export:view")') && (read("src/lib/rbac.ts").match(/export: \["view"\]/g) ?? []).length === 2);
 check("analytics server-gated by analytics:view", read("src/app/admin/analytics/page.tsx").includes('requirePermission("analytics:view")') && read("src/lib/rbac.ts").includes('analytics: ["view"]'));

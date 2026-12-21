@@ -152,7 +152,7 @@ export default async function TemplateDetail(
                 <dd className="font-bold text-ink tabular-nums">{rupees(firstMonthPaise)}</dd>
               </div>
             </dl>
-            <p className="mt-2 hidden text-[13px] leading-relaxed text-ink-soft md:block">
+            <p className="mt-2 hidden text-note leading-relaxed text-ink-soft md:block">
               After that, only the Website plan renews — manually, with no auto-charge.
             </p>
             </>
@@ -256,7 +256,7 @@ export default async function TemplateDetail(
               ))}
             </ul>
             <p className="mt-5 flex gap-2.5 border-t border-line pt-4 text-sm leading-relaxed text-ink-soft">
-              <Lock size={16} className="mt-0.5 shrink-0 text-brass" aria-hidden />
+              <Lock size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
               Your draft stays private until you publish. The words and prices shown here are
               replaced by your own details — they are never published as yours.
             </p>

@@ -47,7 +47,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   const sp = await searchParams;
   return (
     <div className="published-site w-full [&>div:first-child]:rounded-none [&>div:first-child]:border-x-0">
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-ink px-4 py-2.5 text-center text-[13px] text-white">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-ink px-4 py-2.5 text-center text-note text-white">
         <span>
           <strong className="font-semibold">Demo website</strong> — Glow Studio Salon is a sample
           business. Call and WhatsApp buttons are switched off here.

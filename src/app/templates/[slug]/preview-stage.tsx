@@ -52,7 +52,7 @@ export function PreviewStage({ template }: { template: PreviewTemplate }) {
           </span>
         </div>
         <div className="preview-scroll max-h-[68vh] bg-paper-deep/50 p-3 transition-all md:max-h-[72vh] md:p-4 lg:max-h-[78vh] lg:p-5" tabIndex={0} aria-label="Template website, scroll inside to see the full page">
-          <div className={mobile ? "mx-auto max-w-[390px] overflow-hidden rounded-[1.6rem] border border-line-strong shadow-[var(--shadow-lift)]" : ""}>
+          <div className={mobile ? "mx-auto max-w-[390px] overflow-hidden rounded-2xl border border-line-strong shadow-[var(--shadow-lift)]" : ""}>
             <SitePreview
               template={template}
               name={sample.name}

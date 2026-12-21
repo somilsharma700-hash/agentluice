@@ -9,7 +9,7 @@ async function main() {
   for (const [path, marker] of [["/", "one dashboard"], ["/plans", "Monthly or yearly"],
     ["/templates", "Website templates"], ["/builder", "Website"], ["/whatsapp", "WhatsApp"],
     ["/social-media", "Social"], ["/ads", "Ads"], ["/geo", "GEO"],
-    ["/how-it-works", "How it works"], ["/faq", "Common questions"], ["/contact", "Send an inquiry"]]) {
+    ["/how-it-works", "How it works"], ["/faq", "Common questions"], ["/contact", "Send an enquiry"]]) {
     const r = await req(null, path);
     ok(`page ${path}`, r.status === 200 && (await r.text()).includes(marker));
   }
@@ -33,7 +33,7 @@ async function main() {
   r = await signup(A, `client-${stamp}@test.in`, "/checkout?plan=website&billing=MONTHLY");
   ok("signup returns to chosen checkout", dec(r).includes("/checkout?plan=website"), loc(r));
   html = await (await req(A, "/dashboard")).text();
-  ok("dashboard Active/Upgrade states", html.includes("Website Builder") && html.includes("Upgrade") && html.includes("Inactive"));
+  ok("dashboard Active/Upgrade states", html.includes("Website Builder") && html.includes("Upgrade") && html.includes("Not purchased"));
   ok("dashboard has no test wording", !/test mode|phase 1|preview data/i.test(html));
 
   // Checkout: one honest line, Pay button, one click -> Active + invoice
@@ -43,13 +43,13 @@ async function main() {
   const payId = formId(html, 'name="plan"');
   const payKey = idem();
   r = await act(A, "/checkout?plan=website&billing=MONTHLY", payId, { plan: "website", billing: "MONTHLY", idem: payKey });
-  ok("payment complete -> Active notice", dec(r).includes("Payment complete") && dec(r).includes("Active"), loc(r));
+  ok("payment complete -> Active notice", dec(r).includes("Test order complete") && dec(r).includes("Active"), loc(r));
   r = await act(A, "/checkout?plan=website&billing=MONTHLY", payId, { plan: "website", billing: "MONTHLY", idem: payKey });
   ok("checkout double-click safe (no duplicate)", dec(r).includes("already received"), loc(r));
   html = await (await req(A, "/dashboard")).text();
-  ok("website Active in dashboard", html.includes("Active") && html.includes("active until"));
+  ok("website Active in dashboard", html.includes("Active") && html.includes("Active until"));
   html = await (await req(A, "/dashboard/orders")).text();
-  ok("paid invoice in orders", /LA-\d{4}-\d{4}/.test(html) && html.includes("Paid") && html.includes("Download PDF"));
+  ok("paid invoice in orders", /AL-\d{4}-\d{4}/.test(html) && html.includes("Test invoice") && html.includes("Download PDF"));
   const invId = html.match(/\/dashboard\/orders\/invoice\/([a-z0-9]+)/)?.[1];
   if (invId) {
     const pdf = await req(A, `/dashboard/orders/invoice/${invId}`);
@@ -105,7 +105,7 @@ async function main() {
   html = await (await req(A, sitePath)).text();
   r = await act(A, sitePath, formId(html, 'name="template"'),
     { template: "salon-signature", back: sitePath, idem: idem() });
-  ok("premium template bought + unlocked", dec(r).includes("Payment complete") && dec(r).includes("unlocked"), loc(r));
+  ok("premium template bought + unlocked", dec(r).includes("Test order complete") && dec(r).includes("unlocked"), loc(r));
   html = await (await req(A, sitePath)).text();
   r = await act(A, sitePath, formId(html, "Publish website"), { siteId });
   ok("publish after purchase", dec(r).includes("Published"), loc(r));
@@ -130,7 +130,8 @@ async function main() {
   const B = jar();
   await signup(B, `other-${stamp}@test.in`);
   const other = await req(B, sitePath);
-  ok("other user blocked from site", other.status === 404 || loc(other).includes("/dashboard"), String(other.status));
+  const otherBody = await other.text();
+  ok("other user blocked from site", (other.status === 404 || /404|not found/i.test(otherBody)) && !otherBody.includes("My Own Headline XYZ"), String(other.status));
 
   // Admin: overview metrics, CRM, catalog, no retired screens
   const adm = jar(); const creds = adminCreds();
@@ -138,15 +139,24 @@ async function main() {
   r = await act(adm, "/login", formId(html, 'name="password"'), { email: creds.email, password: creds.password });
   ok("admin login", loc(r).includes("/admin"), loc(r));
   html = await (await req(adm, "/admin")).text();
-  ok("admin overview business metrics", html.includes("MRR") && html.includes("Leads") && html.includes("Connections"));
+  ok("admin overview business metrics", html.includes("MRR") && html.includes("Leads") && html.includes("Clients"));
   ok("admin nav has no retired screens", !html.includes("Workspaces") && !html.includes("AI Config") && !html.includes("Feedback"));
   for (const p of ["/admin/workspaces", "/admin/config", "/admin/feedback"]) {
     const rr = await req(adm, p);
-    ok(`retired admin screen gone ${p}`, rr.status === 404, String(rr.status));
+    const rrBody = await rr.text();
+    // C-23: config/feedback stubs redirect to the nearest real screen;
+    // workspaces stays 404. Either way no retired screen renders.
+    const dest = p === "/admin/config" ? "/admin/settings" : p === "/admin/feedback" ? "/admin/support" : null;
+    const gone = dest
+      ? ([301, 302, 303, 307, 308].includes(rr.status) && (rr.headers.get("location") || "").includes(dest))
+        || (rr.status === 200 && /NEXT_REDIRECT|http-equiv="refresh"/.test(rrBody) && rrBody.includes(dest))
+      : rr.status === 404 || /404|not found/i.test(rrBody);
+    ok(`retired admin screen gone ${p}`, gone, String(rr.status));
   }
-  html = await (await req(adm, "/admin/crm")).text();
+  html = await (await req(adm, "/admin/crm?tab=leads")).text();
+  const crmOrders = await (await req(adm, "/admin/crm?tab=orders")).text();
   ok("admin CRM lead+order+invoice+domains+clients",
-    html.includes("Flow Salon") && html.includes("Website plan") && /LA-\d{4}-/.test(html) && html.includes("Domains") && html.includes("Clients"));
+    html.includes("Flow Salon") && /AL-\d{4}-/.test(crmOrders) && html.includes("Domains") && html.includes("Clients"));
   html = await (await req(adm, "/admin/catalog")).text();
   ok("admin catalog prices+deliverables editable", html.includes("Deliverables") && html.includes("Salon Signature"));
   html = await (await req(adm, "/admin/users")).text();

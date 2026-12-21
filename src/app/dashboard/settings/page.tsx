@@ -102,7 +102,7 @@ export default async function Settings({
 
       {tab === "profile" && (
         <section className="panel mt-5 p-5 sm:p-6">
-          <h2 className="text-[15px] font-semibold tracking-tight">Profile</h2>
+          <h2 className="text-body font-semibold tracking-tight">Profile</h2>
           <form action={updateClientProfileAction} className="mt-4 grid gap-3">
             <label className="grid gap-1 text-sm font-medium">Your name
               <input name="name" defaultValue={me?.name ?? ""} required maxLength={80}
@@ -164,7 +164,7 @@ export default async function Settings({
       {tab === "billing" && (
         <div className="mt-5 space-y-4">
           <section className="panel overflow-hidden">
-            <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold tracking-tight">
+            <h2 className="border-b border-line px-5 py-3.5 text-body font-semibold tracking-tight">
               Your plans
             </h2>
             {activeSubs.length ? (
@@ -216,7 +216,7 @@ export default async function Settings({
 
           <section className="panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
-              <h2 className="text-[15px] font-semibold tracking-tight">Recent orders &amp; invoices</h2>
+              <h2 className="text-body font-semibold tracking-tight">Recent orders &amp; invoices</h2>
               <Link href="/dashboard/orders"
                 className="text-sm font-semibold text-accent-deep underline-offset-2 hover:underline">
                 All orders &amp; invoices
@@ -269,7 +269,7 @@ export default async function Settings({
         <div className="mt-5 space-y-4">
           <section className="panel space-y-4 p-5 sm:p-6">
             <div>
-              <h2 className="text-[15px] font-semibold tracking-tight">Passkey &amp; Google login</h2>
+              <h2 className="text-body font-semibold tracking-tight">Passkey &amp; Google login</h2>
               <p className="mt-1 text-sm text-ink-soft">
                 Face ID / passkey on this device — no password typing here.
               </p>
@@ -304,7 +304,7 @@ export default async function Settings({
             </p>
           </section>
           <section className="panel space-y-4 p-5 sm:p-6">
-            <h2 className="text-[15px] font-semibold tracking-tight">Your data</h2>
+            <h2 className="text-body font-semibold tracking-tight">Your data</h2>
             <p className="text-sm text-ink-soft">
               Download everything we hold about your account — profile, orders, invoices,
               plans, websites, domains and support messages — as one file.
@@ -314,7 +314,7 @@ export default async function Settings({
               Download my data
             </a>
             <details className="border-t border-line pt-4">
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-red-700">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-danger">
                 Delete my account
               </summary>
               <p className="mt-2 text-sm text-ink-soft">
@@ -331,7 +331,7 @@ export default async function Settings({
                 <label className="grid gap-1 text-sm font-medium">Type DELETE to confirm
                   <input name="confirm" required autoComplete="off" className={inputCls} placeholder="DELETE" />
                 </label>
-                <button className="min-h-11 w-fit rounded-full bg-red-700 px-5 py-2.5 text-sm font-semibold text-white">
+                <button className="min-h-11 w-fit rounded-full bg-danger px-5 py-2.5 text-sm font-semibold text-white">
                   Delete my account
                 </button>
               </form>
@@ -342,7 +342,7 @@ export default async function Settings({
 
       {tab === "password" && (
         <section className="panel mt-5 p-5 sm:p-6">
-          <h2 className="text-[15px] font-semibold tracking-tight">Change password</h2>
+          <h2 className="text-body font-semibold tracking-tight">Change password</h2>
           <p className="mt-1 text-sm text-ink-soft">
             Changing your password signs out your other sessions.
           </p>

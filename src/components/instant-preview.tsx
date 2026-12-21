@@ -38,7 +38,7 @@ export function InstantPreview({ templates }: { templates: InstantTemplate[] }) 
           Type your business name and pick your trade. The preview updates
           instantly — nothing is saved until you create an account.
         </p>
-        <label htmlFor="instant-name" className="mt-6 block text-[13px] font-semibold">
+        <label htmlFor="instant-name" className="mt-6 block text-note font-semibold">
           Your business name
         </label>
         <input
@@ -47,9 +47,9 @@ export function InstantPreview({ templates }: { templates: InstantTemplate[] }) 
           onChange={(e) => setName(e.target.value.slice(0, 48))}
           placeholder={sample.name}
           autoComplete="organization"
-          className="mt-1.5 w-full max-w-md rounded-full border border-line-strong bg-surface px-5 py-3 text-[15px] outline-none focus:border-accent"
+          className="mt-1.5 min-h-12 w-full max-w-md rounded-full border border-line-strong bg-surface px-5 py-3 text-base outline-none focus:border-accent sm:text-body"
         />
-        <p className="mt-5 text-[13px] font-semibold">Your trade</p>
+        <p className="mt-5 text-note font-semibold">Your trade</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {categories.map((c) => (
             <button key={c} type="button" aria-pressed={c === category}
@@ -61,12 +61,12 @@ export function InstantPreview({ templates }: { templates: InstantTemplate[] }) 
         </div>
         {inCategory.length > 1 && (
           <>
-            <p className="mt-5 text-[13px] font-semibold">Template</p>
+            <p className="mt-5 text-note font-semibold">Template</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {inCategory.map((t) => (
                 <button key={t.slug} type="button" aria-pressed={t.slug === template.slug}
                   onClick={() => setSlug(t.slug)}
-                  className={`min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${t.slug === template.slug ? "border-ink bg-ink text-paper" : "border-line-strong bg-surface hover:border-ink"}`}>
+                  className={`min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${t.slug === template.slug ? "border-accent bg-accent text-white" : "border-line-strong bg-surface hover:border-accent"}`}>
                   {t.name}{t.tier === "PAID" ? " · Premium" : ""}
                 </button>
               ))}
@@ -75,14 +75,14 @@ export function InstantPreview({ templates }: { templates: InstantTemplate[] }) 
         )}
         <Link
           href={`/signup?next=${encodeURIComponent(`/dashboard/builder?template=${template.slug}`)}`}
-          className={`${buttonVariants({ size: "lg" })} mt-7 whitespace-nowrap`}>
+          className={`${buttonVariants({ size: "lg" })} mt-7 max-w-full text-center`}>
           Build with {template.name} <ArrowRight size={16} aria-hidden />
         </Link>
         <p className="mt-3 text-sm text-ink-soft">
           Sample services and prices shown — yours replace them in the builder.
         </p>
       </div>
-      <div aria-live="polite" className="browser-frame">
+      <div role="region" aria-label="Website preview" className="browser-frame">
         <div className="browser-bar">
           <span className="browser-dot" aria-hidden />
           <span className="browser-dot" aria-hidden />
@@ -91,7 +91,7 @@ export function InstantPreview({ templates }: { templates: InstantTemplate[] }) 
         </div>
         <div className="bg-paper-deep/50 p-2.5">
           {full ? (
-            <div className="max-h-[640px] overflow-y-auto rounded-lg bg-white" aria-label="Full page preview, scroll inside">
+            <div className="max-h-[640px] overflow-y-auto rounded-lg bg-surface" aria-label="Full page preview, scroll inside">
               <SitePreview
                 template={template}
                 name={displayName}

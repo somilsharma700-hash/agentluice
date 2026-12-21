@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { TOKEN } from "@/components/tokens";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
@@ -14,8 +15,8 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#2563eb",
-          color: "#ffffff",
+          background: TOKEN.accent,
+          color: TOKEN.surface,
           fontFamily: "sans-serif",
           fontSize: 118,
           fontWeight: 600,
@@ -30,7 +31,7 @@ export default function AppleIcon() {
             width: 26,
             height: 26,
             borderRadius: 999,
-            background: "#ffffff",
+            background: TOKEN.surface,
           }}
         />
       </div>

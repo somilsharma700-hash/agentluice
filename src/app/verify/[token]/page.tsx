@@ -8,7 +8,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
       <p className="mt-3 text-ink-soft">Press the button to confirm this email address for your AgentLuice account.</p>
       <form action={verifyEmailAction} className="mt-4">
         <input type="hidden" name="token" value={token} />
-        <button className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-deep" type="submit">Verify email</button>
+        <button className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-deep" type="submit">Verify email</button>
       </form>
     </div>
   );

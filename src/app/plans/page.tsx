@@ -1,13 +1,11 @@
-import Link from "next/link";
 import { db } from "@/lib/db";
-import { rupees } from "@/lib/catalog";
 import { PlansClient } from "./plans-client";
 import { BuyerTrust, TotalCostChecklist } from "@/components/buyer-trust";
 import { pageMetadata } from "@/lib/seo";
 export const revalidate = 60;
 export const metadata = pageMetadata({
   title: "Plans and pricing — AgentLuice",
-  description: "Monthly or yearly Website, WhatsApp, Social Media, Ads and GEO / AI plans for local businesses. Prices shown up front, with ad spend and message charges kept separate.",
+  description: "Monthly or yearly Website, WhatsApp, Social Media, Ads and Google & AI listing (GEO) plans for local businesses. Prices shown up front, with ad spend and message charges kept separate.",
   path: "/plans",
   ogDescription: "Monthly or yearly plans for your website, WhatsApp, social media and ads. You choose; cancel any time.",
 });
@@ -30,13 +28,13 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
     ...notes,
   ];
   return (
-    <div className="py-10 sm:py-14">
+    <div className="py-4 sm:py-14">
       {/* ---------- Header: services + prices in the first screen ---------- */}
-      <h1 className="rise font-display text-[32px] leading-tight font-bold tracking-tight sm:text-[40px]">
+      <h1 className="rise display-xl">
         Services and prices
       </h1>
-      <p className="rise rise-1 mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-        Each service is priced separately — monthly or yearly, cancel any time. Select a service to see what is included; extra charges, where they apply, are shown before payment.
+      <p className="rise rise-1 mt-1.5 max-w-2xl text-sm leading-relaxed text-ink-soft sm:mt-2 sm:text-body">
+        Monthly or yearly (yearly is 10× the monthly price), cancel any time.<span className="hidden sm:inline"> Each service is priced separately; extra charges, where they apply, are shown before payment.</span>
       </p>
       <PlansClient
         initialYearly={yearly}
@@ -54,7 +52,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
           rows={[
             {
               label: "Plan you choose",
-              value: plans[0] ? `${plans[0].name} ${rupees(plans[0].monthlyPaise)}/month · ${rupees(plans[0].yearlyPaise)}/year` : "Priced above",
+              value: "Per service, priced above",
               note: "Each service is its own plan with its own invoice. Prices for every plan are listed above.",
             },
             {
@@ -90,9 +88,9 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
       {/* ---------- Fine print ---------- */}
       <div className="mt-14 grid gap-8 md:grid-cols-3">
         {allNotes.map(([t, b]) => (
-          <div key={t} className="pub-card pub-card-hover p-5">
+          <div key={t} className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
             <h2 className="meta-label text-ink">{t}</h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-ink-soft">{b}</p>
+            <p className="mt-2.5 text-note leading-relaxed text-ink-soft">{b}</p>
           </div>
         ))}
       </div>

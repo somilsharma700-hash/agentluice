@@ -93,8 +93,10 @@ for (const path of ["/", "/contact", "/plans", "/templates", "/about"]) {
     .filter((e) => e !== "you@example.com"))].sort();
   contactSets.push(JSON.stringify({ phones, emails }));
 }
-guard("contact phone/email identical on home/contact/plans/templates/about",
-  contactSets.every((s) => s === contactSets[0]) && contactSets[0].includes("+91"));
+// B-01: identical everywhere, and placeholder contact never shown as real.
+guard("contact phone/email identical on home/contact/plans/templates/about, placeholder never displayed",
+  contactSets.every((s) => s === contactSets[0]) &&
+  !contactSets[0].includes("99999") && !contactSets[0].includes("agentluice.example"));
 guard("/templates category chips wrap on laptop (no clipped chip)",
   templatesHtml.includes("md:basis-full") && templatesHtml.includes("md:flex-wrap") && templatesHtml.includes("md:overflow-visible"));
 // Counts-truth source guards (doc 149): admin/dashboard screens need
@@ -116,7 +118,7 @@ guard("/templates category chips wrap on laptop (no clipped chip)",
   guard("counts: analytics what-sold/buyers follow demo toggle with badge",
     analytics.includes("demo included") && analytics.includes("Demo ×"));
   guard("counts: overview attention is real-only, delivery entities separated",
-    overview.includes("need attention (real records only)") && overview.includes("Separate count:"));
+    overview.includes("need attention") && overview.includes("Real records only — demo/test excluded from every count on this page"));
   guard("counts: overview human labels + IST timestamps",
     overview.includes("interestLabel") && overview.includes("assigneeLabel") && overview.includes("eventLabel") && overview.includes("fmtIstDateTime"));
   guard("counts: trend includes today IST, labelled",
@@ -150,6 +152,25 @@ guard("/templates category chips wrap on laptop (no clipped chip)",
     analytics.includes("immature-cohort") && analytics.includes("real + demo included"));
   guard("images: template thumbnails descriptive alt + hero fetchPriority",
     preview.includes("template preview — sample") && preview.includes('fetchPriority={priority ? "high"'));
+  // Light-only (founder order 2026-12-21): admin screens need auth,
+  // so pin the mechanism in source like the counts guards above —
+  // no theme toggle, no dark-theme attribute/CSS, only the one-time
+  // stored-preference cleanup in admin-nav.
+  const adminNav = src("src/components/admin-nav.tsx");
+  const globalsCss = src("src/app/globals.css");
+  guard("light-only: admin nav has no theme toggle or dark copy, only stored-pref cleanup",
+    !/Switch to (dark|light)|toggleTheme|data-admin-theme/.test(adminNav) &&
+    !/\b(Moon|Sun)\b/.test(adminNav) &&
+    adminNav.includes('removeItem("agentluice-admin-theme")') &&
+    !adminNav.includes('setItem("agentluice-admin-theme"'));
+  guard("light-only: globals has no dark admin theme",
+    !/data-admin-theme|color-scheme:\s*dark|prefers-color-scheme/.test(globalsCss));
+  const { readdirSync, readFileSync: readSrc } = await import("node:fs");
+  const allSrc = readdirSync("src", { recursive: true })
+    .filter((f) => /\.(tsx|ts|css)$/.test(f))
+    .map((f) => readSrc(`src/${f}`, "utf8")).join("\n");
+  guard("light-only: no theme toggle anywhere in src",
+    !/Switch to (dark|light)|toggleTheme|data-admin-theme|prefers-color-scheme|color-scheme:\s*dark/.test(allSrc));
   guard("plans: cancel sentence reconciles grace behaviour",
     plans.includes("grace window does not apply after a cancellation") &&
     plans.includes("cancelling during the post-period grace window stops the service straight away"));

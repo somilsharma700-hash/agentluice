@@ -23,7 +23,12 @@ export function HashScroll({ tabs }: { tabs?: string[] }) {
         router.replace(`${pathname}?${next.toString()}`, { scroll: false });
         return;
       }
-      document.getElementById(id)?.scrollIntoView({ block: "start" });
+      const el = document.getElementById(id);
+      // Anchor targets that are collapsed <details> sections (Settings
+      // Business/Connections) open on arrival, so the jump lands on
+      // visible content instead of a closed summary.
+      if (el instanceof HTMLDetailsElement) el.open = true;
+      el?.scrollIntoView({ block: "start" });
     };
     go();
     const t = setTimeout(go, 350);

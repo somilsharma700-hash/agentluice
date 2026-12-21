@@ -29,7 +29,7 @@ export function EasyLogin({ google, next }: { google: boolean; next: string }) {
       <button type="button" className={btn} disabled={!!busy} onClick={passkey}>
         {busy ? "Waiting for Face ID / fingerprint…" : "Log in with Face ID / passkey"}
       </button>
-      {error && <p className="text-sm text-brick" role="alert">{error}</p>}
+      {error && <p className="text-sm text-danger" role="alert">{error}</p>}
     </div>
   );
   return (
@@ -43,7 +43,7 @@ export function EasyLogin({ google, next }: { google: boolean; next: string }) {
       <button type="button" className={btn} disabled={!!busy} onClick={passkey}>
         {busy ? "Waiting for Face ID / fingerprint…" : "Log in with Face ID / passkey"}
       </button>
-      {error && <p className="text-sm text-brick" role="alert">{error}</p>}
+      {error && <p className="text-sm text-danger" role="alert">{error}</p>}
     </div>
   );
 }
@@ -71,7 +71,7 @@ export function AddPasskey() {
   return (
     <div>
       <input type="password" value={credential} onChange={(e) => setCredential(e.target.value)}
-        placeholder="Password or authenticator code (only if asked)" autoComplete="current-password"
+        placeholder="Password (only if asked)" autoComplete="current-password"
         className="mb-2 min-h-11 w-full rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-base text-ink" />
       <button type="button" className={btn} disabled={busy} onClick={add}>
         {busy ? "Waiting for Face ID / fingerprint…" : "Add Face ID / passkey to this device"}
@@ -84,20 +84,20 @@ export function AddPasskey() {
 export function RevokePasskey({ id }: { id: string }) {
   const [msg, setMsg] = useState("");
   async function revoke() {
-    const credential = window.prompt("Enter your password or authenticator code to remove this passkey") ?? "";
+    const credential = window.prompt("Enter your password to remove this passkey") ?? "";
     const res = await fetch("/api/auth/passkey/revoke", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, credential }) });
     const data = await res.json();
     if (res.ok && data.ok) window.location.reload(); else setMsg(data.error || "Could not remove.");
   }
-  return <span><button type="button" onClick={revoke} className="font-semibold text-brick tap-inline underline-offset-2 hover:underline">Remove</button>{msg && <span className="ml-2 text-brick">{msg}</span>}</span>;
+  return <span><button type="button" onClick={revoke} className="font-semibold text-danger tap-inline underline-offset-2 hover:underline">Remove</button>{msg && <span role="alert" className="ml-2 text-danger">{msg}</span>}</span>;
 }
 export function UnlinkGoogle() {
   const [msg, setMsg] = useState("");
   async function unlink() {
-    const credential = window.prompt("Enter your password or authenticator code to unlink Google") ?? "";
+    const credential = window.prompt("Enter your password to unlink Google") ?? "";
     const res = await fetch("/api/auth/google/unlink", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential }) });
     const data = await res.json();
     if (res.ok) window.location.reload(); else setMsg(data.error || "Could not unlink.");
   }
-  return <span><button type="button" onClick={unlink} className="font-semibold text-brick tap-inline underline-offset-2 hover:underline">Unlink Google</button>{msg && <span className="ml-2 text-brick">{msg}</span>}</span>;
+  return <span><button type="button" onClick={unlink} className="font-semibold text-danger tap-inline underline-offset-2 hover:underline">Unlink Google</button>{msg && <span role="alert" className="ml-2 text-danger">{msg}</span>}</span>;
 }

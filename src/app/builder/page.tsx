@@ -89,7 +89,7 @@ export default async function Page() {
         {demos.map((t) => (
           <div key={t.id} className="group">
             <Link href={`/templates/${t.slug}`} className="block">
-            <div aria-hidden="true" className="browser-frame pub-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_-20px_rgba(15,23,42,.35)]">
+            <div aria-hidden="true" className="browser-frame pub-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-lift">
               <div className="browser-bar">
                 <span className="browser-dot" aria-hidden />
                 <span className="browser-dot" aria-hidden />
@@ -122,7 +122,7 @@ export default async function Page() {
               {plan!.deliverables.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice").split("\n").filter(Boolean).map((x) => (
                 <li key={x} className={`flex gap-2.5 ${x.startsWith("Not included:") ? "text-ink-faint" : ""}`}>
                   {x.startsWith("Not included:") ? (
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brick-soft text-brick">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger">
                       <X size={12} aria-hidden />
                     </span>
                   ) : (
