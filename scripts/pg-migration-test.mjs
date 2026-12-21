@@ -1,11 +1,23 @@
 // Isolated PostgreSQL migration + concurrency verification.
-// Requires DATABASE_URL=postgresql://... pointing at a DISPOSABLE database.
+// DESTRUCTIVE: drops and recreates the public schema of the target DB.
+// Fail-closed safety: explicit PG_TEST_URL only (never DATABASE_URL),
+// explicit destructive confirmation, test-only host/database allowlist.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 
-const url = process.env.PG_TEST_URL || process.env.DATABASE_URL;
-if (!url || !/^postgres/.test(url)) { console.error("PG_TEST_URL required"); process.exit(1); }
+const url = process.env.PG_TEST_URL;
+const failClosed = (msg) => { console.error("REFUSING TO RUN:", msg); process.exit(1); };
+if (!url) failClosed("PG_TEST_URL is required (DATABASE_URL is never used)");
+if (process.env.PG_TEST_DESTRUCTIVE_CONFIRM !== "yes-disposable-test-db")
+  failClosed("set PG_TEST_DESTRUCTIVE_CONFIRM=yes-disposable-test-db to confirm a disposable target");
+let target;
+try { target = new URL(url); } catch { failClosed("PG_TEST_URL is not a valid URL"); }
+const host = target.hostname, dbName = target.pathname.replace(/^\//, "");
+const allowedHosts = new Set(["localhost", "127.0.0.1", "::1", "postgres"]);
+if (!allowedHosts.has(host)) failClosed(`host "${host}" is not in the test-only allowlist (production/Neon refused)`);
+if (!/(^|[_-])test($|[_-])/.test(dbName)) failClosed(`database "${dbName}" is not identified as a test database`);
+console.log(`Target database identity: host=${host} port=${target.port || 5432} database=${dbName} (disposable test target, destructive)`);
 let p = 0, f = 0;
 const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"} ${name} ${extra}`); cond ? p++ : f++; };
 
@@ -24,13 +36,13 @@ ok("existing schema migrations applied", true, dirs.slice(0, -1).join(","));
 await client.query(`INSERT INTO "User"(id,name,email,"passwordHash",role) VALUES('u1','Existing Client','existing@test.in','x','CLIENT')`);
 await client.query(`INSERT INTO "Lead"(id,name,email,phone,business,interest,message,status)
   VALUES('l1','Lead One','lead@test.in','9999999999','Salon','Website','hi','NEW')`);
-const plan = await client.query(`SELECT id FROM "Plan" LIMIT 1`).catch(() => ({ rows: [] }));
-if (!plan.rows.length)
-  await client.query(`INSERT INTO "Plan"(id,slug,name,"monthlyPaise","yearlyPaise")
-    VALUES('p1','website','Website',99900,999000)`).catch(e => console.log("plan seed note", e.message));
-const planId = (await client.query(`SELECT id FROM "Plan" LIMIT 1`)).rows[0]?.id;
+await client.query(`INSERT INTO "Plan"(id,slug,name,"monthlyPaise","yearlyPaise")
+  VALUES('p1','website','Website',99900,999000)`);
 await client.query(`INSERT INTO "Order"(id,"userId",kind,"itemSlug","itemName",billing,"amountPaise",status,"idemKey")
-  VALUES('o1','u1','PLAN','website','Website','MONTHLY',99900,'PAID','idem-1')`).catch(e => console.log("order seed note", e.message));
+  VALUES('o1','u1','PLAN','website','Website','MONTHLY',99900,'PAID','idem-1')`);
+const seeded = await client.query(`SELECT (SELECT count(*) FROM "Order" WHERE id='o1' AND status='PAID') o`);
+if (seeded.rows[0].o != 1) { console.error("FAIL required existing paid order seed missing"); process.exit(1); }
+ok("representative existing paid order seeded", true);
 
 // 2. New migration
 const mig = readFileSync(join("prisma-postgres/migrations", last, "migration.sql"), "utf8");
@@ -39,14 +51,17 @@ ok("lead-conversion migration applied", true, last);
 await client.query(mig);
 ok("migration re-run idempotent (IF NOT EXISTS)", true);
 
-const cols = await client.query(`SELECT table_name||'.'||column_name AS column_name,column_default,is_nullable FROM information_schema.columns
-  WHERE table_name IN ('Order','Lead') AND column_name IN ('leadId','paymentMethod','paymentReference','paidAt','source','createdBy','convertedAt')`);
-ok("7 new columns present", cols.rows.length >= 7, cols.rows.map(r => r.column_name).join(","));
+const cols = await client.query(`SELECT table_name||'.'||column_name AS column_name FROM information_schema.columns
+  WHERE (table_name='Order' AND column_name IN ('leadId','paymentMethod','paymentReference','paidAt','source','createdBy'))
+     OR (table_name='Lead' AND column_name='convertedAt') ORDER BY 1`);
+const expectedCols = ["Lead.convertedAt","Order.createdBy","Order.leadId","Order.paidAt","Order.paymentMethod","Order.paymentReference","Order.source"];
+ok("exactly 7 expected new columns, correct tables", JSON.stringify(cols.rows.map(r => r.column_name)) === JSON.stringify(expectedCols), cols.rows.map(r => r.column_name).join(","));
 const preserved = await client.query(`SELECT (SELECT count(*) FROM "User" WHERE id='u1') u,
   (SELECT count(*) FROM "Lead" WHERE id='l1') l, (SELECT count(*) FROM "Order" WHERE id='o1') o,
   (SELECT source FROM "Order" WHERE id='o1') src`);
-ok("existing data preserved + defaults", preserved.rows[0].u == 1 && preserved.rows[0].l == 1 &&
-  (preserved.rows[0].o == 0 || preserved.rows[0].src === "CHECKOUT"), JSON.stringify(preserved.rows[0]));
+ok("existing User/Lead/Order preserved, source default exactly CHECKOUT",
+  preserved.rows[0].u == 1 && preserved.rows[0].l == 1 && preserved.rows[0].o == 1 && preserved.rows[0].src === "CHECKOUT",
+  JSON.stringify(preserved.rows[0]));
 const fk = await client.query(`SELECT 1 FROM information_schema.table_constraints WHERE constraint_name='Order_leadId_fkey'`);
 ok("Order.leadId FK exists", fk.rows.length === 1);
 const idx = await client.query(`SELECT 1 FROM pg_indexes WHERE indexname='Order_leadId_idx'`);
@@ -55,7 +70,7 @@ ok("Order_leadId index exists", idx.rows.length === 1);
 // FK enforcement
 let fkBlocked = false;
 try { await client.query(`UPDATE "Order" SET "leadId"='nope' WHERE id='o1'`); } catch { fkBlocked = true; }
-ok("FK rejects bogus leadId", fkBlocked || preserved.rows[0].o == 0);
+ok("FK rejects bogus leadId on seeded order", fkBlocked && preserved.rows[0].o == 1);
 
 // 3. Concurrency: conditional lead claim (same pattern as conversion tx)
 async function claim(c) {
