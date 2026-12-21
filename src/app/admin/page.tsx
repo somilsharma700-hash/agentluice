@@ -64,7 +64,6 @@ export default async function AdminOverview() {
   let leadsPrev7 = inWin(realLeads, d14, d7).length;
   let newLeads = realLeads.filter((l) => l.status === "NEW").length;
   const newLeadExcl = [...leadParts.demo, ...leadParts.test].filter((l) => l.status === "NEW").length;
-  const testNewLeads = leadParts.test.filter((l) => l.status === "NEW").length;
   // Duplicate real NEW leads (same email) — warn, never silently merge.
   const newRealEmails = realLeads.filter((l) => l.status === "NEW").map((l) => l.email.trim().toLowerCase());
   const duplicateNewLeads = newRealEmails.length - new Set(newRealEmails).size;
@@ -179,22 +178,30 @@ export default async function AdminOverview() {
     const pct = Math.round(((cur - prev) / prev) * 100);
     return { text: `${pct > 0 ? "+" : ""}${pct}% vs prior ${period}`, up: pct >= 0 };
   };
-  const stats: { title: string; value: string; sub: string; note?: string; href: string; delta: { text: string; up: boolean } | null }[] = [
-    { title: "Leads · 7d", href: "/admin/crm#leads", value: String(leads7), sub: `${leads30} real in 30 days · ${newLeads} new`, delta: delta(leads7, leadsPrev7, "7 days") },
-    { title: "Orders · 30d", href: "/admin/crm#orders", value: String(orders30), sub: `${pendingOrders} pending payment (real only)`, delta: delta(orders30, ordersPrev30, "30 days") },
-    { title: "Revenue · 30d", href: "/admin/analytics", value: rupees(revenue30), sub: `${realPaidCount30} real paid orders · test payments excluded`,
-      note: demoPaidCount30 > 0 ? `Demo orders excluded: ${rupees(demoRevenue30)} (${demoPaidCount30})` : undefined,
-      delta: delta(revenue30, revenuePrev30, "30 days") },
+  // Four KPI cards max (morning 5-second test). Orders and Revenue
+  // share one card: roles without analytics:view see the Orders card
+  // instead, so no revenue figure ever reaches them. Demo/test
+  // exclusions are stated once in the legend under the grid, not
+  // repeated on every card; counting logic above is unchanged.
+  const stats: { title: string; value: string; sub: string; href: string; delta: { text: string; up: boolean } | null }[] = [
+    { title: "Leads · 7d", href: "/admin/crm#leads", value: String(leads7), sub: `${leads30} in 30 days · ${newLeads} new`, delta: delta(leads7, leadsPrev7, "7 days") },
+    canMoney
+      ? { title: "Revenue · 30d", href: "/admin/analytics", value: rupees(revenue30), sub: `${orders30} orders · ${pendingOrders} pending payment`, delta: delta(revenue30, revenuePrev30, "30 days") }
+      : { title: "Orders · 30d", href: "/admin/crm#orders", value: String(orders30), sub: `${pendingOrders} pending payment`, delta: delta(orders30, ordersPrev30, "30 days") },
     { title: "MRR · real paid", href: "/admin/analytics", value: rupees(Math.round(mrr / 100) * 100),
-      sub: testSubs > 0 || demoSubs > 0
-        ? `${realPaidSubs} real paid${testSubs > 0 ? ` · ${testSubs} test activation${testSubs === 1 ? "" : "s"} excluded` : ""}`
-        : `${activeSubs.length} active subscriptions`,
-      note: demoSubs > 0 ? `Demo plans excluded: ${rupees(Math.round(demoMrr / 100) * 100)}/mo (${demoSubs})` : undefined,
+      sub: `${realPaidSubs} real paid plan${realPaidSubs === 1 ? "" : "s"}`,
       delta: null },
-    { title: "Clients · real", href: "/admin/clients", value: String(clients), sub: `${sitesPublished} published of ${sitesTotal} real websites${clientExcl > 0 ? ` · ${clientExcl} demo/test excluded` : ""}`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
-    // No "Needs attention" stat: the Today's work queues above already
-    // show those exact counts with doors — repeating them is duplicate.
+    { title: "Clients", href: "/admin/clients", value: String(clients), sub: `${sitesPublished} published of ${sitesTotal} websites`, delta: clients30 > 0 ? { text: `+${clients30} in 30 days`, up: true } : null },
   ];
+  // One quiet legend for every demo/test exclusion on this page.
+  const excludedNotes = [
+    canMoney && demoPaidCount30 > 0 ? `demo revenue ${rupees(demoRevenue30)} (${demoPaidCount30})` : "",
+    canMoney && demoSubs > 0 ? `demo MRR ${rupees(Math.round(demoMrr / 100) * 100)}/mo (${demoSubs})` : "",
+    canMoney && testSubs > 0 ? `${testSubs} test activation${testSubs === 1 ? "" : "s"}` : "",
+    clientExcl > 0 ? `${clientExcl} demo/test client${clientExcl === 1 ? "" : "s"}` : "",
+    (newLeadExcl + pendingExcl + ticketExcl + domainExcl + followExcl + deliveryExcl + taskExcl) > 0
+      ? `${newLeadExcl + pendingExcl + ticketExcl + domainExcl + followExcl + deliveryExcl + taskExcl} demo/test queue item${newLeadExcl + pendingExcl + ticketExcl + domainExcl + followExcl + deliveryExcl + taskExcl === 1 ? "" : "s"}` : "",
+  ].filter(Boolean);
   // Control-room queues: every count is a real queue with a door
   // into the screen where the work is done.
   // Attention total = sum of exactly these REAL-only queue counts.
@@ -202,14 +209,14 @@ export default async function AdminOverview() {
   // queues (doc 152) — one definition, two renderings.
   const connected = integrations.filter(([, on]) => on).length;
   const queues: { label: string; count: number; note: string; href: string; action: string }[] = [
-    ...(canLeads ? [{ label: "New leads", count: newLeads, note: `Waiting for first contact (real only)${newLeadExcl > 0 ? ` · ${newLeadExcl} demo/test excluded` : ""}${duplicateNewLeads > 0 ? ` · ${duplicateNewLeads} duplicate email${duplicateNewLeads === 1 ? "" : "s"} — check before contacting twice` : ""}`, href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
-    ...(canOrders ? [{ label: "Unpaid orders", count: pendingOrders, note: `Orders awaiting payment (real only)${pendingExcl > 0 ? ` · ${pendingExcl} demo/test excluded` : ""}`, href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
-    ...(canSupport ? [{ label: "Tickets", count: openTickets, note: `Open + replied, not resolved (real only)${ticketExcl > 0 ? ` · ${ticketExcl} demo/test excluded` : ""}`, href: "/admin/support", action: "Support queue" }] : []),
-    ...(canDomains ? [{ label: "Domains", count: domainsPending, note: `DNS or registration in progress (real only)${domainExcl > 0 ? ` · ${domainExcl} demo/test excluded` : ""}`, href: "/admin/crm?tab=domains&ds=pending#domains", action: "View domains" }] : []),
-    ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: `Lead follow-ups due or overdue (real only)${followExcl > 0 ? ` · ${followExcl} demo/test excluded` : ""}`, href: "/admin/crm?view=overdue#leads", action: "Work follow-ups" }] : []),
+    ...(canLeads ? [{ label: "New leads", count: newLeads, note: `Waiting for first contact${duplicateNewLeads > 0 ? ` · ${duplicateNewLeads} duplicate email${duplicateNewLeads === 1 ? "" : "s"} — check before contacting twice` : ""}`, href: "/admin/crm?ls=NEW#leads", action: "Work leads" }] : []),
+    ...(canOrders ? [{ label: "Unpaid orders", count: pendingOrders, note: "Orders awaiting payment", href: "/admin/crm?os=PENDING_PAYMENT#orders", action: "View orders" }] : []),
+    ...(canSupport ? [{ label: "Tickets", count: openTickets, note: "Open + replied, not resolved", href: "/admin/support", action: "Support queue" }] : []),
+    ...(canDomains ? [{ label: "Domains", count: domainsPending, note: "DNS or registration in progress", href: "/admin/crm?tab=domains&ds=pending#domains", action: "View domains" }] : []),
+    ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm?view=overdue#leads", action: "Work follow-ups" }] : []),
     ...(canAudit ? [{ label: "Failed jobs", count: deadJobsCount, note: `${queuedJobsCount} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
-    ...(canClients ? [{ label: "Expiring", count: expiring.length, note: "Real plans ending this week", href: "/admin/clients?f=expiring", action: "View clients" }] : []),
-    ...(canDelivery ? [{ label: "Deliverables", count: deliveryOpen, note: `Work items queued/in progress/changes requested (real only)${deliveryExcl > 0 ? ` · ${deliveryExcl} demo/test excluded` : ""}`, href: "/admin/delivery", action: "Delivery board" }] : []),
+    ...(canClients ? [{ label: "Expiring", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=expiring", action: "View clients" }] : []),
+    ...(canDelivery ? [{ label: "Deliverables", count: deliveryOpen, note: "Work items queued, in progress or changes requested", href: "/admin/delivery", action: "Delivery board" }] : []),
   ];
   const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   // Last 14 IST calendar days INCLUDING today (IST), oldest first.
@@ -238,7 +245,7 @@ export default async function AdminOverview() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <p className="inline-flex rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-soft tabular-nums">
-            {now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0) === 0 ? "all real queues clear" : `${queues.reduce((a, q) => a + q.count, 0)} need attention (real records only)`}
+            {now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })} · {queues.reduce((a, q) => a + q.count, 0) === 0 ? "all real queues clear" : `${queues.reduce((a, q) => a + q.count, 0)} need attention`}
           </p>
           {can(admin.role, "leads:create") && (
             <Link href="/admin/crm#leads" className={buttonVariants({ size: "sm" })}>+ New lead</Link>
@@ -253,46 +260,9 @@ export default async function AdminOverview() {
           Temporary database — data may reset. Move to production before onboarding.
         </p>
       )}
-      {(() => {
-        // KPI cards the role may see; grid columns follow the visible
-        // count so a scoped role never gets a half-empty panel.
-        const visibleStats = stats
-          .filter((st) => canMoney || !/Revenue|MRR/.test(st.title))
-          .filter((st) => canLeads || !st.title.startsWith("Leads"))
-          .filter((st) => canOrders || !st.title.startsWith("Orders"))
-          .filter((st) => canClients || !st.title.startsWith("Clients"));
-        if (!visibleStats.length) return null;
-        const cols = visibleStats.length >= 5 ? "lg:grid-cols-3 xl:grid-cols-5"
-          : visibleStats.length === 4 ? "lg:grid-cols-4"
-          : visibleStats.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
-        const kpiIcon = (t: string) => t.startsWith("Leads") ? Users : t.startsWith("Orders") ? ShoppingBag : t.startsWith("Clients") ? ContactRound : Wallet;
-        return (
-      <dl className={`mt-2 grid grid-cols-2 gap-2 ${cols}`}>
-        {visibleStats.map(({ title, value, sub, note, href, delta: d }, i) => (
-          <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className={`admin-kpi group block cursor-pointer px-3 py-2.5 ${i === visibleStats.length - 1 && visibleStats.length % 2 === 1 ? "max-lg:col-span-2" : ""}  focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none`}>
-            <span className="flex items-center gap-2">
-              <span className="admin-icon-chip !h-7 !w-7 !rounded-lg">{(() => { const I = kpiIcon(title); return <I size={15} aria-hidden />; })()}</span>
-              <MetaLabel as="dt" className="min-w-0 flex-1 !text-[10px] leading-tight !tracking-[.05em] text-ink-soft sm:!text-[11px]">{title}</MetaLabel>
-              <ArrowUpRight size={14} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />
-            </span>
-            <dd className="mt-1.5 text-[22px] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
-            <dd className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug text-ink-soft tabular-nums">
-              {d && (
-                <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold ${d.up ? "bg-accent-soft text-accent-deep" : "bg-brick/10 text-brick"}`}>
-                  {d.up ? <ArrowUpRight size={11} aria-hidden /> : <ArrowDownRight size={11} aria-hidden />}{d.text}
-                </span>
-              )}
-              <span>{sub}</span>
-            </dd>
-            {note && <dd className="mt-0.5 text-[11px] leading-snug font-medium text-marigold tabular-nums">{note}</dd>}
-          </Link>
-        ))}
-      </dl>
-        );
-      })()}
       <section aria-label="Today's work queues" className="panel mt-2 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 border-b border-line px-3.5 py-2">
-          <span className="flex flex-wrap items-baseline gap-x-2"><h2 className="text-[15px] font-semibold tracking-tight">Action Centre</h2><span className="text-xs text-ink-soft">Real records only — demo/test excluded.</span></span>
+          <h2 className="text-[15px] font-semibold tracking-tight">Action Centre</h2>
           <p className="text-xs text-ink-soft tabular-nums">
             {connected} of {integrations.length} connections on
           </p>
@@ -314,6 +284,50 @@ export default async function AdminOverview() {
           ))}
         </ul>
       </section>
+      {(() => {
+        // KPI cards the role may see; grid columns follow the visible
+        // count so a scoped role never gets a half-empty panel.
+        const visibleStats = stats
+          .filter((st) => canMoney || !/Revenue|MRR/.test(st.title))
+          .filter((st) => canLeads || !st.title.startsWith("Leads"))
+          .filter((st) => canOrders || !st.title.startsWith("Orders"))
+          .filter((st) => canClients || !st.title.startsWith("Clients"));
+        if (!visibleStats.length) return null;
+        const cols = visibleStats.length === 4 ? "lg:grid-cols-4"
+          : visibleStats.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
+        const kpiIcon = (t: string) => t.startsWith("Leads") ? Users : t.startsWith("Orders") ? ShoppingBag : t.startsWith("Clients") ? ContactRound : Wallet;
+        return (
+      <dl className={`mt-2 grid grid-cols-2 gap-2 ${cols}`}>
+        {visibleStats.map(({ title, value, sub, href, delta: d }, i) => (
+          <Link key={title} href={href} aria-label={`${title}: ${value}. Open.`} className={`admin-kpi group block cursor-pointer px-3 py-2.5 ${i === visibleStats.length - 1 && visibleStats.length % 2 === 1 ? "max-lg:col-span-2" : ""}  focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none`}>
+            <span className="flex items-center gap-2">
+              <span className="admin-icon-chip !h-7 !w-7 !rounded-lg">{(() => { const I = kpiIcon(title); return <I size={15} aria-hidden />; })()}</span>
+              <MetaLabel as="dt" className="min-w-0 flex-1 !text-[10px] leading-tight !tracking-[.05em] text-ink-soft sm:!text-[11px]">{title}</MetaLabel>
+              <ArrowUpRight size={14} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />
+            </span>
+            <dd className="mt-1.5 text-[22px] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
+            <dd className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug text-ink-soft tabular-nums">
+              {d && (
+                <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold ${d.up ? "bg-accent-soft text-accent-deep" : "bg-brick/10 text-brick"}`}>
+                  {d.up ? <ArrowUpRight size={11} aria-hidden /> : <ArrowDownRight size={11} aria-hidden />}{d.text}
+                </span>
+              )}
+              <span>{sub}</span>
+            </dd>
+          </Link>
+        ))}
+      </dl>
+        );
+      })()}
+      <p className="mt-1.5 text-[11px] leading-snug text-ink-faint tabular-nums">
+        Real records only — demo/test excluded from every count on this page{excludedNotes.length ? `: ${excludedNotes.join(" · ")}` : ""}.
+      </p>
+      <details className="group mt-2">
+        <summary className="panel flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-[15px] font-semibold tracking-tight [&::-webkit-details-marker]:hidden">
+          Trends, delivery and recent activity
+          <span className="text-xs font-medium text-ink-soft group-open:hidden">Show</span>
+          <span className="hidden text-xs font-medium text-ink-soft group-open:inline">Hide</span>
+        </summary>
       {(canLeads || canMoney || canDelivery) && (
       <div className={`mt-2 grid items-start gap-2 ${(canLeads || canMoney) && canDelivery ? "lg:grid-cols-[1.55fr_1fr]" : ""}`}>
       {(canLeads || canMoney) && (
@@ -321,9 +335,9 @@ export default async function AdminOverview() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-semibold">{canLeads && canMoney ? "Leads & revenue" : canLeads ? "Leads" : "Revenue"} — last 14 days incl. today (IST)</h2>
           <p className="text-xs text-ink-soft">
-            {canLeads && <span className="inline-flex items-center gap-1.5 font-semibold text-accent-deep"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-accent" />Real leads</span>}
+            {canLeads && <span className="inline-flex items-center gap-1.5 font-semibold text-accent-deep"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-accent" />Leads</span>}
             {canLeads && canMoney && " · "}
-            {canMoney && <span className="inline-flex items-center gap-1.5 font-semibold text-sky-700"><span aria-hidden className="h-2.5 w-2.5 rounded-full bg-sky-400 ring-2 ring-sky-100" />Revenue (real paid)</span>}
+            {canMoney && <span className="inline-flex items-center gap-1.5 font-semibold text-sky-700"><span aria-hidden className="h-2.5 w-2.5 rounded-full bg-sky-400 ring-2 ring-sky-100" />Revenue</span>}
           </p>
         </div>
         {/* Aesthetic trend chart (reference dashboards): soft plot
@@ -382,7 +396,7 @@ export default async function AdminOverview() {
             ))}
           </div>
           </div>
-          {allZero && <p className="pointer-events-none absolute inset-x-0 top-7 text-center text-[13px] font-medium text-ink-soft">No real leads or revenue in these 14 days yet</p>}
+          {allZero && <p className="pointer-events-none absolute inset-x-0 top-7 text-center text-[13px] font-medium text-ink-soft">No leads or revenue in these 14 days yet</p>}
           <div className="absolute inset-0 flex px-2" aria-hidden>
             {days.map((d, i) => <span key={d} className="min-w-0 flex-1 rounded-lg transition-colors hover:bg-accent-soft/40" title={`${fmtIstDate(dayDates[i])} IST${i === 13 ? " (today)" : ""}${canLeads ? ` · ${leadByDay[i]} real leads` : ""}${canMoney ? ` · ${rupees(revByDay[i])} real revenue` : ""}`} />)}
           </div>
@@ -391,8 +405,8 @@ export default async function AdminOverview() {
         })()}
         <p className="text-xs text-ink-soft tabular-nums">
           {fmtIstDate(dayDates[0])} → {fmtIstDate(dayDates[13])} (today, IST)
-          {canLeads && ` · ${leadByDay.reduce((a,b)=>a+b,0)} real leads`}
-          {canMoney && ` · ${rupees(revByDay.reduce((a,b)=>a+b,0))} real revenue`}
+          {canLeads && ` · ${leadByDay.reduce((a,b)=>a+b,0)} leads`}
+          {canMoney && ` · ${rupees(revByDay.reduce((a,b)=>a+b,0))} revenue`}
         </p>
       </section>
       )}
@@ -402,7 +416,7 @@ export default async function AdminOverview() {
         const total = rows.reduce((a, [, n]) => a + n, 0);
         return (
           <section aria-label="Leads by stage" className="panel p-3.5">
-            <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold tracking-tight">Leads by stage <span className="text-xs font-medium text-ink-soft">real leads · all time</span></h2><Link href="/admin/crm#leads" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
+            <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold tracking-tight">Leads by stage <span className="text-xs font-medium text-ink-soft">all time</span></h2><Link href="/admin/crm#leads" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
             <ul className="mt-2.5 space-y-1">{rows.map(([label2, n], i) => {
               const lost = label2 === "Lost";
               const pct = total ? Math.round((n / total) * 100) : 0;
@@ -416,8 +430,8 @@ export default async function AdminOverview() {
                 </span>
                 <span className="w-10 shrink-0 text-right text-ink-soft tabular-nums">{pct}%</span>
               </li>);})}</ul>
-            {!total && <p className="mt-1.5 text-xs text-ink-soft">No real leads yet — stages fill as enquiries arrive. Demo/test excluded.</p>}
-            {total > 0 && <p className="mt-1.5 text-xs text-ink-soft">Share of all {total} real leads per stage today — not a conversion rate.</p>}
+            {!total && <p className="mt-1.5 text-xs text-ink-soft">No leads yet — stages fill as enquiries arrive.</p>}
+            {total > 0 && <p className="mt-1.5 text-xs text-ink-soft">Share of all {total} leads per stage today — not a conversion rate.</p>}
           </section>
         );
       })()}
@@ -426,10 +440,10 @@ export default async function AdminOverview() {
           <div className="border-b border-line px-3.5 py-2.5">
             <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold">Delivery Queue</h2><Link href="/admin/delivery" className="text-[13px] font-semibold text-accent-deep hover:underline">Open board</Link></div>
             <p className="mt-0.5 text-xs text-ink-soft tabular-nums" title="Service tasks and deliverables are different records, so the two numbers need not match.">
-              {todayTasks.length} of {openTasksReal} open real tasks · Separate count: {deliveryOpen} open deliverables{taskExcl + deliveryExcl > 0 ? ` · ${taskExcl + deliveryExcl} demo/test excluded` : ""}
+              {todayTasks.length} of {openTasksReal} open tasks · Separate count: {deliveryOpen} open deliverables
             </p>
           </div>
-          {todayTasks.length ? <ul className="grid gap-x-6 px-3.5 lg:grid-cols-2">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-1.5 text-[13px] break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{serviceLabel(t.service)} · {label(TASK_LABEL, t.status)}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtIstDate(t.dueAt)} IST` : "No due date"}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : " · Unassigned"}</span></li>)}</ul> : <p className="px-3.5 py-3 text-sm text-ink-soft">No open real delivery tasks. Queue is clear.</p>}
+          {todayTasks.length ? <ul className="grid gap-x-6 px-3.5 lg:grid-cols-2">{todayTasks.map((t) => <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2 py-1.5 text-[13px] break-words"><Link className="font-semibold text-accent-deep hover:underline" href={`/admin/clients/${t.user.id}`}>{t.user.name}</Link><span>{serviceLabel(t.service)} · {label(TASK_LABEL, t.status)}</span><span className="ml-auto text-xs text-ink-soft">{t.dueAt ? `Due ${fmtIstDate(t.dueAt)} IST` : "No due date"}{t.assignee ? ` · ${assigneeLabel(t.assignee)}` : " · Unassigned"}</span></li>)}</ul> : <p className="px-3.5 py-3 text-sm text-ink-soft">No open delivery tasks. Queue is clear.</p>}
         </section>
         )}
       </div>
@@ -477,10 +491,9 @@ export default async function AdminOverview() {
               ))}
             </ul>
           ) : <p className="px-4 py-5 text-sm text-ink-soft">No leads yet.</p>}
-          {(duplicateNewLeads > 0 || testNewLeads > 0) && (
+          {duplicateNewLeads > 0 && (
             <p className="border-t border-line px-4 py-2.5 text-xs leading-relaxed text-marigold">
-              {duplicateNewLeads > 0 ? `${duplicateNewLeads} duplicate real new lead${duplicateNewLeads === 1 ? "" : "s"} (same email) — check in CRM before contacting twice. ` : ""}
-              {testNewLeads > 0 ? `${testNewLeads} test/QA new lead${testNewLeads === 1 ? "" : "s"} excluded from attention counts.` : ""}
+              {duplicateNewLeads} duplicate new lead{duplicateNewLeads === 1 ? "" : "s"} (same email) — check in CRM before contacting twice.
             </p>
           )}
         </section>
@@ -491,6 +504,7 @@ export default async function AdminOverview() {
         </section>
         )}
       </div>
+      </details>
     </div>
   );
 }

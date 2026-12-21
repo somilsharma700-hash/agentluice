@@ -29,8 +29,9 @@ export const metadata = { title: "CRM — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 const sel = "max-w-full min-w-0 min-h-10 rounded-lg border border-line-strong bg-surface px-2 py-1 text-[13px] font-medium";
 const dense = "crm-cards mt-1.5 text-[13px] leading-snug [&_td]:py-1 [&_th]:py-1";
-// 10/section: six sections render on one page, 20 each made ~587KB HTML (doc 115).
-const PAGE = 10;
+// 25/section: only the active tab renders rows (doc 115 split), so a
+// fuller page stays light and cuts pager clicks in daily CRM work.
+const PAGE = 25;
 
 /** Lead card bits (user screenshot 2026-12-20: profile looked plain/tall).
  *  Avatar initials + colour-by-meaning status pill + one-tap contact. */
@@ -101,6 +102,21 @@ function FilterChips({ param, current, options, params, anchor }: {
           </Link>
         );
       })}
+    </div>
+  );
+}
+
+
+/** Empty list with a next action, never a dead end. */
+function EmptyState({ text, actions }: { text: string; actions: [string, string][] }) {
+  return (
+    <div className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center">
+      <p className="text-sm text-ink-soft">{text}</p>
+      <p className="mt-1.5 flex flex-wrap justify-center gap-1.5">
+        {actions.map(([href, labelText]) => (
+          <Link key={href + labelText} href={href} className={btnGhost}>{labelText}</Link>
+        ))}
+      </p>
     </div>
   );
 }
@@ -327,9 +343,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         <span className="mt-0.5 flex flex-wrap items-center gap-1">
                           {l.phone && <>
                             <a href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer"
-                              className="inline-flex min-h-10 items-center rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700">WhatsApp</a>
+                              className="inline-flex min-h-10 items-center rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700">WhatsApp {l.phone}</a>
                             <a href={`tel:${l.phone}`}
-                              className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold hover:border-accent hover:text-accent-deep">Call</a>
+                              className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold hover:border-accent hover:text-accent-deep">Call {l.phone}</a>
                           </>}
                           {l.followUpAt && (l.followUpAt < new Date() && !["CONVERTED", "LOST"].includes(l.status)
                             ? <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">Follow-up overdue · {fmtDate(l.followUpAt)}</span>
@@ -389,7 +405,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </tbody>
           </Table>
-        </>) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-sm text-ink-soft">No leads{q || ls ? " match this filter" : " yet"}.</p>}
+        </>) : <EmptyState text={q || ls || view ? "No leads match this filter." : "No leads yet. Share the enquiry page so new leads land here."}
+          actions={[...(q || ls || view ? [["/admin/crm?tab=leads#leads", "Clear filters"] as [string, string]] : []), ["/contact", "Open enquiry page to share"]]} />}
         <Pager param="lp" page={lp} total={leadTotal} params={params} anchor="leads" />
       </section>)}
 
@@ -464,7 +481,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </tbody>
           </Table>
-        ) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-sm text-ink-soft">No orders{q || os ? " match this filter" : " yet"}.</p>}
+        ) : <EmptyState text={q || os ? "No orders match this filter." : "No orders yet. Orders appear here when a client buys a plan."}
+          actions={[...(q || os ? [["/admin/crm?tab=orders#orders", "Clear filters"] as [string, string]] : []), ["/plans", "View plans to share"], ["/admin/crm?tab=leads#leads", "Work leads"]]} />}
         <Pager param="op" page={op} total={orderTotal} params={params} anchor="orders" />
       </section>)}
 
@@ -618,7 +636,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </tbody>
           </Table>
-        ) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-sm text-ink-soft">No domains{q ? " match that search" : " yet"}.</p>}
+        ) : <EmptyState text={q ? "No domains match that search." : "No domains yet. A domain appears here when a client sets one up."}
+          actions={[...(q ? [["/admin/crm?tab=domains#domains", "Clear search"] as [string, string]] : []), ["/admin/crm?tab=clients#clients", "View clients"]]} />}
         <Pager param="dp" page={dp} total={domainTotal} params={params} anchor="domains" />
       </section>)}
 
@@ -628,7 +647,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <div className="mt-1.5 min-w-0 max-w-full text-[13px] leading-snug [&_td]:py-1 [&_th]:py-1">
             <ClientsTable rows={clients.map((c) => ({ id: c.id, name: c.name + (c.disabled ? " (disabled)" : ""), email: c.email + (c.phone ? ` · ${c.phone}` : ""), services: c.subscriptions.filter((x) => isActive(x)).map((x) => x.currentPeriodEnd <= new Date() ? `${x.plan.name} (grace, renew soon)` : x.plan.name).join(", ") || "—", orders: c._count.orders, sites: c._count.sites, joined: fmtDate(c.createdAt) }))} />
           </div>
-        ) : <p className="mt-2 rounded-xl border border-dashed border-line-strong px-3 py-3 text-center text-sm text-ink-soft">No clients{q ? " match that search" : " yet"}.</p>}
+        ) : <EmptyState text={q ? "No clients match that search." : "No clients yet. Convert a lead to get the first client."}
+          actions={[...(q ? [["/admin/crm?tab=clients#clients", "Clear search"] as [string, string]] : []), ["/admin/crm?tab=leads#leads", "Work leads"], ["/contact", "Open enquiry page to share"]]} />}
         <Pager param="cp" page={cp} total={clientTotal} params={params} anchor="clients" />
       </section>)}
     </div>
