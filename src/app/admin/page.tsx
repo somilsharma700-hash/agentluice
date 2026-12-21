@@ -323,23 +323,72 @@ export default async function AdminOverview() {
           <p className="text-xs text-ink-soft">
             {canLeads && <span className="inline-flex items-center gap-1.5 font-semibold text-accent-deep"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-accent" />Real leads</span>}
             {canLeads && canMoney && " · "}
-            {canMoney && <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-blue-600" />Revenue (real paid)</span>}
+            {canMoney && <span className="inline-flex items-center gap-1.5 font-semibold text-sky-700"><span aria-hidden className="h-2.5 w-2.5 rounded-full bg-sky-400 ring-2 ring-sky-100" />Revenue (real paid)</span>}
           </p>
         </div>
-        {/* Bars, not a zigzag line: sparse daily counts read honestly
-            as columns with a baseline, gridlines and date labels
-            (Shopify/Linear analytics pattern). Zero days stay zero. */}
-        <div className="mt-4 flex h-32 items-end gap-1.5 sm:gap-2" role="img" aria-label={[canLeads ? `Leads per day: ${leadByDay.join(", ")}` : "", canMoney ? `Revenue paise per day: ${revByDay.join(", ")}` : ""].filter(Boolean).join(". ")}>
-          {days.map((d, i) => (
-            <div key={d} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${fmtIstDate(dayDates[i])} IST${i === 13 ? " (today)" : ""}${canLeads ? ` · ${leadByDay[i]} real leads` : ""}${canMoney ? ` · ${rupees(revByDay[i])} real revenue` : ""}`}>
-              <div className="flex w-full flex-1 items-end justify-center gap-0.5 border-b border-line-strong">
-                {canLeads && <div className="w-full max-w-4 rounded-t bg-accent" style={{ height: `${Math.max(leadByDay[i] ? 8 : 2, (leadByDay[i] / maxLead) * 100)}%`, opacity: leadByDay[i] ? 1 : 0.18 }} />}
-                {canMoney && <div className="w-full max-w-4 rounded-t bg-blue-600" style={{ height: `${Math.max(revByDay[i] ? 8 : 2, (revByDay[i] / maxRev) * 100)}%`, opacity: revByDay[i] ? 1 : 0.18 }} />}
-              </div>
-              <span className="text-[10px] leading-none text-ink-faint tabular-nums">{i === 13 ? "today" : i % 2 === 0 ? d.slice(8) : ""}</span>
-            </div>
-          ))}
+        {/* Aesthetic trend chart (reference dashboards): soft plot
+            panel, horizontal gridlines, rounded gradient lead bars on
+            light tracks, revenue as a smooth line with dots. Zero
+            data stays honest — flat line on the baseline + note,
+            never fake bumps. Each series scales to its own max. */}
+        {(() => {
+          const W = 560, H = 150, padX = 18, padTop = 14, padBot = 8;
+          const x = (i: number) => padX + (i / 13) * (W - padX * 2);
+          const yRev = (v: number) => H - padBot - (v / maxRev) * (H - padTop - padBot);
+          const pts = revByDay.map((v, i) => [x(i), yRev(v)] as const);
+          const line = pts.map(([px, py], i) => {
+            if (i === 0) return `M ${px} ${py}`;
+            const [qx, qy] = pts[i - 1]; const mx = (qx + px) / 2;
+            return `C ${mx} ${qy}, ${mx} ${py}, ${px} ${py}`;
+          }).join(" ");
+          const allZero = leadByDay.every((v) => !v) && revByDay.every((v) => !v);
+          return (
+        <div className="relative mt-4 rounded-xl border border-line bg-gradient-to-b from-accent-soft/50 to-surface px-2 pt-2 pb-1">
+          <div role="img" aria-label={[canLeads ? `Leads per day: ${leadByDay.join(", ")}` : "", canMoney ? `Revenue paise per day: ${revByDay.join(", ")}` : ""].filter(Boolean).join(". ")}>
+          <svg viewBox={`0 0 ${W} ${H}`} className="block h-40 w-full" preserveAspectRatio="none" aria-hidden>
+            <defs>
+              <linearGradient id="leadBar" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#3b82f6" /><stop offset="100%" stopColor="#1d4ed8" />
+              </linearGradient>
+              <linearGradient id="revArea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" /><stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {[0.25, 0.5, 0.75, 1].map((f) => (
+              <line key={f} x1={padX} x2={W - padX} y1={H - padBot - f * (H - padTop - padBot)} y2={H - padBot - f * (H - padTop - padBot)} stroke="var(--color-line)" strokeDasharray="3 5" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            ))}
+            {canLeads && days.map((d, i) => {
+              const bw = 13, bh = leadByDay[i] ? Math.max(10, (leadByDay[i] / maxLead) * (H - padTop - padBot)) : 0;
+              return (
+                <g key={d}>
+                  <rect x={x(i) - bw / 2} y={padTop} width={bw} height={H - padTop - padBot} rx={bw / 2} fill="var(--color-paper-deep)" opacity="0.65" />
+                  {bh > 0 && <rect x={x(i) - bw / 2} y={H - padBot - bh} width={bw} height={bh} rx={bw / 2} fill="url(#leadBar)" />}
+                  {leadByDay[i] > 0 && <text x={x(i)} y={H - padBot - bh - 5} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--color-accent-deep)">{leadByDay[i]}</text>}
+                </g>
+              );
+            })}
+            {canMoney && <>
+              <path d={`${line} L ${x(13)} ${H - padBot} L ${x(0)} ${H - padBot} Z`} fill="url(#revArea)" />
+              <path d={line} fill="none" stroke="#0ea5e9" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              {pts.map(([px, py], i) => revByDay[i] > 0 ? (
+                <circle key={i} cx={px} cy={py} r="4" fill="#fff" stroke="#0ea5e9" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+              ) : null)}
+            </>}
+            <line x1={padX} x2={W - padX} y1={H - padBot} y2={H - padBot} stroke="var(--color-line-strong)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <div className="flex" aria-hidden>
+            {days.map((d, i) => (
+              <span key={d} className={`min-w-0 flex-1 text-center text-[10px] leading-5 tabular-nums ${i === 13 ? "font-bold text-accent-deep" : "text-ink-faint"}`}>{i === 13 ? "today" : i % 2 === 0 ? d.slice(8) : ""}</span>
+            ))}
+          </div>
+          </div>
+          {allZero && <p className="pointer-events-none absolute inset-x-0 top-9 text-center text-[13px] font-medium text-ink-soft">No real leads or revenue in these 14 days yet<span className="block text-xs font-normal text-ink-faint">Bars and the revenue line will rise here as real activity arrives.</span></p>}
+          <div className="absolute inset-0 flex px-2" aria-hidden>
+            {days.map((d, i) => <span key={d} className="min-w-0 flex-1 rounded-lg transition-colors hover:bg-accent-soft/40" title={`${fmtIstDate(dayDates[i])} IST${i === 13 ? " (today)" : ""}${canLeads ? ` · ${leadByDay[i]} real leads` : ""}${canMoney ? ` · ${rupees(revByDay[i])} real revenue` : ""}`} />)}
+          </div>
         </div>
+          );
+        })()}
         <p className="text-xs text-ink-soft tabular-nums">
           {fmtIstDate(dayDates[0])} → {fmtIstDate(dayDates[13])} (today, IST)
           {canLeads && ` · ${leadByDay.reduce((a,b)=>a+b,0)} real leads`}
@@ -370,14 +419,25 @@ export default async function AdminOverview() {
         return (
           <section aria-label="Leads by stage" className="panel mt-4 p-4">
             <div className="flex items-center justify-between gap-2"><h2 className="text-[15px] font-semibold tracking-tight">Leads by stage <span className="text-xs font-medium text-ink-soft">(real leads, all time; demo/test excluded)</span></h2><Link href="/admin/crm#leads" className="text-[13px] font-semibold text-accent-deep hover:underline">View all</Link></div>
-            {total ? <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">{rows.map(([label2, n], i) => (
-              <li key={label2} className="grid grid-cols-[86px_1fr_34px] items-center gap-2.5 text-[13px]">
-                <span className="font-medium">{label2}</span>
-                <span className="flex items-center gap-2"><span className="font-semibold tabular-nums">{n}</span>
-                <span aria-hidden className="h-2.5 flex-1 overflow-hidden rounded-full bg-paper-deep"><span className="block h-full rounded-full" style={{ width: `${Math.round((n / Math.max(1, total)) * 100)}%`, background: `color-mix(in srgb, var(--color-accent) ${100 - i * 16}%, white)` }} /></span></span>
-                <span className="text-right text-ink-soft tabular-nums">{Math.round((n / total) * 100)}%</span>
-              </li>))}</ul>
-            : <p className="py-6 text-sm text-ink-soft">No real leads yet — stages fill as enquiries arrive.</p>}
+            {total ? <ul className="mx-auto mt-4 max-w-2xl space-y-1.5">{rows.map(([label2, n], i) => {
+              const lost = label2 === "Lost";
+              const w = Math.max(34, 100 - i * 11);
+              return (
+              <li key={label2} className="flex items-center justify-center gap-3 text-[13px]">
+                <span className="w-24 shrink-0 text-right font-medium">{label2}</span>
+                <span className="flex min-w-0 flex-1 justify-center"><span aria-hidden className="flex h-9 items-center justify-center rounded-lg shadow-sm transition-all" style={{ width: `${w}%`, minWidth: 72, background: lost ? "linear-gradient(90deg,#fecaca,#fca5a5)" : `linear-gradient(90deg, color-mix(in srgb, var(--color-accent) ${88 - i * 13}%, white), color-mix(in srgb, var(--color-accent) ${100 - i * 13}%, white))` }}>
+                  <span className={`font-bold tabular-nums ${lost ? "text-brick" : i > 3 ? "text-accent-deep" : "text-white"}`}>{n}</span>
+                </span></span>
+                <span className="w-12 shrink-0 text-ink-soft tabular-nums">{Math.round((n / total) * 100)}%</span>
+              </li>);})}</ul>
+            : <div className="mx-auto mt-4 max-w-2xl space-y-1.5" aria-hidden>{rows.map(([label2], i) => (
+                <div key={label2} className="flex items-center justify-center gap-3 text-[13px]">
+                  <span className="w-24 shrink-0 text-right font-medium text-ink-soft">{label2}</span>
+                  <span className="flex min-w-0 flex-1 justify-center"><span className="flex h-9 items-center justify-center rounded-lg bg-paper-deep/70 font-bold text-ink-faint tabular-nums" style={{ width: `${Math.max(34, 100 - i * 11)}%`, minWidth: 72 }}>0</span></span>
+                  <span className="w-12 shrink-0 text-ink-faint tabular-nums">0%</span>
+                </div>))}
+                <p className="pt-2 text-center text-sm text-ink-soft">No real leads yet — the funnel fills as enquiries arrive.</p>
+              </div>}
             {total > 0 && <p className="mt-3 text-xs leading-relaxed text-ink-soft">Snapshot of where real leads sit today, including Lost — not a conversion rate. Percentages are each stage&apos;s share of all {total} real leads; a lead counted as Converted is no longer counted in earlier stages.</p>}
           </section>
         );

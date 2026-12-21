@@ -205,16 +205,31 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
         </p>
       </section>
       {canLeads && canClients && (
-        <p className="mt-4 text-sm leading-relaxed text-ink-soft">
-          <span className="font-semibold text-ink">Funnel (different periods — read carefully):</span>{" "}
-          <span className="tabular-nums">{leads} leads in the last {days} days → {converted} of those converted ({conv}%)</span>
-          {" · "}
-          <span className="tabular-nums">{clients} clients all time{includeDemo ? " (real + demo included, test/QA excluded)" : " (real only; demo/test excluded)"} ({realClientsInRange} real joined in the last {days} days)</span>.
-          Clients also join by direct signup without a lead, and the client total is all-time while leads are last-{days}-days,
-          so clients can be higher than leads — this is not one cohort. The conversion rate is also an immature-cohort
-          figure: leads that arrived near the end of the last {days} days have not had time to convert yet, so {conv}%
-          understates this cohort&apos;s eventual rate — judge it only once the cohort has aged.
-        </p>
+        <section aria-label="Lead funnel" className="panel mt-4 p-4">
+          <h2 className="text-[15px] font-semibold tracking-tight">Lead funnel <span className="text-xs font-medium text-ink-soft">(different periods — read carefully)</span></h2>
+          <div className="mx-auto mt-4 max-w-2xl space-y-1.5">
+            {([
+              [`Leads · last ${days} days`, leads, "100%"],
+              [`Converted of those`, converted, `${conv}%`],
+              [`Clients · all time`, clients, `${realClientsInRange} joined in ${days}d`],
+            ] as const).map(([label, n, side], i) => (
+              <div key={label} className="flex items-center justify-center gap-3 text-[13px]">
+                <span className="w-36 shrink-0 text-right font-medium">{label}</span>
+                <span className="flex min-w-0 flex-1 justify-center">
+                  <span className="flex h-10 items-center justify-center rounded-lg font-bold text-white shadow-sm tabular-nums" style={{ width: `${100 - i * 18}%`, minWidth: 72, background: `linear-gradient(90deg, color-mix(in srgb, var(--color-accent) ${82 - i * 16}%, white), color-mix(in srgb, var(--color-accent) ${100 - i * 16}%, white))` }}>{n}</span>
+                </span>
+                <span className="w-28 shrink-0 text-ink-soft tabular-nums">{side}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mx-auto mt-3 max-w-2xl text-center text-xs leading-relaxed text-ink-soft">
+            Clients all time{includeDemo ? " (real + demo included, test/QA excluded)" : " (real only; demo/test excluded)"}.
+            Clients also join by direct signup without a lead, and the client total is all-time while leads are last-{days}-days,
+            so clients can be higher than leads — this is not one cohort. The conversion rate is also an immature-cohort
+            figure: leads that arrived near the end of the last {days} days have not had time to convert yet, so {conv}%
+            understates this cohort&apos;s eventual rate — judge it only once the cohort has aged.
+          </p>
+        </section>
       )}
     </div>
   );
