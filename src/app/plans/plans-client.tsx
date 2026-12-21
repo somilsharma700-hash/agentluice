@@ -106,7 +106,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
       {/* ---------- Plan builder rows ---------- */}
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 sm:mt-8">
         <h2 className="display-md">Choose your services</h2>
-        <p className="hidden text-sm text-ink-soft sm:block">Buy one service with its button, or add several below and check out one by one — the price is the same either way.</p>
+        <p className="text-sm text-ink-soft">Tap “Add service” on several plans to buy them together, or “Buy only” for one.</p>
       </div>
       <div className="pub-card mt-2.5 p-3 sm:mt-5 sm:p-5">
         <p className="text-sm font-semibold">Start from your goal <span className="hidden font-normal text-ink-soft sm:inline">— we select the matching services; change any of them.</span></p>
@@ -117,7 +117,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
         <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Choose your goal">
           {GOALS.map(([label, slugs]) => (
             <button key={label} type="button" aria-pressed={goal === label}
-              onClick={() => { setGoal(label); setSelected(slugs.filter((x) => plans.some((p) => p.slug === x))); }}
+              onClick={() => { setGoal(label); setSelected((cur) => [...cur, ...slugs.filter((x) => plans.some((p) => p.slug === x) && !cur.includes(x))]); }}
               className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-2 text-note font-semibold sm:px-3.5 ${goal === label ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-accent-deep"}`}>
               {label}
             </button>
@@ -164,12 +164,12 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
                     : "or yearly — switch above"}
                 </p>
                 <Link href={planCtaHref(`/checkout?plan=${p.slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}`, signedIn)} className={`${buttonVariants({ size: "md", variant: recommended ? "primary" : "outline" })} mt-3 w-full justify-center sm:mt-5`}>
-                  {choosePlanLabel(p.name, signedIn)} <ArrowRight size={15} aria-hidden />
+                  {signedIn ? `Buy only ${displayPlanName(p.name)}` : choosePlanLabel(p.name, signedIn)} <ArrowRight size={15} aria-hidden />
                 </Link>
                 <button type="button" aria-pressed={selected.includes(p.slug)} onClick={() => toggle(p.slug)}
-                  className={`mt-1 inline-flex min-h-11 w-full items-center justify-center gap-1.5 px-2 text-note font-semibold underline-offset-2 hover:underline ${selected.includes(p.slug) ? "text-accent-deep" : "text-ink-soft hover:text-ink"}`}>
-                  {selected.includes(p.slug) ? <Check size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
-                  {selected.includes(p.slug) ? "Added to your selection — tap to remove" : "Buying several? Add to selection"}
+                  className={`mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2.5 text-sm font-semibold transition-colors ${selected.includes(p.slug) ? "border-accent bg-accent-soft text-accent-deep" : "border-line-strong bg-surface text-ink hover:border-accent hover:text-accent-deep"}`}>
+                  {selected.includes(p.slug) ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+                  {selected.includes(p.slug) ? "✓ Selected — tap to remove" : "Add service"}
                 </button>
               </div>
             </article>
