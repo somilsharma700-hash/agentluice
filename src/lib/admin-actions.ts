@@ -199,20 +199,15 @@ export async function adminSetRoleAction(fd: FormData) {
   await assertStepUp(admin, fd, "/admin/settings"); // role change = step-up
   const target = await db.user.findUnique({
     where: { id: str(fd, "id") },
-    select: { id: true, email: true, role: true, mfaEnabledAt: true },
+    select: { id: true, email: true, role: true },
   });
   const role = str(fd, "role") as Role;
   if (!target || target.id === admin.id || ["OWNER", "ADMIN", "CLIENT"].includes(target.role) || !ASSIGNABLE.includes(role))
     redirect(`/admin/settings?error=${encodeURIComponent("That role change is not allowed. Owner/Admin and client accounts keep their role.")}`);
-  const { mfaRequiredForRole } = await import("./mfa");
-  // Promotion into an MFA-required role without enrollment: grace ends now,
-  // so the next sign-in goes through enrollment before any admin access
-  // (currentUser also rechecks this on every request).
-  const mfaNowRequired = mfaRequiredForRole(role) && !target!.mfaEnabledAt;
   await db.$transaction([
     db.user.update({
       where: { id: target!.id },
-      data: { role, ...(mfaNowRequired ? { mfaGraceUntil: new Date() } : {}) },
+      data: { role },
     }),
     // Role change revokes every existing session: old permissions (and any
     // step-up window) must never survive into the new role.
@@ -220,7 +215,7 @@ export async function adminSetRoleAction(fd: FormData) {
   ]);
   await audit(admin.email, "team-role-change", `${target!.email}: ${target!.role} -> ${role} (sessions revoked)`, admin.id);
   revalidatePath("/admin/settings");
-  redirect(`/admin/settings?notice=${encodeURIComponent(`${target!.email} is now ${role}. They were signed out everywhere and must sign in again${mfaNowRequired ? "; two-factor setup is required before admin access" : ""}.`)}`);
+  redirect(`/admin/settings?notice=${encodeURIComponent(`${target!.email} is now ${role}. They were signed out everywhere and must sign in again.`)}`);
 }
 
 /** Create a staff account with a temporary password the owner shares

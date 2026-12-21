@@ -12,7 +12,7 @@ import { Badge, Table, Th, Td, Notice, inputCls, Eyebrow } from "@/components/ui
 // Compact row action (tap target stays 40px); btnGhost is min-h-11 px-4
 // and stacked long labels made rows ~170px tall.
 const actBtn = "inline-flex min-h-10 max-w-full items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs leading-tight font-semibold whitespace-nowrap text-ink hover:border-accent hover:text-accent-deep";
-import { StepUpField } from "@/components/mfa-bits";
+import { StepUpField } from "@/components/step-up-field";
 import { ConfirmButton } from "@/components/admin-confirm";
 export const metadata = { title: "Users — AgentLuice Admin" };
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Users, Wallet, ShoppingBag, ContactRound, ShieldAlert } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Users, Wallet, ShoppingBag, ContactRound } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { db } from "@/lib/db";
@@ -137,7 +137,7 @@ export default async function AdminOverview() {
   // every real event. Failed sign-ins remain visible. Consecutive
   // repeats of the same action by the same actor collapse to one row.
   recentAudit = recentAudit
-    .filter((a) => !/^(login|mfa-login-ok)/.test(a.action))
+    .filter((a) => !/^login/.test(a.action))
     .filter((a, i, rows) => i === 0 || rows[i - 1].action !== a.action || rows[i - 1].actor !== a.actor)
     .slice(0, 6);
   if (!canLeads) { trendLeads = []; leadStages = []; } if (!canMoney) trendOrders = [];
@@ -228,14 +228,6 @@ export default async function AdminOverview() {
   const maxLead = Math.max(1, ...leadByDay), maxRev = Math.max(1, ...revByDay);
   return (
     <div className="rise">
-      {!admin.mfaEnabledAt && admin.mfaGraceUntil && (
-        <div className="mb-2 flex items-center gap-x-2.5 gap-y-1 rounded-xl border border-amber-300/60 bg-warn-soft px-3.5 py-2 text-[13px] text-ink" role="status">
-          <ShieldAlert size={16} aria-hidden className="shrink-0 text-marigold" />
-          <span className="min-w-0 flex-1"><strong className="font-semibold">Two-factor authentication required</strong>
-          <span className="text-ink-soft"> — add an extra layer of security by {fmtIstDate(admin.mfaGraceUntil)} (IST).</span></span>
-          <Link href="/admin/settings#security" className={`${buttonVariants({ size: "sm" })} shrink-0`}>Set up <ArrowRight size={14} aria-hidden /></Link>
-        </div>
-      )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 pb-1">
         <div className="min-w-0">
           <h1 className="text-[22px] leading-tight font-semibold tracking-tight">Overview</h1>

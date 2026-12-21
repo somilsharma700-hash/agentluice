@@ -1401,7 +1401,7 @@ export async function adminTaskStatusAction(fd: FormData) {
 export async function adminOrderAction(fd: FormData) {
   const admin = await requirePermission(["REFUND", "MARK_PAID"].includes(str(fd, "action")) ? "refunds:approve" : "orders:edit");
   // Refund (money out) and Mark-paid (money claimed) both need step-up
-  // re-auth (password/TOTP, 5-minute window).
+  // password re-auth (5-minute window).
   const backRaw = str(fd, "back");
   const back = backRaw.startsWith("/admin/") && !backRaw.startsWith("//") ? backRaw : "/admin/crm";
   if (["REFUND", "MARK_PAID"].includes(str(fd, "action"))) await assertStepUp(admin, fd, back);

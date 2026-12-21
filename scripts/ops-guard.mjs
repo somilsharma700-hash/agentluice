@@ -47,7 +47,7 @@ t("webhook amount mismatch 500 retry", hook.includes("amount mismatch"));
 
 // 6) Health surfaces env/dead-job warnings + version.
 const health = read("src/app/api/health/route.ts");
-t("health warns CRON_SECRET/MFA/test-payments", ["CRON_SECRET", "MFA_ENCRYPTION_KEY", "ALLOW_TEST_PAYMENTS"].every((k) => health.includes(k)));
+t("health warns CRON_SECRET/test-payments", ["CRON_SECRET", "ALLOW_TEST_PAYMENTS"].every((k) => health.includes(k)));
 t("health warns DEAD jobs", health.includes("DEAD job"));
 t("health warns email/webhook/demo-seed", ["RESEND_API_KEY", "RAZORPAY_WEBHOOK_SECRET", "DEMO_DATA_SEED"].every((k) => health.includes(k)));
 t("cron daily truth in comment", read("src/app/api/jobs/run/route.ts").includes("DAILY"));

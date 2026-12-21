@@ -18,7 +18,7 @@ async function main() {
   ok("admin remember 7d", sessionHours("ADMIN", { remember: true }) === 168);
   ok("finance remember stays 12h", sessionHours("FINANCE", { remember: true }) === 12);
   ok("staff default 12h", sessionHours("MANAGER") === 12);
-  ok("mfa pending 15m", sessionHours("OWNER", { mfaPending: true, remember: true }) === 0.25);
+  ok("owner remember 7d, no pending session", sessionHours("OWNER", { remember: true }) === 24 * 7);
   ok("google hidden without keys", googleConfigured() === Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET));
   ok("safeNext blocks offsite", safeNext("//evil.example") === "" && safeNext("/dashboard") === "/dashboard");
 

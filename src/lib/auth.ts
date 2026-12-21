@@ -4,10 +4,7 @@ import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
 import { can, isStaff, type Permission } from "./rbac";
-import {
-  consumeRecoveryCode, decryptSecret, mfaConfigured, mfaRequiredForRole,
-  parseRecoveryHashes, stepUpValid, STEP_UP_MINUTES, verifyTotp,
-} from "./mfa";
+import { stepUpValid, STEP_UP_MINUTES } from "./step-up";
 
 const COOKIE = "al_session";
 export const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -47,22 +44,21 @@ export async function clientIp(): Promise<string> {
   } catch { return ""; }
 }
 
-export function sessionHours(role: string, opts: { mfaPending?: boolean; remember?: boolean } = {}) {
-  if (opts.mfaPending) return 0.25;
+export function sessionHours(role: string, opts: { remember?: boolean } = {}) {
   if (isStaff(role)) {
     // Owner/Admin trusted-device remember-me: 7 days. Other staff stay 12h.
-    // Step-up MFA still gates refund/team regardless of session length.
+    // Password step-up still gates refund/team regardless of session length.
     return opts.remember && ["OWNER","ADMIN"].includes(role.toUpperCase()) ? 24 * 7 : 12;
   }
   return opts.remember ? 24 * 30 : 24 * 7;
 }
-export async function createSession(userId: string, role: string, opts: { mfaPending?: boolean; remember?: boolean; authMethod?: string } = {}) {
+export async function createSession(userId: string, role: string, opts: { remember?: boolean; authMethod?: string } = {}) {
   const token = randomBytes(32).toString("hex");
   const hours = sessionHours(role, opts);
   // Clean expired sessions for this user on each login.
   await db.session.deleteMany({ where: { userId, expiresAt: { lt: new Date() } } }).catch(() => {});
   await db.session.create({
-    data: { userId, tokenHash: hashToken(token), mfaPending: !!opts.mfaPending, remember: !!opts.remember, authMethod: opts.authMethod ?? "password", expiresAt: new Date(Date.now() + hours * 3600000) },
+    data: { userId, tokenHash: hashToken(token), mfaPending: false, remember: !!opts.remember, authMethod: opts.authMethod ?? "password", expiresAt: new Date(Date.now() + hours * 3600000) },
   });
   const jar = await cookies();
   jar.set(COOKIE, token, {
@@ -91,22 +87,12 @@ export async function currentUser() {
         select: {
           id: true, name: true, email: true, phone: true, role: true,
           disabled: true, createdAt: true, emailVerifiedAt: true, mustChangePassword: true,
-          mfaEnabledAt: true, mfaGraceUntil: true,
         },
       },
     },
   });
-  // An MFA-pending session grants nothing beyond /login/mfa.
+  // Legacy pending sessions (pre-2FA-removal) grant nothing; they expire and re-login is normal.
   if (!session || session.mfaPending || session.expiresAt < new Date() || session.user.disabled) return null;
-  // MFA recheck on every request, not just login: a role promotion into a
-  // required role (or grace expiring mid-session) ends full access until
-  // enrollment. Re-login creates the MFA-pending enrollment session, so
-  // this never hard-locks the account. Only enforced when enrollment is
-  // actually possible (key set) — same rule as login.
-  if (mfaRequiredForRole(session.user.role) && !session.user.mfaEnabledAt
-      && mfaConfigured()
-      && session.user.mfaGraceUntil && session.user.mfaGraceUntil < new Date())
-    return null;
   return { ...session.user, sessionId: session.id, stepUpUntil: session.stepUpUntil };
 }
 
@@ -201,76 +187,10 @@ export async function recordAttempt(email: string, kind: string, success: boolea
     .catch(() => {});
 }
 
-/** User behind an MFA-pending session (password proven, MFA owed), else null.
- *  Only the /login/mfa screen and its actions may use this. */
-export async function pendingMfaUser() {
-  const jar = await cookies();
-  const token = jar.get(COOKIE)?.value;
-  if (!token) return null;
-  const session = await db.session.findUnique({
-    where: { tokenHash: hashToken(token) },
-    select: {
-      id: true, expiresAt: true, mfaPending: true, stepUpUntil: true,
-      user: { select: { id: true, name: true, email: true, role: true, disabled: true, mfaEnabledAt: true } },
-    },
-  });
-  if (!session || !session.mfaPending || session.expiresAt < new Date() || session.user.disabled) return null;
-  return { ...session.user, sessionId: session.id, stepUpUntil: session.stepUpUntil };
-}
-
-/** Promote the current MFA-pending session to a full staff session. */
-export async function completeMfaSession(sessionId: string, role: string) {
-  const existing = await db.session.findUnique({ where: { id: sessionId }, select: { remember: true } }).catch(() => null);
-  const hours = sessionHours(role, { remember: !!existing?.remember });
-  await db.session.update({
-    where: { id: sessionId },
-    data: { mfaPending: false, expiresAt: new Date(Date.now() + hours * 3600000) },
-  });
-  const jar = await cookies();
-  const token = jar.get(COOKIE)?.value;
-  if (token) jar.set(COOKIE, token, {
-    httpOnly: true, sameSite: "lax", path: "/", maxAge: hours * 3600, secure: cookieSecure(),
-  });
-}
-
-/**
- * Check a TOTP or recovery code for an enrolled user. On success the code
- * is burned: TOTP counters at/below the accepted one are rejected on reuse
- * and recovery codes are removed. Returns false on any failure, including
- * a missing encryption key (fail closed, never bypass).
- */
-export async function verifyMfaCode(userId: string, code: string): Promise<boolean> {
-  const user = await db.user.findUnique({
-    where: { id: userId },
-    select: { mfaSecretEnc: true, mfaEnabledAt: true, mfaRecoveryHashes: true, mfaLastCounter: true },
-  });
-  if (!user?.mfaEnabledAt || !user.mfaSecretEnc) return false;
-  const clean = String(code ?? "").trim();
-  if (/^\d{6}$/.test(clean.replace(/\s/g, ""))) {
-    let secret: string;
-    try { secret = decryptSecret(user.mfaSecretEnc); } catch { return false; }
-    const counter = verifyTotp(secret, clean, Date.now(), user.mfaLastCounter);
-    if (counter === null) return false;
-    // Claim the counter atomically so parallel replays cannot both pass.
-    const claimed = await db.user.updateMany({
-      where: { id: userId, mfaLastCounter: { lt: counter } },
-      data: { mfaLastCounter: counter },
-    });
-    return claimed.count === 1;
-  }
-  const remaining = consumeRecoveryCode(parseRecoveryHashes(user.mfaRecoveryHashes), clean);
-  if (!remaining) return false;
-  const claimed = await db.user.updateMany({
-    where: { id: userId, mfaRecoveryHashes: user.mfaRecoveryHashes },
-    data: { mfaRecoveryHashes: JSON.stringify(remaining) },
-  });
-  return claimed.count === 1;
-}
-
 /**
  * Step-up gate for sensitive actions (refund approve, team disable/role
  * change). Passes when this session re-authenticated within STEP_UP_MINUTES,
- * or when the form carries a fresh password/TOTP in `stepUp` (which then
+ * or when the form carries a fresh password in `stepUp` (which then
  * opens the window). Otherwise redirects back with an honest error — the
  * action does not run.
  */
@@ -282,13 +202,12 @@ export async function assertStepUp(
   const credential = String(fd.get("stepUp") ?? "");
   const fail = (message?: string) => redirect(
     `${backPath}${backPath.includes("?") ? "&" : "?"}error=${encodeURIComponent(
-      message ?? `For security, confirm it is you first: enter your password or authenticator code in the step-up field, then retry. Confirmation lasts ${STEP_UP_MINUTES} minutes.`)}`);
+      message ?? `For security, confirm it is you first: enter your password in the confirmation field, then retry. Confirmation lasts ${STEP_UP_MINUTES} minutes.`)}`);
   if (!credential || credential.length > 128) fail(); // bcrypt CPU guard
   const row = await db.user.findUnique({
-    where: { id: user.id }, select: { email: true, passwordHash: true, mfaEnabledAt: true },
+    where: { id: user.id }, select: { email: true, passwordHash: true },
   });
-  // Brute-force guard: a hijacked session must not get unlimited password/
-  // TOTP guesses. Atomic bucket, fail-closed; every failure is audited.
+  // Brute-force guard: a hijacked session must not get unlimited password guesses. Atomic bucket, fail-closed; every failure is audited.
   const { reserveCap } = await import("./ratelimit");
   if (!(await reserveCap(`stepup:${user.id}`, 10, 900000, true))) {
     await db.auditLog.create({
@@ -296,8 +215,7 @@ export async function assertStepUp(
     }).catch(() => {});
     fail("Too many confirmation attempts. Please wait 15 minutes, then try again.");
   }
-  const ok = row && (await verifyPassword(credential, row.passwordHash)
-    || (!!row.mfaEnabledAt && await verifyMfaCode(user.id, credential)));
+  const ok = row && await verifyPassword(credential, row.passwordHash);
   if (!ok) {
     await db.auditLog.create({
       data: { actor: row?.email ?? user.id, actorId: user.id, action: "step-up-failed", detail: backPath },

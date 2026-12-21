@@ -23,7 +23,7 @@ import {
 } from "@/lib/client-profile";
 import { realPaidTotal, testPaidTotal, assigneeLabel } from "@/lib/revenue";
 import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-select";
-import { StepUpField } from "@/components/mfa-bits";
+import { StepUpField } from "@/components/step-up-field";
 import { ConfirmButton } from "@/components/admin-confirm";
 export const dynamic = "force-dynamic";
 

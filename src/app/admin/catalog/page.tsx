@@ -8,7 +8,7 @@ import { Badge, Notice, inputCls, btnCls, btnGhost, Eyebrow, MetaLabel } from "@
 // Compact category chips (40px tap target); btnCls/btnGhost are min-h-11.
 const chipOn = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-3 py-1 text-[13px] font-semibold text-white";
 const chipOff = "inline-flex min-h-10 items-center justify-center rounded-full border border-line-strong bg-surface px-3 py-1 text-[13px] font-semibold text-ink hover:border-accent hover:text-accent-deep";
-import { StepUpField } from "@/components/mfa-bits";
+import { StepUpField } from "@/components/step-up-field";
 import { AdminSearch } from "@/components/admin-controls";
 export const metadata = { title: "Plans & templates — AgentLuice Admin" };
 export const dynamic = "force-dynamic";

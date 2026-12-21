@@ -98,14 +98,13 @@ export async function GET(req: Request) {
       cron: { configured: present("CRON_SECRET") },
     };
     // Ops warnings (names only, never values): a missing env silently
-    // disables cron/MFA/email, test payments left on give free Active,
+    // disables cron/email, test payments left on give free Active,
     // and DEAD/stale jobs mean email/renewal work failed or the daily
     // cron was missed. Surface all of it here so a monitor/admin sees
     // it before a customer does.
     const warnings: string[] = [];
     if (process.env.NODE_ENV === "production") {
       if (!process.env.CRON_SECRET) warnings.push("CRON_SECRET missing: renewal/expiry cron disabled");
-      if (!process.env.MFA_ENCRYPTION_KEY) warnings.push("MFA_ENCRYPTION_KEY missing: 2FA setup unavailable");
       if (process.env.ALLOW_TEST_PAYMENTS === "1") warnings.push("ALLOW_TEST_PAYMENTS=1: checkout activates without real payment (launch: turn OFF)");
       if (!connections.email.configured) warnings.push("Email not connected (RESEND_API_KEY/EMAIL_FROM): password reset goes to support ticket, not inbox");
       else if (!connections.email.teamInboxConfigured) warnings.push("TEAM_EMAIL missing: team alerts (payment mismatch, reset help) have no inbox");

@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
   if (user.mustChangePassword) return NextResponse.json({ error: "Change your temporary password first." }, { status: 403 });
   const body = await req.json().catch(() => null);
   if (!(await reauthOk(user.id, user.sessionId, String(body?.credential ?? ""))))
-    return NextResponse.json({ error: "Confirm it is you: enter your password or authenticator code, then add the passkey." }, { status: 403 });
+    return NextResponse.json({ error: "Confirm it is you: enter your password, then add the passkey." }, { status: 403 });
   const challenge = challengeFromClientData(body?.response?.response?.clientDataJSON ?? "");
   const row = challenge ? await consumeChallenge("passkey-register", challenge) : null;
   if (!row || row.userId !== user.id) return NextResponse.json({ error: "Passkey setup expired. Try again." }, { status: 400 });

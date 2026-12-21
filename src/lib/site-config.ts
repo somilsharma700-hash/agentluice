@@ -5,8 +5,7 @@
    reminder that these values are NOT real yet. Real values entered in
    Admin -> Settings always win over these. Never present demo proof
    as a real customer claim. Production swap: set real values in
-   Admin -> Settings (or edit here + set isDemo false) and remind the
-   owner about Owner 2FA at the same time. */
+   Admin -> Settings (or edit here + set isDemo false). */
 export const SITE_CONFIG = {
   isDemo: true,
   contact: {

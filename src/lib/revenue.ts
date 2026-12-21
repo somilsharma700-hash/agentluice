@@ -130,8 +130,8 @@ export const assigneeLabel = (v?: string | null) => {
 const EVENT_LABEL: Record<string, string> = {
   signup: "New signup", inquiry: "New enquiry", order: "Order placed",
   payment: "Payment received", publish: "Website published", support: "Support ticket",
-  pageview: "Page view", login: "Signed in", "mfa-login-ok": "Signed in (2FA)",
-  "login-failed": "Failed sign-in", "mfa-login-failed": "Failed sign-in (2FA)",
+  pageview: "Page view", login: "Signed in", "mfa-login-ok": "Signed in",
+  "login-failed": "Failed sign-in", "mfa-login-failed": "Failed sign-in",
 };
 export const eventLabel = (v?: string | null) => {
   const raw = (v ?? "").trim();

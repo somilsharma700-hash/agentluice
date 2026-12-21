@@ -16,7 +16,7 @@ const ClientsTable = nextDynamic(() => import("@/components/admin-bits").then((m
 import { AdminSearch } from "@/components/admin-controls";
 import { BulkLeadBar } from "./bulk-leads";
 import { can } from "@/lib/rbac";
-import { StepUpField } from "@/components/mfa-bits";
+import { StepUpField } from "@/components/step-up-field";
 import { ConfirmButton } from "@/components/admin-confirm";
 import { adminCreateLeadAction } from "@/lib/admin-actions";
 import { adminDeleteLeadAction } from "@/lib/lead-actions";

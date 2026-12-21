@@ -71,7 +71,7 @@ export function AddPasskey() {
   return (
     <div>
       <input type="password" value={credential} onChange={(e) => setCredential(e.target.value)}
-        placeholder="Password or authenticator code (only if asked)" autoComplete="current-password"
+        placeholder="Password (only if asked)" autoComplete="current-password"
         className="mb-2 min-h-11 w-full rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-base text-ink" />
       <button type="button" className={btn} disabled={busy} onClick={add}>
         {busy ? "Waiting for Face ID / fingerprint…" : "Add Face ID / passkey to this device"}
@@ -84,7 +84,7 @@ export function AddPasskey() {
 export function RevokePasskey({ id }: { id: string }) {
   const [msg, setMsg] = useState("");
   async function revoke() {
-    const credential = window.prompt("Enter your password or authenticator code to remove this passkey") ?? "";
+    const credential = window.prompt("Enter your password to remove this passkey") ?? "";
     const res = await fetch("/api/auth/passkey/revoke", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, credential }) });
     const data = await res.json();
     if (res.ok && data.ok) window.location.reload(); else setMsg(data.error || "Could not remove.");
@@ -94,7 +94,7 @@ export function RevokePasskey({ id }: { id: string }) {
 export function UnlinkGoogle() {
   const [msg, setMsg] = useState("");
   async function unlink() {
-    const credential = window.prompt("Enter your password or authenticator code to unlink Google") ?? "";
+    const credential = window.prompt("Enter your password to unlink Google") ?? "";
     const res = await fetch("/api/auth/google/unlink", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential }) });
     const data = await res.json();
     if (res.ok) window.location.reload(); else setMsg(data.error || "Could not unlink.");

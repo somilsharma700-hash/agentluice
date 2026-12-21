@@ -46,7 +46,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
   { title: "System", items: [
     { href: "/admin/users", label: "Users & Roles", icon: Users, keywords: "users accounts disable" },
     { href: "/admin/audit", label: "Audit Logs", icon: ScrollText, keywords: "audit log activity history" },
-    { href: "/admin/settings", label: "Settings", icon: Settings, keywords: "settings business connections security mfa" },
+    { href: "/admin/settings", label: "Settings", icon: Settings, keywords: "settings business connections security" },
   ]},
 ];
 

@@ -24,7 +24,6 @@
     "test:backup-restore": "node scripts/backup-restore-test.mjs",
     "test:screenshots": "node scripts/screenshot-qa.mjs",
     "test:rbac": "tsx scripts/rbac-test.ts",
-    "test:mfa": "tsx scripts/mfa-test.ts",
     "test:security": "node scripts/security-regression.mjs",
     "test:live-preview": "node scripts/live-preview-test.mjs",
     "test:table-labels": "node scripts/table-labels-test.mjs",
@@ -36,7 +35,7 @@
     "typecheck": "tsc --noEmit",
     "test:demo-visual": "node scripts/demo-visual-test.mjs",
     "test:site-visit": "tsx scripts/site-visit-test.ts",
-    "test:all": "npm run typecheck && npm run test:security && npm run test:rbac && npm run test:logic && npm run test:live-preview && npm run test:table-labels && BASE_URL= npm run test:builder-history && npm run test:acceptance && npm run test:mfa && npm run test:tenant && npm run test:demo-visual && npm run test:site-visit && npm run test:security-scan",
+    "test:all": "npm run typecheck && npm run test:security && npm run test:rbac && npm run test:logic && npm run test:live-preview && npm run test:table-labels && BASE_URL= npm run test:builder-history && npm run test:acceptance && npm run test:tenant && npm run test:demo-visual && npm run test:site-visit && npm run test:security-scan",
     "test:pg-migration": "node scripts/pg-migration-test.mjs"
   },
   "dependencies": {

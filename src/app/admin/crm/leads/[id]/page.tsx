@@ -10,7 +10,7 @@ import {
   adminLeadStatusAction, adminConvertLeadAction, adminOrderAction,
 } from "@/lib/pdf-actions";
 import { Badge, Notice, Table, Th, Td, inputCls, btnGhost, btnCls, Eyebrow, MetaLabel } from "@/components/ui";
-import { StepUpField } from "@/components/mfa-bits";
+import { StepUpField } from "@/components/step-up-field";
 import { ConfirmButton } from "@/components/admin-confirm";
 
 export const metadata = { title: "Lead — AgentLuice Admin" };

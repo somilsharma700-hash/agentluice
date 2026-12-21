@@ -11,14 +11,7 @@ import {
 } from "@/lib/admin-actions";
 import { getSettings } from "@/lib/settings";
 import { Badge, Notice, inputCls, btnGhost, Eyebrow, MetaLabel } from "@/components/ui";
-import { cookies } from "next/headers";
-import { mfaConfigured, mfaRequiredForRole, parseRecoveryHashes } from "@/lib/mfa";
-import { claimPendingSecret } from "@/lib/mfa-pending";
-import {
-  adminResetMfaAction, clearRecoveryCodesAction, disableMfaAction,
-  regenerateRecoveryCodesAction, mfaRecoveryDrillAction,
-} from "@/lib/mfa-actions";
-import { MfaEnrollPanel, StepUpField } from "@/components/mfa-bits";
+import { StepUpField } from "@/components/step-up-field";
 import { HashScroll } from "@/components/hash-scroll";
 import { ConfirmButton } from "@/components/admin-confirm";
 import { fmtIstDate, fmtIstDateTime } from "@/lib/report-period";
@@ -42,23 +35,13 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
     canTeam
       ? db.user.findMany({
           where: { role: { in: STAFF_ROLES } }, orderBy: { createdAt: "asc" },
-          select: { id: true, name: true, email: true, role: true, disabled: true, createdAt: true, mustChangePassword: true, mfaEnabledAt: true,
+          select: { id: true, name: true, email: true, role: true, disabled: true, createdAt: true, mustChangePassword: true,
             // Last login derived from newest completed sign-in session (no schema change).
-            sessions: { where: { mfaPending: false }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
+            sessions: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
         })
       : Promise.resolve([]),
   ]);
-  const ownMfa = await db.user.findUnique({
-    where: { id: admin.id },
-    select: { mfaEnabledAt: true, mfaRecoveryHashes: true, mfaRecoveryDrillAt: true },
-  });
-  // Pending secret is shown once only (claim stamps mfaPendingShownAt).
-  const { secret: pendingSecret, hidden: pendingHidden } = ownMfa?.mfaEnabledAt
-    ? { secret: null, hidden: false }
-    : await claimPendingSecret(admin.id);
-  const recoveryCodes = (await cookies()).get("la_mfa_recovery")?.value?.split(" ").filter(Boolean) ?? [];
   const biz = canSettings ? await getSettings() : null;
-  const mfaRequired = mfaRequiredForRole(role);
   const connections: [string, boolean, string][] = [
     ["Payments (Razorpay)", razorpayConfigured(), "Until keys are connected, checkout starts the service and the team confirms payment details."],
     ["Checkout without payment", testPaymentsAllowed(), "One-click start is off; orders wait for the team to confirm payment."],
@@ -86,7 +69,6 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       {sp.notice && <div className="mt-3"><Notice>{sp.notice}</Notice></div>}
       <nav aria-label="Settings sections" className="mt-3 flex flex-wrap gap-1.5">
         {([
-          ["#security", "Security"],
           ...(canTeam ? [["#team", "Team & roles"]] : []),
           ...(canSettings && biz ? [["#business", "Business & tax"]] : []),
           ...(canSettings ? [["#connections", "Connections"]] : []),
@@ -100,65 +82,6 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
       </nav>
 
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
-      <section className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28" id="security">
-        <h2 className={h2}>Account security</h2>
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
-          <span className="font-medium text-ink">Two-factor</span>
-          {ownMfa?.mfaEnabledAt
-            ? <><Badge tone="active">On</Badge>
-                <span>since {ownMfa.mfaEnabledAt.toISOString().slice(0, 10)} · {parseRecoveryHashes(ownMfa.mfaRecoveryHashes).length} recovery codes left</span></>
-            : <><Badge tone="pending">Off</Badge>
-                <span>{mfaRequired
-                  ? `required for ${role}${admin.mfaGraceUntil ? ` · set up by ${admin.mfaGraceUntil.toISOString().slice(0, 10)}` : ""}`
-                  : "optional, recommended"}</span></>}
-        </p>
-        {ownMfa?.mfaEnabledAt && (
-          <p className="mt-1.5 text-xs text-ink-soft">
-            Recovery drill {ownMfa.mfaRecoveryDrillAt
-              ? `last passed ${ownMfa.mfaRecoveryDrillAt.toISOString().slice(0, 10)}`
-              : "not run yet — run one below"}
-            {parseRecoveryHashes(ownMfa.mfaRecoveryHashes).length <= 2 &&
-              " · Warning: 2 or fewer recovery codes left."}
-          </p>
-        )}
-        {recoveryCodes.length > 0 && (
-          <div className="mt-2.5 rounded-xl border border-line bg-surface-2 p-3">
-            <p className="text-sm font-semibold">Your recovery codes — shown once</p>
-            <p className="mt-1 text-xs text-ink-soft">Each code works once. Store safely, not with your password.</p>
-            <ul className="mt-2 grid grid-cols-2 gap-1 font-mono text-sm tabular-nums sm:grid-cols-4">
-              {recoveryCodes.map((c) => <li key={c} className="select-all">{c}</li>)}
-            </ul>
-            <form action={clearRecoveryCodesAction} className="mt-3">
-              <button className={btnGhost}>I have saved these codes</button>
-            </form>
-          </div>
-        )}
-        {!ownMfa?.mfaEnabledAt && (
-          <MfaEnrollPanel email={admin.email} pendingSecret={pendingSecret} pendingHidden={pendingHidden} configured={mfaConfigured()} needsStepUp />
-        )}
-        {ownMfa?.mfaEnabledAt && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <form action={regenerateRecoveryCodesAction} className="flex flex-wrap items-center gap-2">
-              <StepUpField id="mfa-regen-stepup" />
-              <button className={btnGhost}>Issue new recovery codes</button>
-            </form>
-            <form action={mfaRecoveryDrillAction} className="flex flex-wrap items-center gap-2">
-              <input name="code" required autoComplete="off" placeholder="Recovery code"
-                aria-label="Recovery code for drill"
-                className={`${inputCls} min-h-10 w-44 px-2.5 py-1 font-mono text-[13px]`} />
-              <StepUpField id="mfa-drill-stepup" />
-              <button className={btnGhost}>Run recovery drill</button>
-            </form>
-            {!mfaRequired && (
-              <form action={disableMfaAction} className="flex flex-wrap items-center gap-2">
-                <StepUpField id="mfa-disable-stepup" />
-                <ConfirmButton className={btnGhost} message="Switch off two-factor for your account? Your password alone will sign you in.">Switch off two-factor</ConfirmButton>
-              </form>
-            )}
-          </div>
-        )}
-      </section>
-
       {canTeam && (
         <section id="team" className="panel min-w-0 scroll-mt-40 p-3 lg:scroll-mt-28">
           <h2 className={h2}>Team & roles <span className="text-ink-soft tabular-nums">({staff.length})</span></h2>
@@ -176,9 +99,6 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                     </span>
                     {u.disabled && <Badge tone="expired">Disabled</Badge>}
                     {u.mustChangePassword && <Badge tone="pending">Must change password</Badge>}
-                    {mfaRequiredForRole(u.role) && (u.mfaEnabledAt
-                      ? <Badge tone="active">2FA on</Badge>
-                      : <Badge tone="pending">2FA off</Badge>)}
                     {locked && (
                       <span className="ml-auto text-xs text-ink-faint">
                         {u.id === admin.id ? "Your account" : "System account — fixed"}
@@ -208,13 +128,6 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                           ? <button className={`${btnGhost} shrink-0 whitespace-nowrap`}>Enable {u.name}</button>
                           : <ConfirmButton className={`${btnGhost} shrink-0 whitespace-nowrap`} message={`Disable ${u.name} (${u.email})? They will be signed out and cannot sign in until re-enabled.`}>Disable {u.name}</ConfirmButton>}
                       </form>
-                      {u.mfaEnabledAt && (
-                        <form action={adminResetMfaAction} className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
-                          <input type="hidden" name="id" value={u.id} />
-                          <StepUpField id={`stepup-mfa-${u.id}`} />
-                          <ConfirmButton className={`${btnGhost} shrink-0 whitespace-nowrap`} message={`Reset two-factor for ${u.name} (${u.email})? Their authenticator and recovery codes stop working; they must set it up again.`}>Reset 2FA for {u.name}</ConfirmButton>
-                        </form>
-                      )}
                     </div>
                     </details>
                   ) : <p className="mt-1 text-xs text-ink-faint">View only</p>)}

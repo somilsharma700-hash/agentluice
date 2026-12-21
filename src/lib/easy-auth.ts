@@ -19,31 +19,12 @@ export const expectedOrigins = () => {
 export const b64url = (b: Uint8Array) => Buffer.from(b).toString("base64url");
 export const fromB64url = (s: string) => new Uint8Array(Buffer.from(s, "base64url"));
 
-/** After any strong login: staff MFA rules identical to password login,
- *  except passkey with user-verification satisfies MFA (phishing-resistant). */
+/** After any strong login (Google/passkey): normal full session. */
 export async function finishLogin(
-  user: { id: string; email: string; role: string; mfaEnabledAt: Date | null; mfaGraceUntil: Date | null },
+  user: { id: string; email: string; role: string },
   method: "google" | "passkey", remember: boolean, next: string,
 ): Promise<string> {
   await audit(user.email, `login-${method}`, "", user.id);
-  const { mfaRequiredForRole, MFA_GRACE_DAYS, mfaConfigured } = await import("./mfa");
-  if (mfaRequiredForRole(user.role) && !(method === "passkey" && user.mfaEnabledAt)) {
-    if (user.mfaEnabledAt) {
-      await createSession(user.id, user.role, { mfaPending: true, remember, authMethod: method });
-      return "/login/mfa";
-    }
-    let grace = user.mfaGraceUntil;
-    if (!grace) {
-      grace = new Date(Date.now() + MFA_GRACE_DAYS * 86400000);
-      await db.user.update({ where: { id: user.id }, data: { mfaGraceUntil: grace } }).catch(() => {});
-    }
-    if (grace < new Date() && mfaConfigured()) {
-      await createSession(user.id, user.role, { mfaPending: true, remember, authMethod: method });
-      return "/login/mfa";
-    }
-    await createSession(user.id, user.role, { remember, authMethod: method });
-    return `/admin/settings?notice=${encodeURIComponent(`Two-factor authentication is required for your role. Please set it up below by ${grace.toISOString().slice(0, 10)}.`)}#security`;
-  }
   await createSession(user.id, user.role, { remember, authMethod: method });
   return safeNext(next) || (user.role !== "CLIENT" ? "/admin" : "/dashboard");
 }
@@ -99,8 +80,7 @@ export const challengeFromClientData = (clientDataJSON: string) => {
 };
 export const sha256hex = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** Re-auth for adding/removing login methods: fresh session (<10m) OR
- *  password/TOTP. A stolen long session alone cannot mint a passkey. */
+/** Re-auth for adding/removing login methods: fresh session (<10m) OR password. A stolen long session alone cannot mint a passkey. */
 export async function reauthOk(userId: string, sessionId: string, credential: string): Promise<boolean> {
   const session = await db.session.findUnique({ where: { id: sessionId }, select: { createdAt: true, stepUpUntil: true } });
   if (session && Date.now() - session.createdAt.getTime() < 600000) return true;
@@ -108,11 +88,10 @@ export async function reauthOk(userId: string, sessionId: string, credential: st
   if (!credential) return false;
   const { reserveCap } = await import("./ratelimit");
   if (!(await reserveCap(`reauth:${userId}`, 10, 900000, true))) return false;
-  const row = await db.user.findUnique({ where: { id: userId }, select: { passwordHash: true, mfaEnabledAt: true } });
+  const row = await db.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
   if (!row) return false;
-  const { verifyPassword, verifyMfaCode } = await import("./auth");
-  return (await verifyPassword(credential, row.passwordHash))
-    || (!!row.mfaEnabledAt && await verifyMfaCode(userId, credential));
+  const { verifyPassword } = await import("./auth");
+  return verifyPassword(credential, row.passwordHash);
 }
 export async function ipRateOk(kind: string, limit: number): Promise<boolean> {
   const { clientIp } = await import("./auth");
