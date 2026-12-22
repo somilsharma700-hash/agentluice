@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { db, isPostgres } from "@/lib/db";
-import { emailConfigured, razorpayConfigured, testPaymentsAllowed } from "@/lib/integrations";
+import { emailConfigured, razorpayConfigured, razorpayWebhookConfigured, testPaymentsAllowed } from "@/lib/integrations";
 export const dynamic = "force-dynamic";
 // Health check for uptime monitors. Public response is minimal (ok +
 // version + latency): config warnings, connection readiness and queue
@@ -90,7 +90,7 @@ export async function GET(req: Request) {
       sentry: { configured: present("SENTRY_DSN") },
       razorpay: {
         configured: razorpayConfigured(),
-        webhookConfigured: present("RAZORPAY_WEBHOOK_SECRET"),
+        webhookConfigured: razorpayWebhookConfigured(),
         testPaymentsEnabled: testPaymentsAllowed(),
       },
       // Always true in this authorised branch by construction (the

@@ -63,7 +63,7 @@ check("jobs stale email expiry + parked cap", read("src/lib/jobs.ts").includes("
 check("migrations sqlite+postgres present", existsSync("prisma/migrations/20261219030000_security_fix_round/migration.sql") && existsSync("prisma-postgres/migrations/20261219030000_security_fix_round/migration.sql"));
 check("no two-factor login page", !existsSync("src/app/login/mfa/page.tsx"));
 check("mustChangePassword API guard", read("src/lib/auth.ts").includes("mustChangePasswordBlocked") && read("src/app/api/builder/autosave/route.ts").includes("mustChangePasswordBlocked") && read("src/app/api/admin/clients/[id]/route.ts").includes("mustChangePasswordBlocked"));
-check("csv export dedicated permission", read("src/app/admin/export/route.ts").includes('requirePermission("export:view")') && (read("src/lib/rbac.ts").match(/export: \["view"\]/g) ?? []).length === 2);
+check("csv export dedicated permission", read("src/app/admin/export/route.ts").includes('requirePermission("export:view")') && (read("src/lib/rbac.ts").match(/export: \["view"\]/g) ?? []).length === 3);
 check("analytics server-gated by analytics:view", read("src/app/admin/analytics/page.tsx").includes('requirePermission("analytics:view")') && read("src/lib/rbac.ts").includes('analytics: ["view"]'));
 check("analytics nav permission-gated", read("src/app/admin/layout.tsx").includes('can(role, "analytics:view") ? ["/admin/analytics"]'));
 check("no dead #team nav entry", !read("src/app/admin/layout.tsx").includes("#team") && !read("src/components/admin-nav.tsx").includes("#team"));

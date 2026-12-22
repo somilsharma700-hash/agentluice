@@ -70,7 +70,7 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
     .map((s) => ({
       title: s.title === "Main" ? "Updates" : s.title,
       items: s.items.filter((i) =>
-        ["/dashboard/notifications", "/dashboard/orders", "/dashboard/settings"].includes(i.href)),
+        ["/dashboard/inbox", "/dashboard/notifications", "/dashboard/orders", "/dashboard/settings"].includes(i.href)),
     }))
     .filter((s) => s.items.length > 0);
 
@@ -83,6 +83,7 @@ export function DashboardMobileBar({ sections = [], setupPct = 0, setupDone = 0,
     pathname.startsWith("/dashboard/notifications");
   const supportActive = pathname.startsWith("/dashboard/support");
   const moreActive =
+    pathname.startsWith("/dashboard/inbox") ||
     pathname.startsWith("/dashboard/orders") ||
     pathname.startsWith("/dashboard/settings") ||
     pathname.startsWith("/dashboard/security") ||

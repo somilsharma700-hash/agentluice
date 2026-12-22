@@ -5,7 +5,7 @@ import { rupees } from "@/lib/catalog";
 import { razorpayConfigured, razorpayCreateOrder, razorpayKeyId } from "@/lib/integrations";
 import { Check, ShieldCheck } from "lucide-react";
 import { Notice } from "@/components/ui";
-import { parseQueue, nextCheckoutPath } from "@/lib/checkout-queue";
+import { parseQueue, nextCheckoutPath, CART_ORDER_KIND } from "@/lib/checkout-queue";
 import { RazorpayCheckout } from "./razorpay-checkout";
 import { PaymentMarks } from "../payment-marks";
 import { Suspense } from "react";
@@ -43,7 +43,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   const order = await db.order.findFirst({ where: { id: sp.order ?? "", userId: user.id } });
   if (!order) redirect("/dashboard/orders");
-  const queue = parseQueue(sp.queue, order!.itemSlug);
+  // A cart order already includes every queued service in its total;
+  // only legacy single orders carry a queue to advance through.
+  const queue = order!.kind === CART_ORDER_KIND ? [] : parseQueue(sp.queue, order!.itemSlug);
   const billing = sp.billing === "YEARLY" ? "YEARLY" : "MONTHLY";
   if (order!.status === "PAID")
     redirect(nextCheckoutPath(queue, billing) ?? "/dashboard?notice=" + encodeURIComponent(order!.testMode

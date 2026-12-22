@@ -29,6 +29,8 @@ import {
   assigneeLabel, interestLabel, serviceLabel,
 } from "@/lib/revenue";
 import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-select";
+import { leadScore, leadStaleDays } from "@/lib/workflow";
+import { ScorePill } from "@/components/workflow-bits";
 // Tab-aware title: the Domains tab (and every other tab) names
 // itself in the browser tab instead of always reading "CRM".
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -409,11 +411,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const orderExportHref = `/admin/export?${new URLSearchParams({ type: "orders", ...orderExportParams })}`;
   const leadExportLabel = Object.keys(leadExportParams).length ? "Export filtered leads CSV" : "Export leads CSV";
   const orderExportLabel = Object.keys(orderExportParams).length ? "Export filtered orders CSV" : "Export orders CSV";
-  const searchPlaceholder = tab === "orders" ? "Client, item or email"
-    : tab === "domains" ? "Domain name"
-    : tab === "clients" ? "Client name or email"
-    : tab === "delivery" || tab === "deliverables" ? "Client, service or title"
-    : "Name, email or phone";
+  const searchPlaceholder = tab === "orders" ? "Client, item or email…"
+    : tab === "domains" ? "Domain name…"
+    : tab === "clients" ? "Client name or email…"
+    : tab === "delivery" || tab === "deliverables" ? "Client, service or title…"
+    : "Name, email or phone…";
   return (
     <div className="rise min-w-0 max-w-full">
       <HashScroll tabs={["leads", "orders", "delivery", "deliverables", "domains", "clients"]} />
@@ -565,6 +567,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td>
                     <span className="flex flex-wrap items-center gap-1.5">
                       {l.interest && <span className="inline-flex items-center rounded-full bg-paper-deep px-2.5 py-1 text-xs font-semibold text-ink-soft">{interestLabel(l.interest)}</span>}
+                      {(() => { const touch = eventsOf(l.id).filter((e) => e.action === "lead-update").at(-1)?.createdAt; const stale = leadStaleDays(l, new Date(), touch); return (<>
+                        <ScorePill label="Lead score" score={leadScore(l, new Date(), touch)} />
+                        {stale !== null && <span className="inline-flex items-center rounded-full bg-danger-soft px-2 py-0.5 text-micro font-bold text-danger">No follow-up · {stale}d</span>}
+                      </>); })()}
                     </span>
                   </Td>
                   <Td className="max-w-xs"><span className="text-note break-words whitespace-pre-wrap text-ink-soft">{l.message}</span></Td>
@@ -621,6 +627,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <p className="mt-2.5 flex flex-wrap gap-1.5">
               <Badge className={LEAD_PILL[selectedLead.status] ?? ""}>{selectedLead.status.charAt(0) + selectedLead.status.slice(1).toLowerCase()}</Badge>
               {selectedLead.interest && <span className="inline-flex items-center rounded-full bg-paper-deep px-2 py-0.5 text-micro font-semibold text-ink-soft">{interestLabel(selectedLead.interest)}</span>}
+              <ScorePill label="Lead score" score={leadScore(selectedLead)} />
               {selectedLead.source && interestLabel(selectedLead.interest ?? "") !== selectedLead.source && (
                 <span className="inline-flex items-center rounded-full bg-paper-deep px-2 py-0.5 text-micro font-semibold text-ink-soft">{selectedLead.source}</span>
               )}

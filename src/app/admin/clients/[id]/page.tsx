@@ -26,6 +26,8 @@ import { realPaidTotal, demoPaidTotal, testPaidTotal, classifyOrder, assigneeLab
 import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-select";
 import { StepUpField } from "@/components/step-up-field";
 import { ConfirmButton } from "@/components/admin-confirm";
+import { clientHealthScore, supportWaitingSince } from "@/lib/workflow";
+import { ScorePill } from "@/components/workflow-bits";
 export const dynamic = "force-dynamic";
 
 const sel = "rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-note font-medium";
@@ -114,7 +116,7 @@ export default async function ClientProfile({
   });
   if (!client) notFound();
   const c = client!;
-  const [leads, events, notes, aiAgg, lastSession, leadsTotal, notesTotal, openTicketsTotal] = await Promise.all([
+  const [leads, events, notes, aiAgg, lastSession, leadsTotal, notesTotal, openTicketsTotal, openTicketRows, pendingOrdersTotal] = await Promise.all([
     db.lead.findMany({
       where: { OR: [{ userId: c.id }, { email: c.email }] },
       orderBy: { createdAt: "desc" }, take: 10,
@@ -131,6 +133,12 @@ export default async function ClientProfile({
     db.lead.count({ where: { OR: [{ userId: c.id }, { email: c.email }] } }),
     db.auditLog.count({ where: { action: "client-note", detail: { startsWith: `${c.id}: ` } } }),
     db.supportTicket.count({ where: { userId: c.id, status: { not: "RESOLVED" } } }),
+    // Health inputs use full counts, not the paged lists above.
+    db.supportTicket.findMany({
+      where: { userId: c.id, status: { not: "RESOLVED" } },
+      select: { status: true, createdAt: true, replies: { select: { authorRole: true, createdAt: true } } },
+    }),
+    db.order.count({ where: { userId: c.id, status: "PENDING_PAYMENT" } }),
   ]);
 
   const activeSubs = c.subscriptions.filter((s) => isActive(s));
@@ -148,6 +156,20 @@ export default async function ClientProfile({
   const demoTotal = demoPaidTotal(paidRows);
   const testTotal = testPaidTotal(paidRows);
   const openTickets = openTicketsTotal;
+  // Health blends orders/support/delivery/website: shown only when
+  // this purpose+role already exposes all of those groups.
+  const health = groups.has("orders") && groups.has("support") && groups.has("delivery")
+    && groups.has("website") && can(role, "orders:view") && can(role, "support:view")
+    ? clientHealthScore({
+        disabled: c.disabled, subscriptions: c.subscriptions, tasks: c.serviceTasks,
+        openTickets,
+        unansweredTickets: openTicketRows.filter((t) => supportWaitingSince(t) !== null).length,
+        publishedSites: c.sites.filter((x) => x.status === "PUBLISHED").length,
+        draftSites: c.sites.filter((x) => x.status !== "PUBLISHED").length,
+        paidOrders: paidRows.filter((o) => !o.testMode).length,
+        pendingOrders: pendingOrdersTotal,
+      })
+    : null;
   // Timeline is scrubbed like every other section: order entries need
   // orders group+permission, notes need the notes group, raw events are
   // account-review only. Nothing reaches the HTML for other roles/purposes.
@@ -188,6 +210,7 @@ export default async function ClientProfile({
           {c.disabled ? <Badge tone="expired">Disabled</Badge> : <Badge tone="active">Account active</Badge>}
           {c.emailVerifiedAt ? <Badge tone="active">Email verified</Badge> : <Badge tone="pending">Email not verified</Badge>}
           {c.mustChangePassword && <Badge tone="pending">Must change password</Badge>}
+          {health && <ScorePill label="Client health" score={health} />}
         </div>
         <p className="mt-0.5 text-note text-ink-soft">
           <a className="underline" href={`mailto:${c.email}`}>{c.email}</a>
@@ -306,7 +329,7 @@ export default async function ClientProfile({
                 </tr>))}
               </tbody>
             </Table>
-          ) : <p className={empty}>No plan purchased yet.</p>}
+          ) : <p className={empty}>No plan purchased yet. <Link href="/admin/crm#leads" className="font-semibold text-accent-deep hover:underline">Open leads in CRM</Link></p>}
           {c.templatePurchases.length > 0 && (
             <p className="mt-3 text-note text-ink-soft">Premium templates owned: {c.templatePurchases.map((t) => t.template.name).join(", ")}</p>
           )}
@@ -446,7 +469,7 @@ export default async function ClientProfile({
                 </tr>))}
               </tbody>
             </Table>
-          ) : <p className={empty}>No orders yet.</p>}
+          ) : <p className={empty}>No orders yet. <Link href="/admin/crm?tab=orders#orders" className="font-semibold text-accent-deep hover:underline">Open orders in CRM</Link></p>}
           <p className="mt-2 text-xs leading-relaxed text-ink-soft">
             Refund &amp; revoke cancels the service/template access and voids the invoice here.
             Money movement for a gateway payment is completed in Razorpay; its refund webhook
@@ -472,7 +495,7 @@ export default async function ClientProfile({
                 </tr>))}
               </tbody>
             </Table>
-          ) : <p className={empty}>No website created yet.</p>}
+          ) : <p className={empty}>No website created yet. The client starts it from the builder in their dashboard.</p>}
           {c.domains.length > 0 && (
             <Table className={dense}>
               <thead><tr><Th>Domain</Th><Th>Status</Th><Th>Manage</Th></tr></thead>
@@ -547,7 +570,7 @@ export default async function ClientProfile({
                 </div>
               )}
             </article>
-          )) : <p className={empty}>No support tickets from this client.</p>}
+          )) : <p className={empty}>No support tickets from this client. <Link href="/admin/support" className="font-semibold text-accent-deep hover:underline">Open support queue</Link></p>}
         </section>
       )}
 
@@ -580,7 +603,7 @@ export default async function ClientProfile({
                 </tr>))}
               </tbody>
             </Table>
-          ) : <p className={empty}>No enquiry from this client&apos;s email.</p>}
+          ) : <p className={empty}>No enquiry from this client&apos;s email. <Link href="/admin/crm#leads" className="font-semibold text-accent-deep hover:underline">Open leads in CRM</Link></p>}
         </section>
       )}
 

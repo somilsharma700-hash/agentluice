@@ -12,12 +12,13 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Dashboard — AgentLuice", robots: { index: false, follow: false } };
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const [unread, subs, siteCount, publishedCount, domainCount] = await Promise.all([
+  const [unread, subs, siteCount, publishedCount, domainCount, newEnquiries] = await Promise.all([
     db.notification.count({ where: { userId: user.id, readAt: null } }).catch(() => 0),
     db.subscription.findMany({ where: { userId: user.id }, include: { plan: { select: { slug: true } } } }),
     db.site.count({ where: { userId: user.id } }).catch(() => 0),
     db.site.count({ where: { userId: user.id, status: "PUBLISHED" } }).catch(() => 0),
     db.domain.count({ where: { userId: user.id } }).catch(() => 0),
+    db.lead.count({ where: { userId: user.id, source: "Published website", status: "NEW" } }).catch(() => 0),
   ]);
   const bySlug = new Map(subs.map((s) => [s.plan.slug, s]));
   const websiteActive = isActive(bySlug.get("website"));
@@ -27,6 +28,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       items: [
         { href: "/dashboard", label: "Overview", icon: "overview" },
         { href: "/dashboard/reports", label: "Reports", icon: "reports" },
+        { href: "/dashboard/inbox", label: "Enquiry inbox", icon: "inbox",
+          ...(newEnquiries > 0 ? { badge: String(newEnquiries), badgeTone: "warn" as const } : {}) },
         { href: "/dashboard/notifications", label: "Notifications", icon: "notifications",
           ...(unread > 0 ? { badge: String(unread), badgeTone: "active" as const } : {}) },
       ],

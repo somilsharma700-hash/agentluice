@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { rupees, monthlyEquivalent } from "@/lib/catalog";
 import { Eyebrow, MetaLabel, SectionHeading, buttonVariants } from "@/components/ui";
 import { PlanCta } from "@/components/plan-cta";
+import { MobileStickyCta } from "@/components/mobile-sticky-cta";
+import { displayPlanName } from "@/lib/plan-name";
 import { IntegrationHonestLine } from "@/components/integration-status";
 import { whatsappConfigured } from "@/lib/integrations";
 export const revalidate = 60;
@@ -380,11 +382,26 @@ function GeoLayout({ plan, points }: { plan: Plan; points: string[] }) {
 
 export async function ServicePage({ slug, points }: { slug: string; points: string[] }) {
   const plan = await loadPlan(slug);
-  if (slug === "whatsapp") return <WhatsAppLayout plan={plan} points={points} />;
-  if (slug === "social") return <SocialLayout plan={plan} points={points} />;
-  if (slug === "ads") return <AdsLayout plan={plan} points={points} />;
-  if (slug === "geo") return <GeoLayout plan={plan} points={points} />;
-  notFound();
+  const layout =
+    slug === "whatsapp" ? <WhatsAppLayout plan={plan} points={points} />
+    : slug === "social" ? <SocialLayout plan={plan} points={points} />
+    : slug === "ads" ? <AdsLayout plan={plan} points={points} />
+    : slug === "geo" ? <GeoLayout plan={plan} points={points} />
+    : null;
+  if (!layout) notFound();
+  return (
+    <>
+      {layout}
+      {/* Phone: price + main button stay one tap away on this long page. */}
+      <div aria-hidden className="h-20 lg:hidden" />
+      <MobileStickyCta
+        title={`${displayPlanName(plan.name)} plan`}
+        priceLine={`${rupees(plan.monthlyPaise)}/month`}
+        checkoutPath={`/checkout?plan=${plan.slug}&billing=MONTHLY`}
+        planName={plan.name}
+      />
+    </>
+  );
 }
 
 /* ---------- Per-service proof visual ----------

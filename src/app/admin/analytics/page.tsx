@@ -240,7 +240,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
               <span className="flex-1 font-medium">{r.itemName}</span>
               <span className="tabular-nums text-ink-soft">{r.count} order{r.count === 1 ? "" : "s"}</span>
               {canMoney && <span className="font-semibold tabular-nums">{rupees(r.sum + r.demoSum)}</span>}
-            </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No paid orders in the last {days} days.</p>}
+            </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No paid orders in the last {days} days. <Link href="/admin/crm?tab=orders#orders" className="font-semibold text-accent-deep hover:underline">Open orders in CRM</Link></p>}
         </section>
         <section className="panel overflow-hidden">
           <h2 className="border-b border-line px-3 py-2 text-body font-semibold">Recent buyers</h2>
@@ -250,7 +250,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
               <span className="text-ink-soft">{o.itemName}</span>
               <span className="text-xs text-ink-faint tabular-nums">{fmtIstDateTime(o.createdAt)} IST</span>
               <span className="ml-auto font-semibold tabular-nums">{rupees(o.amountPaise)}</span>
-            </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No buyers yet in the last {days} days.</p>}
+            </li>))}</ul> : <p className="px-3 py-3 text-sm text-ink-soft">No buyers yet in the last {days} days. <Link href="/admin/crm#leads" className="font-semibold text-accent-deep hover:underline">Open leads in CRM</Link></p>}
         </section>
       </div>
       <section className="panel mt-2.5 px-3 py-2.5" aria-label="Subscriptions and renewals">
@@ -319,7 +319,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
                 </table>
                 <p className="mt-1.5 text-xs text-ink-soft">Darker = more enquiries at that time.</p>
               </div>
-            ) : <p className="mt-2 text-sm text-ink-soft">No leads in the last 90 days yet.</p>}
+            ) : <p className="mt-2 text-sm text-ink-soft">No leads in the last 90 days yet. <Link href="/admin/crm#leads" className="font-semibold text-accent-deep hover:underline">Open leads in CRM</Link></p>}
           </section>
           )}
           {showCohorts && (
@@ -341,7 +341,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
                   </li>
                 ))}
               </ul>
-            ) : <p className="px-3 py-3 text-sm text-ink-soft">No leads in the last 6 months yet.</p>}
+            ) : <p className="px-3 py-3 text-sm text-ink-soft">No leads in the last 6 months yet. <Link href="/admin/crm#leads" className="font-semibold text-accent-deep hover:underline">Open leads in CRM</Link></p>}
             <p className="border-t border-line px-3 py-2 text-xs leading-snug text-ink-soft">Each month&apos;s leads and how many have converted so far — newer months are still maturing.</p>
           </section>
           )}

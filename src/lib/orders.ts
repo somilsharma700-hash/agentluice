@@ -7,6 +7,15 @@ import { isActive } from "./status";
 import { notifyUser } from "./notify";
 import { enqueueJob } from "./jobs";
 import { getSettings, graceDaysOf, computeTax, sellerSnapshot, type BusinessSettings } from "./settings";
+import { CART_ORDER_KIND, parseCartItemSlug } from "./checkout-queue";
+
+/** Plan slugs an order buys: one for kind PLAN, the whole cart for
+ *  kind PLAN_CART (itemSlug is the comma-joined cart). */
+export const planSlugsOfOrder = (order: { kind: string; itemSlug: string }): string[] =>
+  order.kind === CART_ORDER_KIND ? parseCartItemSlug(order.itemSlug)
+  : order.kind === "PLAN" ? [order.itemSlug] : [];
+import { can, STAFF_ROLES } from "./rbac";
+import { pickAssignee, deliveryDueAt } from "./workflow";
 
 /** Add months clamping to month-end (doc64 P2): raw setMonth(+1) turns
  *  31 Jan into 3 Mar and 29 Feb +12 into 1 Mar, silently shifting the
@@ -40,6 +49,43 @@ export type ActivateOrderOpts = {
   paidAt?: Date;
 };
 
+/** Paid order -> delivery task, auto-assigned to the least-loaded staff
+ *  member who can work delivery (delivery:edit), due in 2 days. An
+ *  existing open task for the service is reused (renewal): it only
+ *  gains an assignee/due date when it has none — a human's assignment
+ *  is never overwritten. No eligible staff = visibly Unassigned. */
+async function ensureDeliveryTask(
+  tx: Tx, userId: string, orderId: string, service: string,
+) {
+  const openTask = await tx.serviceTask.findFirst({
+    where: { userId, service, status: { not: "LIVE" } },
+    orderBy: { createdAt: "asc" },
+  });
+  if (openTask && openTask.assignee && openTask.dueAt) return openTask;
+  const staff = (await tx.user.findMany({
+    where: { role: { in: STAFF_ROLES }, disabled: false },
+    select: { email: true, name: true, role: true },
+  })).filter((u) => can(u.role, "delivery:edit"));
+  const open = staff.length ? await tx.serviceTask.groupBy({
+    by: ["assignee"],
+    where: { assignee: { in: staff.map((s) => s.email) }, status: { not: "LIVE" } },
+    _count: { assignee: true },
+  }) : [];
+  const counts = Object.fromEntries(open.map((r) => [r.assignee, r._count.assignee]));
+  const assignee = openTask?.assignee || pickAssignee(staff, counts);
+  if (openTask)
+    return tx.serviceTask.update({
+      where: { id: openTask.id },
+      data: {
+        ...(openTask.assignee ? {} : { assignee }),
+        ...(openTask.dueAt ? {} : { dueAt: deliveryDueAt() }),
+      },
+    });
+  return tx.serviceTask.create({
+    data: { userId, orderId, service, assignee, dueAt: deliveryDueAt() },
+  });
+}
+
 /** THE only mark-paid path: checkout verify, Razorpay webhook, admin
  *  Mark-paid and lead conversion all come through here. */
 export async function activateOrder(
@@ -47,6 +93,7 @@ export async function activateOrder(
   opts: ActivateOrderOpts = {},
 ) {
   const graceDays = graceDaysOf(await getSettings());
+  let assignedTask: { assignee: string; service: string } | null = null;
   const result = await db.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { id: orderId }, include: { invoice: true } });
     if (!order) return { ok: false as const, reason: "not-found" };
@@ -90,8 +137,11 @@ export async function activateOrder(
         }).catch(() => {});
     }
 
-    if (order.kind === "PLAN") {
-      const plan = await tx.plan.findUnique({ where: { slug: order.itemSlug } });
+    if (order.kind === "PLAN" || order.kind === CART_ORDER_KIND) {
+      // Single plan or single-cart checkout: every plan in the order
+      // activates in this same transaction — a cart never half-activates.
+      for (const slug of planSlugsOfOrder(order)) {
+      const plan = await tx.plan.findUnique({ where: { slug } });
       if (plan) {
         const existing = await tx.subscription.findUnique({
           where: { userId_planId: { userId: order.userId, planId: plan.id } },
@@ -107,11 +157,8 @@ export async function activateOrder(
           update: { billing: order.billing, status: "ACTIVE", currentPeriodEnd: end, graceUntil, lastRenewalReminderKey: "", orderId: order.id, cancelAtPeriodEnd: false },
           create: { userId: order.userId, planId: plan.id, orderId: order.id, billing: order.billing, status: "ACTIVE", currentPeriodEnd: end, graceUntil },
         });
-        const openTask = await tx.serviceTask.findFirst({
-          where: { userId: order.userId, service: plan.slug, status: { not: "LIVE" } },
-        });
-        if (!openTask)
-          await tx.serviceTask.create({ data: { userId: order.userId, orderId: order.id, service: plan.slug } });
+        assignedTask = await ensureDeliveryTask(tx, order.userId, order.id, plan.slug);
+      }
       }
     } else if (order.kind === "TEMPLATE") {
       const t = await tx.template.findUnique({ where: { slug: order.itemSlug } });
@@ -128,6 +175,7 @@ export async function activateOrder(
         where: { host: order.itemSlug, userId: order.userId, status: "PENDING_REGISTRATION" },
         data: { checkNote: "Payment confirmed. Registration in progress." },
       });
+      assignedTask = await ensureDeliveryTask(tx, order.userId, order.id, "domain");
     }
     await tx.auditLog.create({
       data: { actor, action: "order-paid", detail: order.id },
@@ -160,6 +208,20 @@ export async function activateOrder(
           ? "Order complete. No payment was taken on this page. Your service is Active in your AgentLuice dashboard."
           : "Payment received. Your service is active in your AgentLuice dashboard.",
       }, `order-paid-email:${o.id}`);
+    // Tell the auto-assigned delivery owner (in-app; the task itself is
+    // on the Delivery board and in their My Work queue).
+    // Assigned inside the transaction closure; widen back from `never`.
+    const deliveryOwner = (assignedTask as { assignee: string } | null)?.assignee;
+    if (deliveryOwner) {
+      const owner = await db.user.findUnique({
+        where: { email: deliveryOwner }, select: { id: true },
+      }).catch(() => null);
+      if (owner)
+        await notifyUser(owner.id, "delivery-assigned",
+          `Delivery assigned: ${o.itemName}`,
+          "A paid order created this delivery task for you. It is due in 2 days.",
+          "/admin/delivery");
+    }
   }
   return result;
 }
@@ -268,14 +330,17 @@ export async function revokeOrderEntitlement(
         });
     }
   }
-  if (order.kind === "PLAN") {
-    const plan = await tx.plan.findUnique({ where: { slug: order.itemSlug } });
-    if (!plan) return;
+  if (order.kind === "PLAN" || order.kind === CART_ORDER_KIND) {
+    // Refunding a cart order revokes every service it bought, each
+    // scoped to this order exactly like a single-plan refund.
+    for (const slug of planSlugsOfOrder(order)) {
+    const plan = await tx.plan.findUnique({ where: { slug } });
+    if (!plan) continue;
     const sub = await tx.subscription.findUnique({
       where: { userId_planId: { userId: order.userId, planId: plan.id } },
     });
     // Only the order that currently backs the subscription can revoke it.
-    if (!sub || sub.orderId !== order.id) return;
+    if (!sub || sub.orderId !== order.id) continue;
     const reducedEnd = addMonthsClamped(sub.currentPeriodEnd, order.billing === "YEARLY" ? -12 : -1);
     if (reducedEnd > new Date() && sub.status === "ACTIVE") {
       // Earlier paid period remains: keep service until it ends.
@@ -288,6 +353,7 @@ export async function revokeOrderEntitlement(
         where: { id: sub.id },
         data: { status: "CANCELLED", cancelAtPeriodEnd: false, graceUntil: null },
       });
+    }
     }
   }
 }

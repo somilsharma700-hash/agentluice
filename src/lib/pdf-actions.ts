@@ -14,7 +14,7 @@ import {
 import { getSettings, computeTax, sellerSnapshot } from "./settings";
 import { snapshotSite, validateForPublish, basicsOf } from "./site-versions";
 import { notifyUser } from "./notify";
-import { parseQueue, queueParam, nextCheckoutPath } from "./checkout-queue";
+import { parseQueue, queueParam, nextCheckoutPath, CART_ORDER_KIND, cartSlugs, cartItemSlug, parseCartItemSlug, checkoutPath } from "./checkout-queue";
 import { queueTeamEmail } from "./jobs";
 import { indianMobile } from "./phone";
 import {
@@ -96,15 +96,141 @@ export async function inquiryAction(fd: FormData) {
 
 /* ---------- Checkout (plan / template) ---------- */
 
+
+type CheckoutUser = Awaited<ReturnType<typeof requireUser>>;
+
+/** Pending orders expire after 48h: no indefinite price lock. Cancel via
+ *  the shared path so invoice + pending subscription stay in step. */
+async function expireStalePending(user: CheckoutUser) {
+  const stale = await db.order.findMany({
+    where: { userId: user.id, status: "PENDING_PAYMENT", createdAt: { lt: new Date(Date.now() - 48 * 3600000) } },
+    select: { id: true },
+  }).catch(() => []);
+  for (const o of stale) {
+    const c = await cancelPendingOrder(o.id, user.email, user.id).catch(() => null);
+    if (!c?.ok) redirect(err("/dashboard/orders", "An expired unpaid order could not be closed. Please cancel it in Orders & invoices, then try checkout again — nothing was charged."));
+  }
+}
+
+/** A pending order (single or cart) that overlaps these slugs would
+ *  double-sell a service if left alive beside a new checkout. One with
+ *  a gateway order bound may be mid-payment in another tab: never
+ *  cancel it from here — send the buyer to finish/cancel it first.
+ *  The rest are superseded by the new checkout and cancelled. */
+async function supersedeOverlappingPending(user: CheckoutUser, slugs: string[], exceptOrderId?: string) {
+  const pending = await db.order.findMany({
+    where: { userId: user.id, status: "PENDING_PAYMENT", kind: { in: ["PLAN", CART_ORDER_KIND] } },
+  });
+  for (const o of pending) {
+    if (o.id === exceptOrderId) continue;
+    const theirs = o.kind === CART_ORDER_KIND ? parseCartItemSlug(o.itemSlug) : [o.itemSlug];
+    if (!theirs.some((slug) => slugs.includes(slug))) continue;
+    if (o.gatewayOrderId)
+      redirect(err("/dashboard/orders", "You already have an unpaid order for one of these services with payment started. Finish it with Pay now, or cancel it, then check out again — nothing extra was charged."));
+    const c = await cancelPendingOrder(o.id, user.email, user.id).catch(() => null);
+    if (!c?.ok) redirect(err("/dashboard/orders", "Your earlier unpaid order could not be closed, so no new order was placed. Cancel it in Orders & invoices, then try again — nothing was charged."));
+  }
+}
+
+/**
+ * Single-cart checkout: several plans, ONE confirm, one PLAN_CART
+ * order, one payment, one invoice; activation (test, Razorpay verify,
+ * webhook, admin mark-paid) turns every service Active together.
+ * Idempotent on the form key exactly like single-plan checkout.
+ * The sequential queue remains as the mode=sequential fallback.
+ */
+async function checkoutCartAction(user: CheckoutUser, slugs: string[], billing: string, fd: FormData) {
+  const found = await db.plan.findMany({ where: { slug: { in: slugs }, active: true } });
+  const plans = slugs.map((slug) => found.find((q) => q.slug === slug));
+  if (plans.some((q) => !q))
+    redirect(err("/plans", "One service in your selection is not available. Please review your selection and try again."));
+  const cart = plans as NonNullable<(typeof plans)[number]>[];
+  const itemSlug = cartItemSlug(slugs);
+  const itemName = `${cart.map((q) => q.name).join(" + ")} plans`;
+  const amount = cart.reduce((sum, q) => sum + (billing === "YEARLY" ? q.yearlyPaise : q.monthlyPaise), 0);
+  const back = checkoutPath(slugs, billing);
+  emailGate(user, back);
+  let key = idem(fd);
+  const replay = key ? await db.order.findFirst({ where: { idemKey: key, userId: user.id } }) : null;
+  if (replay && (replay.kind !== CART_ORDER_KIND || replay.itemSlug !== itemSlug || replay.billing !== billing)) {
+    key = null; // stale key from another checkout: never replay/skip this cart
+  } else if (replay?.status === "PAID") {
+    redirect(note("/dashboard/orders", "Your order is already received."));
+  } else if (replay) {
+    key = null; // same cart still pending: pending branch below completes it
+  }
+  await expireStalePending(user);
+  const settings = await getSettings();
+  const expectedPaise = computeTax(amount, settings).totalPaise;
+  const pending = await db.order.findFirst({
+    where: { userId: user.id, kind: CART_ORDER_KIND, itemSlug, billing, status: "PENDING_PAYMENT" },
+  });
+  if (pending && pending.amountPaise === expectedPaise) {
+    if (razorpayConfigured()) redirect(`/checkout/pay?order=${pending.id}&billing=${billing}`);
+    if (!testPaymentsAllowed())
+      redirect(note("/dashboard/orders", "Your order is saved. Online payment is being connected — our team will confirm payment with you and activate your services."));
+    const r = await activateOrder(pending.id, user.email, `test-${pending.id}`, true);
+    if (!r.ok) redirect(err("/dashboard/orders", "This order could not be completed. Contact support — do not pay again."));
+    redirect(note("/dashboard", `Order complete — no payment taken on this page. ${cart.map((q) => q.name).join(" + ")} are Active. Your invoice is in Orders & invoices.`));
+  }
+  if (pending) {
+    if (pending.gatewayOrderId)
+      redirect(err("/dashboard/orders", "You already have an unpaid order for these services with payment started. Finish it with Pay now, or cancel it, then check out again — nothing extra was charged."));
+    const c = await cancelPendingOrder(pending.id, user.email, user.id).catch(() => null);
+    if (!c?.ok) redirect(err("/dashboard/orders", "Your earlier unpaid order could not be closed, so no new order was placed. Cancel it in Orders & invoices, then try again — nothing was charged."));
+  }
+  await supersedeOverlappingPending(user, slugs);
+  const order = await db.$transaction(async (tx) => {
+    const o = await createOrderTx(tx, user.id, CART_ORDER_KIND, itemSlug, itemName, billing, amount, key, settings, { reusePending: true });
+    for (const q of cart) {
+      const existing = await tx.subscription.findUnique({
+        where: { userId_planId: { userId: user.id, planId: q.id } },
+      });
+      if (!existing)
+        await tx.subscription.create({
+          data: { userId: user.id, planId: q.id, orderId: o.id, billing, status: "PENDING_PAYMENT", currentPeriodEnd: new Date() },
+        });
+      else if (!isActive(existing))
+        await tx.subscription.update({
+          where: { id: existing.id },
+          data: { status: "PENDING_PAYMENT", billing, orderId: o.id, cancelAtPeriodEnd: false },
+        });
+      // An already-active service stays Active until the cart is paid;
+      // activation then extends it from its current end date.
+    }
+    return o;
+  }).catch(async () => (key ? db.order.findFirst({ where: { idemKey: key, userId: user.id, kind: CART_ORDER_KIND, itemSlug } }) : null));
+  if (!order) redirect(err(back, "We could not place the order. Please try again."));
+  await audit(user.email, "order-plan-cart", order!.id, user.id);
+  await emitEvent("order", user.id, `${CART_ORDER_KIND}:${itemSlug}`);
+  if (razorpayConfigured()) {
+    await queueTeamEmail(`New order: ${itemName} ${billing.toLowerCase()}`, `${user.name} (${user.email}) started a cart checkout (${itemName}).`);
+    redirect(`/checkout/pay?order=${order!.id}&billing=${billing}`);
+  }
+  if (!testPaymentsAllowed())
+    redirect(note("/dashboard/orders", "Your order is saved. Online payment is being connected — our team will confirm payment with you and activate your services."));
+  // Keys absent + explicit test payments: the fallback completes the
+  // whole cart in one confirm, exactly as the gateway will.
+  const activated = await activateOrder(order!.id, user.email, `test-${order!.id}`, true);
+  if (!activated.ok)
+    redirect(err(back, "This order could not be completed. Please try again — do not pay again."));
+  await queueTeamEmail(`New test order (no payment taken): ${itemName} ${billing.toLowerCase()}`, `${user.name} (${user.email}) completed a test cart order for ${itemName}. No money was taken; services are Active for testing.`);
+  redirect(note("/dashboard", `Order complete — no payment taken on this page. ${cart.map((q) => q.name).join(" + ")} are Active. Your invoice is in Orders & invoices.`));
+}
+
 export async function checkoutPlanAction(fd: FormData) {
   const user = await requireUser();
   const plan = await db.plan.findUnique({ where: { slug: str(fd, "plan") } });
   if (!plan || !plan.active) redirect(err("/plans", "That plan is not available."));
   const billing = str(fd, "billing") === "YEARLY" ? "YEARLY" : "MONTHLY";
   const amount = billing === "YEARLY" ? plan!.yearlyPaise : plan!.monthlyPaise;
-  // Sequential queue behind this checkout; slugs re-validated on the
-  // next checkout page, so a tampered queue only queues real plans.
+  // Default: plan + queue is ONE cart, bought in a single confirm.
+  // mode=sequential is the preserved queue fallback (one service at a
+  // time, stop after any step). Slugs are re-validated server-side in
+  // both paths, so a tampered cart/queue only buys real plans.
   const queue = parseQueue(str(fd, "queue"), plan!.slug);
+  if (queue.length && str(fd, "mode") !== "sequential")
+    return checkoutCartAction(user, cartSlugs(plan!.slug, queue), billing, fd);
   const nextStep = nextCheckoutPath(queue, billing);
   // Email gate returns to THIS checkout (queue intact), never /plans.
   emailGate(user, `/checkout?plan=${plan!.slug}&billing=${billing}${queueParam(queue)}`);
@@ -124,16 +250,7 @@ export async function checkoutPlanAction(fd: FormData) {
     // it has to be cancelled and re-placed.
     key = null;
   }
-  // Pending orders expire after 48h: no indefinite price lock. Cancel via
-  // the shared path so invoice + pending subscription stay in step.
-  const stale = await db.order.findMany({
-    where: { userId: user.id, status: "PENDING_PAYMENT", createdAt: { lt: new Date(Date.now() - 48 * 3600000) } },
-    select: { id: true },
-  }).catch(() => []);
-  for (const o of stale) {
-    const c = await cancelPendingOrder(o.id, user.email, user.id).catch(() => null);
-    if (!c?.ok) redirect(err("/dashboard/orders", "An expired unpaid order could not be closed. Please cancel it in Orders & invoices, then try checkout again — nothing was charged."));
-  }
+  await expireStalePending(user);
   const pending = await db.order.findFirst({
     where: { userId: user.id, kind: "PLAN", itemSlug: plan!.slug, status: "PENDING_PAYMENT" },
   });
@@ -157,6 +274,9 @@ export async function checkoutPlanAction(fd: FormData) {
     const c = await cancelPendingOrder(pending.id, user.email, user.id).catch(() => null);
     if (!c?.ok) redirect(err("/dashboard/orders", "Your earlier unpaid order could not be closed, so no new order was placed. Cancel it in Orders & invoices, then try again — nothing was charged."));
   }
+  // A pending cart containing this plan must not survive beside the
+  // single purchase (paying it later would double-sell the service).
+  await supersedeOverlappingPending(user, [plan!.slug], pending?.id);
   const existing = await db.subscription.findUnique({
     where: { userId_planId: { userId: user.id, planId: plan!.id } },
   });
@@ -258,7 +378,9 @@ export async function verifyRazorpayPaymentAction(fd: FormData) {
   const result = await activateOrder(order!.id, user.email, paymentId);
   if (!result.ok)
     redirect(err("/dashboard/orders", "Payment received but the order could not be activated. Contact support — do not pay again."));
-  const nextStep = nextCheckoutPath(
+  // Legacy single orders advance through their queue; a cart order
+  // already bought every queued service, so it never re-queues them.
+  const nextStep = order!.kind === CART_ORDER_KIND ? null : nextCheckoutPath(
     parseQueue(str(fd, "queue"), order!.itemSlug),
     str(fd, "billing") === "YEARLY" ? "YEARLY" : "MONTHLY");
   if (nextStep) redirect(nextStep);

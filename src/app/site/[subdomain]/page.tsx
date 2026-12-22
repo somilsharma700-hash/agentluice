@@ -6,6 +6,7 @@ import { db, safeJson } from "@/lib/db";
 import { isActive } from "@/lib/status";
 import { SitePreview, type SiteContent } from "@/components/site-preview";
 import { siteEnquiryAction } from "./actions";
+import { OutcomeTracker } from "@/components/outcome-tracker";
 export const dynamic = "force-dynamic";
 
 async function loadSite(subdomain: string) {
@@ -95,6 +96,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const media = snapIds.map((id) => ({ id }));
   return (
     <div className="published-site w-full [&>div:first-child]:rounded-none [&>div:first-child]:border-x-0">
+      {site!.subdomain && <OutcomeTracker subdomain={site!.subdomain} />}
       <SitePreview
         template={site!.template} name={basics.name ?? ""} category={basics.category ?? ""} city={basics.city ?? ""}
         phone={basics.phone ?? ""} whatsapp={basics.whatsapp ?? ""}

@@ -26,4 +26,18 @@ t("tax exclusive 18%: total 118000", excl.totalPaise === 118000 && excl.taxPaise
 t("tax zero price safe", computeTax(0, { "tax.enabled": "1", "tax.ratePercent": "18" } as never).totalPaise === 0);
 t("rupees Indian grouping", rupees(12345600) === "₹1,23,456");
 t("rupees paise shown", rupees(99950) === "₹999.50");
+// --- Most popular badge: earned from paid subscriptions, never assigned ---
+import { popularPlanSlug } from "../src/lib/plan-popularity";
+t("popular: clear leader wins", popularPlanSlug([{ slug: "website", count: 3 }, { slug: "whatsapp", count: 1 }]) === "website");
+t("popular: tie means no badge", popularPlanSlug([{ slug: "website", count: 2 }, { slug: "whatsapp", count: 2 }]) === null);
+t("popular: no paid subs means no badge", popularPlanSlug([{ slug: "website", count: 0 }]) === null && popularPlanSlug([]) === null);
+// --- Today's work time blocks (IST days) ---
+import { workBlock, parseWorkBlock } from "../src/lib/work-blocks";
+const istNow = new Date("2026-12-22T04:30:00.000Z"); // 10:00 IST, 22 Dec
+t("block: yesterday is overdue", workBlock(new Date("2026-12-21T10:00:00.000Z"), istNow) === "overdue");
+t("block: later today is today", workBlock(new Date("2026-12-22T12:00:00.000Z"), istNow) === "today");
+t("block: in 3 days is this week", workBlock(new Date("2026-12-25T04:30:00.000Z"), istNow) === "week");
+t("block: in 20 days is later", workBlock(new Date("2027-01-11T04:30:00.000Z"), istNow) === "later");
+t("block: no date is later, never invented", workBlock(null, istNow) === "later");
+t("block: unknown filter rejected", parseWorkBlock("bogus") === "" && parseWorkBlock("today") === "today");
 console.log(`${p} passed, ${f} failed`); process.exit(f ? 1 : 0);

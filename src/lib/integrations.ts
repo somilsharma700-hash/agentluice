@@ -16,22 +16,51 @@ export const appUrl = () =>
   (process.env.APP_URL ?? "https://agentluice-six.vercel.app").replace(/\/$/, "");
 
 /* ---------- Razorpay (payments) ---------- */
-export const razorpayConfigured = () =>
-  Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+// Founder connects later (docs/155 §4): set RAZORPAY_KEY_ID +
+// RAZORPAY_KEY_SECRET + RAZORPAY_WEBHOOK_SECRET in hosting env, add the
+// webhook in the Razorpay dashboard, turn ALLOW_TEST_PAYMENTS off.
+// Until then checkout uses the explicit test-payment fallback below —
+// never a half-configured gateway. Placeholder/partial keys therefore
+// count as NOT configured: a key id must look like a real Razorpay key
+// (rzp_test_… rehearsal or rzp_live_…) with a plausible secret.
+const PLACEHOLDER = /placeholder|changeme|your[-_ ]|^(x+|0+)$/i;
+export const razorpayConfigured = () => {
+  const keyId = (process.env.RAZORPAY_KEY_ID ?? "").trim();
+  const secret = (process.env.RAZORPAY_KEY_SECRET ?? "").trim();
+  const keySuffix = keyId.replace(/^rzp_(test|live)_/, "");
+  return /^rzp_(test|live)_[A-Za-z0-9]{8,}$/.test(keyId)
+    && !/^(.)\1+$/.test(keySuffix) // rzp_test_xxxxxxxx is not a key
+    && secret.length >= 16 && !PLACEHOLDER.test(secret);
+};
+/** Webhook secret present (signature check itself fails closed). */
+export const razorpayWebhookConfigured = () =>
+  Boolean((process.env.RAZORPAY_WEBHOOK_SECRET ?? "").trim());
 
 /** One-click test payment is a deliberate, explicit mode — never an
  *  accident of missing keys. Production only allows it when the owner
  *  consciously sets ALLOW_TEST_PAYMENTS=1 (until the gateway connects). */
 export const testPaymentsAllowed = () =>
   (process.env.ALLOW_TEST_PAYMENTS === "1" && Date.now() < Date.parse(process.env.ALLOW_TEST_PAYMENTS_UNTIL || "2027-01-31T23:59:59Z")) || process.env.NODE_ENV !== "production";
-export const razorpayKeyId = () => process.env.RAZORPAY_KEY_ID ?? "";
+export const razorpayKeyId = () => (process.env.RAZORPAY_KEY_ID ?? "").trim();
+const razorpayAuth = () => Buffer.from(
+  `${razorpayKeyId()}:${(process.env.RAZORPAY_KEY_SECRET ?? "").trim()}`
+).toString("base64");
 
-/** Create a Razorpay order for an existing AgentLuice order. */
+/** Create a Razorpay order for an existing AgentLuice order.
+ *  Guarded: returns null when keys are absent (test-payment fallback
+ *  territory — the caller decides), throws on an amount/receipt that
+ *  must never reach the gateway, and only binds a gateway order whose
+ *  id/amount/currency echo back exactly what we asked for. */
 export async function razorpayCreateOrder(amountPaise: number, receipt: string) {
   if (!razorpayConfigured()) return null;
-  const auth = Buffer.from(
-    `${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`
-  ).toString("base64");
+  // Razorpay minimum is ₹1; the ceiling is far above any cart total
+  // (all plans yearly) and exists to catch a units bug (rupees vs
+  // paise) before it becomes a real charge. Receipt = our order id.
+  if (!Number.isInteger(amountPaise) || amountPaise < 100 || amountPaise > 50_000_000)
+    throw new Error(`razorpay order refused: amount ${amountPaise} paise out of range`);
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(receipt))
+    throw new Error("razorpay order refused: bad receipt");
+  const auth = razorpayAuth();
   const res = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Basic ${auth}` },
@@ -39,7 +68,11 @@ export async function razorpayCreateOrder(amountPaise: number, receipt: string) 
     signal: AbortSignal.timeout(20000),
   });
   if (!res.ok) throw new Error(`razorpay order failed: ${res.status}`);
-  const data = (await res.json()) as { id: string };
+  const data = (await res.json()) as { id?: string; amount?: number; currency?: string; status?: string };
+  if (!data.id || !/^order_[A-Za-z0-9]{6,40}$/.test(data.id)
+      || (data.amount !== undefined && data.amount !== amountPaise)
+      || (data.currency !== undefined && data.currency !== "INR"))
+    throw new Error("razorpay order refused: gateway response did not echo the request");
   // Bind the gateway order to OUR order (receipt = our order id). Checkout
   // verification and the webhook only accept this exact gateway order.
   const bound = await db.order.updateMany({
@@ -56,9 +89,7 @@ export async function razorpayCreateOrder(amountPaise: number, receipt: string) 
 /** Fetch a payment from Razorpay to assert amount/currency/status server-side. */
 export async function razorpayFetchPayment(paymentId: string) {
   if (!razorpayConfigured()) return null;
-  const auth = Buffer.from(
-    `${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`
-  ).toString("base64");
+  const auth = razorpayAuth();
   if (!/^pay_[A-Za-z0-9]{6,40}$/.test(paymentId)) return null;
   const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
     headers: { Authorization: `Basic ${auth}` },
@@ -74,7 +105,7 @@ export async function razorpayRefund(paymentId: string, amountPaise: number) {
   if (!razorpayConfigured()) return null;
   if (!/^pay_[A-Za-z0-9]{6,40}$/.test(paymentId))
     throw Object.assign(new Error("invalid payment id"), { definite: true });
-  const auth = Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64");
+  const auth = razorpayAuth();
   const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
     method: "POST",
     headers: {
@@ -95,16 +126,22 @@ export async function razorpayRefund(paymentId: string, amountPaise: number) {
 
 /** Verify the checkout handler signature: HMAC_SHA256(order_id|payment_id). */
 export function razorpayVerifyPayment(orderId: string, paymentId: string, signature: string) {
-  if (!process.env.RAZORPAY_KEY_SECRET) return false;
-  const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+  if (!razorpayConfigured()) return false;
+  if (!/^order_[A-Za-z0-9]{6,40}$/.test(orderId) || !/^pay_[A-Za-z0-9]{6,40}$/.test(paymentId)
+      || !/^[a-f0-9]{64}$/i.test(signature)) return false;
+  const expected = createHmac("sha256", (process.env.RAZORPAY_KEY_SECRET ?? "").trim())
     .update(`${orderId}|${paymentId}`).digest("hex");
   return safeEqual(expected, signature);
 }
 
 /** Verify a webhook body signature against RAZORPAY_WEBHOOK_SECRET. */
 export function razorpayVerifyWebhook(rawBody: string, signature: string) {
-  if (!process.env.RAZORPAY_WEBHOOK_SECRET) return false;
-  const expected = createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET)
+  // Fail closed: no webhook secret (founder has not connected it yet),
+  // an empty body, or a malformed signature all reject — a webhook is
+  // never trusted on shape alone.
+  if (!razorpayWebhookConfigured() || !rawBody || !/^[a-f0-9]{64}$/i.test(signature ?? ""))
+    return false;
+  const expected = createHmac("sha256", (process.env.RAZORPAY_WEBHOOK_SECRET ?? "").trim())
     .update(rawBody).digest("hex");
   return safeEqual(expected, signature);
 }

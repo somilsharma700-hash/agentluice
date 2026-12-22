@@ -23,6 +23,7 @@ export async function getClientReport(userId: string, range: ReportRange) {
     subs, tasks, deliverables, prevDeliverables, waitingNow,
     orders, prevOrders, leads, leadsTotal, leadsNewCount, prevLeads,
     tickets, teamReplies, openTickets, sites,
+    callTaps, callTapsPrev, whatsappTaps, whatsappTapsPrev,
   ] = await Promise.all([
     db.subscription.findMany({ where: { userId }, include: { plan: true } }),
     db.serviceTask.findMany({ where: { userId }, orderBy: { updatedAt: "desc" } }),
@@ -60,6 +61,13 @@ export async function getClientReport(userId: string, range: ReportRange) {
       select: { id: true, name: true, status: true, subdomain: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
     }),
+    // Outcome taps on the published website (Call / WhatsApp buttons).
+    // Taps only — a completed call or chat happens outside AgentLuice
+    // and is never claimed here.
+    db.event.count({ where: { userId, type: "site-call-tap", createdAt: inPeriod } }).catch(() => 0),
+    db.event.count({ where: { userId, type: "site-call-tap", createdAt: inPrev } }).catch(() => 0),
+    db.event.count({ where: { userId, type: "site-whatsapp-tap", createdAt: inPeriod } }).catch(() => 0),
+    db.event.count({ where: { userId, type: "site-whatsapp-tap", createdAt: inPrev } }).catch(() => 0),
   ]);
 
   const bySlug = new Map(subs.map((s) => [s.plan.slug, s]));
@@ -147,6 +155,7 @@ export async function getClientReport(userId: string, range: ReportRange) {
     teamReplies,
     openTickets,
     sitesPublished: sites.filter((s) => s.status === "PUBLISHED").length,
+    outcomes: { callTaps, callTapsPrev, whatsappTaps, whatsappTapsPrev },
     activity,
   };
 }

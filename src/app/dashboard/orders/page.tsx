@@ -5,6 +5,7 @@ import { rupees } from "@/lib/catalog";
 import { label, ORDER_LABEL, INVOICE_LABEL, fmtDate, isActive, inGrace } from "@/lib/status";
 import { Badge, EmptyState, Notice, Table, Th, Td, buttonVariants } from "@/components/ui";
 import { resumePendingOrderAction, cancelPendingOrderAction, cancelSubscriptionAction, resumeSubscriptionAction } from "@/lib/pdf-actions";
+import { renewalWarning } from "@/lib/workflow";
 export const metadata = { title: "Orders & invoices — AgentLuice" };
 export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -22,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     select: {
       id: true, status: true, billing: true, cancelAtPeriodEnd: true,
       currentPeriodEnd: true, graceUntil: true,
-      plan: { select: { name: true, slug: true } },
+      plan: { select: { name: true, slug: true, monthlyPaise: true, yearlyPaise: true } },
       order: { select: { testMode: true } },
     },
   });
@@ -77,6 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <ul className="divide-y divide-line px-4">
             {activePlans.map((s) => {
               const grace = inGrace(s);
+              const warning = renewalWarning(s);
               return (
                 <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5">
                   <div className="min-w-0 flex-1 basis-56">
@@ -84,8 +86,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       <Link href={`/dashboard/service/${s.plan.slug}`} className="hover:underline">{s.plan.name}</Link>
                       {s.cancelAtPeriodEnd
                         ? <Badge tone="pending">Cancels on {fmtDate(s.currentPeriodEnd)}</Badge>
-                        : grace
-                          ? <Badge tone="pending">Active · renew soon</Badge>
+                        : grace || warning
+                          ? <Badge tone="pending">Active · renew soon{warning && !grace ? ` · ${warning.daysLeft}d left` : ""}</Badge>
                           : <Badge tone="active">Active</Badge>}
                       
                     </p>
@@ -98,6 +100,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                           : `current period ends ${fmtDate(s.currentPeriodEnd)} — renew before then to continue`}
                     </p>
                   </div>
+                  {warning && (
+                    <Link href={`/checkout?plan=${s.plan.slug}&billing=${s.billing}`}
+                      className={buttonVariants({ size: "sm" })}>
+                      Renew in one tap · {rupees(s.billing === "YEARLY" ? s.plan.yearlyPaise : s.plan.monthlyPaise)}/{s.billing === "YEARLY" ? "year" : "month"}
+                    </Link>
+                  )}
                   {s.cancelAtPeriodEnd ? (
                     <form action={resumeSubscriptionAction}>
                       <input type="hidden" name="plan" value={s.plan.slug} />

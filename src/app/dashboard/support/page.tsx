@@ -88,7 +88,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </article>
           ))}
           {tickets.length === 0 && (
-            <EmptyState title="No support tickets yet.">
+            <EmptyState title="No support tickets yet."
+              action={<a href="#sup-sub" className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-surface px-4 text-note font-semibold text-accent-deep">Write a message</a>}>
               Send a message and our team will reply here.
             </EmptyState>
           )}

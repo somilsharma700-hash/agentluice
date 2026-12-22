@@ -173,6 +173,13 @@ Plug-in steps:
    labelled, orders never activate free by accident, and health keeps
    warning that Razorpay is not connected. KYC/merchant account
    creation is the owner's, in the owner's name.
+5. Partial or placeholder keys count as NOT connected (the key id must
+   look like `rzp_test_…`/`rzp_live_…` with a plausible secret), so a
+   half-finished setup can never take a real-looking checkout that
+   cannot complete. The webhook fails closed without its secret.
+   Multi-plan checkout is a single cart order (`PLAN_CART`): one
+   Razorpay order for the cart total activates every service in it;
+   the one-at-a-time queue stays as the `mode=sequential` fallback.
 
 ## 5. Cron / jobs — daily lag is the known limit
 

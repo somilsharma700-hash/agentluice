@@ -8,7 +8,7 @@ import { checkoutPlanAction } from "@/lib/pdf-actions";
 import { isActive, HONEST, fmtDate } from "@/lib/status";
 import { razorpayConfigured, testPaymentsAllowed } from "@/lib/integrations";
 import { Notice, buttonVariants } from "@/components/ui";
-import { parseQueue, queueParam } from "@/lib/checkout-queue";
+import { parseQueue, queueParam, checkoutPath } from "@/lib/checkout-queue";
 import { addMonthsClamped } from "@/lib/orders";
 import { IdemField, SubmitButton } from "@/components/client-bits";
 import { PaymentMarks } from "./payment-marks";
@@ -45,8 +45,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const plan = await db.plan.findUnique({ where: { slug: sp.plan || "website" } });
   if (!plan || !plan.active) redirect("/plans?error=" + encodeURIComponent("That plan is not available."));
   const billing = sp.billing === "YEARLY" ? "YEARLY" : "MONTHLY";
-  // Sequential checkout: services queued behind this one (from the
-  // plans counter). Re-validated against active plans; unknown slugs drop.
+  // Services picked on the plans counter: plan + queue is ONE cart by
+  // default (single confirm/payment/invoice); mode=sequential is the
+  // preserved one-at-a-time queue fallback. Re-validated against
+  // active plans; unknown slugs drop.
   const queueSlugs = parseQueue(sp.queue, plan!.slug);
   const queuedPlans = queueSlugs.length
     ? await db.plan.findMany({ where: { slug: { in: queueSlugs }, active: true } })
@@ -55,6 +57,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     .map((slug) => queuedPlans.find((q) => q.slug === slug))
     .filter((q): q is NonNullable<typeof q> => Boolean(q));
   const queue = queued.map((q) => q.slug);
+  const sequential = sp.mode === "sequential" && queue.length > 0;
+  const cart = queue.length > 0 && !sequential;
+  const cartPlans = [plan!, ...queued];
+  const modeParam = sequential ? "&mode=sequential" : "";
   const template = sp.template ? await db.template.findUnique({ where: { slug: sp.template } }) : null;
   const user = await currentUser();
   const amount = billing === "YEARLY" ? plan!.yearlyPaise : plan!.monthlyPaise;
@@ -62,13 +68,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     ? await db.subscription.findUnique({ where: { userId_planId: { userId: user.id, planId: plan!.id } } })
     : null;
   const active = isActive(sub);
-  const next = `/checkout?plan=${plan!.slug}&billing=${billing}${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`;
+  const next = `/checkout?plan=${plan!.slug}&billing=${billing}${template ? `&template=${template.slug}` : ""}${queueParam(queue)}${modeParam}`;
   const settings = await loadPublicSettings();
   const dueTodayPaise = payablePaise(amount, settings);
   const templateDuePaise = template && template.tier === "PAID" ? template.pricePaise : 0;
   const templatePayablePaise = payablePaise(templateDuePaise, settings);
   const queuedTotalPaise = queued.reduce(
     (sum, q) => sum + payablePaise(billing === "YEARLY" ? q.yearlyPaise : q.monthlyPaise, settings), 0);
+  // Cart total is taxed once on the summed price, exactly as the
+  // server charges it — the shown total can never differ by rounding.
+  const cartDuePaise = payablePaise(
+    amount + queued.reduce((sum, q) => sum + (billing === "YEARLY" ? q.yearlyPaise : q.monthlyPaise), 0), settings);
+  const totalDuePaise = cart ? cartDuePaise : dueTodayPaise;
   // One truth for payment state: notice, button, summary label and
   // terms line all derive from this, so they can never contradict.
   const payMode = razorpayConfigured() ? "gateway" : testPaymentsAllowed() ? "instant" : "confirm-only";
@@ -79,15 +90,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <div className="rise mx-auto max-w-4xl py-8 sm:py-12">
       <Suspense fallback={null}><NoticeToast /></Suspense>
       <div className="border-b border-line pb-5">
-        <h1 className="display-md">{plan!.name} plan</h1>
-        <p className="mt-1.5 text-body text-ink-soft">{plan!.tagline.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>
+        <h1 className="display-md">{cart ? cartPlans.map((q) => q.name).join(" + ") : `${plan!.name} plan`}</h1>
+        {cart
+          ? <p className="mt-1.5 text-body text-ink-soft">{`One checkout for all ${cartPlans.length} services — one payment, one invoice, all start together.`}</p>
+          : <p className="mt-1.5 text-body text-ink-soft">{plan!.tagline.replaceAll("a AgentLuice", "an AgentLuice").replaceAll("a AgentLuice", "an AgentLuice").replaceAll("AgentLuice", "AgentLuice")}</p>}
         <CheckoutSteps current={user ? 3 : 2} />
         <p className="mt-2 text-note text-ink-soft">Step 1 choose plan · Step 2 your account · Step 3 payment. {user ? "You are signed in, so only payment is left." : "Create your account next — your plan choice stays selected."}</p>
       </div>
       {(sp.error || !razorpayConfigured()) && (
         <div className="mt-4 space-y-3">
           {sp.error && <Notice tone="err">{sp.error}</Notice>}
-          {payMode !== "gateway" && <Notice>{payMode === "instant" ? "Confirm your order and your service starts right away. Your invoice appears in Orders & invoices." : HONEST.checkout}</Notice>}
+          {payMode !== "gateway" && <Notice>{payMode === "instant" ? (cart ? "Confirm your order and all your services start right away. Your invoice appears in Orders & invoices." : "Confirm your order and your service starts right away. Your invoice appears in Orders & invoices.") : HONEST.checkout}</Notice>}
         </div>
       )}
       <div className="mt-6 grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -97,14 +110,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <h2 className="text-body font-semibold tracking-tight">{plan!.name} · {billing === "YEARLY" ? "Yearly" : "Monthly"}</h2>
               <p className="mt-1 text-sm text-ink-soft">Choose how often you are billed. You can cancel any time.</p>
             </div>
-            <p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{rupees(dueTodayPaise)}</p>
+            <div className="text-right">
+              <p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{rupees(totalDuePaise)}</p>
+              {cart && <p className="mt-1 text-note text-ink-soft">for all {cartPlans.length} services</p>}
+            </div>
           </div>
           <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface-2 p-1" role="group" aria-label="Billing period">
-            <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`} aria-current={billing === "MONTHLY" ? "page" : undefined}
+            <Link href={`/checkout?plan=${plan!.slug}&billing=MONTHLY${template ? `&template=${template.slug}` : ""}${queueParam(queue)}${modeParam}`} aria-current={billing === "MONTHLY" ? "page" : undefined}
               className={`flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 py-2.5 text-center text-note whitespace-nowrap transition-colors ${billing === "MONTHLY" ? "bg-surface font-semibold text-ink shadow-card ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
               Monthly · <span className="tabular-nums">{rupees(plan!.monthlyPaise)}/month</span>
             </Link>
-            <Link href={`/checkout?plan=${plan!.slug}&billing=YEARLY${template ? `&template=${template.slug}` : ""}${queueParam(queue)}`} aria-current={billing === "YEARLY" ? "page" : undefined}
+            <Link href={`/checkout?plan=${plan!.slug}&billing=YEARLY${template ? `&template=${template.slug}` : ""}${queueParam(queue)}${modeParam}`} aria-current={billing === "YEARLY" ? "page" : undefined}
               className={`flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 py-2.5 text-center text-note whitespace-nowrap transition-colors ${billing === "YEARLY" ? "bg-surface font-semibold text-ink shadow-card ring-1 ring-line-strong" : "font-medium text-ink-soft hover:text-ink"}`}>
               Yearly · <span className="tabular-nums">{rupees(plan!.yearlyPaise)}/year</span>
             </Link>
@@ -139,13 +155,32 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <div className="px-5 py-4">
             <dl className="space-y-2.5 text-sm text-ink-soft">
               <div className="flex items-baseline justify-between gap-3"><dt>{plan!.name} ({billing === "YEARLY" ? "1 year" : "1 month"})</dt><dd className="font-semibold text-ink tabular-nums">{rupees(dueTodayPaise)}</dd></div>
+              {cart && queued.map((q) => (
+                <div key={q.slug} className="flex items-baseline justify-between gap-3"><dt>{q.name} ({billing === "YEARLY" ? "1 year" : "1 month"})</dt><dd className="font-semibold text-ink tabular-nums">{rupees(payablePaise(billing === "YEARLY" ? q.yearlyPaise : q.monthlyPaise, settings))}</dd></div>
+              ))}
               {template && <div className="flex items-baseline justify-between gap-3"><dt>Template: {template.name}</dt><dd className="text-right">{template.tier === "PAID" ? `${rupees(template.pricePaise)} one-time, due at publish — not today` : "Included — ₹0 extra"}</dd></div>}
-              {templateDuePaise > 0 && <div className="flex items-baseline justify-between gap-3"><dt>First {billing === "YEARLY" ? "year" : "month"} total if you publish (plan + template)</dt><dd className="font-semibold text-ink tabular-nums">{rupees(dueTodayPaise + templatePayablePaise)}</dd></div>}
+              {templateDuePaise > 0 && <div className="flex items-baseline justify-between gap-3"><dt>First {billing === "YEARLY" ? "year" : "month"} total if you publish (plan + template)</dt><dd className="font-semibold text-ink tabular-nums">{rupees(totalDuePaise + templatePayablePaise)}</dd></div>}
               <div className="flex items-baseline justify-between gap-3"><dt>GST</dt><dd className="text-right">{settings.taxEnabled ? (settings.taxInclusive ? `Included in the price above (${settings.taxRatePercent}%)` : `Added in the total above (${settings.taxRatePercent}%)`) : "Not charged on this order"}</dd></div>
-              {plan!.slug === "ads" && <div className="flex items-baseline justify-between gap-3"><dt>Ad spend</dt><dd className="text-right">Paid to Meta/Google separately — you set the budget; not included above</dd></div>}
-              {plan!.slug === "whatsapp" && <div className="flex items-baseline justify-between gap-3"><dt>Message charges</dt><dd className="text-right">Meta conversation charges are separate, shown before you send</dd></div>}
+              {cartPlans.some((q) => q.slug === "ads") && <div className="flex items-baseline justify-between gap-3"><dt>Ad spend</dt><dd className="text-right">Paid to Meta/Google separately — you set the budget; not included above</dd></div>}
+              {cartPlans.some((q) => q.slug === "whatsapp") && <div className="flex items-baseline justify-between gap-3"><dt>Message charges</dt><dd className="text-right">Meta conversation charges are separate, shown before you send</dd></div>}
               <div className="flex items-baseline justify-between gap-3"><dt>Active until, after payment</dt><dd className="font-semibold text-ink tabular-nums">{fmtDate(periodEnd)}</dd></div>
-              {queued.length > 0 && (
+              {cart && (
+                <div className="border-t border-line pt-3 text-note leading-relaxed">
+                  <dt className="font-semibold text-ink">{`All ${cartPlans.length} services in this one checkout`}</dt>
+                  <dd className="mt-1">
+                    <span className="block text-ink-soft">One confirm starts every service above, with one invoice. Remove any service, or buy them one at a time instead.</span>
+                    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                      {cartPlans.map((q) => (
+                        <Link key={q.slug} href={checkoutPath(cartPlans.map((x) => x.slug).filter((x) => x !== q.slug), billing, { template: template?.slug })}
+                          className="font-semibold text-accent-deep underline underline-offset-2">Remove {q.name}</Link>
+                      ))}
+                      <Link href={checkoutPath(cartPlans.map((x) => x.slug), billing, { sequential: true, template: template?.slug })}
+                        className="font-semibold text-accent-deep underline underline-offset-2">Buy one at a time instead</Link>
+                    </span>
+                  </dd>
+                </div>
+              )}
+              {sequential && (
                 <div className="border-t border-line pt-3 text-note leading-relaxed">
                   <dt className="font-semibold text-ink">Next in your checkout queue</dt>
                   <dd className="mt-1">{queued.map((q) => `${q.name} · ${rupees(billing === "YEARLY" ? q.yearlyPaise : q.monthlyPaise)}`).join("  →  ")}
@@ -153,29 +188,33 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <span className="mt-1.5 block font-semibold text-ink tabular-nums">Total for all {queued.length + 1} steps: {rupees(dueTodayPaise + queuedTotalPaise)}{templateDuePaise > 0 ? `, plus ${rupees(templatePayablePaise)} template at publish` : ""}.</span>
                     <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                       {queued.map((q) => (
-                        <Link key={q.slug} href={`/checkout?plan=${plan!.slug}&billing=${billing}${template ? `&template=${template.slug}` : ""}${queueParam(queue.filter((x) => x !== q.slug))}`}
+                        <Link key={q.slug} href={`/checkout?plan=${plan!.slug}&billing=${billing}${template ? `&template=${template.slug}` : ""}${queueParam(queue.filter((x) => x !== q.slug))}${modeParam}`}
                           className="font-semibold text-accent-deep underline underline-offset-2">Remove {q.name}</Link>
                       ))}
+                      <Link href={checkoutPath(cartPlans.map((x) => x.slug), billing, { template: template?.slug })}
+                        className="font-semibold text-accent-deep underline underline-offset-2">Buy all together instead</Link>
                     </span>
                   </dd>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3"><dt className="font-semibold text-ink">{payMode === "gateway" ? "Due today — this step" : "Order total — no payment taken on this page today"}</dt><dd className="text-2xl leading-none font-semibold tracking-tight text-ink tabular-nums">{rupees(dueTodayPaise)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3"><dt className="font-semibold text-ink">{payMode === "gateway" ? (sequential ? "Due today — this step" : "Due today") : "Order total — no payment taken on this page today"}</dt><dd className="text-2xl leading-none font-semibold tracking-tight text-ink tabular-nums">{rupees(totalDuePaise)}</dd></div>
             </dl>
             {user ? (
               <form action={checkoutPlanAction} className="mt-5">
                 {/* key remounts per step: soft navigation to the next queued plan
                     must mint a fresh idempotency key, or step 2 replays step 1. */}
-                <IdemField key={`${plan!.slug}-${billing}-${queue.join(",")}`} />
+                <IdemField key={`${plan!.slug}-${billing}-${queue.join(",")}-${sequential ? "seq" : "cart"}`} />
                 <input type="hidden" name="plan" value={plan!.slug} />
                 <input type="hidden" name="billing" value={billing} />
                 {queue.length > 0 && <input type="hidden" name="queue" value={queue.join(",")} />}
+                {sequential && <input type="hidden" name="mode" value="sequential" />}
                 <SubmitButton className="w-full rounded-xl py-3 text-base tabular-nums" pendingLabel={payMode === "gateway" ? "Processing payment…" : payMode === "instant" ? "Starting your service…" : "Saving your order…"}>
-                  {payMode === "gateway" ? `Pay ${rupees(dueTodayPaise)}` : payMode === "instant" ? `Start ${plan!.name} now` : "Confirm order — no payment yet"}
+                  {payMode === "gateway" ? `Pay ${rupees(totalDuePaise)}` : payMode === "instant" ? (cart ? `Start all ${cartPlans.length} services now` : `Start ${plan!.name} now`) : "Confirm order — no payment yet"}
                 </SubmitButton>
                 <p className="mt-3 text-center text-note leading-relaxed text-ink-soft">
                   {payMode !== "confirm-only"
-                    ? (active ? "Your service extends immediately and a new invoice appears in your dashboard."
+                    ? (cart ? `All ${cartPlans.length} services become Active in your dashboard immediately, with one invoice in Orders & invoices.`
+                      : active ? "Your service extends immediately and a new invoice appears in your dashboard."
                       : `${plan!.name} becomes Active in your dashboard immediately, with an invoice in Orders & invoices.`)
                     : "Nothing is charged now — see the note above."}
                 </p>
@@ -212,8 +251,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <p className="min-w-0 flex-1 text-sm">
-            <span className="block text-xs text-ink-soft">{plan!.name} · {billing === "YEARLY" ? "1 year" : "1 month"}{payMode !== "gateway" ? " · no payment today" : ""}</span>
-            <span className="text-lg font-semibold tabular-nums">{rupees(dueTodayPaise)}</span>
+            <span className="block text-xs text-ink-soft">{cart ? `${cartPlans.length} services` : plan!.name} · {billing === "YEARLY" ? "1 year" : "1 month"}{payMode !== "gateway" ? " · no payment today" : ""}</span>
+            <span className="text-lg font-semibold tabular-nums">{rupees(totalDuePaise)}</span>
           </p>
           <a href="#order-summary" className={`${buttonVariants({ size: "lg" })} shrink-0`}>
             {user ? (payMode === "gateway" ? "Review & pay" : "Review & confirm") : "Continue"}

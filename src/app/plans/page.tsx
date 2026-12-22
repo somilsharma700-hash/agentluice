@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { PlansClient } from "./plans-client";
 import { BuyerTrust, TotalCostChecklist } from "@/components/buyer-trust";
 import { pageMetadata } from "@/lib/seo";
+import { getPopularPlanSlug } from "@/lib/popular-plan";
 export const revalidate = 60;
 export const metadata = pageMetadata({
   title: "Plans and pricing — AgentLuice",
@@ -19,10 +20,13 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
   const sp = await searchParams;
   const yearly = sp.billing?.toUpperCase() === "YEARLY";
   // Select only rendered fields — full rows bloat the RSC payload.
-  const plans = await db.plan.findMany({
-    where: { active: true }, orderBy: { sortOrder: "asc" },
-    select: { id: true, slug: true, name: true, tagline: true, description: true, monthlyPaise: true, yearlyPaise: true, deliverables: true },
-  });
+  const [plans, popularSlug] = await Promise.all([
+    db.plan.findMany({
+      where: { active: true }, orderBy: { sortOrder: "asc" },
+      select: { id: true, slug: true, name: true, tagline: true, description: true, monthlyPaise: true, yearlyPaise: true, deliverables: true },
+    }),
+    getPopularPlanSlug(),
+  ]);
   const allNotes: [string, string][] = [
     ["Separate charges", "Ad spend and WhatsApp message charges, where they apply, are paid separately and shown before you confirm. They are not part of the plan price."],
     ...notes,
@@ -38,6 +42,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
       </p>
       <PlansClient
         initialYearly={yearly}
+        popularSlug={popularSlug}
         plans={plans.map((p) => ({
           id: p.id, slug: p.slug, name: p.name, tagline: p.tagline, description: p.description,
           monthlyPaise: p.monthlyPaise, yearlyPaise: p.yearlyPaise, deliverables: p.deliverables,

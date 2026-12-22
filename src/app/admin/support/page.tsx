@@ -8,6 +8,7 @@ import { adminSupportReplyAction, adminResolveTicketWrapAction, adminReopenTicke
 import { AdminSearch } from "@/components/admin-controls";
 import { inputCls, btnGhost, Badge, Notice, MetaLabel } from "@/components/ui";
 import { assigneeLabel } from "@/lib/revenue";
+import { supportNeedsEscalation, supportWaitingSince } from "@/lib/workflow";
 export const metadata = { title: "Support — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 
@@ -40,20 +41,24 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   ]);
   const countOf = (s: string) => byStatus.find((r) => r.status === s)?._count.status ?? 0;
   const editable = can(admin.role, "support:edit");
-  // Internal service targets (not a customer promise): first reply within
-  // 24h, resolution within 72h. Age is derived — no schema needed.
+  // Escalation rule (not a customer promise): 1 day without a team
+  // reply. Age is derived — no schema needed.
   const now = Date.now();
   const ageH = (d: Date) => Math.max(0, Math.floor((now - d.getTime()) / 3600000));
+  // Waiting is measured from the client's latest message when the team
+  // has not replied after it — the same rule the escalation sweep uses
+  // (1 day, no team reply -> High priority + reminder).
   const waitLabel = (t: (typeof tickets)[number]) => {
     if (t.status === "RESOLVED") return "Resolved";
-    const h = ageH(t.createdAt);
-    const target = t.replies.some((r) => r.authorRole === "ADMIN") ? 72 : 24;
-    const left = target - h;
-    return left < 0 ? `${h}h waiting · ${-left}h past ${target}h target` : `${h}h waiting · ${left}h left of ${target}h target`;
+    const since = supportWaitingSince(t);
+    if (!since) return "Replied · waiting for client";
+    const h = ageH(since);
+    const left = 24 - h;
+    return left < 0 ? `${h}h waiting for a reply · escalated` : `${h}h waiting for a reply · ${left}h left`;
   };
-  const overdue = tickets.filter((t) => t.status !== "RESOLVED" && ageH(t.createdAt) > (t.replies.some((r) => r.authorRole === "ADMIN") ? 72 : 24)).length;
+  const overdue = tickets.filter((t) => supportNeedsEscalation(t)).length;
   const sorted = [...tickets].sort((a, b) => {
-    const rank = (t: (typeof tickets)[number]) => t.status === "RESOLVED" ? 2 : t.replies.some((r) => r.authorRole === "ADMIN") ? 1 : 0;
+    const rank = (t: (typeof tickets)[number]) => t.status === "RESOLVED" ? 2 : supportWaitingSince(t) ? 0 : 1;
     const pw = (t: (typeof tickets)[number]) => t.priority === "HIGH" ? 0 : t.priority === "LOW" ? 2 : 1;
     return rank(a) - rank(b) || pw(a) - pw(b) || a.createdAt.getTime() - b.createdAt.getTime();
   });
@@ -68,7 +73,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
     <div className="rise min-w-0 max-w-full">
       <div className="mt-2 border-b border-line pb-3">
         <h1 className="display-md">Support</h1>
-        <p className="mt-0.5 text-sm text-ink-soft tabular-nums" title="Order: unanswered first, then replied, resolved last; within each group, high priority first, then oldest. Internal target (not a customer promise): first reply in 24h, resolved in 72h.">{countOf("OPEN") + countOf("REPLIED")} need attention{overdue ? ` · ${overdue} past target` : ""} · reply 24h · resolve 72h</p>
+        <p className="mt-0.5 text-sm text-ink-soft tabular-nums" title="Order: unanswered first, then replied, resolved last; within each group, high priority first, then oldest. Internal rule (not a customer promise): a client message waiting 1 day with no team reply escalates to High priority with a reminder.">{countOf("OPEN") + countOf("REPLIED")} need attention{overdue ? ` · ${overdue} escalated` : ""} · reply within 24h or it escalates</p>
       </div>
       {sp.error && <div className="mt-4"><Notice tone="err">{sp.error}</Notice></div>}
       {sp.notice && <div className="mt-4"><Notice>{sp.notice}</Notice></div>}
@@ -104,6 +109,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
                 <h2 className="min-w-0 flex-1 basis-52 break-words text-sm font-semibold">{t.subject}</h2>
                 <Badge tone={t.status === "RESOLVED" ? "active" : "pending"}>{t.status}</Badge>
                 <Badge tone={t.priority === "HIGH" ? "expired" : t.priority === "LOW" ? "neutral" : "pending"}>{t.priority}</Badge>
+                {supportNeedsEscalation(t) && <Badge tone="expired">Escalated · reply today</Badge>}
                 <span className={`text-xs font-medium tabular-nums ${waitLabel(t).includes("past") ? "text-danger" : "text-ink-faint"}`}>{waitLabel(t)}</span>
               </div>
               <p className="mt-0.5 truncate text-xs text-ink-faint tabular-nums" title={t.user.email}>

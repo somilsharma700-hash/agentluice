@@ -16,6 +16,8 @@ import { AssigneeSelect, loadAssignableStaff } from "@/components/assignee-selec
 import { Breadcrumb } from "@/components/breadcrumb";
 import { assigneeLabel, interestLabel } from "@/lib/revenue";
 import { emailConfigured } from "@/lib/integrations";
+import { leadScore, leadStaleDays } from "@/lib/workflow";
+import { ScorePill } from "@/components/workflow-bits";
 
 export const metadata = { title: "Lead — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
@@ -80,6 +82,9 @@ export default async function LeadDetail({
   const canConvert = ["OWNER", "ADMIN"].includes(role);
   const canMarkPaid = can(role, "refunds:approve");
   const canEditLead = can(role, "leads:edit");
+  const lastTouch = events.filter((e) => e.action === "lead-update").at(-1)?.createdAt;
+  const score = leadScore(lead!, new Date(), lastTouch);
+  const staleDays = leadStaleDays(lead!, new Date(), lastTouch);
   const overdue = lead!.followUpAt && lead!.followUpAt < new Date()
     && !["CONVERTED", "LOST"].includes(lead!.status);
   const timeline = [
@@ -106,6 +111,12 @@ export default async function LeadDetail({
             {lead!.status.charAt(0) + lead!.status.slice(1).toLowerCase()}
           </Badge>
           {lead!.interest && <Badge>{interestLabel(lead!.interest)}</Badge>}
+          <ScorePill label="Lead score" score={score} />
+          {staleDays !== null && (
+            <span className="inline-flex items-center rounded-full bg-danger-soft px-2 py-0.5 text-micro font-bold text-danger">
+              No follow-up for {staleDays} days
+            </span>
+          )}
           {overdue && (
             <span className="inline-flex items-center rounded-full bg-danger-soft px-2 py-0.5 text-micro font-bold text-danger">
               Follow-up overdue · {fmtDate(lead!.followUpAt!)}
@@ -119,6 +130,7 @@ export default async function LeadDetail({
           {lead!.assignee ? ` · Assigned to ${assigneeLabel(lead!.assignee)}` : " · Unassigned"}
           {lead!.phone ? ` · ${lead!.phone}` : ""} · {lead!.email}
         </p>
+        <p className="mt-0.5 text-xs text-ink-faint">Lead score {score.score}/100 — {score.reasons.join(" · ")}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {lead!.phone && (
             <>

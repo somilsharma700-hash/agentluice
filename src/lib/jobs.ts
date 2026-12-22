@@ -37,8 +37,18 @@ export async function expireStaleEmailJobs(now = new Date()): Promise<number> {
 export async function enqueueJob(
   kind: JobKind, payload: Record<string, unknown>, idemKey?: string, maxAttempts = 5
 ) {
+  return (await enqueueJobOnce(kind, payload, idemKey, maxAttempts)).id;
+}
+
+/** Like enqueueJob, but reports whether this call created the job.
+ *  The unique idemKey is the claim: overlapping sweeps racing on the
+ *  same key get exactly one `created: true`, so callers can gate
+ *  one-time side effects (notifications, escalation) on it. */
+export async function enqueueJobOnce(
+  kind: JobKind, payload: Record<string, unknown>, idemKey?: string, maxAttempts = 5
+): Promise<{ id: string | null; created: boolean }> {
   const serialized = JSON.stringify(payload);
-  if (serialized.length > 8000) { logEvent("warn", "job_payload_too_large", { kind }); return null; }
+  if (serialized.length > 8000) { logEvent("warn", "job_payload_too_large", { kind }); return { id: null, created: false }; }
   // Parked cap: if the provider is unconnected and the parked queue is
   // full, refuse new parked work instead of growing without bound. The
   // in-app notification (written before enqueue) remains the record.
@@ -47,7 +57,7 @@ export async function enqueueJob(
   }).catch(() => 0);
   if (parked >= PARKED_JOB_CAP) {
     logEvent("warn", "job_parked_cap_reached", { kind, parked });
-    return null;
+    return { id: null, created: false };
   }
   try {
     const job = await db.job.create({
@@ -57,15 +67,16 @@ export async function enqueueJob(
       const { after } = await import("next/server");
       after(async () => { await processJobs(5).catch(() => {}); });
     } catch { /* outside request scope (scripts): cron/backstop covers it */ }
-    return job.id;
+    return { id: job.id, created: true };
   } catch {
-    // Unique idemKey: already enqueued — that is success, not an error.
+    // Unique idemKey: already enqueued — that is success, not an error,
+    // but this call did not create it (another sweep holds the claim).
     if (idemKey) {
       const existing = await db.job.findUnique({ where: { idemKey }, select: { id: true } }).catch(() => null);
-      if (existing) return existing.id;
+      if (existing) return { id: existing.id, created: false };
     }
     logEvent("warn", "job_enqueue_failed", { kind });
-    return null;
+    return { id: null, created: false };
   }
 }
 

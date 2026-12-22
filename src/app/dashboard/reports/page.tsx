@@ -30,7 +30,7 @@ export default async function ReportsPage({
   const vsLabel = range === "daily" ? "vs yesterday" : range === "weekly" ? "vs previous 7 days" : "vs previous 30 days";
   const delta = (now: number, prev: number) =>
     now === 0 && prev === 0 ? "none yet" : now === prev ? `same ${vsLabel}` : `${now > prev ? "+" : ""}${now - prev} ${vsLabel}`;
-  const periodEmpty = r.leadsTotal + r.orders.length + r.deliverables.length + r.paidRealCount + r.paidTestCount === 0;
+  const periodEmpty = r.leadsTotal + r.orders.length + r.deliverables.length + r.paidRealCount + r.paidTestCount + r.outcomes.callTaps + r.outcomes.whatsappTaps === 0;
 
   // KPI cards: icon + big number + delta pill. Delta direction is
   // real (now vs previous period); payment has no previous-period
@@ -47,6 +47,14 @@ export default async function ReportsPage({
       dir: 0, href: "#orders", Icon: IndianRupee, chip: "bg-navy text-white",
     },
     { label: "Work recorded", value: String(r.deliverables.length), note: delta(r.deliverables.length, r.deliverablesPrev), dir: Math.sign(r.deliverables.length - r.deliverablesPrev), href: "#work", Icon: Briefcase, chip: "bg-paper-deep text-ink-soft" },
+  ];
+  // Outcomes: what the website produced — Call taps, WhatsApp taps
+  // and enquiries. Taps are button taps on the published website;
+  // completed calls/chats happen outside AgentLuice and are not claimed.
+  const outcomes = [
+    { label: "Call taps", value: r.outcomes.callTaps, prev: r.outcomes.callTapsPrev, Icon: Phone, chip: "bg-accent-soft text-accent-deep" },
+    { label: "WhatsApp taps", value: r.outcomes.whatsappTaps, prev: r.outcomes.whatsappTapsPrev, Icon: MessageCircle, chip: "bg-success-soft text-success" },
+    { label: "Enquiries", value: r.leadsTotal, prev: r.leadsPrev, Icon: Users, chip: "bg-paper-deep text-ink-soft" },
   ];
   const maxServiceWork = Math.max(1, ...r.services.map((s) => s.workRecorded));
   const workTotal = r.deliverables.length;
@@ -121,7 +129,7 @@ export default async function ReportsPage({
         <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {summary.map(({ label: dt, value: dd, note, dir, href, Icon, chip }) => (
             <div key={dt} className="panel panel-hover px-4 py-3.5">
-              <dt className="flex items-center gap-2 text-xs font-medium text-ink-soft">
+              <dt className="flex flex-col items-start gap-1.5 text-xs font-medium text-ink-soft sm:flex-row sm:items-center sm:gap-2">
                 <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${chip}`}><Icon size={15} /></span>
                 <a href={href} className="tap-inline underline-offset-2 hover:text-accent-deep hover:underline" aria-label={`${dt}: ${dd}. See the records behind this number`}>{dt}</a>
               </dt>
@@ -144,6 +152,42 @@ export default async function ReportsPage({
         </div>
       </section>
 
+
+      <section aria-label="Outcomes from your website" className="panel mt-4 p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-body font-semibold tracking-tight">Outcomes from your website</h2>
+          <Link href="/dashboard/inbox" className="inline-flex min-h-11 items-center gap-1 text-note font-semibold text-accent-deep underline-offset-2 hover:underline">
+            Open enquiry inbox <ArrowRight size={13} aria-hidden />
+          </Link>
+        </div>
+        <dl className="mt-3 grid grid-cols-3 gap-2.5">
+          {outcomes.map(({ label: dt, value, prev, Icon, chip }) => (
+            <div key={dt} className="rounded-xl bg-paper-deep px-3 py-3 sm:px-4">
+              <dt className="flex flex-col items-start gap-1.5 text-xs font-medium text-ink-soft sm:flex-row sm:items-center sm:gap-2">
+                <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${chip}`}><Icon size={15} /></span>
+                <span className="min-w-0">{dt}</span>
+              </dt>
+              <dd className="kpi-num mt-2">{value}</dd>
+              <dd className="mt-1.5">
+                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-semibold tabular-nums ${value > prev ? "bg-success-soft text-success" : value < prev ? "bg-danger-soft text-danger" : "bg-surface text-ink-soft"}`}>
+                  {value > prev ? <TrendingUp size={12} aria-hidden /> : value < prev ? <TrendingDown size={12} aria-hidden /> : <Minus size={12} aria-hidden />}
+                  {delta(value, prev)}
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-note leading-relaxed text-ink-soft">
+          {r.sitesPublished > 0
+            ? "Call and WhatsApp taps are counted when a visitor taps those buttons on your published website. The call or chat itself happens on your phone, so it is never counted here."
+            : "Publish your website and its Call and WhatsApp button taps will be counted here. Enquiries from the website form land in your inbox."}
+        </p>
+        {r.sitesPublished === 0 && (
+          <Link href="/dashboard/builder" className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-2`}>
+            Build my website
+          </Link>
+        )}
+      </section>
 
       {range === "daily" && (
         <section aria-label="Today compared with yesterday" className="panel mt-4 p-4">
@@ -465,7 +509,10 @@ export default async function ReportsPage({
           </ul>
           </details>
         ) : (
-          <p className="mt-2 text-note leading-relaxed text-ink-soft">No activity recorded in this period.</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="min-w-0 flex-1 text-note leading-relaxed text-ink-soft">No activity recorded in this period.</p>
+            <Link href={emptyAction.href} className={buttonVariants({ variant: "outline", size: "sm" })}>{emptyAction.label}</Link>
+          </div>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3 text-xs font-medium tabular-nums">
           <span className="inline-flex items-center rounded-full bg-paper-deep px-2.5 py-1">{r.tickets.length} support ticket{r.tickets.length === 1 ? "" : "s"} opened</span>

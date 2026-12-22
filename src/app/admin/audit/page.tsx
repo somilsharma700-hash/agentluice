@@ -3,6 +3,7 @@ import { ci } from "@/lib/search";
 import { requirePermission } from "@/lib/auth";
 import { PAGE_SIZE, parsePage } from "@/lib/admin-metrics";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { AdminPagination } from "@/components/admin-controls";
 import { Table, Th, Td, btnGhost, inputCls } from "@/components/ui";
 import { adminRequeueJobAction } from "@/lib/pdf-actions";
@@ -87,8 +88,11 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
       <form method="get" action="/admin/audit" role="search" className="mt-3 flex flex-wrap items-end gap-2.5">
         <div className="min-w-52 flex-1 sm:max-w-xs">
           <label htmlFor="audit-q" className="block text-micro font-semibold tracking-[0.08em] text-ink-faint uppercase">Search</label>
-          <input id="audit-q" name="q" defaultValue={q} maxLength={120} autoComplete="off"
-            placeholder="Actor, action, or detail…" className={`${inputCls} mt-1.5 px-3 py-2 text-note`} />
+          <div className="relative mt-1.5">
+            <Search size={15} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" />
+            <input id="audit-q" name="q" type="search" enterKeyHint="search" defaultValue={q} maxLength={120} autoComplete="off"
+              placeholder="Actor, action or detail…" className={`${inputCls} py-2 pr-3 pl-9 text-note`} />
+          </div>
         </div>
         <div className="w-52 max-w-full">
           <label htmlFor="audit-action" className="block text-micro font-semibold tracking-[0.08em] text-ink-faint uppercase">Action</label>

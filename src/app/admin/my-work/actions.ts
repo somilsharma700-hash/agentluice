@@ -36,6 +36,8 @@ function backUrl(fd: FormData): string {
   const params = new URLSearchParams({ scope: "all" });
   if (["leads", "delivery", "support", "orders"].includes(kind)) params.set("kind", kind);
   if (demo === "hide") params.set("demo", "hide");
+  const block = str(fd, "block");
+  if (["overdue", "today", "week", "later"].includes(block)) params.set("block", block);
   return `/admin/my-work?${params}`;
 }
 

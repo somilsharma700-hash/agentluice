@@ -1,42 +1,16 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { btnGhost, inputCls, MetaLabel } from "@/components/ui-primitives";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { btnGhost } from "@/components/ui-primitives";
+import { SearchField } from "@/components/search-field";
 
 // GET-only search + pagination for admin lists. Deliberately no server
 // actions here, so existing action-form indices on admin pages never shift.
 
-export function AdminSearch({ action, q, placeholder, hidden }: {
+export function AdminSearch(props: {
   action: string; q: string; placeholder: string;
-  /** Extra GET params (e.g. active status filters) kept when searching. */
   hidden?: Record<string, string>;
 }) {
-  const clearHref = hidden && Object.keys(hidden).length
-    ? `${action}?${new URLSearchParams(hidden)}` : action;
-  return (
-    <form method="get" action={action} className="flex min-w-0 max-w-lg items-end gap-2" role="search">
-      {hidden && Object.entries(hidden).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
-      <div className="min-w-0 flex-1">
-        <MetaLabel as="label" htmlFor={`admin-search-${action}`} className="block text-ink-soft">
-          Search
-        </MetaLabel>
-        <div className="relative mt-1.5">
-          <Search size={15} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" />
-          <input
-            id={`admin-search-${action}`} name="q" defaultValue={q} maxLength={120}
-            className={`${inputCls} py-2 pr-3 pl-9`} placeholder={placeholder} autoComplete="off"
-          />
-        </div>
-      </div>
-      <button className={`${btnGhost} shrink-0 py-2`}>
-        Search
-      </button>
-      {q && (
-        <Link href={clearHref} className={`${btnGhost} shrink-0 py-2`}>Clear</Link>
-      )}
-    </form>
-  );
+  return <SearchField {...props} />;
 }
 
 export function AdminPagination({ base, q, page, total, pageSize, extra }: {

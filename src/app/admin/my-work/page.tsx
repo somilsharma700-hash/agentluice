@@ -5,6 +5,7 @@ import { can } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
 import { istDayStart } from "@/lib/report-period";
+import { WORK_BLOCKS, parseWorkBlock, workBlock } from "@/lib/work-blocks";
 import { label, ORDER_LABEL, TASK_LABEL, DELIVERABLE_LABEL, fmtDate } from "@/lib/status";
 import { Badge, Notice, buttonVariants } from "@/components/ui";
 import { AssigneeSelect, loadAssignableStaff, type AssignableStaff } from "@/components/assignee-select";
@@ -79,7 +80,14 @@ function Section({ id, title, count, capped, href, hrefLabel, empty, children }:
         </Link>
       </div>
       {count === 0
-        ? <p className="px-3.5 py-3 text-note text-ink-soft">{empty}</p>
+        ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-3">
+            <p className="min-w-0 flex-1 text-note text-ink-soft">{empty}</p>
+            <Link href={href} className="inline-flex min-h-11 items-center rounded-lg border border-line-strong px-3 text-note font-semibold text-accent-deep">
+              {hrefLabel}
+            </Link>
+          </div>
+        )
         : <ul className="divide-y divide-line">{children}</ul>}
     </section>
   );
@@ -130,6 +138,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
   // these params still sees exactly their own unfiltered list.
   const kindFilter = scopeAll && ["leads", "delivery", "support", "orders"].includes(sp.kind ?? "")
     ? sp.kind : "";
+  const blockFilter = parseWorkBlock(sp.block);
   const hideDemo = false; // filter removed from UI; all work listed
   const canLeads = can(admin.role, "leads:view");
   const canDelivery = can(admin.role, "delivery:view");
@@ -210,6 +219,8 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
     title: string; meta: string; badges: React.ReactNode;
     next: string; right: React.ReactNode;
     cls: "real" | "demo" | "test";
+    /** Due/follow-up date for the time blocks; null = no date set. */
+    due: Date | null;
     /** Everyone assign control data; null for orders (no assignee). */
     assign: {
       id: string; assignee: string; staff: AssignableStaff[];
@@ -219,7 +230,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
   const classBadge = (_cls: string) => null;
   const items: WorkItem[] = [
     ...leads.map((l): WorkItem => { const cls = classifyLead(l); return {
-      key: `lead-${l.id}`, kind: "leads", person: l.assignee, cls,
+      key: `lead-${l.id}`, kind: "leads", person: l.assignee, cls, due: l.followUpAt,
       assign: { id: l.id, assignee: l.assignee, staff: leadStaff, action: assignLeadAction },
       href: `/admin/crm/leads/${l.id}`,
       title: l.business ? `${l.name} · ${l.business}` : l.name,
@@ -232,7 +243,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
       right: <DuePill due={l.followUpAt} now={now} verb="follow-up" />,
     }; }),
     ...tasks.map((t): WorkItem => { const cls = classifyEmail(t.user.email); return {
-      key: `task-${t.id}`, kind: "delivery", person: t.assignee, cls,
+      key: `task-${t.id}`, kind: "delivery", person: t.assignee, cls, due: t.dueAt,
       assign: { id: t.id, assignee: t.assignee, staff: deliveryStaff, action: assignTaskAction },
       href: `/admin/clients/${t.user.id}`,
       title: `${serviceLabel(t.service)} — ${t.user.name}`,
@@ -245,7 +256,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
       right: <DuePill due={t.dueAt} now={now} verb="due" />,
     }; }),
     ...deliverables.map((d): WorkItem => { const cls = classifyEmail(d.user.email); return {
-      key: `del-${d.id}`, kind: "delivery", person: d.assignee, cls,
+      key: `del-${d.id}`, kind: "delivery", person: d.assignee, cls, due: d.dueAt,
       assign: { id: d.id, assignee: d.assignee, staff: deliveryStaff, action: assignDeliverableAction },
       href: `/admin/clients/${d.user.id}`,
       title: d.title,
@@ -263,7 +274,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
       const cls = (t.idemKey ?? "").startsWith("demo-seed-") || classifyEmail(t.user.email) === "demo"
         ? "demo" as const : classifyEmail(t.user.email);
       return {
-      key: `ticket-${t.id}`, kind: "support", person: t.assignee, cls,
+      key: `ticket-${t.id}`, kind: "support", person: t.assignee, cls, due: null,
       assign: { id: t.id, assignee: t.assignee, staff: supportStaff, action: assignTicketAction },
       href: "/admin/support",
       title: t.subject,
@@ -277,7 +288,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
       right: null,
     }; }),
     ...orders.map((o): WorkItem => { const cls = classifyOrder(o); return {
-      key: `order-${o.id}`, kind: "orders", person: o.createdBy, cls, assign: null,
+      key: `order-${o.id}`, kind: "orders", person: o.createdBy, cls, due: null, assign: null,
       href: `/admin/clients/${o.user.id}`,
       title: `${o.itemName} — ${o.user.name}`,
       meta: `${rupees(o.amountPaise)} · created ${fmtDate(o.createdAt)} · ${o.user.email}`,
@@ -291,14 +302,30 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
   ];
   const demoTestCount = items.filter((i) => i.cls !== "real").length;
   const afterDemo = hideDemo ? items.filter((i) => i.cls === "real") : items;
-  const visibleItems = kindFilter ? afterDemo.filter((i) => i.kind === kindFilter) : afterDemo;
-  const filterActive = scopeAll && (!!kindFilter || hideDemo);
+  const kindItems = kindFilter ? afterDemo.filter((i) => i.kind === kindFilter) : afterDemo;
+  const visibleItems = blockFilter
+    ? kindItems.filter((i) => workBlock(i.due, now) === blockFilter)
+    : kindItems;
+  const filterActive = !!blockFilter || (scopeAll && (!!kindFilter || hideDemo));
   const everyoneHref = (kind: string, demo: boolean) => {
     const params = new URLSearchParams({ scope: "all" });
     if (kind) params.set("kind", kind);
     if (demo) params.set("demo", "hide");
+    if (blockFilter) params.set("block", blockFilter);
     return `/admin/my-work?${params}`;
   };
+  const blockHref = (block: string) => {
+    const params = new URLSearchParams();
+    if (scopeAll) params.set("scope", "all");
+    if (kindFilter) params.set("kind", kindFilter);
+    if (block) params.set("block", block);
+    const qs = params.toString();
+    return qs ? `/admin/my-work?${qs}` : "/admin/my-work";
+  };
+  const blockCounts = WORK_BLOCKS.map((b) => ({
+    ...b,
+    count: kindItems.filter((i) => workBlock(i.due, now) === b.key).length,
+  }));
   const summary: [string, number, string, boolean][] = scopeAll
     ? ([
         ...(canLeads ? [["Leads", "leads"] as const] : []),
@@ -331,6 +358,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
           <input type="hidden" name="id" value={it.assign.id} />
           <input type="hidden" name="kind" value={kindFilter} />
           <input type="hidden" name="demo" value={hideDemo ? "hide" : ""} />
+          <input type="hidden" name="block" value={blockFilter} />
           <AssigneeSelect staff={it.assign.staff} value={it.assign.assignee}
             ariaLabel={`Assign ${KIND_LABEL[it.kind].toLowerCase()}: ${it.title}`}
             className="min-h-11 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-2 py-1 text-note font-medium sm:min-h-10" />
@@ -446,10 +474,34 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         </ul>
       )}
 
-      {scopeAll && filterActive && total > 0 && (
+      {total > 0 && (
+        <div className="mt-3">
+          <h2 className="text-note font-semibold tracking-tight">Plan your day</h2>
+          <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" aria-label="Work by time block">
+            {blockCounts.map((b) => {
+              const active = blockFilter === b.key;
+              return (
+                <li key={b.key} className="contents">
+                  <a href={blockHref(active ? "" : b.key)} aria-current={active ? "page" : undefined}
+                    title={active ? `Showing ${b.label.toLowerCase()} only — tap to show all work` : `Show ${b.label.toLowerCase()} only`}
+                    className={`admin-kpi flex min-h-11 items-center gap-2 px-3 py-2.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:block sm:px-4 sm:py-3 ${active ? "border-accent ring-1 ring-accent" : ""}`}>
+                    <span className={`block text-xl leading-none font-semibold tracking-tight tabular-nums sm:text-display-sm ${b.key === "overdue" && b.count > 0 ? "text-danger" : ""}`}>{b.count}</span>
+                    <span className="block min-w-0">
+                      <span className="block text-micro leading-tight font-semibold tracking-[.05em] text-ink-soft uppercase sm:mt-1">{b.label}</span>
+                      <span className="block text-micro leading-tight text-ink-faint">{b.hint}</span>
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {filterActive && total > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-note">
-          <span className="text-ink-soft tabular-nums">Showing {visibleItems.length} of {total} open items{kindFilter ? ` · ${kindFilter === "orders" ? "pending orders" : kindFilter} only` : ""}</span>
-          <a href="/admin/my-work?scope=all" className="inline-flex min-h-11 items-center font-semibold text-accent-deep hover:underline sm:min-h-9">Clear filter</a>
+          <span className="text-ink-soft tabular-nums">Showing {visibleItems.length} of {total} open items{kindFilter ? ` · ${kindFilter === "orders" ? "pending orders" : kindFilter} only` : ""}{blockFilter ? ` · ${WORK_BLOCKS.find((b) => b.key === blockFilter)?.label.toLowerCase()} only` : ""}</span>
+          <a href={scopeAll ? "/admin/my-work?scope=all" : "/admin/my-work"} className="inline-flex min-h-11 items-center font-semibold text-accent-deep hover:underline sm:min-h-9">Clear filter</a>
         </div>
       )}
 
@@ -467,15 +519,14 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
             <Link href="/admin" className={buttonVariants({ variant: "outline", size: "sm" })}>Back to Overview</Link>
           </p>
         </div>
-      ) : scopeAll && visibleItems.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <div className="panel mt-3 px-4 py-10 text-center">
           <h2 className="text-body font-semibold tracking-tight">No items match this filter</h2>
           <p className="mx-auto mt-1 max-w-md text-note leading-relaxed text-ink-soft">
-            {total} open item{total === 1 ? " is" : "s are"} hidden by the current
-             type filter.
+            {total} open item{total === 1 ? " is" : "s are"} hidden by the current filter.
           </p>
           <p className="mt-3">
-            <a href="/admin/my-work?scope=all" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <a href={scopeAll ? "/admin/my-work?scope=all" : "/admin/my-work"} className={buttonVariants({ variant: "outline", size: "sm" })}>
               Show all open work
             </a>
           </p>
@@ -528,35 +579,35 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         ) : (
         <div className="mt-3 grid items-start gap-3 xl:grid-cols-2">
           {canLeads && (
-            <Section id="my-leads" title="Leads assigned to you" count={leads.length}
+            <Section id="my-leads" title="Leads assigned to you" count={visibleItems.filter((i) => i.kind === "leads").length}
               capped={leadRows.length > CAP} href="/admin/crm#leads" hrefLabel="Open leads in CRM"
               empty="No open leads assigned to you.">
-              {items.filter((i) => i.kind === "leads").map(renderItem)}
+              {visibleItems.filter((i) => i.kind === "leads").map(renderItem)}
             </Section>
           )}
           {canDelivery && (
             <Section id="my-delivery" title="Delivery work assigned to you"
-              count={tasks.length + deliverables.length}
+              count={visibleItems.filter((i) => i.kind === "delivery").length}
               capped={taskRows.length > CAP || deliverableRows.length > CAP}
               href="/admin/delivery" hrefLabel="Open the delivery board"
               empty="No delivery tasks or deliverables assigned to you.">
-              {items.filter((i) => i.kind === "delivery").map(renderItem)}
+              {visibleItems.filter((i) => i.kind === "delivery").map(renderItem)}
             </Section>
           )}
           {canSupport && (
             <Section id="my-support" title="Support tickets assigned to you"
-              count={tickets.length} capped={ticketRows.length > CAP}
+              count={visibleItems.filter((i) => i.kind === "support").length} capped={ticketRows.length > CAP}
               href="/admin/support" hrefLabel="Open the support queue"
               empty="No support tickets assigned to you.">
-              {items.filter((i) => i.kind === "support").map(renderItem)}
+              {visibleItems.filter((i) => i.kind === "support").map(renderItem)}
             </Section>
           )}
           {canOrders && (
             <Section id="my-orders" title="Pending orders you created"
-              count={orders.length} capped={orderRows.length > CAP}
+              count={visibleItems.filter((i) => i.kind === "orders").length} capped={orderRows.length > CAP}
               href="/admin/crm?os=PENDING_PAYMENT#orders" hrefLabel="Open orders in CRM"
               empty="No pending orders created by you.">
-              {items.filter((i) => i.kind === "orders").map(renderItem)}
+              {visibleItems.filter((i) => i.kind === "orders").map(renderItem)}
             </Section>
           )}
         </div>

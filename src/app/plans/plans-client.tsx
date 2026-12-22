@@ -41,12 +41,13 @@ function matrixCell(plan: PlanData, row: (typeof MATRIX)[number]): string {
 /** Billing toggle switches prices client-side (no reload, no scroll
     jump) and keeps the URL shareable: /plans?billing=YEARLY still
     opens yearly, and toggling updates the query in place. */
-export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initialYearly: boolean }) {
+export function PlansClient({ plans, initialYearly, popularSlug = null }: { plans: PlanData[]; initialYearly: boolean; popularSlug?: string | null }) {
   const signedIn = useSignedIn();
   const [yearly, setYearly] = useState(initialYearly);
-  // Plan builder: services on "your counter". Checkout is sequential:
-  // the first pick checks out now, the rest queue behind it
-  // (?queue=slug,slug) and each gets its own checkout + invoice.
+  // Plan builder: services on "your counter". Checkout is a single
+  // cart (?plan=first&queue=rest): one confirm, one payment, one
+  // invoice for the whole selection. A one-at-a-time queue remains
+  // available on the checkout page as a fallback.
   const [selected, setSelected] = useState<string[]>([]); // nothing pre-selected: visitor chooses
   const [goal, setGoal] = useState("");
   // Short labels + wrap (X-11): all five goals visible on a 390px
@@ -134,7 +135,9 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
               <div className="max-md:order-1 md:col-span-4">
                 <p className="flex flex-wrap items-center gap-3">
                   <span className="numeral text-2xl text-accent sm:text-5xl">{String(i + 1).padStart(2, "0")}</span>
-                  {recommended && <span className="stamp text-accent-deep">Recommended start</span>}
+                  {p.slug === popularSlug
+                    ? <span className="stamp bg-accent text-white">Most popular</span>
+                    : recommended && <span className="stamp text-accent-deep">Recommended start</span>}
                 </p>
                 <h2 className="display-md mt-2 sm:mt-3">{displayPlanName(p.name)}</h2>
                 <p className="mt-1 font-medium text-accent-deep sm:mt-2">{p.tagline}</p>
@@ -198,13 +201,15 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
             <p className="hidden max-w-xs text-note leading-relaxed text-paper-soft lg:block">
               {!signedIn && "Create your account first — your selection stays saved, and you review checkout before paying. "}
               {picked.length > 1
-                ? `Checkout goes one service at a time, in this order: ${picked.map((p) => p.name).join(" → ")}. Each gets its own invoice and shows as Active once bought.`
+                ? `All ${picked.length} services check out together — one payment, one invoice — and show as Active once bought.`
                 : `${displayPlanName(picked[0].name)} shows as Active in your dashboard once bought.`}
             </p>
             <Link href={planCtaHref(`/checkout?plan=${picked[0].slug}&billing=${yearly ? "YEARLY" : "MONTHLY"}${picked.length > 1 ? `&queue=${picked.slice(1).map((p) => p.slug).join(",")}` : ""}`, signedIn)}
               className="ml-auto inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-paper px-6 py-3 text-body font-semibold whitespace-nowrap text-ink transition-colors hover:bg-accent-soft max-sm:w-full sm:min-h-12">
-              <span className="sm:hidden">{signedIn ? "Start checkout" : "Create account"}{picked.length > 1 ? ` (1 of ${picked.length})` : ""}</span>
-              <span className="hidden sm:inline">{signedIn ? `Start checkout — ${displayPlanName(picked[0].name)}` : `Create account — start with ${displayPlanName(picked[0].name)}`}{picked.length > 1 ? ` (1 of ${picked.length})` : ""}</span> <ArrowRight size={16} aria-hidden />
+              <span className="sm:hidden">{signedIn ? "Start checkout" : "Create account"}{picked.length > 1 ? ` (${picked.length} services)` : ""}</span>
+              <span className="hidden sm:inline">{picked.length > 1
+                ? (signedIn ? `Start checkout — ${picked.length} services together` : `Create account — ${picked.length} services together`)
+                : (signedIn ? `Start checkout — ${displayPlanName(picked[0].name)}` : `Create account — start with ${displayPlanName(picked[0].name)}`)}</span> <ArrowRight size={16} aria-hidden />
             </Link>
           </div>
         ) : (
@@ -220,7 +225,7 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
         <div className="flex items-baseline gap-4 border-t border-line-strong pt-5">
           <h2 className="display-md">Compare at a glance</h2>
         </div>
-        <div className="mt-3 grid gap-2 sm:hidden">{plans.map((p)=>(<div key={p.id} className="pub-card px-4 py-3"><p className="text-body font-semibold">{displayPlanName(p.name)}</p><dl className="mt-1.5 grid gap-1 text-note">{MATRIX.map((row)=>(<div key={row.label} className="flex gap-2"><dt className="shrink-0 font-medium text-ink-soft">{row.label}:</dt><dd className="text-ink-soft">{matrixCell(p,row)}</dd></div>))}</dl></div>))}</div>
+        <div className="mt-3 grid gap-2 sm:hidden">{plans.map((p)=>(<div key={p.id} className="pub-card px-4 py-3"><p className="flex flex-wrap items-center gap-2 text-body font-semibold">{displayPlanName(p.name)}{p.slug === popularSlug && <span className="stamp bg-accent text-white">Most popular</span>}</p><dl className="mt-1.5 grid gap-1 text-note">{MATRIX.map((row)=>(<div key={row.label} className="flex gap-2"><dt className="shrink-0 font-medium text-ink-soft">{row.label}:</dt><dd className="text-ink-soft">{matrixCell(p,row)}</dd></div>))}</dl></div>))}</div>
         <div className="mt-3 hidden max-w-full pub-card overflow-x-auto sm:mt-6 sm:block" tabIndex={0} role="region" aria-label="Compare plans table, scroll sideways to see all plans">
           <table className="w-full min-w-[620px] border-collapse text-left text-note">
             <thead>
@@ -229,7 +234,9 @@ export function PlansClient({ plans, initialYearly }: { plans: PlanData[]; initi
                 {plans.map((p) => (
                   <th key={p.id} scope="col" className={`px-4 py-4 align-top ${p.slug === "website" ? "bg-accent-soft/50" : ""}`}>
                     <span className="font-display text-base font-semibold tracking-tight">{displayPlanName(p.name)}</span>
-                    {p.slug === "website" && <span className="mt-0.5 block text-micro font-semibold text-accent-deep">Recommended start</span>}
+                    {p.slug === popularSlug
+                      ? <span className="mt-0.5 block text-micro font-semibold text-accent-deep">Most popular</span>
+                      : p.slug === "website" && <span className="mt-0.5 block text-micro font-semibold text-accent-deep">Recommended start</span>}
                   </th>
                 ))}
               </tr>

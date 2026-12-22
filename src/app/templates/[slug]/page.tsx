@@ -193,7 +193,7 @@ export default async function TemplateDetail(
 
       {/* ---------- Big preview ---------- */}
       <div className="rise rise-2 mt-6 md:mt-10">
-        <PreviewStage template={{ palette: t.palette, surface: t.surface, name: t.name, category: t.category, layout: t.layout, sections: t.sections, slug: t.slug }} />
+        <PreviewStage signedIn={Boolean(user)} template={{ palette: t.palette, surface: t.surface, name: t.name, category: t.category, layout: t.layout, sections: t.sections, slug: t.slug }} />
       </div>
 
       {/* ---------- Sections + licence ---------- */}

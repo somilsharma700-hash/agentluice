@@ -8,6 +8,7 @@ import { PlanCta } from "@/components/plan-cta";
 import { displayPlanName } from "@/lib/plan-name";
 import { pageMetadata, organizationJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/json-ld";
+import { getPopularPlanSlug } from "@/lib/popular-plan";
 export const revalidate = 60;
 export const metadata = pageMetadata({
   title: "AgentLuice — Website, WhatsApp, Social Media and Ads for local businesses",
@@ -113,9 +114,10 @@ function inclusions(slug: string, deliverables: string): string[] {
 }
 
 export default async function Home() {
-  const [plans, templates] = await Promise.all([
+  const [plans, templates, popularSlug] = await Promise.all([
     db.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     db.template.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    getPopularPlanSlug(),
   ]);
   const orderedPlans = [...plans].sort(
     (a, b) => planOrder.indexOf(a.slug) - planOrder.indexOf(b.slug),
@@ -216,7 +218,9 @@ export default async function Home() {
                 <li key={p.id} className={`${card} flex h-full flex-col px-4 py-5 ${startHere ? "border-accent-border" : ""}`}>
                   <span className="flex items-center justify-between gap-2">
                     <span className={iconWrap}><Icon size={18} aria-hidden /></span>
-                    {startHere && <span className="rounded-full bg-accent px-2 py-0.5 text-micro font-semibold whitespace-nowrap text-white">Start here</span>}
+                    {p.slug === popularSlug
+                      ? <span className="rounded-full bg-accent px-2 py-0.5 text-micro font-semibold whitespace-nowrap text-white">Most popular</span>
+                      : startHere && <span className="rounded-full bg-accent px-2 py-0.5 text-micro font-semibold whitespace-nowrap text-white">Start here</span>}
                   </span>
                   <h3 className="mt-3 text-body font-bold">{displayPlanName(p.name)}</h3>
                   <p className="mt-1 text-note leading-snug text-ink-soft">{servicePlain[p.slug] ?? p.tagline}</p>

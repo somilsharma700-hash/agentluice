@@ -7,6 +7,7 @@ import { SERVICE_SIDEBAR, rupees } from "@/lib/catalog";
 import { isActive, inGrace, subState, label, ORDER_LABEL, DOMAIN_LABEL, TASK_LABEL, fmtDate } from "@/lib/status";
 import { Badge, Notice, buttonVariants, MetaLabel } from "@/components/ui";
 import { reportPeriod, istDayStart, fmtIstDate } from "@/lib/report-period";
+import { renewalWarning } from "@/lib/workflow";
 export const metadata = { title: "Dashboard — AgentLuice" };
 export const dynamic = "force-dynamic";
 // One icon per service; GEO/AI is AI-answer visibility, so Sparkles —
@@ -122,6 +123,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const nextRenewal = activeSubs.length
     ? [...activeSubs].sort((a, b) => a.currentPeriodEnd.getTime() - b.currentPeriodEnd.getTime())[0]
     : undefined;
+  // Renewal warning (7 days or grace): one row per service due, each
+  // with a one-tap renew that opens checkout with plan + billing
+  // preselected and the price on the button. Nothing is charged
+  // until the client confirms at checkout.
+  const renewalDue = activeSubs
+    .map((sub) => ({ sub, warning: renewalWarning(sub) }))
+    .filter((x): x is { sub: (typeof activeSubs)[number]; warning: NonNullable<ReturnType<typeof renewalWarning>> } => x.warning !== null)
+    .sort((a, b) => a.sub.currentPeriodEnd.getTime() - b.sub.currentPeriodEnd.getTime());
   // B-03 declutter order: next step → purchased services → setup
   // checklist → upgrade (one price, on the button) → summaries.
   // Empty blocks are absent, not empty cards; one CTA per action
@@ -182,9 +191,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </details>
           )}
         </div>
-        {grace && sub ? (
+        {(grace || (active && sub && renewalWarning(sub))) && sub ? (
           <span className="flex shrink-0 flex-col gap-1.5 max-sm:basis-full sm:mt-auto sm:w-full">
-            <Link href={`/checkout?plan=${s.slug}&billing=${sub.billing}`} className={buttonVariants({ size: "sm" })}>Renew now</Link>
+            <Link href={`/checkout?plan=${s.slug}&billing=${sub.billing}`} className={buttonVariants({ size: "sm" })}>Renew now{price.has(s.slug) ? ` · ${sub.billing === "YEARLY" ? `${rupees(price.get(s.slug)!.yearlyPaise)}/year` : `${rupees(price.get(s.slug)!.monthlyPaise)}/month`}` : ""}</Link>
             <Link href={s.slug === "website" ? "/dashboard/builder" : `/dashboard/service/${s.slug}`} className={buttonVariants({ variant: "outline", size: "sm" })}>Open</Link>
           </span>
         ) : active ? (
@@ -253,6 +262,29 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </Link>
         </div>
       </section>
+
+      {renewalDue.length > 0 && (
+        <section aria-label="Renewal due" className="mt-3 rounded-2xl border border-warn/40 bg-warn-soft px-4 py-3">
+          <h2 className="text-body font-semibold tracking-tight">Renewal due soon</h2>
+          <ul className="mt-1.5 divide-y divide-warn/20">
+            {renewalDue.map(({ sub, warning }) => (
+              <li key={sub.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
+                <p className="min-w-0 flex-1 basis-56 text-note">
+                  <span className="font-semibold">{displayLabel(sub.plan.slug, sub.plan.name)}</span>{" "}
+                  {warning.inGrace && sub.graceUntil
+                    ? <>period ended {fmtDate(sub.currentPeriodEnd)} — service stays on until {fmtDate(sub.graceUntil)}.</>
+                    : <>ends {fmtDate(sub.currentPeriodEnd)} · {warning.daysLeft} day{warning.daysLeft === 1 ? "" : "s"} left.</>}
+                </p>
+                <Link href={`/checkout?plan=${sub.plan.slug}&billing=${sub.billing}`}
+                  className={buttonVariants({ size: "sm" })}>
+                  Renew in one tap · {rupees(sub.billing === "YEARLY" ? sub.plan.yearlyPaise : sub.plan.monthlyPaise)}/{sub.billing === "YEARLY" ? "year" : "month"}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-ink-soft">One tap opens checkout with your plan ready — nothing is charged until you confirm there.</p>
+        </section>
+      )}
 
       {/* Purchased services first. Absent entirely for a new client —
           the upgrade list below is their services section. */}

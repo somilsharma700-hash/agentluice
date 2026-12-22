@@ -133,31 +133,51 @@ async function main() {
   const otherBody = await other.text();
   ok("other user blocked from site", (other.status === 404 || /404|not found/i.test(otherBody)) && !otherBody.includes("My Own Headline XYZ"), String(other.status));
 
-  // Multi-buy: 3 plans via Add service queue -> each checkout step
-  // activates its own plan. The SAME idem key is reused on every step
-  // on purpose (stale-key regression: step 2 must not replay step 1).
+  // Multi-buy: 3 plans via Add service = ONE cart checkout. A single
+  // confirm activates all three with one invoice; repeating the same
+  // submit (same idem key) must not double-buy.
   const M = jar();
   r = await signup(M, `multi-${stamp}@test.in`, "/checkout?plan=website&billing=MONTHLY&queue=whatsapp,social");
-  ok("multi-buy signup keeps queue", dec(r).includes("queue=whatsapp,social"), loc(r));
+  ok("multi-buy signup keeps cart", dec(r).includes("queue=whatsapp,social"), loc(r));
+  html = await (await req(M, "/checkout?plan=website&billing=MONTHLY&queue=whatsapp,social")).text();
+  ok("cart checkout shows all services + one total",
+    html.includes("One checkout for all 3 services") && html.includes("₹7,497")
+    && html.includes("Start all 3 services now"));
   const multiKey = idem();
-  const steps = [
-    ["website", "whatsapp,social", "/checkout?plan=whatsapp", "queue=social"],
-    ["whatsapp", "social", "/checkout?plan=social", ""],
-    ["social", "", "/dashboard", "Active"],
-  ];
-  for (const [plan, queue, want, want2] of steps) {
-    const q = queue ? `&queue=${queue}` : "";
-    html = await (await req(M, `/checkout?plan=${plan}&billing=MONTHLY${q}`)).text();
-    r = await act(M, `/checkout?plan=${plan}&billing=MONTHLY${q}`, formId(html, 'name="plan"'),
-      { plan, billing: "MONTHLY", ...(queue ? { queue } : {}), idem: multiKey });
-    ok(`multi-buy step ${plan} -> ${want}`, dec(r).includes(want) && (!want2 || dec(r).includes(want2)), loc(r));
-  }
+  const cartForm = { plan: "website", billing: "MONTHLY", queue: "whatsapp,social", idem: multiKey };
+  r = await act(M, "/checkout?plan=website&billing=MONTHLY&queue=whatsapp,social",
+    formId(html, 'name="plan"'), cartForm);
+  ok("cart one confirm -> dashboard Active", dec(r).includes("/dashboard") && dec(r).includes("Active"), loc(r));
+  r = await act(M, "/checkout?plan=website&billing=MONTHLY&queue=whatsapp,social",
+    formId(html, 'name="plan"'), cartForm);
+  ok("cart double-submit safe (already received)", dec(r).includes("already received"), loc(r));
   html = await (await req(M, "/dashboard/orders")).text();
-  ok("multi-buy all 3 orders paid/invoiced",
-    ["Website plan", "WhatsApp plan", "Social Media plan"].every((n) => html.includes(n))
-    && (html.match(/AL-\d{4}-\d{4}/g) || []).length >= 3);
+  ok("cart one order + one invoice for all 3",
+    html.includes("Website + WhatsApp + Social Media plans")
+    && /AL-\d{4}-\d{4}/.test(html));
   html = await (await req(M, "/dashboard")).text();
   ok("multi-buy dashboard shows Active services", (html.match(/Active/g) || []).length >= 3);
+
+  // Sequential queue fallback: mode=sequential still sells one service
+  // at a time (same idem key reused on purpose: step 2 must not
+  // replay step 1).
+  const S = jar();
+  r = await signup(S, `seq-${stamp}@test.in`, "/checkout?plan=website&billing=MONTHLY&queue=whatsapp&mode=sequential");
+  const seqKey = idem();
+  const steps = [
+    ["website", "whatsapp", "/checkout?plan=whatsapp"],
+    ["whatsapp", "", "/dashboard"],
+  ];
+  for (const [plan, queue, want] of steps) {
+    const q = queue ? `&queue=${queue}&mode=sequential` : "";
+    html = await (await req(S, `/checkout?plan=${plan}&billing=MONTHLY${q}`)).text();
+    r = await act(S, `/checkout?plan=${plan}&billing=MONTHLY${q}`, formId(html, 'name="plan"'),
+      { plan, billing: "MONTHLY", ...(queue ? { queue, mode: "sequential" } : {}), idem: seqKey });
+    ok(`sequential fallback step ${plan} -> ${want}`, dec(r).includes(want), loc(r));
+  }
+  html = await (await req(S, "/dashboard/orders")).text();
+  ok("sequential fallback separate orders/invoices",
+    html.includes("Website plan") && html.includes("WhatsApp plan"));
 
   // Admin: public login lands in client dashboard (no hijack), admin
   // panel only via explicit next=/admin (or /admin/login).

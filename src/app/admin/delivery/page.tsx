@@ -107,7 +107,7 @@ export default async function AdminDelivery({ searchParams }: { searchParams: Pr
       </p>
 
       <div className="mt-3 [&_label]:hidden max-sm:[&_form>button]:hidden max-sm:[&_input]:min-h-11 sm:[&_label]:block">
-        <AdminSearch action="/admin/delivery" q={q} placeholder="Service, client or assignee"
+        <AdminSearch action="/admin/delivery" q={q} placeholder="Service, client or assignee…"
           hidden={{ ...(cq ? { cq } : {}), ...(mode === "list" ? { mode } : {}), ...(queue ? { queue } : {}) }} />
       </div>
 

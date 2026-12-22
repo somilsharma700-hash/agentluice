@@ -10,7 +10,7 @@ const NAV: [string, string][] = [
   ["/", "Home"], ["/plans", "Plans"], ["/templates", "Templates"], ["/builder", "Website Builder"],
   ["/whatsapp", "WhatsApp"], ["/social-media", "Social Media"], ["/ads", "Ads"], ["/geo", "Google & AI listing (GEO)"],
   ["/how-it-works", "How it works"], ["/faq", "FAQ"], ["/contact", "Contact"],
-  ["/dashboard", "Client dashboard"], ["/dashboard/domain", "Domain setup"], ["/dashboard/orders", "Orders and invoices"],
+  ["/dashboard", "Client dashboard"], ["/dashboard/inbox", "Enquiry inbox"], ["/dashboard/reports", "Reports"], ["/dashboard/domain", "Domain setup"], ["/dashboard/orders", "Orders and invoices"],
 ];
 const ADMIN_NAV: [string, string][] = [["/admin", "Admin home"], ["/admin/crm", "Admin CRM"], ["/admin/clients", "Admin clients"], ["/admin/catalog", "Admin catalog"]];
 export const PALETTE_EVENT = "agentluice:open-palette";
@@ -105,7 +105,7 @@ export function CommandPalette() {
               if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
               if (e.key === "Enter" && results[active]) go(results[active][0]);
             }}
-            placeholder="Go to a page…" className="w-full bg-transparent py-3.5 text-base outline-none placeholder:text-ink-faint" aria-label="Search pages"
+            placeholder="Search pages…" className="w-full bg-transparent py-3.5 text-base outline-none placeholder:text-ink-faint" aria-label="Search pages"
             role="combobox" aria-expanded="true" aria-controls="palette-results"
             aria-activedescendant={results[active] ? `palette-item-${active}` : undefined} />
           <kbd className="rounded-full border border-line px-1.5 font-mono text-micro text-ink-faint">ESC</kbd>

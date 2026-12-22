@@ -290,6 +290,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     choosing a template lands the owner in this form
                     instead of back at the top of the page. */}
                 <input id="b-name" name="name" required minLength={2} maxLength={80}
+                  defaultValue={(sp.name ?? "").trim().slice(0, 80)}
                   autoFocus={Boolean(sp.template && selected.slug === sp.template)}
                   className={`${inputCls} mt-1.5 scroll-mt-20 lg:scroll-mt-6`} placeholder="For example: Sharma Salon" />
               </div>

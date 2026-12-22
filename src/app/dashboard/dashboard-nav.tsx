@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Globe, MessageCircle, Sparkles, Megaphone, Share2,
   LayoutTemplate, Link2, Bell, ReceiptText, LifeBuoy, Settings,
-  ChartColumn, LogOut, ChevronRight, type LucideIcon,
+  ChartColumn, Inbox, LogOut, ChevronRight, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/components/cn";
 import { logoutAction } from "@/lib/actions";
@@ -33,6 +33,7 @@ const ICONS: Record<string, LucideIcon> = {
   orders: ReceiptText,
   support: LifeBuoy,
   reports: ChartColumn,
+  inbox: Inbox,
   settings: Settings,
 };
 

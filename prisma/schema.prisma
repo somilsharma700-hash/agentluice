@@ -377,7 +377,7 @@ model Order {
   refundRef String? @unique // gateway refund id once known
   id String @id @default(cuid())
   userId String
-  kind String // PLAN | TEMPLATE | DOMAIN
+  kind String // PLAN | PLAN_CART (itemSlug = comma-joined cart slugs) | TEMPLATE | DOMAIN
   itemSlug String
   itemName String
   billing String @default("MONTHLY") // MONTHLY | YEARLY | ONE_TIME
@@ -399,7 +399,7 @@ model Order {
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   lead Lead? @relation(fields:[leadId], references:[id], onDelete:SetNull)
   invoice Invoice?
-  subscription Subscription?
+  subscriptions Subscription[]
   templatePurchase TemplatePurchase?
   serviceTasks ServiceTask[]
   @@index([userId, createdAt])
@@ -435,7 +435,9 @@ model Subscription {
   id String @id @default(cuid())
   userId String
   planId String
-  orderId String? @unique
+  // Not unique: a PLAN_CART order backs every subscription it bought,
+  // so refund/cancel scope (sub.orderId === order.id) covers the cart.
+  orderId String?
   billing String @default("MONTHLY")
   status String @default("PENDING_PAYMENT") // PENDING_PAYMENT | ACTIVE | CANCELLED | EXPIRED
   cancelAtPeriodEnd Boolean @default(false)
@@ -447,6 +449,7 @@ model Subscription {
   plan Plan @relation(fields:[planId], references:[id])
   order Order? @relation(fields:[orderId], references:[id])
   @@unique([userId, planId])
+  @@index([orderId])
 }
 model Domain {
   id String @id @default(cuid())

@@ -7,6 +7,8 @@ import { isActive, fmtDate } from "@/lib/status";
 import { AdminSearch, AdminPagination } from "@/components/admin-controls";
 import { Badge, Notice, Table, Th, Td } from "@/components/ui";
 import { realPaidTotal } from "@/lib/revenue";
+import { clientHealthScore, supportWaitingSince } from "@/lib/workflow";
+import { ScorePill } from "@/components/workflow-bits";
 export const metadata = { title: "Clients — AgentLuice Admin" };
 export const dynamic = "force-dynamic";
 const PAGE = 20;
@@ -39,8 +41,11 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
       where, orderBy: sort === "name" ? { name: "asc" } : { createdAt: sort === "oldest" ? "asc" : "desc" }, skip: (page - 1) * PAGE, take: PAGE,
       select: {
         id: true, name: true, email: true, phone: true, disabled: true, createdAt: true, emailVerifiedAt: true,
-        subscriptions: { select: { status: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
-        orders: { where: { status: "PAID" }, select: { status: true, testMode: true, amountPaise: true, paymentRef: true, idemKey: true } },
+        subscriptions: { select: { status: true, billing: true, currentPeriodEnd: true, graceUntil: true, cancelAtPeriodEnd: true, plan: { select: { name: true } } } },
+        orders: { select: { status: true, testMode: true, amountPaise: true, paymentRef: true, idemKey: true } },
+        serviceTasks: { select: { status: true } },
+        sites: { select: { status: true } },
+        tickets: { where: { status: { not: "RESOLVED" } }, select: { status: true, createdAt: true, replies: { select: { authorRole: true, createdAt: true } } } },
         _count: { select: { sites: true, tickets: true, domains: true } },
       },
     }),
@@ -53,6 +58,9 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
   // List minimisation: paid totals need invoices:view, phone needs a
   // contact reason, ticket/domain counts need their module permission.
   const canPaid = can(admin.role, "invoices:view");
+  // Health blends orders + support + delivery: only shown when the
+  // viewer may already see those inputs — never a leaked aggregate.
+  const canHealth = canPaid && can(admin.role, "support:view") && can(admin.role, "delivery:view");
   const canDomains = can(admin.role, "domains:view");
   const canTickets = can(admin.role, "support:view");
   const scrubbed = clients.map((c) => ({
@@ -113,7 +121,16 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
           </tr></thead>
           <tbody>
             {rows.map((c) => {
-              const paidRows = c.orders.map((o) => ({ ...o, user: { email: c.email } }));
+              const paidRows = c.orders.filter((o) => o.status === "PAID").map((o) => ({ ...o, user: { email: c.email } }));
+              const health = canHealth ? clientHealthScore({
+                disabled: c.disabled, subscriptions: c.subscriptions, tasks: c.serviceTasks,
+                openTickets: c.tickets.length,
+                unansweredTickets: c.tickets.filter((t) => supportWaitingSince(t) !== null).length,
+                publishedSites: c.sites.filter((x) => x.status === "PUBLISHED").length,
+                draftSites: c.sites.filter((x) => x.status !== "PUBLISHED").length,
+                paidOrders: paidRows.filter((o) => !o.testMode).length,
+                pendingOrders: c.orders.filter((o) => o.status === "PENDING_PAYMENT").length,
+              }) : null;
               const paid = realPaidTotal(paidRows);
               const active = c.subscriptions.filter((s) => isActive(s));
               const services = active.length ? active.map((s) => s.currentPeriodEnd <= new Date() && s.graceUntil ? `${s.plan.name} (grace until ${fmtDate(s.graceUntil)}, renew soon)` : `${s.plan.name} (until ${fmtDate(s.currentPeriodEnd)}${s.cancelAtPeriodEnd ? ", cancelling" : ""})`).join(", ") : "—";
@@ -122,6 +139,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
                   <Td>
                     <Link href={`/admin/clients/${c.id}`} className="font-semibold text-accent-deep underline-offset-2 hover:underline">{c.name}</Link>
                     {c.disabled && <> <Badge tone="expired">Disabled</Badge></>}
+                    {health && <> <ScorePill label="Client health" score={health} /></>}
                     <span className="block max-w-64 truncate text-xs text-ink-soft" title={`${c.email}${c.phone ? ` · ${c.phone}` : ""}`}>{c.email}{c.phone ? ` · ${c.phone}` : ""}{c.emailVerifiedAt ? " · verified" : " · not verified"}</span>
                   </Td>
                   <Td className="max-w-56"><span className="block truncate" title={services}>{services}</span></Td>
