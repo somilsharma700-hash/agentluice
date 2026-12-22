@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Check, Plus, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui-primitives";
 import { choosePlanLabel, displayPlanName, planCtaHref, useSignedIn } from "@/components/plan-cta";
@@ -44,6 +44,12 @@ function matrixCell(plan: PlanData, row: (typeof MATRIX)[number]): string {
 export function PlansClient({ plans, initialYearly, popularSlug = null }: { plans: PlanData[]; initialYearly: boolean; popularSlug?: string | null }) {
   const signedIn = useSignedIn();
   const [yearly, setYearly] = useState(initialYearly);
+  // ?billing=YEARLY deep link, read client-side so /plans stays
+  // ISR-cached (server searchParams forced no-store rendering).
+  useEffect(() => {
+    const b = new URLSearchParams(window.location.search).get("billing");
+    if (b?.toUpperCase() === "YEARLY") setYearly(true);
+  }, []);
   // Plan builder: services on "your counter". Checkout is a single
   // cart (?plan=first&queue=rest): one confirm, one payment, one
   // invoice for the whole selection. A one-at-a-time queue remains

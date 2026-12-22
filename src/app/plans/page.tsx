@@ -16,9 +16,9 @@ const notes: [string, string][] = [
   ["Refunds", "If we cannot deliver a service you paid for, we refund it in full. Contact support to ask."],
 ];
 
-export default async function Plans({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  const sp = await searchParams;
-  const yearly = sp.billing?.toUpperCase() === "YEARLY";
+// No searchParams/currentUser on the server: ?billing=YEARLY is read
+// client-side (PlansClient) so this page stays ISR-cacheable.
+export default async function Plans() {
   // Select only rendered fields — full rows bloat the RSC payload.
   const [plans, popularSlug] = await Promise.all([
     db.plan.findMany({
@@ -41,7 +41,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
         Monthly or yearly (yearly is 10× the monthly price), cancel any time.<span className="hidden sm:inline"> Each service is priced separately; extra charges, where they apply, are shown before payment.</span>
       </p>
       <PlansClient
-        initialYearly={yearly}
+        initialYearly={false}
         popularSlug={popularSlug}
         plans={plans.map((p) => ({
           id: p.id, slug: p.slug, name: p.name, tagline: p.tagline, description: p.description,

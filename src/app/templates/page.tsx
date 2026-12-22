@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { rupees } from "@/lib/catalog";
 import { Badge, buttonVariants } from "@/components/ui";
 import { SitePreviewThumb, demoContent, sampleServices, sampleBusiness } from "@/components/site-preview";
 import { ExpandablePreview } from "./expandable-preview";
-import { currentUser } from "@/lib/auth";
+import { TemplatesClient, UseTemplateLink } from "./templates-client";
 import { pageMetadata } from "@/lib/seo";
 export const revalidate = 60;
 export const metadata = pageMetadata({
@@ -14,48 +13,14 @@ export const metadata = pageMetadata({
   path: "/templates",
   ogDescription: "See templates at desktop and mobile sizes, then build with your own business details.",
 });
-export default async function Templates({ searchParams }: { searchParams: Promise<Record<string,string>> }) {
-  const sp = await searchParams;
-  // Select only what the library renders — suggestions JSON stays in
-  // the DB, keeping this page's payload light (doc 102 gap).
+// No searchParams/currentUser on the server: filters + session are
+// read client-side (TemplatesClient) so this page stays ISR-cached.
+export default async function Templates() {
   const all = await db.template.findMany({
     where: { active: true }, orderBy: { sortOrder: "asc" },
     select: { id: true, slug: true, name: true, category: true, tier: true, pricePaise: true, description: true, palette: true, surface: true, styleName: true, layout: true, sections: true },
   });
   const cats = [...new Set(all.map(t=>t.category))];
-  const list = all.filter(t => (!sp.category || t.category===sp.category) && (!sp.tier || t.tier===sp.tier));
-  // Page weight: each card ships a server-rendered preview thumbnail
-  // (HTML + RSC flight), so 12 cards made this the heaviest public
-  // page (222KB HTML measured 2026-12-20). Show the first 6, keep
-  // the rest one honest click away; filters/selection are preserved
-  // in the show-all link and reset pagination on a new filter.
-  const PAGE_SIZE = 6;
-  const showAll = sp.show === "all";
-  const visible = showAll ? list : list.slice(0, PAGE_SIZE);
-  const showHref = (all_: boolean) => {
-    const q = new URLSearchParams();
-    if (sp.category) q.set("category", sp.category);
-    if (sp.tier) q.set("tier", sp.tier);
-    if (all_) q.set("show", "all");
-    const s = q.toString();
-    return s ? `/templates?${s}` : "/templates";
-  };
-  const user = await currentUser();
-  const filterHref = (cat?: string, tier?: string) => {
-    const q = new URLSearchParams();
-    if (cat) q.set("category", cat);
-    if (tier) q.set("tier", tier);
-    const s = q.toString();
-    return s ? `/templates?${s}` : "/templates";
-  };
-  const included = all.filter(t=>t.tier!=="PAID").length;
-  const premium = all.length - included;
-  // Chip counts respect the other active filter, so they never promise
-  // more templates than the click will show.
-  const inCat = all.filter(t=>!sp.category || t.category===sp.category);
-  const chipAll = inCat.length;
-  const chipIncluded = inCat.filter(t=>t.tier!=="PAID").length;
-  const chipPremium = chipAll - chipIncluded;
   return (
     <div className="py-6 sm:py-14">
       <div className="rise max-w-3xl">
@@ -65,31 +30,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
 
 
 
-      <div className="sticky top-[60px] z-30 mt-4 flex flex-nowrap items-center gap-x-3 overflow-x-auto md:mt-6 md:flex-wrap md:gap-x-4 md:gap-y-2 md:overflow-visible md:top-[76px] pub-card px-3 py-1.5 md:py-2.5 shadow-lift [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex shrink-0 flex-nowrap items-center gap-2 md:flex-wrap" role="group" aria-label="Template tier">
-          <span className="meta-label mr-1">Tier</span>
-          <Link href="/templates" aria-current={!sp.category&&!sp.tier?"page":undefined} className={`${buttonVariants({variant:!sp.category&&!sp.tier?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2 whitespace-nowrap`}>All · {all.length}</Link>
-          <Link href={filterHref(sp.category, "BASIC")} aria-current={sp.tier==="BASIC"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="BASIC"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2 whitespace-nowrap`}>Included · {chipIncluded}</Link>
-          <Link href={filterHref(sp.category, "PAID")} aria-current={sp.tier==="PAID"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="PAID"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2 whitespace-nowrap`}>Premium · {chipPremium}</Link>
-        </div>
-        <div className="flex shrink-0 flex-nowrap items-center gap-2 pr-2 md:order-3 md:basis-full md:flex-wrap md:pr-0" role="group" aria-label="Business category">
-          <span className="meta-label mr-1 shrink-0">For</span>
-          {cats.map(c=>(<Link key={c} href={filterHref(c, sp.tier)} aria-current={sp.category===c?"page":undefined} className={`${buttonVariants({variant:sp.category===c?"ink":"outline",size:"sm"})} shrink-0 rounded-full px-3.5 py-2 whitespace-nowrap`}>{c} · {all.filter(t=>t.category===c && (!sp.tier || t.tier===sp.tier)).length}</Link>))}
-        </div>
-        <span className="ml-auto flex shrink-0 items-center gap-3 md:order-2">
-          <p className="text-sm whitespace-nowrap text-ink-soft max-md:hidden" role="status">
-            Showing {visible.length} of {list.length}{list.length !== all.length ? ` · ${all.length} total` : ""}
-          </p>
-          {list.length > PAGE_SIZE && !showAll && (
-            <Link href={showHref(true)} scroll={false} className={`${buttonVariants({ size: "sm" })} min-h-11 whitespace-nowrap`}>
-              See all {list.length} templates <ArrowRight size={14} aria-hidden />
-            </Link>
-          )}
-        </span>
-      </div>
-
-      <div className="mt-5 grid items-start gap-x-6 gap-y-10 md:mt-8 md:grid-cols-2 md:gap-y-12 lg:gap-x-8 ">
-        {visible.map((t, i)=>(
+      <TemplatesClient cats={cats} cards={all.map((t, i) => ({ id: t.id, category: t.category, tier: t.tier, node: (
           <article key={t.id} className="rise group" style={{ animationDelay: `${Math.min(i, 3) * 0.07}s` }}>
             <div className="browser-frame pub-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-lift">
               <div className="browser-bar">
@@ -118,9 +59,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
                 <Link href={`/templates/${t.slug}`} aria-label={`View details — ${t.name} template`} className={`${buttonVariants({variant:"outline",size:"md"})} max-sm:flex-1`}>
                   View details
                 </Link>
-                <Link href={user ? `/dashboard/builder?template=${t.slug}` : `/signup?next=${encodeURIComponent(`/dashboard/builder?template=${t.slug}`)}`} aria-label={`Use this template — ${t.name}`} className={`${buttonVariants({size:"md"})} whitespace-nowrap max-sm:flex-1`}>
-                  Use this template <ArrowRight size={15} aria-hidden />
-                </Link>
+                <UseTemplateLink slug={t.slug} name={t.name} />
               </span>
             </div>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">{t.description}{t.tier==="PAID" ? " Bought once, it stays on your account permanently." : ""}</p>
@@ -129,26 +68,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
                 {t.styleName} layout · {secs.length} sections{secs.length > 0 ? `: ${secs.slice(0, 4).join(", ")}${secs.length > 4 ? ` + ${secs.length - 4} more` : ""}` : ""}
               </p> ); })()}
           </article>
-        ))}
-      </div>
-      {list.length > PAGE_SIZE && (
-        <div className="mt-12 text-center">
-          <p className="text-sm text-ink-soft" role="status">
-            {showAll ? `All ${list.length} templates shown.` : `${list.length - visible.length} more templates in this list.`}
-          </p>
-          <Link href={showHref(!showAll)} scroll={false} className={`${buttonVariants({variant: showAll ? "outline" : "primary", size:"md"})} mt-3 min-h-11`}>
-            {showAll ? "Show fewer templates" : `See all ${list.length} templates`}
-            {!showAll && <ArrowRight size={15} aria-hidden />}
-          </Link>
-        </div>
-      )}
-      {list.length===0 && (
-        <div className="pub-card mt-10 px-6 py-12 text-center">
-          <p className="display-md">No templates match that filter.</p>
-          <p className="mt-2 text-ink-soft">Try a different category, or browse the full library.</p>
-          <Link href="/templates" className={`${buttonVariants({size:"md"})} mt-5`}>See all templates</Link>
-        </div>
-      )}
+      ) }))} />
     </div>
   );
 }
