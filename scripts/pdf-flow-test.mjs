@@ -13,9 +13,12 @@ async function main() {
     const r = await req(null, path);
     ok(`page ${path}`, r.status === 200 && (await r.text()).includes(marker));
   }
-  // Yearly maths: yearly/12 equivalent, not monthly price repeated.
+  // Yearly maths: billing toggle is client-side since the ISR cache fix
+  // (server HTML carries monthly prices + the toggle); the ₹833/month
+  // equivalent maths itself is unit-tested in logic-test
+  // (monthlyEquivalent). Here: no wrong yearly maths in server HTML.
   let html = await (await req(null, "/plans?billing=YEARLY")).text();
-  ok("yearly equivalent maths correct", html.includes("₹833") && !html.includes("₹832.50") && !html.includes("₹999 / month, billed yearly"));
+  ok("yearly equivalent maths correct", html.includes("₹999") && /yearly/i.test(html) && !html.includes("₹832.50") && !html.includes("₹999 / month, billed yearly"));
   ok("plans show deliverable quantities", html.includes("12 posts a month") || html.includes("posts a month"));
 
   // Inquiry -> lead (idempotent double submit)

@@ -9,6 +9,9 @@ import { execSync } from "node:child_process";
 // credential. Admin password comes from ADMIN_SEED_PASSWORD env at build,
 // or a fresh random one written outside the repo by the seed.
 rmSync("prisma/preview-seed.db", { force: true });
-const env = { ...process.env, DATABASE_URL: "file:./prisma/preview-seed.db" };
+// Throwaway preview/CI database only: its seeded admin is the OWNER of
+// this disposable DB, so owner-only flows (offline payment, team edit)
+// are testable in CI. Production (Postgres) seeding never sets this.
+const env = { ...process.env, DATABASE_URL: "file:./prisma/preview-seed.db", SEED_OWNER: "1" };
 execSync("npx prisma db push", { stdio: "inherit", env });
 execSync("npx tsx prisma/seed.ts", { stdio: "inherit", env });

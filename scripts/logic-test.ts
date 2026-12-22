@@ -16,7 +16,7 @@ t("cancelled status inactive", !isActive({ ...base, status: "CANCELLED" }, now))
 t("ci contains query", ci("Rahul").contains === "Rahul");
 // --- Algorithms domain: pricing/tax math edge cases ---
 import { computeTax } from "../src/lib/settings";
-import { rupees } from "../src/lib/catalog";
+import { rupees, monthlyEquivalent } from "../src/lib/catalog";
 const taxOff = computeTax(99900, {} as never);
 t("tax off: total = price", taxOff.totalPaise === 99900 && taxOff.taxPaise === 0);
 const incl = computeTax(118000, { "tax.enabled": "1", "tax.ratePercent": "18", "tax.inclusive": "1", "tax.label": "GST" } as never);
@@ -26,6 +26,7 @@ t("tax exclusive 18%: total 118000", excl.totalPaise === 118000 && excl.taxPaise
 t("tax zero price safe", computeTax(0, { "tax.enabled": "1", "tax.ratePercent": "18" } as never).totalPaise === 0);
 t("rupees Indian grouping", rupees(12345600) === "₹1,23,456");
 t("rupees paise shown", rupees(99950) === "₹999.50");
+t("yearly monthly equivalent ₹9,990/yr = ₹833/mo", monthlyEquivalent(999000) === "₹833");
 // --- Most popular badge: earned from paid subscriptions, never assigned ---
 import { popularPlanSlug } from "../src/lib/plan-popularity";
 t("popular: clear leader wins", popularPlanSlug([{ slug: "website", count: 3 }, { slug: "whatsapp", count: 1 }]) === "website");

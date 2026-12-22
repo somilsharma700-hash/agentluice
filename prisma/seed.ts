@@ -139,7 +139,7 @@ async function main() {
     admin = await db.user.upsert({
       where: { email: adminEmail },
       update: { role: process.env.SEED_OWNER === "1" || existingAdmin?.role === "OWNER" ? "OWNER" : "ADMIN", passwordHash: adminHash, disabled: false, mustChangePassword: false },
-      create: { name: "AgentLuice Admin", email: adminEmail, passwordHash: adminHash, role: "ADMIN" },
+      create: { name: "AgentLuice Admin", email: adminEmail, passwordHash: adminHash, role: process.env.SEED_OWNER === "1" ? "OWNER" : "ADMIN" },
     });
     // Password/role change revokes every existing session + reset token.
     await db.session.deleteMany({ where: { userId: admin.id } }).catch(() => {});
