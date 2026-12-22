@@ -197,7 +197,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </dd>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3"><dt className="font-semibold text-ink">{payMode === "gateway" ? (sequential ? "Due today — this step" : "Due today") : "Order total — no payment taken on this page today"}</dt><dd className="text-2xl leading-none font-semibold tracking-tight text-ink tabular-nums">{rupees(totalDuePaise)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3"><dt className="font-semibold text-ink">{payMode === "gateway" ? (sequential ? "Due today — this step" : "Due today") : "Order total"}</dt><dd className="text-2xl leading-none font-semibold tracking-tight text-ink tabular-nums">{rupees(totalDuePaise)}</dd></div>
             </dl>
             {user ? (
               <form action={checkoutPlanAction} className="mt-5">
@@ -251,7 +251,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <p className="min-w-0 flex-1 text-sm">
-            <span className="block text-xs text-ink-soft">{cart ? `${cartPlans.length} services` : plan!.name} · {billing === "YEARLY" ? "1 year" : "1 month"}{payMode !== "gateway" ? " · no payment today" : ""}</span>
+            <span className="block text-xs text-ink-soft">{cart ? `${cartPlans.length} services` : plan!.name} · {billing === "YEARLY" ? "1 year" : "1 month"}{""}</span>
             <span className="text-lg font-semibold tabular-nums">{rupees(totalDuePaise)}</span>
           </p>
           <a href="#order-summary" className={`${buttonVariants({ size: "lg" })} shrink-0`}>

@@ -174,7 +174,7 @@ export default async function AdminOverview() {
     ...(canLeads ? [{ label: "Follow-ups", count: followUpsDue, note: "Lead follow-ups due or overdue", href: "/admin/crm?view=overdue#leads", action: "View follow-ups" }] : []),
     ...(canAudit ? [{ label: "Failed jobs", count: deadJobsCount, note: `${queuedJobsCount} queued/running background jobs`, href: "/admin/audit", action: "Check health" }] : []),
     ...(canClients ? [{ label: "Expiring", count: expiring.length, note: "Plans ending this week", href: "/admin/clients?f=expiring", action: "View clients" }] : []),
-    ...(canDelivery ? [{ label: "Deliverables", count: deliveryOpen, note: "Work items queued, in progress or changes requested", href: "/admin/delivery", action: "Delivery board" }] : []),
+    ...(canDelivery ? [{ label: "To deliver", count: deliveryOpen, note: "Work items queued, in progress or changes requested", href: "/admin/delivery", action: "Delivery board" }] : []),
   ];
   // Zero-tile density (M4 critic P2): queues needing work stay as
   // tiles; clear (zero) queues collapse behind one expand instead

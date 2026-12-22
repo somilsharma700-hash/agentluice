@@ -185,7 +185,7 @@ export function PlansClient({ plans, initialYearly, popularSlug = null }: { plan
         {picked.length ? (
           <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-3 max-sm:gap-y-2.5">
             <div className="min-w-0">
-              <p className="meta-label max-w-[calc(100vw-3rem)] truncate sm:max-w-none" style={{ color: "var(--color-accent-soft)" }}>
+              <p className="meta-label max-w-[calc(100vw-3rem)] leading-snug break-words sm:max-w-none" style={{ color: "var(--color-accent-soft)" }}>
                 Your selection · {picked.map((p) => p.name).join(" + ")}
               </p>
               <p className="mt-1 text-[2.35rem] leading-none font-bold tracking-tight tabular-nums sm:text-3xl" style={{ color: "var(--color-paper-band)" }}>

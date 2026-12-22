@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
       { source: "/social", destination: "/social-media", permanent: false },
       { source: "/services", destination: "/plans", permanent: false },
       { source: "/samples", destination: "/templates", permanent: false },
+      { source: "/favicon.ico", destination: "/brand/favicon.svg", permanent: false },
     ];
   },
   async headers() {

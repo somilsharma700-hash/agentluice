@@ -222,7 +222,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
           const inner = (<>
             <MetaLabel as="p" className="flex items-center justify-between gap-2 text-ink-soft">{t}{href && <ArrowUpRight size={15} aria-hidden className="shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-deep" />}</MetaLabel>
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-2xl leading-none font-semibold tracking-tight tabular-nums">{v}
-              {d && <span className={`rounded-full px-1.5 py-0.5 text-micro font-bold whitespace-nowrap ${d[1] ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>{d[0]}</span>}
+              {d && <span className={`max-w-full rounded-full px-1.5 py-0.5 text-micro leading-snug font-bold break-words ${d[1] ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>{d[0]}</span>}
             </p>
             <p className="mt-1 text-xs leading-snug text-ink-soft">{s}</p>
           </>);
