@@ -68,7 +68,7 @@ export function TotalCostChecklist({
   rows: { label: string; value: string; note?: string }[];
 }) {
   return (
-    <section aria-label={title} className="rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+    <section aria-label={title} className="rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">
       <h2 className="display-md">{title}</h2>
       {intro && <p className="mt-2 max-w-2xl text-note leading-relaxed text-ink-soft">{intro}</p>}
       <dl className="mt-5">

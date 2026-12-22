@@ -83,12 +83,12 @@ const homeFaqs: [string, string][] = [
   ["Do you promise more customers or Google ranking?", "No, and you should not trust anyone who does. We promise the work listed in your plan — a live website, set-up WhatsApp, posts and ads delivered on schedule — with prices shown before you pay."],
 ];
 
-const btnPrimary = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 text-body font-semibold text-white transition hover:bg-accent-deep sm:w-auto";
+const btnPrimary = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 text-body font-semibold text-white shadow-accent transition hover:bg-accent-deep sm:w-auto";
 const btnGhost = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent-soft px-6 text-body font-semibold text-accent-deep transition hover:bg-accent-border sm:w-auto";
 const sectionLink = "inline-flex min-h-11 items-center gap-1 text-note font-semibold text-accent-deep hover:underline";
 const chip = "inline-flex w-fit max-w-full items-center rounded-full border border-accent-border bg-accent-soft px-3 py-1 text-micro font-bold tracking-[0.08em] text-accent-deep uppercase";
 const iconWrap = "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent-border bg-accent-soft text-accent-deep";
-const card = "rounded-2xl border border-line bg-surface shadow-sm";
+const card = "rounded-2xl border border-line bg-surface shadow-card";
 
 function SectionHead({ title, sub, href, linkLabel }: { title: string; sub: string; href?: string; linkLabel?: string }) {
   return (
@@ -215,7 +215,7 @@ export default async function Home() {
               const included = inclusions(p.slug, p.deliverables);
               const startHere = p.slug === "website";
               return (
-                <li key={p.id} className={`${card} flex h-full flex-col px-4 py-5 ${startHere ? "border-accent-border" : ""}`}>
+                <li key={p.id} className={`${card} pub-card-hover flex h-full flex-col px-4 py-5 ${startHere ? "border-accent-border ring-1 ring-accent-border" : ""}`}>
                   <span className="flex items-center justify-between gap-2">
                     <span className={iconWrap}><Icon size={18} aria-hidden /></span>
                     {p.slug === popularSlug
@@ -317,7 +317,7 @@ export default async function Home() {
               You approve everything before it goes live — your website, your posts, your ads.
             </p>
           </div>
-          <ol className="mt-6 grid divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-sm sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          <ol className="mt-6 grid divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-card sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
             {steps.map(([t, b], i) => (
               <li key={t} className="px-5 py-5 lg:text-center">
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-body font-bold text-white lg:mx-auto">{i + 1}</span>

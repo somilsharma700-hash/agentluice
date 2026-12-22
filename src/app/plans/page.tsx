@@ -93,7 +93,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<Re
       {/* ---------- Fine print ---------- */}
       <div className="mt-14 grid gap-8 md:grid-cols-3">
         {allNotes.map(([t, b]) => (
-          <div key={t} className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+          <div key={t} className="rounded-2xl border border-line bg-surface p-5 shadow-card">
             <h2 className="meta-label text-ink">{t}</h2>
             <p className="mt-2.5 text-note leading-relaxed text-ink-soft">{b}</p>
           </div>

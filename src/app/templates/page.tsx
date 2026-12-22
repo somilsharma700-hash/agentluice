@@ -57,7 +57,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
   const chipIncluded = inCat.filter(t=>t.tier!=="PAID").length;
   const chipPremium = chipAll - chipIncluded;
   return (
-    <div className="py-10 sm:py-14">
+    <div className="py-6 sm:py-14">
       <div className="rise max-w-3xl">
         <h1 className="display-xl">Website templates</h1>
         <p className="mt-2 max-w-2xl text-body leading-relaxed text-ink-soft">Full preview is free, no account needed. Included templates come with the Website plan; premium is one-time, at publish.</p>
@@ -65,14 +65,14 @@ export default async function Templates({ searchParams }: { searchParams: Promis
 
 
 
-      <div className="sticky top-[60px] z-30 mt-6 flex flex-wrap md:top-[76px] items-center gap-x-4 gap-y-2 pub-card px-3 py-1.5 md:py-2.5 shadow-lift [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Template tier">
+      <div className="sticky top-[60px] z-30 mt-4 flex flex-nowrap items-center gap-x-3 overflow-x-auto md:mt-6 md:flex-wrap md:gap-x-4 md:gap-y-2 md:overflow-visible md:top-[76px] pub-card px-3 py-1.5 md:py-2.5 shadow-lift [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex shrink-0 flex-nowrap items-center gap-2 md:flex-wrap" role="group" aria-label="Template tier">
           <span className="meta-label mr-1">Tier</span>
-          <Link href="/templates" aria-current={!sp.category&&!sp.tier?"page":undefined} className={`${buttonVariants({variant:!sp.category&&!sp.tier?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>All · {all.length}</Link>
-          <Link href={filterHref(sp.category, "BASIC")} aria-current={sp.tier==="BASIC"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="BASIC"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>Included · {chipIncluded}</Link>
-          <Link href={filterHref(sp.category, "PAID")} aria-current={sp.tier==="PAID"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="PAID"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2`}>Premium · {chipPremium}</Link>
+          <Link href="/templates" aria-current={!sp.category&&!sp.tier?"page":undefined} className={`${buttonVariants({variant:!sp.category&&!sp.tier?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2 whitespace-nowrap`}>All · {all.length}</Link>
+          <Link href={filterHref(sp.category, "BASIC")} aria-current={sp.tier==="BASIC"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="BASIC"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2 whitespace-nowrap`}>Included · {chipIncluded}</Link>
+          <Link href={filterHref(sp.category, "PAID")} aria-current={sp.tier==="PAID"?"page":undefined} className={`${buttonVariants({variant:sp.tier==="PAID"?"primary":"outline",size:"sm"})} rounded-full px-3.5 py-2 whitespace-nowrap`}>Premium · {chipPremium}</Link>
         </div>
-        <div className="flex flex-wrap items-center gap-2 pr-2 md:order-3 md:basis-full md:flex-wrap md:pr-0" role="group" aria-label="Business category">
+        <div className="flex shrink-0 flex-nowrap items-center gap-2 pr-2 md:order-3 md:basis-full md:flex-wrap md:pr-0" role="group" aria-label="Business category">
           <span className="meta-label mr-1 shrink-0">For</span>
           {cats.map(c=>(<Link key={c} href={filterHref(c, sp.tier)} aria-current={sp.category===c?"page":undefined} className={`${buttonVariants({variant:sp.category===c?"ink":"outline",size:"sm"})} shrink-0 rounded-full px-3.5 py-2 whitespace-nowrap`}>{c} · {all.filter(t=>t.category===c && (!sp.tier || t.tier===sp.tier)).length}</Link>))}
         </div>
@@ -88,7 +88,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
         </span>
       </div>
 
-      <div className="mt-8 grid items-start gap-x-6 gap-y-12 md:grid-cols-2 lg:gap-x-8 ">
+      <div className="mt-5 grid items-start gap-x-6 gap-y-10 md:mt-8 md:grid-cols-2 md:gap-y-12 lg:gap-x-8 ">
         {visible.map((t, i)=>(
           <article key={t.id} className="rise group" style={{ animationDelay: `${Math.min(i, 3) * 0.07}s` }}>
             <div className="browser-frame pub-frame transition duration-300 group-hover:-translate-y-1.5 group-hover:shadow-lift">

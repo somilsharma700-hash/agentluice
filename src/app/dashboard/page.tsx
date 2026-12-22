@@ -166,7 +166,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               : "Not purchased yet.";
     return (
       <section key={s.slug} aria-label={displayLabel(s.slug, s.label)}
-        className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 sm:flex-col sm:flex-nowrap sm:items-start sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-3.5 sm:shadow-sm">
+        className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 sm:flex-col sm:flex-nowrap sm:items-start sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-3.5 sm:shadow-card">
         <span aria-hidden className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${active || grace ? "bg-accent-soft text-accent-deep" : "bg-paper-deep text-ink-soft"}`}><ServiceIcon size={19} /></span>
         <div className="min-w-0 flex-1 sm:w-full">
           <h3 className="text-body font-semibold tracking-tight">{displayLabel(s.slug, s.label)}</h3>
@@ -294,7 +294,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <h2 className="text-body font-semibold tracking-tight">Your services</h2>
             <MetaLabel as="p" className="text-ink-faint">{activeCount} of {SERVICE_SIDEBAR.length} active</MetaLabel>
           </div>
-          <div className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface shadow-sm sm:grid sm:grid-cols-2 sm:gap-2 sm:divide-y-0 sm:border-0 sm:bg-transparent sm:shadow-none lg:grid-cols-3">
+          <div className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card sm:grid sm:grid-cols-2 sm:gap-2 sm:divide-y-0 sm:border-0 sm:bg-transparent sm:shadow-none lg:grid-cols-3">
             {purchased.map(serviceCard)}
           </div>
         </>
@@ -433,7 +433,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <h2 className="text-body font-semibold tracking-tight">{purchased.length > 0 ? "Add more services" : "Choose a service"}</h2>
             <MetaLabel as="p" className="text-ink-faint">{activeCount} of {SERVICE_SIDEBAR.length} active</MetaLabel>
           </div>
-          <div className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface shadow-sm sm:grid sm:grid-cols-2 sm:gap-2 sm:divide-y-0 sm:border-0 sm:bg-transparent sm:shadow-none lg:grid-cols-3">
+          <div className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card sm:grid sm:grid-cols-2 sm:gap-2 sm:divide-y-0 sm:border-0 sm:bg-transparent sm:shadow-none lg:grid-cols-3">
             {upgradeable.map(serviceCard)}
           </div>
         </>

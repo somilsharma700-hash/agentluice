@@ -12,15 +12,22 @@ import { NextResponse, type NextRequest } from "next/server";
 const ROOT_DOMAIN = (process.env.ROOT_DOMAIN || "agentluice.site").toLowerCase();
 const RESERVED = new Set(["www", "app", "admin", "api", "mail"]);
 
-function csp(nonce: string) {
+// Private/auth surfaces keep the strict per-request nonce CSP.
+// Public marketing pages are ISR-cached (founder speed fix
+// 2026-12-22): a fresh nonce per request forces dynamic rendering
+// (Next CSP guide) and made the homepage no-store with 0.45-0.75s
+// TTFB. Cached HTML cannot carry a matching nonce, so public pages
+// allow inline framework scripts; they hold no session data, and
+// every other directive (frame-ancestors, object-src, base-uri,
+// form-action, connect-src) stays identical. Auth, dashboard,
+// admin, checkout and builder never use the public policy.
+const PRIVATE_PATH = /^\/(admin|dashboard|login|signup|checkout|builder|forgot|reset|verify|site)(\/|$)/;
+function csp(nonce: string | null) {
   return [
     "default-src 'self'",
-    // Nonce-based: inline scripts run only with this per-request nonce;
-    // no 'unsafe-inline' for scripts any more. 'self' stays because
-    // statically prerendered pages (privacy/terms/…) ship framework
-    // scripts without a nonce — 'strict-dynamic' would block them
-    // (verified locally). Razorpay host kept for checkout loader.
-    `script-src 'self' 'nonce-${nonce}' https://checkout.razorpay.com`,
+    nonce
+      ? `script-src 'self' 'nonce-${nonce}' https://checkout.razorpay.com`
+      : "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
     // Styles still need unsafe-inline (Tailwind + inline style attrs).
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
@@ -35,7 +42,8 @@ function csp(nonce: string) {
 }
 
 export function middleware(req: NextRequest) {
-  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const isPrivate = PRIVATE_PATH.test(req.nextUrl.pathname);
+  const nonce = isPrivate ? Buffer.from(crypto.randomUUID()).toString("base64") : null;
   const policy = csp(nonce);
   const withCsp = (res: NextResponse) => {
     res.headers.set("Content-Security-Policy", policy);
@@ -72,10 +80,12 @@ export function middleware(req: NextRequest) {
   }
   const headers = new Headers(req.headers);
   headers.set("x-pathname", path + req.nextUrl.search);
-  headers.set("x-nonce", nonce);
-  // Next reads the nonce from the CSP request header and stamps its own
-  // framework scripts with it.
-  headers.set("Content-Security-Policy", policy);
+  if (nonce) {
+    headers.set("x-nonce", nonce);
+    // Next reads the nonce from the CSP request header and stamps its
+    // own framework scripts with it (private surfaces only).
+    headers.set("Content-Security-Policy", policy);
+  }
   return withCsp(NextResponse.next({ request: { headers } }));
 }
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
